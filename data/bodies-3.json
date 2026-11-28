@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-28T16:30:51.712Z",
-  "count": 443,
+  "generatedAt": "2026-11-28T17:30:59.047Z",
+  "count": 444,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -14688,7 +14688,39 @@
       "bodyJa": "AI時代のObservabilityについて、PIIを保護しながらAIによるログ検索性を確保し、障害の自動修復につなげる実践的な設計を解説した記事だ。MCPを活用した実装例を通じ、プライバシーと運用効率の両立を示している。\n\n## 4軸の観測\n\n設計編では、アプリケーション、インフラ、CI、LLMの4軸を対象に、それぞれの問いの性質に合わせて別々の形でObservableにする構成が扱われた。これにより、観測スタックの書き込み側はいったん区切られたと説明されている。\n\n## PIIと検索性\n\n観測スタックには本番データが流れるため、Observableにするだけでは不十分とされる。PIIが混入する経路を断ちつつ、AIがログを検索できる状態を保つことが設計上の要点となる。\n\n## MCPと自動修復\n\n実践編ではMCPを用いた具体的な実装例を示し、PIIの保護、AIによる検索性、障害の自動修復を組み合わせたObservability設計を扱っている。",
       "bodyEn": "## Practical Observability Architecture\n\nThis article presents a practical Observability architecture designed to protect PII while preserving AI-driven log searchability. The balance matters because production data flows through the observability stack, creating paths through which PII could enter unless those paths are blocked.\n\nThe design work covers four areas: applications, infrastructure, CI, and LLMs. Each is made observable in a different form suited to the nature of its questions. The source describes this as completing, for the moment, the writing side of the observability stack, while emphasizing that making systems observable is not the end of the task. Protecting PII remains an observability requirement independent of AI.\n\n## Automatic Remediation Powered by MCP\n\nBeyond privacy and searchability, the article addresses automatic remediation powered by MCP. According to the summary, it uses concrete MCP implementation examples to show how PII protection, AI-assisted log searching, and operational efficiency can coexist.\n\nThe practical focus is therefore not only on collecting observable data, but also on controlling sensitive information and using MCP to support remediation.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-04T23:25:08.837Z"
+      "generatedAt": "2026-09-04T23:25:08.837Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ログのPII対策が「やっておくと良い衛生」から「必須」に変わったって、そんなに大きな変化なの？",
+          "en": "The article says log PII protection went from \"nice hygiene\" to \"essential.\" Is that really a big change?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思うよ。これまでログを読める人はDBを読める人とほぼ同じで、ログは追加の経路じゃなかった。でもMCP経由でログを引く非エンジニアはDB権限を持たないんだ。",
+          "en": "I think so. Before, people who could read logs were mostly the same people who could read the DB. But non-engineers pulling logs via MCP don't have DB access, so that assumption breaks."
+        },
+        {
+          "s": "a",
+          "ja": "「信頼境界」って、どういうこと？ちょっとむずかしそう…",
+          "en": "What does \"trust boundary\" mean? It sounds a bit tricky."
+        },
+        {
+          "s": "b",
+          "ja": "一般的には「ここまでは見せていい」という線引きのことだよ。記事だと、ログがDBに触れない人まで個人情報に届く道になったから、その線を引き直す、という流れだね。",
+          "en": "Generally, it's the line for who or what you trust with data. Here, logs became a path to personal info for people without DB access, so that line has to be redrawn."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、CIが失敗したときにAIがログを調べて、PRの提案までしてくれたら楽そうだね。",
+          "en": "So if CI fails and the AI checks the logs and even suggests a PR, that'd be handy, right?"
+        },
+        {
+          "s": "b",
+          "ja": "記事はまさにCI失敗からPR提案まで繋ぐ自動修復を書いているよ。ただ前提として、PIIを守りつつAIから検索できる状態の両立が必要だと言っているね。",
+          "en": "That's what the article covers: auto-remediation from CI failure to a PR proposal. But it's built on first protecting PII while keeping logs searchable by AI."
+        }
+      ]
     },
     "cf23135d6ba00615": {
       "bodyJa": "## Grok 4.5の脚注が示したもの\n\n2026年7月8日、CursorとSpaceXAIが共同訓練したGrok 4.5が発表された。その脚注には、Grok 4.5はCursorBenchで有利になっているとの記載がある。Cursorコードベースの以前のスナップショットが誤って学習に含まれていたためで、正確な影響は不明だという。「ベンチマーク汚染」を一括りにせず、種類ごとに区別して評価結果を読むべきだというのが、この記事の主張である。\n\nCursorの発表は、重複による影響を正確に算定できないとして、Grok 4.5の評価結果からCursorBenchを除外した。該当データは将来のモデルの訓練対象から外し、並行してCursorBenchの大規模更新を進めるとしている。\n\n## FrontierCode 1.1の課題\n\nその前日、CognitionはFrontierCode 1.1を公開した。中心課題は、評価実行中のエージェントが公開Webやパッケージから既存の修正を見つける「不公平なインターネット利用」である。\n\nつまりFrontierCode 1.1が扱ったのは、評価実行時に公開済みの解答へ到達する経路を制御する問題だ。記事は、FrontierCode自体に学習時汚染が確認されたわけではないと明記している。\n\n## 発生段階の違い\n\n同じ週に表面化した2つの問題は、発生した段階が異なると整理されている。\n\nCursorBench/Grok 4.5は、訓練データと評価用コードベースの重複が確認された事例である。FrontierCode 1.1は、評価の実行中に解答へ到達できてしまう経路を制御した事例だ。前者は学習の段階、後者は評価の段階の問題といえる。記事によれば、この違いはこれからのコーディングベンチマークを読むうえで重要になる。\n\n## 評価の読み方\n\n記事は2つの事例を起点に、汚染耐性だけでなく、評価器の妥当性や運営体制まで含めて検討するとしている。検討は2026年7月13日時点で公開されている各運営元の一次資料に基づく。\n\n非公開の訓練コーパスとCursorBenchのタスク本体は外部から監査できない。そのため記事は、公開情報で確認できる範囲と、そこから導く分析を区別して記述する方針である。\n\nなお記事は、前提となる用語の整理としてベンチマークを「AIモデルの能力を測るための共通テスト」と定義するところから本題に入っている。",
@@ -15491,6 +15523,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:39:33.099Z"
+    },
+    "3c70dc9317b0bdb0": {
+      "bodyJa": "技術の進歩があまりに速く、私たちがどんな明日を目指しているのかを定義することさえ難しくなっています。Microsoft Researchのポッドキャスト「The Shape of Things to Come」の今回のエピソードは、その状況を背景に「AIは医療の未来をどう変えうるのか」という問いを扱います。\n\n## 速い進歩の中で未来を描く\n\nこの番組では、Microsoft ResearchのリーダーであるDoug Burgerが各分野の専門家とともに、技術者、政策担当者、事業判断者などの関係者が現在直面している、AIをめぐる難しい課題を掘り下げます。\n\n番組の目標は、AIへの移行が全体として好ましい結果になる未来を築くために必要な共通理解を広げることだと説明されています。個々の技術の紹介にとどまらず、立場の異なる関係者が同じ問題意識を持つことに重きを置いた構成といえます。\n\n## 医療を語る4人の顔ぶれ\n\n今回、Burgerとともに議論するのは3人です。Microsoftのプリンシパル・リサーチ・マネージャーであるAva Amini、同社のチーフ・サイエンティフィック・オフィサーであるEric Horvitz、そしてScripps Researchの医師・研究者で、MicrosoftのAIヘルスアドバイザーも務めるEric Topolです。\n\n## 「何が先に必要か」という問い\n\nエピソードの中心にあるのは、AIが実現する医療の未来はどのようなものか、そしてそこに至る前に何が起きなければならないのか、という問いです。この問いは地球上のすべての人に関わる影響を持つと位置づけられています。\n\n英語の要約では、技術者や政策担当者が利点とリスクを見極める助けになる内容とされています。議論の具体的な結論や個別の論点は、ここで紹介できる範囲では示されていません。医療とAIの関係を、技術の可能性だけでなく、実現に向けた前提条件も含めて考えるための入り口となるエピソードです。",
+      "bodyEn": "## The Shape of Things to Come\n\nMicrosoft Research has published an episode of its podcast series The Shape of Things to Come that asks whether AI can help build a healthier future. The question matters because, in the source's words, it carries ramifications for every individual on the planet.\n\nThe series is led by Microsoft Research leader Doug Burger. According to the announcement, he is joined by experts from across disciplines to work through what it calls the thorniest AI issues facing technologists, policymakers, business decisionmakers, and other stakeholders. The stated goal is to amplify the shared understanding needed to build a future in which the AI transition is a net positive.\n\n## Defining the Tomorrow We're Working Toward\n\nThe source begins from the observation that technical advancement is moving so quickly that it can be hard to define the tomorrow people are working toward. The series is presented as a response to that difficulty, bringing together voices from different fields rather than a single viewpoint.\n\n## Guests on Health and Medicine\n\nFor this episode, Burger is joined by three guests. Ava Amini is a Principal Research Manager at Microsoft. Eric Horvitz is Microsoft's Chief Scientific Officer. Eric Topol is a physician-scientist at Scripps Research and a Microsoft AI health advisor.\n\nThe conversation takes on a two-part question: what the future of medicine might look like with AI, and what needs to happen first. The framing points to both the potential of AI in health and the groundwork that the source suggests must come before that potential is realized.\n\n## Who the Discussion Is For\n\nThe summary of the episode says it is meant to help technologists and policymakers weigh benefits and risks of AI in health. Business decisionmakers are also named among the stakeholders the series addresses. The material does not spell out specific medical applications, findings, or recommendations from the conversation, so the episode itself is the place to find how the guests answer the question of what needs to happen first.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、ふだんの暮らしや仕事だと何が変わる話なの？",
+          "en": "So what does this change in everyday life or work? Is it that kind of story?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事は具体的な新機能の紹介ではなく、医療とAIの未来を議論する対談です。技術者や政策担当者、事業判断者が共通認識を築くのが狙いだそうです。",
+          "en": "This one isn't a new feature announcement. It's a conversation about AI and the future of medicine, meant to build shared understanding among technologists, policymakers and business decision-makers."
+        },
+        {
+          "s": "a",
+          "ja": "前は、こういう話し合いってなかったのかな？",
+          "en": "Did people not have conversations like this before?"
+        },
+        {
+          "s": "b",
+          "ja": "そこは記事からは分からないんです。ただ、技術の進みが速く、目指す明日を描きにくいことがこの番組の出発点だと書かれています。",
+          "en": "The article doesn't say, so I can't tell. It does say tech is moving so fast that defining the tomorrow we're aiming for is hard, and that's the starting point of the series."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、医療にAIを使う前に「何が先に必要か」を考えること、ってことかな？",
+          "en": "So the big takeaway is thinking about what needs to happen first before using AI in medicine?"
+        },
+        {
+          "s": "b",
+          "ja": "いい読み取りですね。記事も「何が先に必要か」を問いにしています。答えは対談の中身を聞いて確かめたいところです。",
+          "en": "Nice reading. The article frames it as a question too: what needs to happen first? The answers are something to check in the conversation itself."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T04:38:37.413Z"
     }
   }
 }

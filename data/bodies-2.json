@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-28T16:30:51.712Z",
-  "count": 434,
+  "generatedAt": "2026-11-28T17:30:59.047Z",
+  "count": 433,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -13314,13 +13314,77 @@
       "bodyJa": "## MCPで権限分担\n\nMCPを使い、AIエージェントには参照系の権限だけを渡し、更新・変更はシステムまたは人間に残す設計パターンを解説する。AIの自律性と安全性のバランスを取る実践的な手法として、AWS上で構成し検証している。\n\n## S3の読み書き\n\n題材はS3オブジェクトの読み書きだ。AIエージェントにはバケット内を読む操作を担わせる一方、更新作業は拒否する。バケットの読み取りと書き込みは、システムまたは人が実施する分担となる。\n\n## IAMユーザー\n\n要件を満たすだけなら、S3の読み取り権限を持つIAMユーザーを1つ作る方法でも済むと説明されている。ただし記事ではその方法を採らず、AWS Identity Centerを用いる。単なる読み取り用ユーザーの作成ではなく、MCPを活用した権限分担が検証の中心である。",
       "bodyEn": "## AI agents\n\nThis article presents an MCP design pattern that gives AI agents read-only permissions while leaving write and update operations to people or the system. The approach matters because it aims to balance AI autonomy with safety by separating lower-risk reference actions from higher-risk changes.\n\n## S3 objects\n\nThe pattern is implemented and tested on AWS using reads and writes of S3 objects as the example. The AI agent is allowed to inspect the contents of a bucket, but attempts to update that content are rejected. A person or the system retains the ability to perform both reads and writes.\n\n## Read-only permissions\n\nThe source notes that the basic requirement could be met by creating a single IAM user with S3 read permissions. However, the article does not use that simpler route and instead describes the division of permissions through an MCP-based setup. The resulting arrangement keeps data modification outside the AI agent’s permitted operations while allowing it to carry out read-only tasks.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T20:53:01.345Z"
+      "generatedAt": "2026-08-30T20:53:01.345Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIには読むだけ、更新は人間って分けるんだね。わざわざIdentity Centerを使ったのはなんで？",
+          "en": "So the AI only reads, and humans handle updates? Why go to the trouble of using Identity Center?"
+        },
+        {
+          "s": "b",
+          "ja": "S3の読み取り用IAMユーザーを1つ作る手もあったそうです。でも人間とAIを同じ土台に載せて、別々の権限境界を引きたかったと書かれています。",
+          "en": "The article says one read-only IAM user for S3 would have worked. But the author wanted humans and AI on the same foundation, each with its own permission boundary."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、AIにバケットの中身は見せたいけど、勝手に変えられたくない人向けってこと？",
+          "en": "So it's for people who want the AI to look inside a bucket, but not change anything on its own?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。この記事では、読ませる操作は実施し、更新作業は拒否される例が出ています。誤操作のリスクを避けられるかも整理の軸です。",
+          "en": "Right. The article shows read operations going through while updates get refused. Whether this avoids accidental AI mistakes is one of the points it examines."
+        },
+        {
+          "s": "a",
+          "ja": "AWS MCP Serverは、ガバナンス機能が充実してるから選んだんだよね。OAuthにも対応してるんだ。",
+          "en": "They picked AWS MCP Server for its governance features, right? And it supports OAuth too."
+        },
+        {
+          "s": "b",
+          "ja": "はい。フルマネージドでOAuth対応、条件キーやトークン失効の機能もあるそうです。認証まわりはGA後も動きがあるので、最新の状況は確認したいですね。",
+          "en": "Yes. It's fully managed with OAuth, plus condition keys and token revocation. The auth side is still changing after GA, so it's worth checking the latest state."
+        }
+      ]
     },
     "6b80fc88b1aec8c5": {
       "bodyJa": "## Memory MCP\n\nClaude CodeのようなAIは、会話が終わるとそれまでのやり取りを覚えていません。そこで、AIに外部機能を追加できるMCPの公式サンプルとして配布されている、会話をまたいだ「記憶」を持たせるサーバーを、AI本体を経由せず直接呼び出して挙動が検証されました。\n\n## 記憶の保存先\n\n同じ名前でもう一度記憶を登録すると、既存内容の上書きやマージは行われず、新しい内容がまるごと無視されると説明されています。また、初期設定では保存先がプロジェクトのフォルダではなく、npm installで作られる場所に置かれます。\n\n## npm install\n\nこのため、npm installを再実行するだけで、保存されていたナレッジグラフの記憶データが消失したとされています。継続的に記憶を保持する運用では、データ永続化に別途対策が必要だと要約されています。",
       "bodyEn": "## Memory MCP server for Claude\n\nA hands-on test found that reinstalling the Memory MCP server through npm erased its stored knowledge graph data. The result matters because the server is intended to give an AI “memory” across conversations, while an AI such as Claude Code does not retain previous exchanges after a conversation ends.\n\n## Model Context Protocol\n\nThe server is distributed as an official sample of MCP, or Model Context Protocol, a mechanism for adding external capabilities to an AI. The test examined the server directly, without going through the AI itself, to check its behavior.\n\nThe test also found that registering memory again under the same name did not overwrite or merge the existing entry. Instead, the new content was ignored in full.\n\n## Data persistence\n\nUnder the default configuration, the memory was not stored in the project folder. Its storage location was created by npm install, and running npm install again caused the knowledge graph memory data to disappear.\n\nAccording to the existing summary, using the server where persistent memory is required therefore needs a separate data-persistence measure.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T20:53:28.266Z"
+      "generatedAt": "2026-08-30T20:53:28.266Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "このサーバーを入れると、普段のClaude Codeの使い方で何が変わるの？",
+          "en": "If I add this server, what actually changes when I use Claude Code day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "会話をまたいで覚えておく「記憶」を持たせるための公式サンプルです。ただ、初期設定だと保存先がnode_modules内なので、入れ直すと消えます。",
+          "en": "It's an official sample meant to give the AI memory across conversations. But by default it saves inside node_modules, so reinstalling wipes it."
+        },
+        {
+          "s": "a",
+          "ja": "え、入れ直しただけで消えちゃうの？ 前はそういう心配はなかったのかな？",
+          "en": "Wait, just reinstalling erases it? Was that ever not a worry before?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では従来との比較は書かれていないので、違いは分かりません。分かるのは、同じ名前で再登録すると新しい内容が無視される挙動もあることです。",
+          "en": "This article doesn't compare it with earlier behavior, so I can't say. It does report that registering the same name again ignores the new content."
+        },
+        {
+          "s": "a",
+          "ja": "名前から想像する動きと違う、ってことが一番の収穫かな。入れれば安心、じゃないんだね。",
+          "en": "So the big takeaway is that it doesn't behave the way its name suggests. Installing it isn't enough, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。記事だと、運用で使うなら保存先をどう守るかを別に考える必要がある、という点に注目です。",
+          "en": "Right. The article suggests that for real use, you'll need to plan separately how to protect where the data is saved."
+        }
+      ]
     },
     "43807172154fa89a": {
       "bodyJa": "Metaは、パーソナルAIエージェント「Muse」をオーストラリアで本日から提供開始した。質問に答えるだけでなく、実際に作業を進めるエージェントとして打ち出されており、タイトルでは「すべての人のための世界初のパーソナルAIエージェント」と紹介されている。\n\n## 質問に答えるだけではない\n\nMuseは、単に問いへ回答するのではなく、実際に仕事をこなすことを特徴とするとされる。利用者が物事を把握し続けられるよう手助けし、タスクやプロジェクトを肩代わりしてくれると説明されている。\n\nさらに、長期的な目標を行動計画に落とし込む役割も担う。目標を掲げるだけで終わらせず、実行できる形に変えていく点が、このエージェントの位置づけの中心にある。\n\n## 現地向けコネクターが順次登場\n\nオーストラリアでは本日から利用でき、現地向けのコネクター体験が順次展開される。対象分野は、創作、買い物、不動産、フィットネス、エンタメの5つだ。\n\n展開は段階的に進むため、これらがすべて一度に出そろうわけではない。Metaは、コネクターがMuseにさまざまなことができる大きな理由のひとつだと説明している。今回の提供開始は、Museのグローバル発表に続くものだ。\n\n## 利用者が握るアクセス権限\n\nMetaはMuseを、安全で、セキュアで、プライベートで、広く利用できるパーソナルAIエージェントとして、ゼロから作り上げたと述べている。\n\n利用者はそれぞれ自分のMuseを自分でコントロールできる。Museにどこまでアクセスを許すかは、本人が決める仕組みだ。作業を任せる存在だからこそ、この権限管理が設計上の柱のひとつに据えられていることがうかがえる。\n\n日常のタスクや長期的な目標を任せたい人にとって、現地向けコネクターがどのように広がっていくかが、今後の利用体験を左右する要素になりそうだ。",
@@ -14345,44 +14409,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T11:27:19.904Z"
-    },
-    "255f21e05c50335e": {
-      "bodyJa": "技術の進歩があまりに速く、私たちがどんな明日を目指しているのかを定義することさえ難しくなっています。Microsoft Researchのポッドキャスト「The Shape of Things to Come」の今回のエピソードは、その状況を背景に「AIは医療の未来をどう変えうるのか」という問いを扱います。\n\n## 速い進歩の中で未来を描く\n\nこの番組では、Microsoft ResearchのリーダーであるDoug Burgerが各分野の専門家とともに、技術者、政策担当者、事業判断者などの関係者が現在直面している、AIをめぐる難しい課題を掘り下げます。\n\n番組の目標は、AIへの移行が全体として好ましい結果になる未来を築くために必要な共通理解を広げることだと説明されています。個々の技術の紹介にとどまらず、立場の異なる関係者が同じ問題意識を持つことに重きを置いた構成といえます。\n\n## 医療を語る4人の顔ぶれ\n\n今回、Burgerとともに議論するのは3人です。Microsoftのプリンシパル・リサーチ・マネージャーであるAva Amini、同社のチーフ・サイエンティフィック・オフィサーであるEric Horvitz、そしてScripps Researchの医師・研究者で、MicrosoftのAIヘルスアドバイザーも務めるEric Topolです。\n\n## 「何が先に必要か」という問い\n\nエピソードの中心にあるのは、AIが実現する医療の未来はどのようなものか、そしてそこに至る前に何が起きなければならないのか、という問いです。この問いは地球上のすべての人に関わる影響を持つと位置づけられています。\n\n英語の要約では、技術者や政策担当者が利点とリスクを見極める助けになる内容とされています。議論の具体的な結論や個別の論点は、ここで紹介できる範囲では示されていません。医療とAIの関係を、技術の可能性だけでなく、実現に向けた前提条件も含めて考えるための入り口となるエピソードです。",
-      "bodyEn": "## The Shape of Things to Come\n\nMicrosoft Research has published an episode of its podcast series The Shape of Things to Come that asks whether AI can help build a healthier future. The question matters because, in the source's words, it carries ramifications for every individual on the planet.\n\nThe series is led by Microsoft Research leader Doug Burger. According to the announcement, he is joined by experts from across disciplines to work through what it calls the thorniest AI issues facing technologists, policymakers, business decisionmakers, and other stakeholders. The stated goal is to amplify the shared understanding needed to build a future in which the AI transition is a net positive.\n\n## Defining the Tomorrow We're Working Toward\n\nThe source begins from the observation that technical advancement is moving so quickly that it can be hard to define the tomorrow people are working toward. The series is presented as a response to that difficulty, bringing together voices from different fields rather than a single viewpoint.\n\n## Guests on Health and Medicine\n\nFor this episode, Burger is joined by three guests. Ava Amini is a Principal Research Manager at Microsoft. Eric Horvitz is Microsoft's Chief Scientific Officer. Eric Topol is a physician-scientist at Scripps Research and a Microsoft AI health advisor.\n\nThe conversation takes on a two-part question: what the future of medicine might look like with AI, and what needs to happen first. The framing points to both the potential of AI in health and the groundwork that the source suggests must come before that potential is realized.\n\n## Who the Discussion Is For\n\nThe summary of the episode says it is meant to help technologists and policymakers weigh benefits and risks of AI in health. Business decisionmakers are also named among the stakeholders the series addresses. The material does not spell out specific medical applications, findings, or recommendations from the conversation, so the episode itself is the place to find how the guests answer the question of what needs to happen first.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これって、ふだんの暮らしや仕事だと何が変わる話なの？",
-          "en": "So what does this change in everyday life or work? Is it that kind of story?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事は具体的な新機能の紹介ではなく、医療とAIの未来を議論する対談です。技術者や政策担当者、事業判断者が共通認識を築くのが狙いだそうです。",
-          "en": "This one isn't a new feature announcement. It's a conversation about AI and the future of medicine, meant to build shared understanding among technologists, policymakers and business decision-makers."
-        },
-        {
-          "s": "a",
-          "ja": "前は、こういう話し合いってなかったのかな？",
-          "en": "Did people not have conversations like this before?"
-        },
-        {
-          "s": "b",
-          "ja": "そこは記事からは分からないんです。ただ、技術の進みが速く、目指す明日を描きにくいことがこの番組の出発点だと書かれています。",
-          "en": "The article doesn't say, so I can't tell. It does say tech is moving so fast that defining the tomorrow we're aiming for is hard, and that's the starting point of the series."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、医療にAIを使う前に「何が先に必要か」を考えること、ってことかな？",
-          "en": "So the big takeaway is thinking about what needs to happen first before using AI in medicine?"
-        },
-        {
-          "s": "b",
-          "ja": "いい読み取りですね。記事も「何が先に必要か」を問いにしています。答えは対談の中身を聞いて確かめたいところです。",
-          "en": "Nice reading. The article frames it as a question too: what needs to happen first? The answers are something to check in the conversation itself."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T04:38:37.413Z"
     },
     "7cf69f7ae5c77b67": {
       "bodyJa": "AIコーディングツールはコードを素早く生成できますが、速度だけではソフトウェアエンジニアリングの最も難しい課題は解決しません。GitHub Copilotを実務でどう使いこなすかについて、3人のJava Championが具体例と実践を語っています。\n\n## 速度だけでは足りない\n\n記事は、AIが生成したコードをそのまま使えば済むわけではないという前提から始まります。開発者には、AIに文脈を与えること、出てきた結果を検証すること、保守性を守ることが引き続き求められます。さらに、最終的に出荷されるものへの責任も開発者自身に残るとされています。\n\n## 3人のJava Champion\n\n話を聞いたのは、いずれもJavaを10年以上使ってきた3人のJava Championです。経験豊富な開発者がこのバランスをどう取っているかを探るのが狙いで、本番開発とオープンソースの両方でGitHub Copilotを使った具体例が紹介されています。あわせて、AIが生成した出力を信頼できるソフトウェアへ仕上げるために各人が実践している方法も共有されています。\n\n## Hypersistenceでの活用\n\n「最近GitHub Copilotはどのように役立ったか」という問いに対する回答の一つとして、Hypersistence UtilsとHypersistence Optimizerの両方で使っているという例が挙がっています。用途は、さまざまな機能の分析、設計、実装です。コードを書く工程だけでなく、その前段にあたる分析や設計にも使われている点が読み取れます。\n\n## 文脈・検証・保守性\n\nこの記事で繰り返し示されているのは、文脈を渡し、結果を確かめ、保守しやすい状態を保つという姿勢です。Copilotの生成速度を活かしつつ、品質と説明責任は人間が引き受ける、という考え方といえます。AI支援で書いたコードを信頼できるものにしたい開発者にとって、経験者がどんな習慣を持っているかを知る手がかりになります。",

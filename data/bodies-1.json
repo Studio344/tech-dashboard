@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T16:30:51.712Z",
+  "generatedAt": "2026-11-28T17:30:59.047Z",
   "count": 422,
   "bodies": {
     "7b752c9b3e3af2c6": {
@@ -13876,7 +13876,39 @@
       "bodyJa": "## Ironwood TPU\n\nGoogleは、Ironwood（TPU v7）上でQwen 3.5-397BのMixture-of-Experts（MoE）モデルを効率的に動かすためのシステムエンジニアリング実践ガイドを公開した。大規模なオープンモデルをTPUで本番運用する際の実践的な知見を示す内容とされる。\n\n## JAX/Pallas\n\n397Bパラメータのモデルを提供するため、エンジニアはJAX/Pallasによるモジュール式の最適化スタックを開発した。特にprefillの比重が大きいワークロードでは、推論を最大4.7倍高速化したと説明されている。\n\n## シャーディング\n\n最適化では、ハードウェアの厳しいシャーディング制約を回避したという。ガイドは、Ironwood上でQwen 3.5-397B MoEを展開するチームに向け、効率的な運用に役立つ技術を扱っている。",
       "bodyEn": "## Qwen 3.5-397B on Ironwood\n\nGoogle published a systems engineering guide to optimizing the 397B-parameter Qwen 3.5 Mixture-of-Experts model on Ironwood, also identified as TPU v7. The guide matters for teams seeking practical techniques for serving large open-weight models efficiently on TPU infrastructure.\n\n## Modular JAX/Pallas stack\n\nTo serve the model on Ironwood TPUs, engineers developed a modular optimization stack using JAX and Pallas. According to the source excerpt, this stack achieved up to a 4.7x inference speedup for workloads dominated by prefill processing.\n\nThe result is specifically framed around inference optimization rather than a change to the model itself. The modular stack provides the technical basis for running Qwen 3.5-397B more efficiently on the stated TPU hardware.\n\n## Hardware sharding constraints\n\nThe source also says the team bypassed severe hardware sharding constraints while developing the serving approach. The published material presents these optimization methods as practical systems-engineering knowledge for operating a large open model in production on TPU infrastructure.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T20:50:13.086Z"
+      "generatedAt": "2026-08-30T20:50:13.086Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "400 GBの重みをHBMに載せるのが大変、って書いてあったよね。なんでそんなに難しいの？",
+          "en": "The article says loading 400 GB of weights into HBM is hard. Why is that so tough?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、モデルが大きいうえに、ハードを使い切ることも求められるのが課題だと説明しているよ。HBMは高速メモリのことだね。",
+          "en": "The article frames it as two jobs: fit a huge model, and still use the hardware fully. HBM is just high-speed memory, by the way."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ「モジュール式でモデルに依存しない」戦略って、新しいモデルが出るたびに役立つってこと？",
+          "en": "So a modular, model-agnostic strategy would help each time a new model comes out? Do I have that right?"
+        },
+        {
+          "s": "b",
+          "ja": "そのとおり。新しいモデルごとに何か月もかけて個別に最適化する余裕はもうない、というのが記事の問題意識なんだ。",
+          "en": "Yes. The article's concern is that teams can't keep spending months optimizing every new model family on its own."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。試行錯誤じゃなく、原理から考えて、使い回せる形にするってことだね。",
+          "en": "I see. Start from first principles instead of trial and error, and make it reusable. Is that the gist?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、その方向性だね。ただ、この記事の冒頭だけでは具体的な手法や効果までは分からないよ。そこは続きを確かめたいところだね。",
+          "en": "Right, that's the direction. But this opening doesn't spell out the specific techniques or results, so those would need checking in the full guide."
+        }
+      ]
     },
     "2eba3bd38fed592a": {
       "bodyJa": "検索APIが返すのは、順位付きのスニペットとURL、メタデータである。ツール利用エージェントはこれを手がかりに、答えるか、再検索するか、ページを取得するかを決める。本研究はこの返却内容を「意思決定面」として評価し、精度が近くても、エージェントが目にする証拠には差があることを示したと報告されている。\n\n## 検索APIの決定面\n\n検索APIは単なる情報の入口ではない。エージェントが次の行動を選ぶ際に見る材料そのものである。そのため、返されるスニペットやURL、メタデータの内容が、判断の方向に影響しうる。研究はこの点に着目し、最終的な正答率だけでなく、判断の根拠となる可視的な証拠の側を評価対象にしている。\n\n## 実験の設計\n\n評価には、SealQA-Hardサブセット254問から固定抽出した100問を用いた。エージェントは凍結したGPT-5.4を1つだけ使い、オーケストレーションのハーネスも固定している。ページ取得のバックエンドは共有とし、比較対象はBrave、Tavily、Firecrawlの3つの検索APIである。検索APIの違いだけが結果に反映されるよう、他の条件をそろえた構成といえる。\n\n可視のURL単位の証拠には、Kimi-K2.6をオラクルとしてラベルを付けた。回答の正誤は、これとは別の回答監査で確認している。\n\n## 正答数は25・25・26\n\n回答監査の結果、100問中の正答数は3つのAPIで25、25、26だった。観測された精度はほぼ並んでいる。\n\nただし著者らは、この数字が示すのは観測上の精度が近いことであり、APIが同等であることの証明にはならないと明記している。\n\n## 同等とは言えない\n\n研究の主張は、精度が近くても、APIが返す証拠の質や多様性には大きな差があり、エージェントの意思決定に目に見えにくい偏りを生みうるという点にある。正答数だけを比べると、この違いは見えにくい。検索APIを選ぶ際に精度の数字だけで判断すると、エージェントが実際に頼る証拠の違いを見落とす可能性がある、という含意が読み取れる。",

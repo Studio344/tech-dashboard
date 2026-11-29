@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T23:30:53.386Z",
+  "generatedAt": "2026-11-29T00:30:53.822Z",
   "count": 433,
   "bodies": {
     "d9b0da9f34ed444d": {
@@ -11688,7 +11688,39 @@
       "bodyJa": "Hugging Faceは、検索拡張生成（RAG）パイプラインの精度向上を狙ったオープンなリランカーモデル群「Ettin Reranker」を公開した。候補文書をより正確かつ効率的に並べ替えることで、ローカルLLM環境でも高品質な検索結果を得やすくする狙いがある。\n\nリランカーは、RAGにおける二段階検索の後段を担うモデルだ。一般的なRAGでは、まず埋め込みベクトルによる類似度検索で数十件程度の候補文書を高速に絞り込み、その後にリランカーが質問文と各文書を突き合わせて関連度を精密に評価し直す。埋め込みモデルが質問と文書を別々にベクトル化する「バイエンコーダ」であるのに対し、多くのリランカーは質問と文書を一組にして同時に処理する「クロスエンコーダ」構成を取り、文脈の対応関係をより深く捉えられるとされる。その分だけ計算コストは高いが、少数の候補に絞ってから適用するため実用的な速度を保ちやすい。\n\nEttin Rerankerはオープンモデルとして公開されており、重みをダウンロードして自前の環境で動かせる点が特徴となる。外部APIに依存しないため、機密性の高いデータを社外に出さずに処理できるほか、用途に合わせた微調整やコスト管理の面でも柔軟性が高いと見られる。sentence-transformersなどの既存ライブラリと組み合わせれば、現行のRAG構成へ比較的容易に組み込める可能性がある。\n\nリランカー分野では、これまでもCohereの「Rerank」やJina AI、BAAIの「BGE reranker」、mixedbreadなどが商用・オープン双方でモデルを提供してきた。近年はRAGの普及に伴って再順位付けの重要性が再認識されており、検索の初段だけでは拾いきれない微妙な関連性を補う手段として注目が集まっている。Ettin Rerankerがどの程度の精度と効率を示すかは、公開されたベンチマークや実運用での検証を通じて明らかになっていくとみられる。",
       "bodyEn": "Hugging Face has introduced the Ettin Reranker family, a set of open reranking models aimed at improving the quality of retrieval-augmented generation (RAG) pipelines. Rerankers sit at a crucial but often overlooked point in modern search systems, and releasing them under open terms matters because it gives developers building local and self-hosted LLM applications a transparent alternative to proprietary reranking APIs.\n\nTo understand why reranking is useful, it helps to recall how a typical retrieval pipeline works. When a user submits a query, a first-stage retriever pulls a set of candidate documents from a large corpus. This first stage usually relies on either lexical methods such as BM25 or dense embedding models, often called bi-encoders, that encode queries and documents separately for fast approximate nearest-neighbor search. These methods are efficient enough to scan millions of passages, but because they compress meaning into fixed vectors or rely on term overlap, they can miss subtle relevance signals. A reranker addresses this by taking the top candidates, typically a few dozen, and scoring each query-document pair jointly. This cross-encoder approach lets the model attend to the full interaction between the query and each passage, generally producing more accurate ordering at the cost of higher latency.\n\nThe Ettin Reranker models are described as a suite, which suggests they come in multiple sizes so teams can trade off accuracy against speed and memory. Smaller variants are typically better suited to CPU inference or resource-constrained edge deployments, while larger ones aim for maximum ranking quality on GPU hardware. The naming appears to connect the rerankers to the earlier Ettin project, an open collection of paired encoder and decoder models trained under matched conditions. If the rerankers are built on those encoder backbones, they would inherit the benefit of a fully documented and reproducible training recipe, which is one of the recurring selling points of open-model releases and a contrast to systems whose training data and procedures are undisclosed.\n\nFor practitioners, the practical appeal is straightforward. Adding a reranking step is one of the higher-leverage improvements available in a RAG system, because it directly controls which passages the language model actually sees. Feeding a generator cleaner, more relevant context reduces hallucination risk and can improve answer faithfulness without changing the LLM itself. Because rerankers operate independently of the first-stage retriever, they can usually be slotted into an existing stack with minimal disruption, whether that stack uses a vector database, a keyword index, or a hybrid of both.\n\nThe release also fits into a broader industry pattern. Reranking has become a competitive product category, with hosted offerings such as Cohere Rerank and Voyage AI's rerankers, alongside open efforts from groups like BAAI, whose BGE reranker models are widely used, as well as Jina AI and mixedbread. Open reranker checkpoints are commonly distributed in formats compatible with the Sentence Transformers library and the wider Transformers ecosystem, which lowers the barrier to adoption. Related approaches worth knowing include late-interaction models such as ColBERT, which occupy a middle ground between fast bi-encoders and heavier cross-encoders by storing token-level representations.\n\nSeveral caveats apply. Reranker performance is sensitive to domain and language, so benchmark results reported on standard suites like BEIR or MTEB do not always transfer cleanly to a specific corpus, and teams are generally advised to evaluate on their own data. Latency is another consideration, since scoring many candidates through a cross-encoder adds compute that can matter in interactive applications; batching, quantization, and limiting the candidate pool are common mitigations. Licensing and context-length limits also shape how a given model can be deployed, and these details should be verified against the official model cards.\n\nOverall, the Ettin Reranker family adds to a growing menu of open components for building retrieval systems without depending on external services. For developers working on local LLM deployments, where data privacy, cost control, and full-stack transparency are often priorities, an openly released reranker with a documented lineage is a meaningful addition. As with any new release, its real-world value will depend on independent evaluation and how it compares against established open baselines on relevant tasks.",
       "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-11T22:01:51.906Z"
+      "generatedAt": "2026-07-11T22:01:51.906Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "6つも一気に出たんだね。しかも各サイズで最先端って書いてあるけど、これって大きいこと？",
+          "en": "Six models at once, and each one is called state-of-the-art for its size. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、6モデルが各サイズで最先端とされています。データと学習手順まで全部公開されているのも、大きな点かもね。",
+          "en": "The post says all six lead at their sizes. And they're releasing the data and the full training recipe too, which may matter just as much."
+        },
+        {
+          "s": "a",
+          "ja": "蒸留レシピって何？ お手本をまねして学ぶ感じなのかな。",
+          "en": "What's a distillation recipe? Is it like learning by copying a model that's already good?"
+        },
+        {
+          "s": "b",
+          "ja": "近いよ。別のモデルの点数をお手本にして学ばせる方法のこと。ここでは mxbai-rerank-large-v2 のスコアがお手本だね。",
+          "en": "Pretty much. One model learns by matching another model's scores. Here, the teacher scores come from mxbai-rerank-large-v2."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ自分なら、検索で出てきた候補を、より正確に並べ替える役に使えるかな？",
+          "en": "So I could use one to reorder search results more accurately, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そんな使い方が想定されているみたい。評価は embeddinggemma-300m と組み合わせた MTEB(eng, v2) Retrieval なので、まず Usage と Results を見るといいかも。",
+          "en": "That seems to be the idea. The test pairs it with embeddinggemma-300m on MTEB(eng, v2) Retrieval, so check Usage and Results first."
+        }
+      ]
     },
     "a61919bc21c25c38": {
       "bodyJa": "Google DeepMindは、細胞の老化を逆転させ得る遺伝的要因を高速に特定する研究成果を公表した。膨大な遺伝子の組み合わせから有望な候補を効率的に絞り込む手法で、老化に関連する疾患の治療法開発を加速する可能性がある。\n\n細胞老化とは、分裂能力を失った細胞が体内に蓄積し、周囲の組織に炎症性の物質を放出することで、加齢に伴うさまざまな機能低下や疾患の一因になるとされる現象を指す。こうした老化を巻き戻す鍵として近年注目されているのが、山中伸弥氏が発見した初期化因子(いわゆる山中因子)による「部分的リプログラミング」だ。細胞を完全に幼若化させず、若い状態の特徴だけを取り戻させる試みが世界中で進められている。\n\nただし、どの遺伝子をどの程度操作すれば安全に若返り効果が得られるのかを実験だけで探索するのは、組み合わせが天文学的で時間もコストも膨大になる。DeepMindが示したアプローチは、機械学習を用いて有望な遺伝子候補を事前に予測し、実験による検証の対象を大幅に絞り込む点に特徴があると見られる。同社はこれまでもタンパク質の立体構造を予測するAlphaFoldなどで生物学分野に大きな影響を与えており、今回の研究もその延長線上に位置づけられる。\n\n老化や長寿の研究には、Alphabet傘下のCalicoをはじめ、Altos LabsやRetro Biosciencesなど巨額の資金を集める企業が相次いで参入している。AIによる遺伝子スクリーニングの高速化は、こうした競争の中で創薬の初期段階を効率化する手段として期待される。\n\n一方で、細胞レベルや動物実験で得られた知見がそのままヒトの治療に結びつくとは限らず、安全性や倫理面の検証には相応の時間を要する。今回の成果は治療そのものではなく、あくまで探索を加速する基盤技術と捉えるのが妥当だろう。実用化までの道のりは長いものの、老化を「操作可能な生物学的プロセス」として理解しようとする研究の進展を示す一例といえる。",
@@ -15084,82 +15116,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:39:06.347Z"
     },
-    "7cf69f7ae5c77b67": {
-      "bodyJa": "AIコーディングツールはコードを素早く生成できますが、速度だけではソフトウェアエンジニアリングの最も難しい課題は解決しません。GitHub Copilotを実務でどう使いこなすかについて、3人のJava Championが具体例と実践を語っています。\n\n## 速度だけでは足りない\n\n記事は、AIが生成したコードをそのまま使えば済むわけではないという前提から始まります。開発者には、AIに文脈を与えること、出てきた結果を検証すること、保守性を守ることが引き続き求められます。さらに、最終的に出荷されるものへの責任も開発者自身に残るとされています。\n\n## 3人のJava Champion\n\n話を聞いたのは、いずれもJavaを10年以上使ってきた3人のJava Championです。経験豊富な開発者がこのバランスをどう取っているかを探るのが狙いで、本番開発とオープンソースの両方でGitHub Copilotを使った具体例が紹介されています。あわせて、AIが生成した出力を信頼できるソフトウェアへ仕上げるために各人が実践している方法も共有されています。\n\n## Hypersistenceでの活用\n\n「最近GitHub Copilotはどのように役立ったか」という問いに対する回答の一つとして、Hypersistence UtilsとHypersistence Optimizerの両方で使っているという例が挙がっています。用途は、さまざまな機能の分析、設計、実装です。コードを書く工程だけでなく、その前段にあたる分析や設計にも使われている点が読み取れます。\n\n## 文脈・検証・保守性\n\nこの記事で繰り返し示されているのは、文脈を渡し、結果を確かめ、保守しやすい状態を保つという姿勢です。Copilotの生成速度を活かしつつ、品質と説明責任は人間が引き受ける、という考え方といえます。AI支援で書いたコードを信頼できるものにしたい開発者にとって、経験者がどんな習慣を持っているかを知る手がかりになります。",
-      "bodyEn": "## Speed alone is not enough\n\nAI coding tools can generate code quickly, but the source argues that speed does not solve the hardest software engineering problems. Developers still need to provide context, validate results, protect maintainability, and remain accountable for what ships. That is the frame for a set of conversations with experienced Java developers about how they use GitHub Copilot.\n\n## Three Java Champions\n\nThe article draws on interviews with three Java Champions, each with more than a decade of experience using Java. According to the source, they shared concrete examples of using GitHub Copilot in both production work and open source. They also described the practices they follow to turn AI-generated output into reliable software. The piece is organized around tips collected from these conversations, which is useful for developers who want AI-assisted code they can trust.\n\n## How has Copilot helped you recently?\n\nThe article poses this question to its interviewees. The one answer the source presents in full comes from a developer who says they have been using GitHub Copilot to analyze, design, and implement various features in two projects, Hypersistence Utils and Hypersistence Optimizer. That description covers more than code generation. It spans analysis and design as well as implementation, which fits the article's point that the tool is used within a broader engineering workflow rather than only to produce code faster.\n\n## What readers can take from it\n\nThe central message is that the value of AI coding tools depends on the habits around them. The article names three of these: giving the tool context, checking its results, and keeping the code maintainable. It also stresses that developers stay responsible for what they release. Readers who want practical, experience-based examples of how to apply these ideas with GitHub Copilot, in both commercial and open source settings, are the audience the piece is written for.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Java Championが3人も出てくるんだね。どの人も10年以上のJava経験ってあるけど、これって大きいこと？",
-          "en": "Three Java Champions, each with over ten years of Java experience. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、経験豊富な人がAIとどう付き合うかを知るために3人に話を聞いています。速さだけでは難しい問題は解けない、という前提なんです。",
-          "en": "The article talked to them to see how seasoned developers balance AI use. Its starting point is that speed alone doesn't solve the hardest engineering problems."
-        },
-        {
-          "s": "a",
-          "ja": "「文脈を渡す」ってどういうこと？Copilotに何を渡すのかな。",
-          "en": "What does \"provide context\" mean? What are we handing to Copilot?"
-        },
-        {
-          "s": "b",
-          "ja": "記事に細かい手順はないけど、一般的には、何を作りたいかや周りの状況を伝えることかな。そうすると的外れな答えが減るかもね。",
-          "en": "The article doesn't spell out steps. Generally it means telling the tool what you're building and the surrounding situation, which might cut down off-target answers."
-        },
-        {
-          "s": "a",
-          "ja": "私なら、新しい機能の分析や設計から相談してみたいな。でも最後まで任せていいの？",
-          "en": "I'd try it for analyzing and designing a new feature. But can I leave it to finish the job?"
-        },
-        {
-          "s": "b",
-          "ja": "記事は、結果の検証や保守性の確保、出荷するものへの責任は開発者に残ると言っています。分析や設計、実装に使う例はありますが、任せきりではないんです。",
-          "en": "The article says developers still validate results, protect maintainability, and stay accountable for what ships. It mentions analysis, design and implementation, but not hands-off use."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T08:39:14.739Z"
-    },
-    "73f986d3e9b463d0": {
-      "bodyJa": "GitHub Copilot app 入門シリーズの最新回は、Copilot にプロジェクト固有のルールを把握させる方法を扱っている。AI との作業では文脈が重要であり、規約やスクリプトをリポジトリ内に置いておけば、毎回同じ説明を繰り返さずに済むと説明されている。\n\n## コードベースごとの流儀\n\nどのコードベースにも、その場所ならではのハウスルールがある。コンポーネントをどう構成するか、どのスクリプトを実行するか、フレームワークやファイルの種類ごとにどの規約が適用されるか、といったことだ。Copilot はプロジェクト全体にわたる変更を手伝えるが、こうしたルールを知っているときのほうがよく機能するとされる。\n\nその知識の多くはリポジトリの中に置いておける。そうすれば Copilot が自動的に拾い上げるため、新しいタスクを始めるたびに同じ標準、スクリプト、ワークフローを人が説明し直す必要がなくなる。\n\n## 4つの調整方法\n\n今回の記事では、Copilot がプロジェクトに合わせて動く仕組みを整える方法として、4つの手法が紹介されている。そのうち、カスタム指示、エージェントスキル、カスタムエージェントの3つについて、役割の違いが次のように示されている。\n\n## 指示・スキル・エージェント\n\nカスタム指示は、Copilot が従うべき規約を伝えるためのものである。いわば、そのプロジェクトで守ってほしいルールを書き添えておく手段にあたる。\n\nエージェントスキルは、繰り返し行う手順をひとまとめにするためのものとされる。毎回同じ流れで進めたい作業を、再利用できる形で用意しておく発想だ。\n\nカスタムエージェントは、より大きなタスクに対して専門的なガイダンスをもたらす。規約を伝える、手順をまとめる、専門的な助言を加えるという形で、それぞれ異なる角度から Copilot の振る舞いを方向づけるものと整理できる。",
-      "bodyEn": "## Context matters with AI\n\nThis installment of the GitHub Copilot app for Beginners series looks at how to help Copilot understand a codebase. The source frames the problem simply: every project has its own house rules, and Copilot works best when it knows them.\n\nAccording to the source, those rules include how components are structured, which scripts to run, and which conventions apply to different frameworks and file types. Copilot can help make changes across a project, but it is more effective when it has this knowledge in hand.\n\n## Rules that live in the repository\n\nThe central idea is that much of this knowledge can be stored inside the repository itself. Copilot can then pick it up automatically, rather than a developer having to explain the same standards, scripts, and workflows each time a new task begins. For anyone who finds themselves repeating the same background to Copilot, this is the practical benefit the article highlights.\n\n## Four ways to tailor Copilot\n\nThe article says it will cover four ways to tailor how Copilot works with a project. The source text describes three of them:\n\nCustom instructions communicate the conventions Copilot should follow. In other words, they are the place to state a project's expected practices.\n\nAgent skills package repeatable procedures. They suit work that follows the same steps more than once.\n\nCustom agents bring specialized guidance to larger tasks. They are positioned for bigger pieces of work where focused direction helps.\n\nThe fourth method is not named in the material available here, so this explainer does not describe it.\n\n## What to take from it\n\nThe summary of the installment is that conventions and scripts can be kept in the repo so Copilot learns them without repeated prompting. The article is aimed at beginners using the GitHub Copilot app and is part of an ongoing series. Beyond the descriptions above, the source does not provide setup steps, file names, or examples, so the specifics of how each method is configured are left to the full installment.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "毎回同じ説明をしなくていいって書いてあったね。Copilotはどうやってルールを知るの？",
-          "en": "It says we don't have to repeat the same explanations every time. How does Copilot learn the rules?"
-        },
-        {
-          "s": "b",
-          "ja": "規約やスクリプトをリポジトリの中に置いておくと、Copilotが自動で拾ってくれる、という考え方だよ。",
-          "en": "The idea is to keep conventions and scripts inside the repository, so Copilot can pick them up automatically."
-        },
-        {
-          "s": "a",
-          "ja": "チームの決まりごとを置いておけば、新しい作業のたびに説明し直さなくていいってこと？ 手順も置けるのかな？",
-          "en": "So if we store our team's rules there, we skip re-explaining on each new task? Can procedures go in too?"
-        },
-        {
-          "s": "b",
-          "ja": "カスタム指示は守ってほしい規約を伝える役で、エージェントスキルは繰り返す手順をまとめる役だよ。",
-          "en": "Custom instructions communicate the conventions to follow, and agent skills package repeatable procedures."
-        },
-        {
-          "s": "a",
-          "ja": "つまりプロジェクトの「家のルール」を先に置いておくと、Copilotが合わせやすくなるんだね。",
-          "en": "So we put our project's house rules in place first, and Copilot can work with them more easily."
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただ記事は「知識の多く」を置けると言っていて、全部とは言っていないよ。大きな作業にはカスタムエージェントも挙がってるね。",
-          "en": "Right. But the article says \"much of\" that knowledge can live in the repo, not all of it. Custom agents are mentioned for larger tasks."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T08:40:12.714Z"
-    },
     "9fcf2d5751e209ad": {
       "bodyJa": "## ChatGPT Workとは\n\nOpenAIはChatGPTを、単なる質問応答ツールから、複雑で大規模な仕事を共同で進められるパートナーへと位置づけ直した。プロフェッショナルな業務での活用範囲が広がるとされる。\n\nこの文脈で紹介されているのが「ChatGPT Work」だ。\n\n## アプリやファイルをまたぐ動き\n\nChatGPT Workは、ユーザーのアプリやファイルをまたいで行動できるエージェントと説明されている。必要であれば数時間にわたってプロジェクトに付き添い、与えられた目標を完成した成果物へ仕上げることを担う。\n\n質問に答えるだけでなく、仕事そのものを前へ進める役割を担う点が特徴とされる。",
       "bodyEn": "## ChatGPT Work as an agent\n\nOpenAI has repositioned ChatGPT from a simple question-answering tool into a collaborator for complex, high-stakes work. According to the announcement, this widens its role in professional settings and makes it a partner for ambitious projects.\n\n## Action across apps and files\n\nThe source describes ChatGPT Work as an agent that can take action across a user's apps and files. It can reportedly stay with a project for hours if needed, and its stated purpose is to turn a goal into finished work.\n\nThe announcement frames this as a shift beyond Q&A toward sustained, hands-on involvement in larger tasks.",
@@ -15399,6 +15355,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T09:38:33.899Z"
+    },
+    "cb4f638784301c3b": {
+      "bodyJa": "## Copilot アプリから VS Code へ\n\nGitHub Copilot アプリのセッションを Visual Studio Code で直接開き、そのまま作業を続けられると説明されている。エージェントが変更の大部分を終えたあと、細部の確認や手作業での修正、ローカルでの実行といった工程を、同じ流れの中で進められる点が要点だ。\n\n## 作業が分断される場面\n\n想定されているのは、エージェントが変更の大半を完了した段階だ。開発者はここで、ある実装の細部を確認し、数行を手で直し、出荷前にプロジェクトをローカルで動かしたいと考える。ところが作業は Copilot アプリの中にあり、差分のレビューやデバッグ、最終調整を行う場所はエディターである。\n\nこの状況で、アプリのセッションに留まるか、VS Code で最初からやり直すかの二択を迫られるように見える。それに対して、そのような選択は不要だというのが今回の説明だ。\n\n## 引き継がれるもの\n\nCopilot アプリのセッションを VS Code で開くと、会話、コードの変更、作業の文脈がそのまま保たれるとされる。新しく始め直すのではなく、同じセッションの続きとして扱える。\n\nこれにより、反復的な作業や時間のかかる作業は Copilot に任せ、その後の制御を開発者の手に戻すという進め方ができると説明されている。\n\n## 手順の流れ\n\n紹介されている流れは次の四つだ。まず Copilot アプリのセッションを VS Code で開く。次にエージェントによる変更を一行ずつ確認する。続いて同じ会話をエディターから継続する。最後にコードを修正し、ローカルでテストする。\n\n会話の継続とコードの手動編集が同じ場所で行えるため、エージェントへの追加の指示と自分での修正を行き来しやすくなる。具体的な操作手順や画面上のボタン名、対応する環境の条件などは示されていない。",
+      "bodyEn": "The GitHub Copilot app's agent can complete much of a code change, but developers often still want to inspect, adjust, and run the result in their editor. According to the GitHub Copilot blog, a Copilot app session can be opened directly in Visual Studio Code, so moving to the editor does not mean starting over.\n\n## The Agent Has Finished the Bulk\n\nThe post begins with a familiar situation. The agent has done most of your change, and you now want to inspect one implementation detail, adjust a few lines by hand, and run the project locally before shipping. The work is sitting in the GitHub Copilot app, while the editor is where you review diffs, debug code, and make final adjustments.\n\nThe post frames this as an apparent choice between staying in the session and starting over in VS Code. Its answer is that you don't have to choose.\n\n## Continue With Context Intact\n\nThe post says you can open the Copilot app session directly in VS Code and continue with its conversation, code changes, and working context intact. In other words, the chat, the code edits, and the surrounding context carry over rather than being left behind in the app.\n\nThe post describes this as a division of labor. Copilot handles the repetitive or time-consuming work, then hands control back to you for closer review, hands-on editing, and local testing.\n\n## Review, Edit, and Test Locally\n\nThe post summarizes the workflow in four steps. First, open a Copilot app session in VS Code. Second, review the agent's changes line by line. Third, continue the same conversation from your editor. Fourth, modify and test the code locally.\n\nThis matters most for developers who want the agent to do the heavy lifting but still want to check diffs, make manual corrections, and run the code themselves before finalizing. Because the same conversation continues in the editor, the session you started with the agent remains the thread you work from, rather than a separate starting point.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "エージェントが作業を終えたあとで、細かい部分は自分で直したいとき、どうすればいいの？",
+          "en": "When the agent finishes most of the work and I want to tweak the details myself, what do I do?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、Copilot アプリのセッションを VS Code で直接開けるんだ。会話や코ード変更、作業の文脈もそのまま続けられるよ。",
+          "en": "The article says you can open the Copilot app session directly in VS Code. The conversation, code changes, and working context all carry over."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、最初からやり直さなくていいんだね。それって、どんな人に役立つの？",
+          "en": "So I don't have to start over. Who does that help most?"
+        },
+        {
+          "s": "b",
+          "ja": "エージェントの作業後に、差分の確認や手での修正、ローカルでのテストをしたい開発者だね。時間のかかる作業は Copilot に任せて、最後は自分で見られるよ。",
+          "en": "Developers who want to review diffs, edit by hand, and test locally after the agent's work. Copilot handles the time-consuming parts, then hands control back to you."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、任せたあとにエディタで細かく確かめて、同じ会話の続きもできるんだね。",
+          "en": "So I let it do the heavy lifting, check things closely in my editor, and keep the same conversation going."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。流れは、セッションを開く、変更を一行ずつ見直す、会話を続ける、直してテストする、の順だよ。",
+          "en": "Right. The flow is: open the session, review changes line by line, continue the conversation, then modify and test the code."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T09:37:25.801Z"
+    },
+    "ed744c789037c203": {
+      "bodyJa": "## ReviewBench\n\nReviewBenchは、AIコードレビューを行うエージェントの比較検証を支援する公開ベンチマークだ。代表的なGitHubプルリクエストを基に、開発者や研究者がレビューエージェントを公平に評価できる枠組みを提供する。\n\n## 複数情報源の正解\n\n評価セットには、複数の情報源から得た正解データとラベルが用いられる。レビュー結果を照合するための情報を複数の情報源に基づいて構成し、比較検証に利用できるようにしている。\n\n## 実運用に沿う指標\n\n評価手法とスコアリングは調整済みで、実運用に沿った指標を備える。代表的なプルリクエスト、複数情報源の正解、調整済みの評価、実運用を意識した指標を組み合わせ、レビューエージェントを共通の条件で評価できるよう設計されている。",
+      "bodyEn": "## ReviewBench\n\nReviewBench is an open benchmark for AI code review. It matters because it gives developers and researchers a shared evaluation set for comparing and validating code review agents.\n\nThe benchmark is built on representative GitHub pull requests. This provides a common basis for assessing agents against code review material drawn from GitHub pull requests.\n\n## Multi-source ground truth\n\nReviewBench uses ground truth and labels from multiple sources rather than relying on a single source. It also applies calibrated evaluation methods and scoring to support fair assessment of review agents.\n\n## Production-aligned metrics\n\nThe benchmark includes metrics aligned with production use. Representative pull requests, multi-source labels, calibrated scoring, and production-aligned metrics together form its evaluation approach.\n\nAs an open benchmark, ReviewBench is intended to help developers and researchers compare and verify the performance of AI code review agents using the same evaluation set and assessment framework.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "正解データが一つじゃなくて、複数の情報源から作られてるんだ。これって大きいこと？",
+          "en": "The ground truth comes from multiple sources, not just one. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、公平にレビューエージェントを評価する土台の一つとして扱っているよ。比較検証を支える工夫なんだね。",
+          "en": "The post presents it as part of a fair way to assess review agents. It’s designed to support meaningful comparisons."
+        },
+        {
+          "s": "a",
+          "ja": "「調整済みの評価」って、点数をあとから都合よく変えること？",
+          "en": "Does “calibrated evaluation” mean changing the scores afterward to get the result you want?"
+        },
+        {
+          "s": "b",
+          "ja": "ここでは、評価の物差しを整えて、結果を比べやすくするという意味だよ。",
+          "en": "Here, it means tuning the evaluation yardstick so results can be compared more consistently."
+        },
+        {
+          "s": "a",
+          "ja": "ぼくなら、いくつかのレビューエージェントを並べて、どれが合いそうか比べてみたいな。",
+          "en": "I’d line up a few review agents and compare which one might suit me best."
+        },
+        {
+          "s": "b",
+          "ja": "その使い方に近いね。GitHubの代表的なプルリクエストを基にし、実運用に沿う指標で比べる公開ベンチマークだよ。",
+          "en": "That’s close to its intended use. It’s an open benchmark based on representative GitHub pull requests, using metrics aligned with production."
+        }
+      ],
+      "model": "gpt-5.6-sol",
+      "generatedAt": "2026-10-07T12:37:57.149Z"
     }
   }
 }

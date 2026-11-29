@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T09:00:54.673Z",
+  "generatedAt": "2026-11-29T10:20:46.276Z",
   "count": 439,
   "bodies": {
     "17f496c665a12174": {
@@ -12402,7 +12402,39 @@
       "bodyJa": "コーディングエージェントが自律的にコードをブランチへpushし、ドラフトのプルリクエスト（PR）まで作成する運用が現実味を帯びてきた。Claude Code v2.1.198やCursor 3.8、GitHub Desktop 3.6といったツール群が人間の逐次承認を挟まずに一連の作業を完結できるようになり、ブランチ保護ルールやCI/CDのトリガー設計を見直す必要性が高まっている。\n\n従来、コード変更はエンジニアがローカルで編集し、コミットやpush、PR作成を手動で行うのが一般的だった。ここに生成AIベースのエージェントが加わることで、指示を受けたエージェントがファイル編集からコミット、リモートへの反映、さらにはドラフトPRの起票までを一気通貫で実行する構成が取れるようになった。ドラフトPRはレビュー前の下書き段階を示す仕組みで、マージ前の確認余地を残しつつ変更内容を可視化できる点が、エージェント運用と相性がよいと見られる。\n\n一方で、自動化が進むほど無視できないのがCI/CDトリガーの挙動だ。多くのパイプラインはpushやPR作成をきっかけにビルドやテスト、デプロイを起動する。エージェントが頻繁にpushすれば、意図しないワークフロー実行やコスト増、あるいは検証が不十分な変更が下流へ流れるリスクが生じる可能性がある。GitHubのブランチ保護ルールや必須レビュー、ステータスチェックの設定を、人間とエージェントの双方を前提に組み直すことが論点となる。\n\n対策の方向性としては、エージェント専用のブランチ命名規則を設けてトリガー条件を絞る、ドラフトPRの段階ではデプロイ系ワークフローを走らせない、必須レビュー担当者に人間を明示的に指定するといった運用が考えられる。GitHub ActionsやGitLab CIでは、対象ブランチやイベント種別、pull_request対象の状態でジョブ実行を制御できるため、こうした条件分岐の再点検が有効だろう。\n\n背景には、AnthropicのClaude CodeやCursorをはじめとするエージェント型開発ツールの競争激化がある。各社が自律実行の範囲を広げる中で、生産性向上と安全性のバランスをどう取るかが実務上の課題になりつつある。エージェントに権限を委ねる前に、リポジトリ側のガードレールを整えておくことが、今後のチーム開発では前提知識として求められそうだ。",
       "bodyEn": "The latest generation of coding agents has crossed a practical threshold: tools such as Claude Code v2.1.198 and Cursor 3.8, along with client updates like GitHub Desktop 3.6, can now push branches and open draft pull requests without a human pressing the button. This shift matters because many teams built their review and continuous integration workflows on an implicit assumption that a person initiates every push. When that assumption no longer holds, branch protection rules and CI/CD trigger design need to be re-examined to avoid unintended automated changes, wasted pipeline minutes, and accidental exposure of secrets.\n\nThe core change is that agents are increasingly granted the credentials and permissions to act on a repository directly, rather than merely proposing edits for a developer to commit manually. In practice this means an agent can create a feature branch, commit its work, push to the remote, and open a draft pull request as a single autonomous sequence. Draft PRs are significant here because they were designed to signal work in progress that is not yet ready for review, but they still exist inside the repository and can, depending on configuration, trigger workflows. An agent that reaches the draft-PR stage has effectively entered the collaboration surface that humans and automation share.\n\nBranch protection is the first control worth revisiting. Rules that require pull request reviews, passing status checks, or signed commits still apply, but teams should confirm how those rules treat automated actors. If an agent authenticates using a personal access token or a developer's session, its pushes may inherit that human's privileges, potentially bypassing restrictions intended for bots. Using a dedicated machine identity, such as a GitHub App installation token or a bot account with narrowly scoped permissions, makes it easier to apply distinct rules to agent activity. Requiring reviews from CODEOWNERS, blocking force pushes, and restricting who can push to protected branches remain relevant, and they appear more important, not less, when non-human actors are in the loop.\n\nCI/CD trigger design deserves equal attention. Pipelines commonly fire on push and on pull_request events, and an autonomous agent that pushes frequently can multiply the number of triggered runs. Teams may want to distinguish draft pull requests from ready-for-review ones, since GitHub exposes events such as pull_request with a types filter that includes ready_for_review. Gating expensive jobs behind that transition, rather than running them on every draft update, can control cost and noise. Path filters, concurrency groups that cancel superseded runs, and manual approval gates for deployment environments are established mechanisms that become more valuable when the volume and cadence of commits are driven partly by software.\n\nSecurity is the context that ties these concerns together. Workflows triggered by automated changes can access secrets, and a misconfigured pipeline could allow generated code to run with elevated permissions. The distinction between pull_request and pull_request_target has long been a source of vulnerabilities, because the latter runs in the context of the base repository with access to secrets. As agents author more of the code that triggers these events, reviewing which workflows expose credentials, and to what, is prudent. Principle-of-least-privilege token scoping, required human approval before merge, and environment protection rules provide layered defenses.\n\nThis development sits within a broader industry movement toward agentic software development. GitHub Copilot has been expanding from inline completion toward a coding agent that can be assigned issues, and other vendors are pursuing similar autonomous workflows. The common thread is that the unit of automation is shifting from a suggestion a developer accepts to a task an agent completes end to end. That is likely to increase throughput, but it also redistributes where human judgment is applied, moving it from the moment of writing code toward the moment of reviewing and merging it.\n\nFor teams adopting these tools, a reasonable starting point is to inventory how agents authenticate, confirm that protected branches cannot be bypassed by agent identities, and audit which events start CI runs and which of those runs touch secrets. Treating draft PRs as a deliberate checkpoint, rather than an incidental byproduct, gives reviewers a clear place to intervene. None of these controls are new, but the arrival of agents that reach push and draft-PR stages without human approval makes revisiting them a timely exercise rather than an optional one.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-05T13:22:32.020Z"
+      "generatedAt": "2026-09-05T13:22:32.020Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "仕事でこのエージェントを使うと、何が変わるの？作業のあと、私が確認ボタンを押す場面がなくなるのかな？",
+          "en": "If I use this agent at work, what changes? Do I stop being the one who clicks to confirm after it finishes?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だとClaude Code v2.1.198のバックグラウンドエージェントは、作業後に確認を求めて止まらず、commit・push・ドラフトPR作成まで自律的に進みます。",
+          "en": "In this article, Claude Code v2.1.198's background agent no longer stops to ask. It carries on through commit, push, and opening a draft PR on its own."
+        },
+        {
+          "s": "a",
+          "ja": "前は、終わったところで止まって確認してくれてたの？Cursorのほうも同じような変化なのかな。",
+          "en": "So before, it stopped and checked with us when it finished? Is Cursor changing in the same way?"
+        },
+        {
+          "s": "b",
+          "ja": "Claudeは「確認を求めて止まる」から変わった、と書かれています。Cursor 3.8は絵文字・コメント・CI完了をきっかけにエージェントを動かすAutomationsが入りました。以前との細かな比較は分かりません。",
+          "en": "For Claude, the article says it moved away from stopping to ask. Cursor 3.8 adds Automations that trigger agents from emoji, comments, or CI completion. A detailed before-and-after isn't covered."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ人が止めない分、CIとブランチ保護がいちばんの安全弁になる、ってことが一番の収穫かな。",
+          "en": "So with no human pause, CI and branch protection become the main safety net. Is that the biggest takeaway?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次は、worktree単位の権限とコミット規約をAGENTS.mdにまとめ、人間にもエージェントにも効かせる点に注目です。",
+          "en": "Right. Next, watch the idea of putting worktree-level permissions and commit rules into AGENTS.md so they apply to both humans and agents."
+        }
+      ]
     },
     "92248fb31d2fb5b9": {
       "bodyJa": "Google Workspace のリモート MCP サーバーが承認を求めてきたとき、手元の agent が新しい形式に対応していないと確認が通らないことがあります。この問題に対し、ローカルの stdio リレーで承認要求を従来の確認ダイアログへ橋渡しする方法が紹介されています。\n\n## GA とアクセス経路\n\n2026 年 11 月 24 日、Google Workspace のリモート MCP サーバーが GA になりました。Gmail、Drive、Docs、Sheets、Calendar などが、製品ごとに https://&lt;product&gt;mcp.googleapis.com/mcp/v1 の形で提供されています。\n\nまた 2027 年 2 月 1 日以降、AI エージェントは REST API を直接呼ぶのではなく、この MCP サーバーか Workspace CLI を経由することが求められます。\n\n## 承認の新形式\n\n問題になるのが承認です。Google 側は一部のツール呼び出しをすぐには実行せず、結果として input_required を返します。これは「ユーザーに確認を取ってから再送してほしい」という要求です。\n\nこの形式は MCP 2026-07-28 のステートレスな方式（Multi Round-Trip Requests）にあたります。従来のように、サーバーからクライアントへ elicitation/create を送る方式とは別物です。\n\n手元の agent は、従来の elicitation/create による確認ダイアログには対応していても、input_required 形式をまだ扱えない場合があります。\n\n## stdio リレーの役割\n\n記事が示すのは、Google の MCP サーバーと agent の間にローカルの stdio リレーを挟む構成です。リレーは上流から返る input_required を下流の elicitation/create に変換して中継します。agent から見れば従来どおりの確認ダイアログが出るため、新方式に未対応の agent でも承認つきのツールを使えるようになります。\n\nあわせて、このリレーを実装する際の 60 秒タイムアウトに関する落とし穴も取り上げられています。\n\n## 検証環境と spike\n\n検証は Claude Code（2.1.332）と @modelcontextprotocol/sdk 1.32.2 で行われました。\n\n記事中のコードは検証用の spike で、本番利用を想定したエラー処理やトークン管理は含まれていません。実運用に取り入れる場合は、その部分を別途用意する必要があります。",

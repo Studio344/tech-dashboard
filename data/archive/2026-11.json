@@ -1,8 +1,62 @@
 {
-  "generatedAt": "2026-11-29T09:52:32.006Z",
+  "generatedAt": "2026-11-29T10:20:49.282Z",
   "month": "2026-11",
-  "count": 121,
+  "count": 123,
   "entries": [
+    {
+      "id": "817e00d377297b24",
+      "source": "qiita-vscode",
+      "sourceType": "blog",
+      "url": "https://qiita.com/takahino/items/36ca9f55bd4dc472147e",
+      "title": "ないならば、作ってしまおう、デバッガー ~VS Code 拡張編~ x86 の C# を VS Code で止める",
+      "titleJa": "ないならば、作ってしまおう、デバッガー ~VS Code 拡張編~ x86 の C# を VS Code で止める",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-11-29T09:41:58.000Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
+      "tags": [
+        "qiita",
+        "vscode"
+      ],
+      "category": "vscode",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Only 64-bit processes can be debugged. で手が止まった 初めまして。ユーザー系 SIer でアーキテクトをしている takahino です。 既存のシステムを C# へ移行する案件で、使うミドルウェアが 32 ビットだったため、x86 でビルドすることになりました。開発は VS Code でしたかったのに、デバッグを始めてもブレークポイントで止まりません。C# 拡張のデバッガ vsdbg は x64 と arm64 にしか対応しておらず、x86 のビルドはデバッグできないのです。とても悲しくなりました。 ないならば、作ってしまおうと、VS Code の拡張を作ることにしました。この記事では、x86 のプロセスを、VS Code の拡張から止められるようになるまでを書きます。 プロジェクトを x86 にすると、F5 を押しても vsdbg は止めてくれず、画面には Only 64-bit processes can be debugged. と出ます。.NET のデバッグ（ICorDebug）では、デバッガと対象のビット数が合っていなければなりません。vsdbg には x64 と arm64 の版しか無いので、32 ビットのプロセスは止められないのです。 Microsoft の C# 拡張の開発者も、公式リポジトリの issue でこう答えています。 You aren't doing anything wrong. x86 debugging is not supported by the C# extension. You will need full Visual Studio for that. （操作は間違っていません。x86 のデバッグは C# 拡張では対応していません。それには Visual Studio 本体が要ります。） .NET の 32 ビットのプロセスは対象外で、x64 で動くようにビルドし直すか、Visual Studio を使うように案内されています。",
+      "feedSnippet": "x86 固定の C# を VS Code でデバッグできなかったので、拡張を作った話 はじめに この記事は 3 本の 1 本目です。 こんな人に x86（32 ビット）から外せない C# を、VS Code でデバッグしたい Only 64-bit processes...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmF2YXRhcnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGdSUyRjUzMjgyMTAyJTNGdiUzRDQ_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPTcyZjgwODA0NjE0YmIwZDg0OGJkOTYyMTU2ZGUzYjZk%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D566b6a282cfc168af19de08744089386?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUUzJTgxJUFBJUUzJTgxJTg0JUUzJTgxJUFBJUUzJTgyJTg5JUUzJTgxJUIwJUUzJTgwJTgxJUU0JUJEJTlDJUUzJTgxJUEzJUUzJTgxJUE2JUUzJTgxJTk3JUUzJTgxJUJFJUUzJTgxJThBJUUzJTgxJTg2JUUzJTgwJTgxJUUzJTgzJTg3JUUzJTgzJTkwJUUzJTgzJTgzJUUzJTgyJUFDJUUzJTgzJUJDJTIwflZTJTIwQ29kZSUyMCVFNiU4QiVBMSVFNSVCQyVCNSVFNyVCNyVBOH4lMjB4ODYlMjAlRTMlODElQUUlMjBDJTIzJTIwJUUzJTgyJTkyJTIwVlMlMjBDb2RlJTIwJUUzJTgxJUE3JUU2JUFEJUEyJUUzJTgyJTgxJUUzJTgyJThCJnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9YzQ4NmIyNDMzNDY1N2M2ZDQzMTU3OTVmYmM3MDFiNTY&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDB0YWthaGlubyZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTM2JnR4dC1wYWQ9MCZzPTNlYjcyM2U4ZWRiMjdkZTY4MGVhOTM5NjYwODVjYjU1&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=8a5da3fa9ff946c9c8ed180e55bb459e",
+        "origSrc": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmF2YXRhcnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGdSUyRjUzMjgyMTAyJTNGdiUzRDQ_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPTcyZjgwODA0NjE0YmIwZDg0OGJkOTYyMTU2ZGUzYjZk%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D566b6a282cfc168af19de08744089386?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUUzJTgxJUFBJUUzJTgxJTg0JUUzJTgxJUFBJUUzJTgyJTg5JUUzJTgxJUIwJUUzJTgwJTgxJUU0JUJEJTlDJUUzJTgxJUEzJUUzJTgxJUE2JUUzJTgxJTk3JUUzJTgxJUJFJUUzJTgxJThBJUUzJTgxJTg2JUUzJTgwJTgxJUUzJTgzJTg3JUUzJTgzJTkwJUUzJTgzJTgzJUUzJTgyJUFDJUUzJTgzJUJDJTIwflZTJTIwQ29kZSUyMCVFNiU4QiVBMSVFNSVCQyVCNSVFNyVCNyVBOH4lMjB4ODYlMjAlRTMlODElQUUlMjBDJTIzJTIwJUUzJTgyJTkyJTIwVlMlMjBDb2RlJTIwJUUzJTgxJUE3JUU2JUFEJUEyJUUzJTgyJTgxJUUzJTgyJThCJnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9YzQ4NmIyNDMzNDY1N2M2ZDQzMTU3OTVmYmM3MDFiNTY&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDB0YWthaGlubyZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTM2JnR4dC1wYWQ9MCZzPTNlYjcyM2U4ZWRiMjdkZTY4MGVhOTM5NjYwODVjYjU1&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=8a5da3fa9ff946c9c8ed180e55bb459e",
+        "alt": "ないならば、作ってしまおう、デバッガー ~VS Code 拡張編~ x86 の C# を VS Code で止める",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "6f6dea99a80e0b22",
+      "source": "qiita-vscode",
+      "sourceType": "blog",
+      "url": "https://qiita.com/tqnserver/items/0b1c705efd2723bc78c1",
+      "title": "Claude Code の使用率（5時間枠・週）を VS Code のステータスバーに常に表示する",
+      "titleJa": "Claude Code の使用率（5時間枠・週）を VS Code のステータスバーに常に表示する",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-11-29T06:58:45.000Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
+      "tags": [
+        "qiita",
+        "vscode"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Claude Code をサブスクリプション（Pro・Max など）で使っていると、 5時間ごとの枠 と 週の枠 の使用率が気になります。 Claude Code を VS Code の拡張機能で使っている場合、サイドバーの「Account & usage」をクリックすれば、使用率がバーで表示されます（CLI なら /usage コマンドで確認できます）。 数字だけでよいので、 もっとコンパクトに、常に目に入るところに出しておきたい と思いました。 そこでこの記事では、 使用率を VS Code のステータスバー（ウィンドウ下端の細い帯）に常に表示する 、小さな拡張機能を作ります。 コードは GitHub で公開しています（MIT ライセンス）。 すぐに使いたい方は、README の手順でインストールできます。 完成までに試して「うまくいかなかった方法」も、理由と一緒に紹介します。 私は Claude Code を、主に VS Code の拡張機能で使っています。 作業の合間に「あとどのくらい使えるか」をこまめに確かめたいのですが、そのたびにパネルを開いてバーを見るのは、思った以上に手間でした。 時計のように、 画面の端に小さく出ていてくれれば、それでよい のです。 Claude Code 2.1.332（CLI と VS Code 拡張機能の両方） Node.js 24.11.0（拡張機能をパッケージするときだけ使用） 公式ドキュメントでは、使用率の確認方法として /usage が紹介されています。 Run /usage to open the Account & usage dialog, which shows your signed-in account and your usage. CLI でも、VS Code 拡張機能の Claude でも、 /usage で見られます。 2. 試したこと1：statusLine（CLI でしか動かなかった） Claude Code には statusLine という設定があります。",
+      "feedSnippet": "はじめに Claude Code をサブスクリプション（Pro・Max など）で使っていると、5時間ごとの枠と週の枠の使用率が気になります。 上限に達すると、リセットされるまで待つことになるからです。 Claude Code を VS Code の拡張機能で使っている場合...",
+      "excerptOrigin": "article"
+    },
     {
       "id": "706347545f4dbf63",
       "source": "ollama-releases",
@@ -892,7 +946,7 @@
       "titleEn": "From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity",
       "lang": "en",
       "publishedAt": "2026-11-24T13:07:53.000Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "agent-skills",
         "antigravity",
@@ -961,7 +1015,7 @@
       "titleEn": "Two Years of MCP Builders",
       "lang": "en",
       "publishedAt": "2026-11-24T09:00:00.000Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "anniversary",
         "community",
@@ -1410,7 +1464,7 @@
       "titleEn": "Finding faster quantum algorithms with agents and formal verification",
       "lang": "en",
       "publishedAt": "2026-11-23T16:59:40.000Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "ai-agents",
         "deepmind",
@@ -1931,7 +1985,7 @@
       "summaryEn": "Amazon Textract Insights is now generally available, letting you name the fields you want in plain language and extract structured data from single documents or mixed packets, with per-value confidence scores and page-level grounding, no training needed. It helps teams automate document workflows while keeping results auditable.",
       "lang": "en",
       "publishedAt": "2026-11-20T20:22:00.000Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "agent",
         "amazon-textract",
@@ -1946,6 +2000,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
+      "knowledgeEligible": false,
       "contentSnippet": "Announcing the general availability of Amazon Textract Insights, a new generative AI feature of Amazon Textract. Describe the fields you need in natural language, submit a document or a mixed packet, and receive structured results with a confidence score and page-level grounding for each value, with no model training required.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -1955,9 +2011,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true,
-      "knowledgeEligible": false
+      }
     },
     {
       "id": "2a489a3739513030",
@@ -3256,7 +3310,7 @@
       "titleEn": "Apple launches research study to explore the use of AI for health",
       "lang": "en",
       "publishedAt": "2026-11-16T01:18:33.934Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "apple",
         "apple-health",
@@ -3522,7 +3576,7 @@
       "titleEn": "A More Predictable Release Cycle for MCP",
       "lang": "en",
       "publishedAt": "2026-11-11T09:00:00.000Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "governance",
         "mcp",
@@ -3712,7 +3766,7 @@
       "titleEn": "Exploring File Uploads and Downloads in MCP",
       "lang": "en",
       "publishedAt": "2026-11-10T09:00:00.000Z",
-      "collectedAt": "2026-11-29T04:00:43.807Z",
+      "collectedAt": "2026-11-29T10:20:34.735Z",
       "tags": [
         "agent",
         "file-transfer",

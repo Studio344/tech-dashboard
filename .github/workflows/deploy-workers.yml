@@ -9,17 +9,23 @@ name: Deploy Workers
 #   pull_request_target or schedule trigger, so a fork PR or an ordinary merge
 #   can never start a deploy or read these secrets. Only collaborators with
 #   write access can dispatch a workflow.
-# - Secrets live in the `cloudflare-production` environment. Protect it with a
-#   required reviewer and deployment branches limited to `main` and `develop`.
+# - Each target has its own environment, so a run only ever sees the secrets
+#   of the target it deploys (site-owner choice 2026-11-29):
+#   - `consumers` runs from develop only in `cloudflare-consumers`, with no
+#     reviewer. Limit that environment's deployment branches to `develop` and
+#     give it a Cloudflare token for the two consumers only.
+#   - `bridge` runs from main only in `cloudflare-production`. Keep its required
+#     reviewer and its deployment branches limited to `main`.
 # - Secrets are passed through env only and each key reaches wrangler on
 #   stdin, never on a command line, so it does not appear in logs.
 #
-# Order (R-027): run `consumers` first, then `bridge` from main.
+# Order (R-027): run `consumers` from the develop release PR head first, then
+# `bridge` from main after the merge.
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: "consumers = tech-dashboard-summarizer + tech-dashboard-body (main or develop). bridge = tech-dashboard-harness (main only, after consumers)."
+        description: "consumers = tech-dashboard-summarizer + tech-dashboard-body (develop only, no approval). bridge = tech-dashboard-harness (main only, after consumers, needs approval)."
         type: choice
         required: true
         options:
@@ -42,13 +48,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: deploy ${{ inputs.target }}
+  # No environment and no secrets: fails loudly when the target, branch or
+  # options do not fit, before either environment is entered.
+  check:
+    name: check ${{ inputs.target }} from ${{ github.ref_name }}
     if: github.repository == 'Studio344/tech-dashboard'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    environment:
-      name: cloudflare-production
+    timeout-minutes: 5
     env:
       DEPLOY_TARGET: ${{ inputs.target }}
       UPDATE_ANTHROPIC_KEY: ${{ inputs.update_anthropic_key }}
@@ -58,9 +64,9 @@ jobs:
         run: |
           set -eu
           case "${DEPLOY_TARGET}:${GITHUB_REF}" in
-            consumers:refs/heads/main | consumers:refs/heads/develop | bridge:refs/heads/main) ;;
+            consumers:refs/heads/develop | bridge:refs/heads/main) ;;
             *)
-              echo "::error::target ${DEPLOY_TARGET} cannot run from ${GITHUB_REF}. consumers runs from main or develop, bridge only from main."
+              echo "::error::target ${DEPLOY_TARGET} cannot run from ${GITHUB_REF}. consumers runs only from develop, bridge only from main."
               exit 1
               ;;
           esac
@@ -73,6 +79,20 @@ jobs:
             exit 1
           fi
 
+  # Queue consumers: develop only, no reviewer. The environment holds only the
+  # consumers' secrets (CLOUDFLARE_API_TOKEN for the consumers,
+  # CLOUDFLARE_ACCOUNT_ID, ANTHROPIC_API_KEY), never DISPATCH_TOKEN.
+  consumers:
+    name: deploy consumers
+    needs: check
+    if: github.repository == 'Studio344/tech-dashboard' && inputs.target == 'consumers' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: cloudflare-consumers
+    env:
+      UPDATE_ANTHROPIC_KEY: ${{ inputs.update_anthropic_key }}
+    steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
@@ -101,7 +121,6 @@ jobs:
         run: npm run publisher:contract -- --dry-run
 
       - name: Deploy Queue consumers
-        if: env.DEPLOY_TARGET == 'consumers'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -113,7 +132,7 @@ jobs:
           done
 
       - name: Store ANTHROPIC_API_KEY in both consumers
-        if: env.DEPLOY_TARGET == 'consumers' && env.UPDATE_ANTHROPIC_KEY == 'true'
+        if: env.UPDATE_ANTHROPIC_KEY == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -121,7 +140,7 @@ jobs:
         run: |
           set -eu
           if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
-            echo "::error::The ANTHROPIC_API_KEY secret is not set in the cloudflare-production environment."
+            echo "::error::The ANTHROPIC_API_KEY secret is not set in the cloudflare-consumers environment."
             exit 1
           fi
           for dir in worker-summarizer worker-body; do
@@ -129,7 +148,6 @@ jobs:
           done
 
       - name: Confirm both consumers hold ANTHROPIC_API_KEY
-        if: env.DEPLOY_TARGET == 'consumers'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -144,8 +162,47 @@ jobs:
             echo "${dir}: ANTHROPIC_API_KEY is configured"
           done
 
+  # Free bridge Worker: main only, behind the required reviewer of
+  # cloudflare-production.
+  bridge:
+    name: deploy bridge
+    needs: check
+    if: github.repository == 'Studio344/tech-dashboard' && inputs.target == 'bridge' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: cloudflare-production
+    env:
+      UPDATE_DISPATCH_TOKEN: ${{ inputs.update_dispatch_token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Confirm the checkout is the current branch head
+        run: |
+          set -eu
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git fetch --quiet --depth=1 origin "${GITHUB_REF_NAME}"
+          if [ "$(git rev-parse FETCH_HEAD)" != "${GITHUB_SHA}" ]; then
+            echo "::error::${GITHUB_REF_NAME} moved after this run started. Dispatch again from the new head."
+            exit 1
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Verify the committed publisher contract
+        run: npm run publisher:contract -- --dry-run
+
       - name: Deploy the Free bridge Worker
-        if: env.DEPLOY_TARGET == 'bridge'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -155,7 +212,7 @@ jobs:
           (cd worker && npx --no-install wrangler deploy)
 
       - name: Store GITHUB_DISPATCH_TOKEN in the bridge
-        if: env.DEPLOY_TARGET == 'bridge' && env.UPDATE_DISPATCH_TOKEN == 'true'
+        if: env.UPDATE_DISPATCH_TOKEN == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -171,7 +228,6 @@ jobs:
           (cd worker && printf '%s' "${DISPATCH_TOKEN}" | npx --no-install wrangler secret put GITHUB_DISPATCH_TOKEN)
 
       - name: Confirm the bridge holds GITHUB_DISPATCH_TOKEN
-        if: env.DEPLOY_TARGET == 'bridge'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -186,5 +242,4 @@ jobs:
           fi
 
       - name: Verify the bridge serves the committed fingerprint
-        if: env.DEPLOY_TARGET == 'bridge'
         run: node scripts/verify-worker-deploy.mjs

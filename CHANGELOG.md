@@ -22,6 +22,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 変更
 
+- 「Deploy Workers」の environment `cloudflare-production` から承認者の設定を外し、手動実行すると承認待ちなしで deploy が進むようにしました (実行できる branch は main / develop のまま)。人の確認は main への merge 前の承認で行います。
 - Google AdSense の審査対策として、記事詳細ページ (`/e/<id>/`) を一律に検索エンジンの index 対象から外しました。要約と解説本文は短い抜粋から LLM が書いたもので事実確認をしていないため、人手で書いた・確認した内容が揃うまでは sitemap に載せず `noindex, follow` で配信します。ページ自体は従来どおり開けるので、一覧カード、フィード、外部からのリンクは 404 になりません。切り替えは `web/src/lib/detail-index-policy.ts` の `DETAIL_PAGES_INDEXABLE` 1 か所で、ページ単位の条件 (本文あり、release/changelog 以外など) はそのまま残しています。
 - 全ページの `<head>` に AdSense のサイト確認用 meta タグ (`google-adsense-account`) を出すようにしました。広告 script は従来どおり同意後にだけ読み込み、この tag 自体は何も読み込みません。
 - Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。

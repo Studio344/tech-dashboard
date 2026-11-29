@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-29T03:00:51.522Z",
-  "count": 434,
+  "generatedAt": "2026-11-29T05:00:56.286Z",
+  "count": 433,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -14754,7 +14754,39 @@
       "bodyJa": "Hugging Faceのブログが公開した「PyTorchでのプロファイリング（第1部）」は、PyTorchに標準搭載されるtorch.profilerを使い、モデルの性能上のボトルネックを特定・分析する手順を初心者向けにまとめたチュートリアルである。大規模言語モデル（LLM）の学習や推論にかかる計算コストが増す中、無駄を見つけて最適化に着手するための第一歩として、実用的な内容となっている。\n\ntorch.profilerは、モデルの実行時にCPUとGPUのそれぞれで各処理がどれだけの時間やメモリを消費したかを、演算子（オペレーター）単位で計測できる仕組みだ。プログラム全体を漠然と速くしようとするのではなく、実際に時間を食っている箇所を数値で可視化できる点が特徴とされる。記事では、プロファイリングの対象範囲をコンテキストマネージャで囲んで計測を有効化し、得られた結果を表形式で確認したり、Chromeのトレースビューアなどで時系列として眺めたりする基本的なワークフローが紹介されていると見られる。\n\nこうしたプロファイリングが重視される背景には、GPUの演算そのものよりも、データ転送やCPUとGPU間の同期、メモリ確保といった周辺処理がボトルネックになりやすいという事情がある。たとえば処理が細切れになってGPUの待ち時間が増える「カーネルローンチのオーバーヘッド」や、CPU側の前処理がGPUの計算に追いつかない状況は、コードを眺めるだけでは気づきにくい。プロファイラで実測することで、こうした見えにくい非効率を裏づけを持って把握できる。\n\ntorch.profilerの出力はTensorBoardと連携して視覚的に確認でき、より高度な分析にはMeta（旧Facebook）が公開するHolistic Trace Analysisなどのツールも存在する。NVIDIA環境では、Nsight SystemsやNsight Computeといったベンダー提供のプロファイラを併用する選択肢もあり、目的に応じて使い分けられる。\n\nタイトルが「第1部」とされていることから、今後は取得したトレースの読み解き方や、具体的な最適化手法へと踏み込む続編が予定されている可能性がある。まずは自分のモデルがどこで遅くなっているのかを測る習慣が、性能改善の土台になると言えるだろう。",
       "bodyEn": "Performance optimization is one of the least glamorous but most consequential parts of building machine learning systems, and it becomes especially important as developers increasingly run large language models on local hardware. A new tutorial from the Hugging Face blog introduces torch.profiler, PyTorch's built-in profiling utility, as a practical starting point for finding out where time and memory actually go during training and inference. Framed as the first installment in a series, the guide targets beginners who suspect their models are slower than they should be but lack a systematic way to confirm why.\n\nThe central argument is that intuition is a poor guide to performance. Developers often assume a particular layer or operation is the bottleneck, only to discover that data loading, synchronization overhead, or memory transfers between CPU and GPU are the real culprits. torch.profiler addresses this by instrumenting a model run and recording detailed timing and resource data across both host and device. Rather than guessing, a developer can measure, and the tutorial positions this measurement step as the necessary foundation before any code is rewritten in the name of speed.\n\nTechnically, torch.profiler is used as a context manager that wraps the code being analyzed. The tutorial walks through configuring the profiler to capture activity from the CPU and CUDA, the two most common execution targets, and to record additional information such as tensor shapes, memory allocation, and stack traces. A scheduling mechanism lets users skip an initial warm-up period, then profile a defined number of steps, which matters because the first iterations of a model often include one-time setup costs that would otherwise distort the results. Once a run completes, the collected events can be summarized into tables sorted by metrics like total CUDA time or self CPU time, making it straightforward to see which operators dominate.\n\nReading that output is where the guide spends much of its effort, since raw numbers are only useful if a developer understands the distinction between categories. The difference between total time and self time, for example, separates the cost of an operation including its child calls from the cost of the operation alone. The tutorial also appears to emphasize the gap between CPU and GPU timelines, a common source of confusion for newcomers. Because CUDA operations execute asynchronously, the CPU may appear idle while the GPU works, or the GPU may stall waiting for the CPU to dispatch the next kernel. Recognizing these patterns is what turns a profile from a wall of statistics into an actionable diagnosis.\n\nBeyond the console summaries, the profiler can export a trace that is viewable in tools such as TensorBoard or the Chrome trace viewer, giving a visual timeline of kernel launches and gaps. This visualization is often the fastest way to spot problems like poor overlap between computation and data movement, or a dataloader that cannot keep the accelerator fed. The tutorial reportedly introduces these outputs at a level appropriate for readers who have not profiled before, deferring deeper optimization techniques to later parts of the series.\n\nIt is worth placing torch.profiler in a broader landscape of tooling. PyTorch previously offered the older torch.autograd.profiler, which the newer API supersedes with better GPU support and a more flexible design. For lower-level investigation, developers frequently turn to NVIDIA's Nsight Systems and Nsight Compute, which expose hardware counters and kernel behavior that a framework-level profiler cannot see. Sampling profilers such as py-spy address Python-side overhead, while memory-specific tooling helps trace allocations. torch.profiler occupies a useful middle ground, tied closely enough to PyTorch to label operations meaningfully while still surfacing device-level timing.\n\nThe choice to publish this on the Hugging Face blog reflects the platform's continued push toward efficient, self-hosted model deployment. As open models proliferate and more practitioners run inference and fine-tuning outside large cloud environments, the ability to squeeze better utilization out of a single GPU has real cost and latency implications. Profiling connects naturally to optimization methods that Hugging Face and the wider community promote, including quantization, mixed-precision training, kernel fusion, and improved attention implementations, since each of those benefits from knowing the baseline first.\n\nAs a first part, the guide is deliberately foundational, and readers looking for specific tuning recipes will likely need to wait for subsequent entries. Still, it establishes a disciplined, measurement-driven mindset that is broadly applicable regardless of model architecture or hardware.",
       "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-11T06:29:59.193Z"
+      "generatedAt": "2026-07-11T06:29:59.193Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "プロファイリングしないと最適化できない、って強い言葉だね。これって大きいこと？",
+          "en": "\"What you cannot profile, you cannot optimize\" is a bold line. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、LLMのトークン毎秒を伸ばす話も、推論のミリ秒を削る話も、学習が遅い理由を探す話も、行き着く先はプロファイリングだと言っています。",
+          "en": "The post says that speeding up LLM tokens per second, trimming inference milliseconds, or finding why training runs slow all eventually lead through profiling."
+        },
+        {
+          "s": "a",
+          "ja": "トレースって、色つきの四角がぎっしりのあれ？そもそも何を見てるの？",
+          "en": "So a trace is that wall of colored boxes? What are we actually looking at?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、密な四角の壁に難しそうな名前のイベントが並ぶと書かれています。一般的には、処理ごとの時間を並べた記録、くらいの意味ですよ。",
+          "en": "The post describes dense colored rectangles with intimidating event names. In general terms, it's a record of what ran and how long each part took."
+        },
+        {
+          "s": "a",
+          "ja": "自分のモデルが遅い理由、まず見てみたいな。初心者でもできるかな？",
+          "en": "I'd love to see why my own model is slow. Could a beginner really do that?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事は、その入口を低くするための連載の第1部です。ただ、読み方に慣れる壁があると書かれているので、焦らず一歩ずつがよさそうです。",
+          "en": "This post kicks off a series meant to lower that on-ramp. It does admit reading traces is a hurdle, so taking it step by step seems wise."
+        }
+      ]
     },
     "4dae9f9c4e7447ab": {
       "bodyJa": "Cline v3.86.0が2026年5月28日付で公開された。Claude Opus 4.8とMoonshot Kimi K2.6のモデルサポートが加わり、Qwen 3.7 Maxの表示やVS Code拡張のプロジェクト構成にも変更が入っている。\n\n## Opus 4.8の追加\n\n中心となる変更は、Claude Opus 4.8のプロバイダーサポートの追加である。この対応には、1Mコンテキストのバリアントも含まれるとされている。ただし対象は「利用できる場合」に限られており、提供状況に応じた対応という位置づけだ。\n\n## Kimi K2.6の対応\n\nMoonshot Kimi K2.6のモデルサポートも今回のリリースで追加された。Claude Opus 4.8と並び、選択できるモデルの幅を広げる更新の一つである。\n\n## Qwen 3.7 Max\n\nClineプロバイダーにおいて、Qwen 3.7 Maxがプロンプトキャッシュに対応していることが表示されるようになった。変更内容は、Clineプロバイダー上でのキャッシュ対応の見え方に関するものと説明されている。\n\n## apps/vscode\n\n開発まわりでは二つの変更がある。一つはVS Codeのnightly版を公開するワークフローについて、起動時のパーミッションに関する不具合を修正したことだ。もう一つは、VS Code拡張のプロジェクトをapps/vscodeディレクトリへ移動したことである。\n\n変更履歴の全体は、cli-v3.0.14からv3.86.0までの差分として公開されている。個々の変更をコミット単位で確認したい場合は、その比較を参照するとよい。",
@@ -14988,7 +15020,39 @@
       "bodyJa": "大規模言語モデル（LLM）を業務に導入する動きが広がる一方で、モデル単体では企業規模での実用化に限界があるとの指摘が強まっている。IBM Researchは、ツール呼び出しやワークフローの制御、意思決定を担う「エージェントロジック」の設計こそが、持続可能なAI導入の鍵になると論じている。\n\nLLMは高度な文章生成や要約に優れる一方、最新情報の参照や社内システムとの連携、複数ステップにわたる処理の一貫性といった点では単体で完結しにくい。実際の業務では、モデルが外部のAPIやデータベースを呼び出し、結果を検証しながら次の行動を決めるといった一連の流れが求められる。この「どのツールを、どの順序で、どう使うか」を制御する層がエージェントロジックであり、モデルの性能とは別に設計・運用が必要になるという。\n\n背景には、生成AIの実証実験（PoC）は数多く立ち上がる一方で、本番環境での定着に至る例が限られるという課題がある。IBM Researchは、精度や信頼性、コスト、監査可能性といった企業要件を満たすには、単に高性能なモデルを選ぶだけでなく、オーケストレーション（複数モデルやツールの連携制御）を含めた全体設計が欠かせないとの立場を示している。\n\nこうした考え方は業界全体の潮流とも重なる。Hugging Faceはエージェント構築を簡素化するライブラリ「smolagents」を公開し、LangChainやLlamaIndexといったフレームワークもツール連携や検索拡張生成（RAG）を支える基盤として広く使われている。MicrosoftやGoogle、Anthropicなども、モデルが外部ツールを安全に呼び出すための仕組みづくりを進めており、モデル単体の競争から、それを取り巻くエージェント基盤の設計へと焦点が移りつつあると見られる。\n\n企業にとっては、どのLLMを採用するかという選択に加え、権限管理やエラー処理、人間による確認をどこに組み込むかといった運用面の設計が、実導入の成否を左右する要素になりそうだ。オープンモデルの選択肢が増える中で、モデルとエージェントロジックを組み合わせて自社の要件に合わせる柔軟性が、今後さらに重要になる可能性がある。",
       "bodyEn": "Enterprise interest in large language models has grown rapidly, but a recurring lesson from early deployments is that a capable model on its own rarely translates into reliable business value. In a recent piece published through the Hugging Face blog, IBM Research makes the case that the decisive factor for scaling AI inside organizations is not the raw power of the underlying LLM but the surrounding agent logic—the software layer responsible for tool use, orchestration, and decision-making. The argument matters because it reframes where teams should invest as they move from pilots to production.\n\nThe central claim is straightforward: deploying an LLM by itself is insufficient for enterprise scale. A model can generate fluent text, summarize documents, or answer questions, yet enterprise workflows demand more than generation. They require systems that can call external tools, query databases, invoke APIs, validate outputs, and decide what step to take next based on intermediate results. IBM Research frames this connective tissue as agent logic, and it positions well-designed agent logic as the critical variable distinguishing sustainable adoption from stalled proofs of concept.\n\nTechnically, agent logic covers several distinct responsibilities. Tool use refers to a model's ability to reach outside its own parameters—retrieving up-to-date information, executing code, or triggering business systems—rather than relying solely on knowledge encoded during training. Orchestration concerns how multiple steps, models, or services are sequenced and coordinated, including handling failures, retries, and branching paths. Decision-making addresses how an agent selects among available actions, when it should ask for clarification, and when a task is complete. When these functions are designed carefully, a comparatively modest model can perform dependable work; when they are neglected, even a frontier model tends to behave unpredictably in real workflows.\n\nThis perspective aligns with a broader industry shift often described as agentic AI. Over the past two years, a range of frameworks has emerged to support this pattern, including open-source libraries for building agents and orchestration tooling that manages prompts, memory, and tool calls. Retrieval-augmented generation, in which a model is grounded in external documents fetched at query time, is one widely adopted prerequisite technique that reduces hallucination and keeps responses current. Structured function calling, where a model emits machine-readable requests that software can execute, is another building block that many agent systems depend on. IBM has been developing its own contributions in this space, including its Granite family of open models and related tooling, which fits the emphasis on open-model deployment reflected in the article's framing.\n\nThe choice of publication venue is itself notable. Hugging Face has become a central hub for open models and the ecosystem around them, and open weights are increasingly attractive to enterprises that want control over data residency, cost, and customization. Running models locally or within private infrastructure—the theme suggested by the local-LLM category—can address governance and compliance concerns that hosted APIs sometimes complicate. In that context, the argument for strong agent logic dovetails with the appeal of open models: organizations that own their deployment stack also own the orchestration layer, and can tune it to their specific processes and risk tolerances.\n\nThere are practical reasons this framing resonates. Enterprises typically care less about benchmark scores than about reliability, auditability, and integration with existing systems. Agent logic is where guardrails, permissions, logging, and error handling live, and these are precisely the properties that determine whether a system can be trusted with sensitive operations. It also appears to be where much of the ongoing engineering effort now concentrates, as teams discover that model quality alone does not resolve issues of consistency at scale.\n\nNone of this suggests that model capability is irrelevant; stronger models generally make agent design easier and expand what is achievable. The more measured reading is that model quality and agent logic are complementary, and that the latter has been comparatively underinvested. As with many vendor-affiliated analyses, the recommendations align with IBM's own product direction, so readers may wish to weigh the claims against their own requirements. Still, the underlying observation—that durable enterprise AI depends on the system built around the model, not the model in isolation—is consistent with what many practitioners have reported as they attempt to operationalize generative AI.",
       "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-11T05:59:54.301Z"
+      "generatedAt": "2026-07-11T05:59:54.301Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "仕事でAIを使うとき、このエージェントロジックって何が変わるの？LLMを入れるだけじゃだめなの？",
+          "en": "At work, what would agent logic actually change? Isn't just plugging in an LLM enough?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、LLM単体では企業規模の導入に足りないと論じています。ツール呼び出しや意思決定を担うロジックが、エージェントの質、コスト効率、利用者の信頼を支える、という話です。",
+          "en": "The article argues an LLM alone isn't enough at enterprise scale. Agent logic, covering tool use and decision-making, is meant to support agent quality, cost-effectiveness, and user trust."
+        },
+        {
+          "s": "a",
+          "ja": "前はそれ、できなかったの？エージェントは前からあったよね？",
+          "en": "So was that not possible before? Agents already existed, right?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との具体的な違いは、この記事では分かりません。ただ、エージェントには規模拡大の可能性があるけれど、それを実現するには案内役のロジックが必要、という位置づけです。",
+          "en": "The article doesn't say how this differs from before, so I can't tell. It frames agents as having scaling potential, but needing a guiding logic to realize it."
+        },
+        {
+          "s": "a",
+          "ja": "地図やコンパスの例えが出てくるのは、AIにも道案内が要るってことかな。いちばんの収穫は、賢いモデルだけじゃなく案内役も大事ってこと！",
+          "en": "The map and compass comparison means AI needs a guide too, right? My takeaway: a smart model isn't enough, the guide matters too!"
+        },
+        {
+          "s": "b",
+          "ja": "その受け取り方でいいと思います。注目したいのは、質、コスト、信頼の三つがどう実現されるかです。この記事の冒頭部分では、その具体策までは語られていません。",
+          "en": "That reads right to me. Watch how quality, cost, and trust are actually achieved. The opening of this piece doesn't get into the specific methods yet."
+        }
+      ]
     },
     "0c002e4942002f64": {
       "bodyJa": "Anthropicがソウルオフィスを開設し、あわせて韓国のAI関連の各分野にまたがる新たなパートナーシップを発表した。韓国の科学技術情報通信部とはAI安全性の推進を目的とするMOU(覚書)も結んでおり、拠点の設置と協力体制づくりが同時に示された。\n\n## ソウルオフィスの開設\n\nAnthropicは、ソウルオフィスを開設したばかりだと伝えている。発表では、このオフィスの開設と並行して、韓国のAIエコシステム全体を対象とした複数のパートナーシップが打ち出されたと位置づけられている。\n\n## 韓国AIエコシステム\n\n新たなパートナーシップの相手は、企業、スタートアップ、研究者である。Anthropicは彼らを、Claudeの活用において最も野心的な取り組みのいくつかを手がける存在だと説明している。企業から新興のスタートアップ、研究の現場まで、立場の異なる幅広い担い手が対象に含まれている点が特徴だ。\n\n## AI安全性のMOU\n\nAnthropicは、韓国の科学技術情報通信部(Ministry of Science and ICT)とのあいだで、AI安全性を前進させるためのMOUに署名したと発表した。オフィス開設やパートナーシップと並ぶ柱として、安全性に関する公的機関との協力が据えられている。\n\n## 韓国代表の発言\n\nAnthropicの韓国代表(Representative Director of Korea)であるKiYoung Choi氏は、「韓国で私が目にしているのは、イノベーションと安全性は同じコインの表裏だと理解しているチームだ」と述べた。さらに、韓国の組織はClaudeを使った開発を通じて、AIの恩恵を世界中の数百万人に届けようとしていると語っている。",
@@ -15179,44 +15243,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:39:06.347Z"
-    },
-    "255f21e05c50335e": {
-      "bodyJa": "技術の進歩があまりに速く、私たちがどんな明日を目指しているのかを定義することさえ難しくなっています。Microsoft Researchのポッドキャスト「The Shape of Things to Come」の今回のエピソードは、その状況を背景に「AIは医療の未来をどう変えうるのか」という問いを扱います。\n\n## 速い進歩の中で未来を描く\n\nこの番組では、Microsoft ResearchのリーダーであるDoug Burgerが各分野の専門家とともに、技術者、政策担当者、事業判断者などの関係者が現在直面している、AIをめぐる難しい課題を掘り下げます。\n\n番組の目標は、AIへの移行が全体として好ましい結果になる未来を築くために必要な共通理解を広げることだと説明されています。個々の技術の紹介にとどまらず、立場の異なる関係者が同じ問題意識を持つことに重きを置いた構成といえます。\n\n## 医療を語る4人の顔ぶれ\n\n今回、Burgerとともに議論するのは3人です。Microsoftのプリンシパル・リサーチ・マネージャーであるAva Amini、同社のチーフ・サイエンティフィック・オフィサーであるEric Horvitz、そしてScripps Researchの医師・研究者で、MicrosoftのAIヘルスアドバイザーも務めるEric Topolです。\n\n## 「何が先に必要か」という問い\n\nエピソードの中心にあるのは、AIが実現する医療の未来はどのようなものか、そしてそこに至る前に何が起きなければならないのか、という問いです。この問いは地球上のすべての人に関わる影響を持つと位置づけられています。\n\n英語の要約では、技術者や政策担当者が利点とリスクを見極める助けになる内容とされています。議論の具体的な結論や個別の論点は、ここで紹介できる範囲では示されていません。医療とAIの関係を、技術の可能性だけでなく、実現に向けた前提条件も含めて考えるための入り口となるエピソードです。",
-      "bodyEn": "## The Shape of Things to Come\n\nMicrosoft Research has published an episode of its podcast series The Shape of Things to Come that asks whether AI can help build a healthier future. The question matters because, in the source's words, it carries ramifications for every individual on the planet.\n\nThe series is led by Microsoft Research leader Doug Burger. According to the announcement, he is joined by experts from across disciplines to work through what it calls the thorniest AI issues facing technologists, policymakers, business decisionmakers, and other stakeholders. The stated goal is to amplify the shared understanding needed to build a future in which the AI transition is a net positive.\n\n## Defining the Tomorrow We're Working Toward\n\nThe source begins from the observation that technical advancement is moving so quickly that it can be hard to define the tomorrow people are working toward. The series is presented as a response to that difficulty, bringing together voices from different fields rather than a single viewpoint.\n\n## Guests on Health and Medicine\n\nFor this episode, Burger is joined by three guests. Ava Amini is a Principal Research Manager at Microsoft. Eric Horvitz is Microsoft's Chief Scientific Officer. Eric Topol is a physician-scientist at Scripps Research and a Microsoft AI health advisor.\n\nThe conversation takes on a two-part question: what the future of medicine might look like with AI, and what needs to happen first. The framing points to both the potential of AI in health and the groundwork that the source suggests must come before that potential is realized.\n\n## Who the Discussion Is For\n\nThe summary of the episode says it is meant to help technologists and policymakers weigh benefits and risks of AI in health. Business decisionmakers are also named among the stakeholders the series addresses. The material does not spell out specific medical applications, findings, or recommendations from the conversation, so the episode itself is the place to find how the guests answer the question of what needs to happen first.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これって、ふだんの暮らしや仕事だと何が変わる話なの？",
-          "en": "So what does this change in everyday life or work? Is it that kind of story?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事は具体的な新機能の紹介ではなく、医療とAIの未来を議論する対談です。技術者や政策担当者、事業判断者が共通認識を築くのが狙いだそうです。",
-          "en": "This one isn't a new feature announcement. It's a conversation about AI and the future of medicine, meant to build shared understanding among technologists, policymakers and business decision-makers."
-        },
-        {
-          "s": "a",
-          "ja": "前は、こういう話し合いってなかったのかな？",
-          "en": "Did people not have conversations like this before?"
-        },
-        {
-          "s": "b",
-          "ja": "そこは記事からは分からないんです。ただ、技術の進みが速く、目指す明日を描きにくいことがこの番組の出発点だと書かれています。",
-          "en": "The article doesn't say, so I can't tell. It does say tech is moving so fast that defining the tomorrow we're aiming for is hard, and that's the starting point of the series."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、医療にAIを使う前に「何が先に必要か」を考えること、ってことかな？",
-          "en": "So the big takeaway is thinking about what needs to happen first before using AI in medicine?"
-        },
-        {
-          "s": "b",
-          "ja": "いい読み取りですね。記事も「何が先に必要か」を問いにしています。答えは対談の中身を聞いて確かめたいところです。",
-          "en": "Nice reading. The article frames it as a question too: what needs to happen first? The answers are something to check in the conversation itself."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T04:38:37.413Z"
     },
     "7cf69f7ae5c77b67": {
       "bodyJa": "AIコーディングツールはコードを素早く生成できますが、速度だけではソフトウェアエンジニアリングの最も難しい課題は解決しません。GitHub Copilotを実務でどう使いこなすかについて、3人のJava Championが具体例と実践を語っています。\n\n## 速度だけでは足りない\n\n記事は、AIが生成したコードをそのまま使えば済むわけではないという前提から始まります。開発者には、AIに文脈を与えること、出てきた結果を検証すること、保守性を守ることが引き続き求められます。さらに、最終的に出荷されるものへの責任も開発者自身に残るとされています。\n\n## 3人のJava Champion\n\n話を聞いたのは、いずれもJavaを10年以上使ってきた3人のJava Championです。経験豊富な開発者がこのバランスをどう取っているかを探るのが狙いで、本番開発とオープンソースの両方でGitHub Copilotを使った具体例が紹介されています。あわせて、AIが生成した出力を信頼できるソフトウェアへ仕上げるために各人が実践している方法も共有されています。\n\n## Hypersistenceでの活用\n\n「最近GitHub Copilotはどのように役立ったか」という問いに対する回答の一つとして、Hypersistence UtilsとHypersistence Optimizerの両方で使っているという例が挙がっています。用途は、さまざまな機能の分析、設計、実装です。コードを書く工程だけでなく、その前段にあたる分析や設計にも使われている点が読み取れます。\n\n## 文脈・検証・保守性\n\nこの記事で繰り返し示されているのは、文脈を渡し、結果を確かめ、保守しやすい状態を保つという姿勢です。Copilotの生成速度を活かしつつ、品質と説明責任は人間が引き受ける、という考え方といえます。AI支援で書いたコードを信頼できるものにしたい開発者にとって、経験者がどんな習慣を持っているかを知る手がかりになります。",

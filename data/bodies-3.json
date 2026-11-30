@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-30T01:07:17.798Z",
-  "count": 446,
+  "generatedAt": "2026-11-30T11:06:53.854Z",
+  "count": 447,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -13176,13 +13176,77 @@
       "bodyJa": "ナレッジベースRAGプラグイン市場の開発を追う連載の第4回は、複数のReactインスタンスが共存する状況と、それを支えるマイクロフロントエンド構成の設計に踏み込んでいる。プラグインをホスト側の画面へ動的に組み込む仕組みでは、フレームワークの重複読み込みが避けがたい問題となるため、実運用に耐える設計指針が求められる。\n\n背景にあるのは、RAG（検索拡張生成）を軸にしたプラグインを、独立したチームや外部開発者が個別に配布・更新できる「マーケットプレイス」を実現したいという狙いだ。各プラグインがそれぞれReactを内包すると、ホストアプリとプラグインで異なるReactインスタンスが同時に動くことになる。Reactのフックは単一インスタンスを前提とするため、この状態では「Invalid hook call」に代表されるエラーや、コンテキストの分断が起きやすいとされる。\n\nこうした課題への一般的な対処として、記事はマイクロフロントエンドの考え方を整理していると見られる。代表的な手法はWebpack 5のModule Federationで、Reactやライブラリを共有依存（shared/singleton）として一本化し、複数バンドル間で同一インスタンスを使い回す。バージョンの不一致があると意図せぬ二重化が発生する可能性があるため、依存バージョンの固定や範囲指定が実務上の勘所になる。\n\nModule Federation以外にも、single-spaのようなルーティング統合フレームワークや、iframeによる完全な分離、Web Componentsを介した組み込みなど、選択肢は複数ある。分離を強めるほど独立性は高まる一方、状態共有やスタイルの一貫性、通信コストとのトレードオフが生じる。RAGプラグインのように検索結果やコンテキストをホストと密に受け渡す用途では、この均衡点の見極めが設計の質を左右しやすい。\n\n本連載はMCP（Model Context Protocol）関連の文脈にも位置づけられており、LLMツールとフロントエンドを橋渡しする実装として関心を集める領域だ。今回の内容は、プラグイン配布基盤を検討する開発者にとって、フレームワーク重複という古くて新しい課題を整理する手がかりになりそうだ。続く回で具体的な実装コードや検証結果がどこまで示されるかが注目される。",
       "bodyEn": "The fourth entry in this series on building a retrieval-augmented generation (RAG) plugin marketplace turns to a problem that surfaces whenever independently developed front-end modules must run side by side: the coexistence of multiple React instances and the broader question of how to architect a micro-frontend system. For a plugin marketplace, where third-party code is loaded dynamically into a host application, these concerns are not academic. They determine whether plugins render reliably, share state safely, and remain isolated enough to avoid breaking one another.\n\nThe central technical issue is that React does not tolerate more than one copy of itself in the same rendering tree without care. When a host application and a separately bundled plugin each ship their own React, hooks can fail with errors such as \"Invalid hook call,\" and context providers established by the host become invisible to components rendered from the plugin. This happens because React relies on module-level internal state, and hooks and context are resolved against the specific React instance that created them. Two instances mean two separate sets of internal dispatchers and two disconnected context registries, so a component from one bundle cannot consume a provider from the other.\n\nThe article appears to frame the solution around treating React as a shared singleton across the marketplace. In a bundler-based workflow, this is commonly achieved through Webpack Module Federation, which lets a host expose React (and often react-dom) as a shared dependency so that federated plugins consume the host's copy rather than bundling their own. An alternative, increasingly relevant with native browser tooling, is the use of import maps to pin a single React version at a known URL, ensuring every plugin resolves the same module. Both approaches aim at the same outcome: one React instance, one reconciler, and a single, coherent context tree that plugins can hook into.\n\nBeyond the shared-dependency question, the piece situates the marketplace within the wider micro-frontend design space. The prevailing options each carry trade-offs. Module Federation offers tight runtime integration and shared state but couples plugins to compatible framework versions. Web Components provide strong encapsulation and framework neutrality, though bridging React's synthetic event system and context across the custom-element boundary requires extra work. Iframes give the strongest isolation and independent runtimes, at the cost of heavier communication, duplicated assets, and awkward layout integration. Orchestration frameworks such as single-spa sit between these poles, coordinating the mounting and unmounting of multiple applications on a shared page. The likely recommendation for a plugin marketplace is a hybrid: a shared React runtime for trusted, deeply integrated plugins, with heavier isolation reserved for untrusted or version-divergent code.\n\nVersion alignment is a recurring prerequisite that the series is likely to emphasize. Sharing a single React only works when the host and plugins agree on a compatible major version, since React's internal contracts are not stable across major releases. This pushes marketplace operators toward publishing a supported React version as part of a plugin contract or software development kit, along with clear rules about which dependencies are provided by the host versus bundled by the plugin. Getting this contract wrong reintroduces the duplicate-instance failures the architecture is meant to prevent.\n\nThe MCP framing gives this front-end work its purpose. The Model Context Protocol standardizes how applications expose tools, resources, and context to language models, and a RAG marketplace built around it would let plugins contribute new data sources, retrievers, or tool integrations that feed a model's context window. The front-end architecture described here is the presentation layer for that ecosystem: a way to surface each plugin's configuration screens, result views, and interactive components within a single host without them colliding. In that sense, the multiple-React-instance problem is a concrete manifestation of a larger goal, namely composing independently authored, independently deployed extensions into one coherent product.\n\nFor readers following the series, this installment reinforces that a plugin marketplace is as much a front-end integration challenge as a backend or protocol one. The suggested path forward combines disciplined dependency sharing, an explicit plugin contract, and a deliberate choice of isolation boundary per plugin. Later entries will presumably build on these foundations to address routing, inter-plugin communication, and the security considerations that arise once third-party code runs inside a shared runtime.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:11:57.833Z"
+      "generatedAt": "2026-08-30T17:11:57.833Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "このRAGの話って、普段の開発や仕事だと何が変わるの？更新まわりのことかな？",
+          "en": "How does this change everyday dev work? Is it mostly about how updates get handled?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、マルチプロジェクト向けはコードの変更時にRAGを同期させることが必須、と書かれてるよ。シグネチャの抽出やパース、高頻度の修正も中核の要件なんだ。",
+          "en": "This article says multi-project RAG must sync with code changes. Extracting signatures, parsing, and frequent edits are core requirements there."
+        },
+        {
+          "s": "a",
+          "ja": "小規模チーム向けのRAGは、前はそういうのいらなかったの？",
+          "en": "So the small-team RAG didn't need any of that before?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、小規模チーム向けはシグネチャ抽出もパースも高頻度の修正も必要としない、とあるよ。ただ形態に大きな違いはなくて、更新方法が必要だったとも書かれてるね。",
+          "en": "The article says small-team RAG needs no signature extraction, parsing, or frequent edits. Its form is similar, though it still needed an update method."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、小規模チーム向けにも更新の仕組みが必要だったことで、目に見えるボタンが好まれるってことかな？",
+          "en": "So the big takeaway is that even small-team RAG needed updating, and visible buttons beat command-line tricks?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね、ボタン操作を好むと書いてあるよ。次はMCPの機能を、スキルとインターフェースの組み合わせという独立したユニットとして見る視点に注目してみてね。",
+          "en": "Right, the author prefers visible buttons. Next, watch the view that each MCP feature is an independent unit: a skill plus an interface."
+        }
+      ]
     },
     "2be4c15636ed8509": {
       "bodyJa": "AIエージェントを外部ツールやデータと接続する「MCP（Model Context Protocol）」と、エージェント同士を連携させる「AtoA（Agent-to-Agent）」。両者は名前や文脈が近いため混同されやすいが、担う役割は明確に異なる。本記事の元となった解説は、この二つの概念を改めて整理し、マルチエージェント設計における位置づけを明確にしている。\n\nMCPは、Anthropicが2024年に公開したオープンな規格で、大規模言語モデル（LLM）を外部のツールやデータソース、APIなどへ接続する際の共通インターフェースを提供する。従来は各サービスごとに独自の連携を実装する必要があったが、機能をMCPサーバーとして公開すれば、対応するホスト（クライアント）から統一的に呼び出せる。いわばエージェントと外部リソースを「縦」につなぐ仕組みと言える。\n\n一方のAtoAは、独立して動作する複数のエージェントが互いに通信し、タスクを委譲したり協調したりするための考え方だ。Googleが2025年に公表したA2A（Agent2Agent）プロトコルはその代表例で、エージェントが自らの能力を記述し、相手を発見して対話する枠組みを定めている。こちらはエージェント同士を「横」につなぐ役割を担う。\n\nつまりMCPは「エージェントが道具を使う」層を、AtoAは「エージェントが他のエージェントと協力する」層を扱っており、両者は競合ではなく補完関係にあると見られる。実際のマルチエージェントシステムでは、各エージェントがMCP経由でツールや情報にアクセスしつつ、AtoA的な仕組みで役割分担して全体の課題を解く、といった組み合わせが想定される。\n\n背景には、単一のLLM呼び出しでは扱いきれない複雑な業務を、専門化した複数のエージェントに分割して処理させる潮流がある。OpenAIやMicrosoftなどもエージェント向けのフレームワークやツール連携の仕組みを相次いで打ち出しており、異なる実装をまたいで相互運用性を担保する標準化の重要性は、今後さらに高まる可能性がある。両概念の違いを正しく把握することは、堅牢で拡張しやすいエージェント基盤を設計する上での前提知識となるだろう。",
       "bodyEn": "As autonomous agents move from experiments into production systems, developers increasingly encounter two protocols that shape how those agents operate: the Model Context Protocol (MCP) and Agent-to-Agent (AtoA, also written A2A) communication. Because both address how an agent connects to the outside world, they are easily conflated. Clarifying their distinct roles is worthwhile for anyone designing multi-agent architectures, because choosing the right layer for a given problem affects reliability, security, and maintainability.\n\nMCP, introduced by Anthropic in late 2024 and released as an open specification, standardizes how a language model or an agent gains access to external tools, data, and reusable prompts. It follows a client-server pattern. An MCP server exposes capabilities, typically grouped as tools that the model can invoke, resources it can read, and prompts it can reuse, while an MCP client embedded in the host application mediates between the model and those servers. The goal is to replace bespoke, one-off integrations with a common interface, so that a connector written once, for example for a database, a file system, or a ticketing system, can be reused across different models and applications. In this sense MCP addresses a vertical relationship: it links a single agent downward to the capabilities and context it needs to act.\n\nAgent-to-Agent communication addresses a different, horizontal relationship. Rather than connecting one model to its tools, it governs how independent agents discover one another, exchange messages, delegate subtasks, and coordinate toward a shared goal. Google published an Agent2Agent protocol in 2025 with backing from a range of industry partners, and stewardship of the effort was later moved to a foundation to encourage neutral, cross-vendor adoption. The design generally assumes that agents may be built on different frameworks, run by different organizations, and hidden behind their own internal logic. To collaborate, an agent commonly advertises its abilities through a descriptive profile, sometimes called an agent card, and other agents use that description to decide what work to route to it. This lets one agent treat another as a capable peer without needing to know how it is implemented.\n\nThe cleanest way to hold the two ideas apart is by asking what sits on each end of the connection. With MCP, an agent talks to tools and data. With AtoA, an agent talks to other agents. They are widely described as complementary rather than competing. A realistic system might use MCP so that each individual agent can reach its databases and APIs, while using an agent-to-agent layer so that a planning agent can hand off specialized work to a research agent or a coding agent. Confusing the layers can lead to awkward designs, such as trying to wrap an entire agent as if it were a single tool, which tends to obscure the autonomy and negotiation that agent collaboration is meant to provide.\n\nIt helps to place both protocols against the broader background of agent tooling. Before MCP, most integrations relied on model-specific function calling or framework-specific plugins, where each vendor defined its own schema for describing tools. Orchestration libraries such as LangChain, LlamaIndex, and various agent frameworks provided glue code but not a shared wire format. MCP appears to be an attempt to standardize that glue at the protocol level, reducing lock-in to any single model provider. Agent-to-agent efforts respond to a related but later problem: as organizations deploy many narrow agents, those agents need a common way to interoperate rather than being merged into one monolithic system.\n\nSeveral caveats are worth noting. Both specifications are relatively young and still evolving, so implementation details, security models, and authentication practices are likely to change. Exposing tools and inter-agent endpoints also widens the attack surface, making permissioning, identity, and auditing important considerations that neither protocol fully solves on its own. For teams planning multi-agent systems, the practical takeaway is to treat MCP as the layer that equips an individual agent with context and actions, and to treat agent-to-agent communication as the layer that lets multiple such agents cooperate. Understanding that division early makes it easier to decide which protocol to reach for as requirements grow.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:14:06.492Z"
+      "generatedAt": "2026-08-30T17:14:06.492Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "MCPとA2Aが、同じ意味みたいに使われてることがあるんだね。これって、けっこう大きな勘違いなの？",
+          "en": "People sometimes use MCP and A2A as if they mean the same thing. Is that a pretty big mix-up?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では「全く別のレイヤーの話」と言っているよ。MCPは道具の使い方、A2Aはエージェント同士のやり取りの規格だね。",
+          "en": "Yes, the article says they sit at completely different layers. MCP is about how an agent uses tools, and A2A is about how agents talk to each other."
+        },
+        {
+          "s": "a",
+          "ja": "MCPが「業務マニュアル」っていうたとえ、どういうことなの？",
+          "en": "The article compares MCP to a work manual. What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "社内DBやSlackみたいな道具を、安全で統一された手順で使えるようにする規格、ってことだね。その書式を業界標準でそろえたのが強みだと書かれているよ。",
+          "en": "It's a standard that lets an agent use tools like internal databases or Slack in a safe, consistent way. The article says unifying that format as an industry standard is its strength."
+        },
+        {
+          "s": "a",
+          "ja": "自分なら、まずMCPで道具を使わせるところから試してみたいな。コードも見られるのかな？",
+          "en": "If it were me, I'd start by letting an agent use tools through MCP. Can I see the code too?"
+        },
+        {
+          "s": "b",
+          "ja": "後半に、TypeScriptで最小構成のMCPサーバーを動かす例があるよ。ビジネスサイドは前半だけで十分、コードはエンジニア向けとされているね。",
+          "en": "The second half runs a minimal MCP server in TypeScript. The article says business readers can stop after the first half, while engineers should read on to the code."
+        }
+      ]
     },
     "25b9640f9453dba8": {
       "bodyJa": "生成AIによるコード補完が当たり前になった今、ジュニアエンジニアの育成方法が改めて問い直されている。Qiitaに投稿された本記事は、AIに答えを直接書かせるのではなく、思考を促すヒントだけを与えることで、若手の自律的な成長とコードレビューの質を同時に高められるという育成論を提案している。\n\n背景にあるのは、GitHub CopilotやCursorといったAIコーディング支援ツールの急速な普及だ。これらは自然言語の指示や書きかけのコードから、関数やロジックをまるごと提案してくれる。開発効率は確かに上がる一方で、経験の浅いエンジニアが「なぜそのコードで動くのか」を理解しないまま完成品を受け取ってしまう懸念が指摘されてきた。答えがすぐ手に入る環境は、試行錯誤を通じて問題解決力を養う機会を奪いかねない、という問題意識である。\n\n記事が示す解決策は、AIの使い方そのものを設計し直すというものだ。具体的には、AIへの指示（プロンプト）を工夫し、完成コードではなく「どこに着目すべきか」「どんな考え方があるか」といったヒントや問いかけを返すよう仕向ける。ジュニア自身が手を動かして答えにたどり着くプロセスを残すことで、AIを教師役に近づけるという発想だと見られる。\n\nこの考え方は、コードレビューの現場とも相性がよいとされる。レビュアーである先輩エンジニアが、指摘のたびに手取り足取り修正案を書くのではなく、気づきを与える問いを投げかける姿勢と重なるからだ。AIが一次的なヒント役を担えば、レビュアーの負担を減らしつつ、若手の学習効果を保てる可能性がある。\n\nもっとも、こうした運用が機能するかは、ヒントの粒度やAIの応答をどう制御するかに左右される。プロンプト設計やチームの文化づくりには一定の工夫が求められるだろう。AIをどこまで「答えを出す道具」として使い、どこから「考えさせる道具」として使うのか。その線引きは、今後のチーム開発における育成方針の重要な論点になっていきそうだ。",
@@ -16533,6 +16597,44 @@
       ],
       "model": "gpt-5.6-sol",
       "generatedAt": "2026-10-07T20:07:43.460Z"
+    },
+    "3c70dc9317b0bdb0": {
+      "bodyJa": "技術の進歩があまりに速く、私たちがどんな明日を目指しているのかを定義することさえ難しくなっています。Microsoft Researchのポッドキャスト「The Shape of Things to Come」の今回のエピソードは、その状況を背景に「AIは医療の未来をどう変えうるのか」という問いを扱います。\n\n## 速い進歩の中で未来を描く\n\nこの番組では、Microsoft ResearchのリーダーであるDoug Burgerが各分野の専門家とともに、技術者、政策担当者、事業判断者などの関係者が現在直面している、AIをめぐる難しい課題を掘り下げます。\n\n番組の目標は、AIへの移行が全体として好ましい結果になる未来を築くために必要な共通理解を広げることだと説明されています。個々の技術の紹介にとどまらず、立場の異なる関係者が同じ問題意識を持つことに重きを置いた構成といえます。\n\n## 医療を語る4人の顔ぶれ\n\n今回、Burgerとともに議論するのは3人です。Microsoftのプリンシパル・リサーチ・マネージャーであるAva Amini、同社のチーフ・サイエンティフィック・オフィサーであるEric Horvitz、そしてScripps Researchの医師・研究者で、MicrosoftのAIヘルスアドバイザーも務めるEric Topolです。\n\n## 「何が先に必要か」という問い\n\nエピソードの中心にあるのは、AIが実現する医療の未来はどのようなものか、そしてそこに至る前に何が起きなければならないのか、という問いです。この問いは地球上のすべての人に関わる影響を持つと位置づけられています。\n\n英語の要約では、技術者や政策担当者が利点とリスクを見極める助けになる内容とされています。議論の具体的な結論や個別の論点は、ここで紹介できる範囲では示されていません。医療とAIの関係を、技術の可能性だけでなく、実現に向けた前提条件も含めて考えるための入り口となるエピソードです。",
+      "bodyEn": "## The Shape of Things to Come\n\nMicrosoft Research has published an episode of its podcast series The Shape of Things to Come that asks whether AI can help build a healthier future. The question matters because, in the source's words, it carries ramifications for every individual on the planet.\n\nThe series is led by Microsoft Research leader Doug Burger. According to the announcement, he is joined by experts from across disciplines to work through what it calls the thorniest AI issues facing technologists, policymakers, business decisionmakers, and other stakeholders. The stated goal is to amplify the shared understanding needed to build a future in which the AI transition is a net positive.\n\n## Defining the Tomorrow We're Working Toward\n\nThe source begins from the observation that technical advancement is moving so quickly that it can be hard to define the tomorrow people are working toward. The series is presented as a response to that difficulty, bringing together voices from different fields rather than a single viewpoint.\n\n## Guests on Health and Medicine\n\nFor this episode, Burger is joined by three guests. Ava Amini is a Principal Research Manager at Microsoft. Eric Horvitz is Microsoft's Chief Scientific Officer. Eric Topol is a physician-scientist at Scripps Research and a Microsoft AI health advisor.\n\nThe conversation takes on a two-part question: what the future of medicine might look like with AI, and what needs to happen first. The framing points to both the potential of AI in health and the groundwork that the source suggests must come before that potential is realized.\n\n## Who the Discussion Is For\n\nThe summary of the episode says it is meant to help technologists and policymakers weigh benefits and risks of AI in health. Business decisionmakers are also named among the stakeholders the series addresses. The material does not spell out specific medical applications, findings, or recommendations from the conversation, so the episode itself is the place to find how the guests answer the question of what needs to happen first.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、ふだんの暮らしや仕事だと何が変わる話なの？",
+          "en": "So what does this change in everyday life or work? Is it that kind of story?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事は具体的な新機能の紹介ではなく、医療とAIの未来を議論する対談です。技術者や政策担当者、事業判断者が共通認識を築くのが狙いだそうです。",
+          "en": "This one isn't a new feature announcement. It's a conversation about AI and the future of medicine, meant to build shared understanding among technologists, policymakers and business decision-makers."
+        },
+        {
+          "s": "a",
+          "ja": "前は、こういう話し合いってなかったのかな？",
+          "en": "Did people not have conversations like this before?"
+        },
+        {
+          "s": "b",
+          "ja": "そこは記事からは分からないんです。ただ、技術の進みが速く、目指す明日を描きにくいことがこの番組の出発点だと書かれています。",
+          "en": "The article doesn't say, so I can't tell. It does say tech is moving so fast that defining the tomorrow we're aiming for is hard, and that's the starting point of the series."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、医療にAIを使う前に「何が先に必要か」を考えること、ってことかな？",
+          "en": "So the big takeaway is thinking about what needs to happen first before using AI in medicine?"
+        },
+        {
+          "s": "b",
+          "ja": "いい読み取りですね。記事も「何が先に必要か」を問いにしています。答えは対談の中身を聞いて確かめたいところです。",
+          "en": "Nice reading. The article frames it as a question too: what needs to happen first? The answers are something to check in the conversation itself."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T04:38:37.413Z"
     }
   }
 }

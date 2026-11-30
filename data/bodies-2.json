@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T18:33:27.867Z",
+  "generatedAt": "2026-11-30T01:07:17.798Z",
   "count": 434,
   "bodies": {
     "d9b0da9f34ed444d": {
@@ -13066,7 +13066,39 @@
       "bodyJa": "## DOM要素なし\n\nFlutter WebやcanvasでUIを描画するアプリでは、通常のHTMLページを対象とした要素ベースのAI操作が通用しない。本記事は、スクリーンショットと画面座標だけを使い、MCP経由でAIにこうしたUIを操作させる手順を扱っている。\n\n## canvas描画\n\n画面上にボタンやパネルが見えていても、それらはDOM要素ではなく、1枚のcanvas上に描かれたピクセルにすぎない。そのため、findで対象を探しても何も返らず、read_pageで取得するアクセシビリティツリーも実質的に空になる。\n\n## 座標で操作\n\n要素を特定できない環境では、スクリーンショットから操作対象の位置を読み取り、その座標情報を用いてAIエージェントにUIを操作させる。記事では、Flutter製のアニメーション制作ツールであるRiveエディタを対象に、この座標ベースの方法を具体化している。",
       "bodyEn": "## Flutter and canvas-based apps\n\nFlutter Web and canvas-based applications expose no DOM elements, so conventional element-based AI automation does not work. This matters because controls that are visible on screen cannot be located or read through the methods used for ordinary HTML pages.\n\nButtons and panels in these interfaces are not represented as individual DOM elements. Instead, the interface is drawn as pixels on a single canvas. As a result, find returns nothing, while the accessibility tree exposed through read_page is effectively empty. The element-based approach described as the most reliable option for standard HTML pages is therefore fundamentally unavailable.\n\n## Screenshots and screen coordinates\n\nThe article explains a practical alternative that uses only screenshots and screen-coordinate information. Through MCP, an AI agent can operate the interface by interpreting what is visible in a screenshot and targeting controls according to their coordinates.\n\nThis coordinate-based procedure is presented for interfaces such as the Rive editor, an animation-production tool built with Flutter. It replaces DOM-based targeting with direct interaction at specific positions on the rendered interface.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T20:48:57.172Z"
+      "generatedAt": "2026-08-30T20:48:57.172Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Flutterのアプリって、画面のボタンがDOMに存在しないの？ AIはどうやって操作するんだろう？",
+          "en": "Wait, Flutter apps have no buttons in the DOM at all? So how does an AI even operate them?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、全部が1枚のcanvasに描かれたピクセルなんです。だからスクリーンショットを見て座標をクリックする方法になります。",
+          "en": "In this article, everything is pixels drawn on a single canvas. So the method is to look at a screenshot and click coordinates."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ普通のWebページでも座標でクリックすればいいの？ それとも違うのかな。",
+          "en": "So should we just click coordinates on normal web pages too? Or is that different?"
+        },
+        {
+          "s": "b",
+          "ja": "いえ、座標操作は壊れやすいので通常のWebでは勧めていません。read_pageでノードがほぼ返らない時だけ切り替える、という使い方です。",
+          "en": "Not quite. Coordinate clicking is fragile, so it's not recommended for normal web pages. Switch only when read_page returns almost no nodes."
+        },
+        {
+          "s": "a",
+          "ja": "要素が取れない時の最後の手段なんだね。でも座標って、ズレたりしない？",
+          "en": "So it's a last resort when elements can't be read. But can coordinates drift?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、読み込み直後は幅が確定せず右にズレます。innerWidthが同値になるまで待ち、devicePixelRatioが変わっていないかも確認するのが大事です。",
+          "en": "Yes, right after loading the width isn't settled and clicks land too far right. Wait for innerWidth to match, and check devicePixelRatio hasn't changed."
+        }
+      ]
     },
     "a0042df48ddfc236": {
       "bodyJa": "langchain-perplexity 1.5.0 がリリースされた。1.4.2 以降の変更として、EOL を迎えた Python 3.10 をパートナーパッケージから外す対応や、サードパーティ依存関係の上限緩和などが含まれる。Perplexity 連携を使う開発者は、アップグレード前に自分の Python 環境を確認しておきたい。\n\n## Python 3.10\n\n今回の変更の中心は、パートナーパッケージ全体を対象にした「EOL となった Python 3.10 の削除」(#41268)である。langchain-perplexity もその対象に含まれるリリースだ。\n\n一方で、テスト専用の Pillow にパッチを当てる変更(#41484)は「Python 3.10 を落とさずに」行うものと記されている。この変更は、3.10 削除とは別に扱われている。\n\n## 依存関係の調整\n\n依存関係まわりでは、サードパーティ依存の上限を緩める変更(#41407)が入った。バージョンの上限が緩和されることで、組み合わせられるパッケージの範囲に影響する可能性がある。\n\nまた、脆弱な統合用依存関係にパッチを当てる変更(#41473)と、同じく「patch vulnerable integration dependencies」を題する revert(#41481)が並んでいる。変更履歴からわかるのは、この2件がそれぞれ記録されているところまでである。\n\n## certifiの更新\n\nperplexity パッケージのディレクトリでは、certifi が 2026.10.19 から 2026.10.23 に引き上げられた(#41438)。\n\n## 関連リリース\n\nperplexity 本体の 1.5.0(#42001)に加え、standard-tests の 1.2.0(#41996)のリリースも変更履歴に含まれている。\n\n## 確認したい点\n\nこのリリースは Python 3.10 のサポートをパートナーパッケージから外すため、3.10 を使っている環境ではアップグレード前にバージョンの確認が必要になる。あわせて、依存関係の上限緩和と certifi の更新が、既存環境で使っているパッケージ構成に影響しないかも見ておくとよい。",
@@ -14782,7 +14814,39 @@
       "bodyJa": "推論型の大規模言語モデル（LLM）が日本語などの非英語言語を扱う際、英語に比べて大幅に多くのトークンを消費することを実証した研究が、arXivのarxiv-cs-clで公開された。多言語展開に潜むコストと効率の格差を明らかにする内容で、実運用で見過ごされがちな課題を浮き彫りにしている。\n\n近年、OpenAIのo1やo3、DeepSeekのR1、GoogleのGeminiシリーズなど、回答を出す前に「思考」の過程を長く展開する推論型モデルが台頭している。これらは連鎖的思考（Chain-of-Thought）と呼ばれる中間的な推論ステップを内部で生成することで、数学やコーディングといった難度の高いタスクの精度を高める。一方で、この推論過程そのものがトークンとして消費されるため、生成量が増えるほど計算コストと応答遅延も膨らむ構造を持つ。\n\n今回の研究が着目したのは、同じ課題でも用いる言語によってトークン消費量が変わる点だ。多くのLLMはバイトペア符号化（BPE）などの手法で文章をトークンに分割するが、学習データが英語中心であるため、日本語や中国語といった言語は1文字あたりのトークン数が多くなりやすい。結果として、意味的に等価な内容でも日本語では英語より多くのトークンを要し、推論の思考過程まで含めるとその差はさらに拡大する可能性がある。\n\nこの非対称性は、単なる技術的な細部にとどまらない。多くの商用APIはトークン単位で課金するため、非英語圏のユーザーは同等のタスクに対して実質的により高いコストを負担しかねない。また、モデルには扱えるトークン数の上限（コンテキスト長）があり、日本語では同じ情報量でも早く上限に達する懸念もある。\n\nこうした「トークン効率」の問題は以前から指摘されており、言語ごとに最適化したトークナイザーの研究や、多言語対応を強化したモデル開発も進んでいる。今回の研究は、推論型モデルの普及という新しい文脈でこの格差を定量的に示した点に意義があると言える。多言語でのAI活用を公平かつ持続的に広げるうえで、言語間の効率差をどう埋めるかが今後の論点となりそうだ。",
       "bodyEn": "The rise of reasoning-focused large language models, which generate extended chains of intermediate \"thinking\" tokens before producing an answer, has introduced a new dimension to the long-standing problem of language inequality in natural language processing. A recent paper posted to arXiv examines this issue directly, using Japanese as a case study to quantify how much more it costs to run reasoning models on non-English input. The findings matter because token consumption maps directly to money, latency, and energy: most commercial model providers bill per token, and reasoning models already generate far more tokens than conventional chat models.\n\nAt the core of the disparity is tokenization. Modern LLMs break text into subword units using algorithms such as byte-pair encoding, and the vocabularies that drive these tokenizers are overwhelmingly trained on English-heavy corpora. As a result, English words often map to a single token, while Japanese text, which mixes kanji, hiragana, and katakana, tends to be fragmented into many more tokens per unit of meaning. This \"token inflation\" has been documented before for input and output text, but the paper's contribution appears to be extending the analysis to the reasoning traces themselves, where the effect compounds. When a model reasons in or about Japanese, both the problem representation and the internally generated deliberation consume additional tokens, multiplying the overhead.\n\nThe study reportedly demonstrates that reasoning models consume significantly more tokens on Japanese tasks than on equivalent English tasks. For organizations deploying these systems across multiple markets, that gap translates into hidden cost and efficiency imbalances: a Japanese-language product feature can be materially more expensive to operate than its English counterpart, even when the underlying task and answer quality are comparable. Because reasoning tokens are frequently hidden from the end user but still metered, the true cost differential may not be obvious from surface-level output length alone.\n\nSeveral technical factors likely drive the effect beyond raw tokenizer efficiency. Reasoning models are often trained with reinforcement learning on predominantly English reasoning data, which can bias the length and structure of their chains of thought. Some models appear to \"think\" in English even when the final answer is in another language, while others reason in the target language, and these behaviors carry different cost profiles. The paper's framing suggests that the number of reasoning tokens, not merely their tokenization, contributes to the gap, meaning the disparity is partly architectural and partly a consequence of training data distribution.\n\nThis work sits alongside a growing body of research on multilingual efficiency and fairness. Earlier studies, including analyses of OpenAI's tokenizers and multilingual benchmarks, showed that speakers of languages such as Japanese, Hindi, and Thai effectively pay more to access the same capabilities, a phenomenon sometimes described as a token tax. Providers have responded in various ways: tokenizer updates in newer model generations have improved coverage of non-Latin scripts, and some vendors offer prompt caching or context compression to reduce repeated costs. The reasoning-model era adds urgency because the token budgets involved are far larger, and features that let developers cap or tune reasoning effort are still maturing.\n\nFor practitioners, the practical implications are worth noting even if the paper stops short of prescribing solutions. Teams building multilingual applications may want to measure token consumption per language rather than assuming parity, budget accordingly, and evaluate whether smaller or non-reasoning models suffice for certain non-English tasks. Techniques such as constraining reasoning length, using language-specific fine-tuning, or selecting models with more balanced tokenizers could mitigate the gap, though their effectiveness is likely to vary by task and language.\n\nAs a single-language case study, the research does not settle how universally these patterns hold, and results may differ across model families, versions, and task types. Still, it contributes concrete evidence to an area that is often overlooked in headline benchmark comparisons, which tend to emphasize accuracy over operational cost. If reasoning models continue to proliferate, understanding and reducing these cross-lingual efficiency gaps appears increasingly important for equitable and economically sustainable global deployment.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:29:20.275Z"
+      "generatedAt": "2026-08-30T17:29:20.275Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIに日本語で考えてもらえると、普段の何が変わるの？",
+          "en": "If an AI could reason in Japanese, what would change for me day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "考えた過程を自分の言語で読めるようになるよ。この記事では、解釈のしやすさや安全性、ユーザーにも開発者にも役立つと述べているんだ。",
+          "en": "You could read its reasoning in your own language. The paper says that helps with interpretability and safety, and is useful for both users and developers."
+        },
+        {
+          "s": "a",
+          "ja": "前は日本語で考えさせるのは難しかったの？",
+          "en": "So was reasoning in Japanese hard before?"
+        },
+        {
+          "s": "b",
+          "ja": "英語で推論させると性能が最も高く出るそうだよ。英語は学習データが一番豊富だからね。以前できなかったかどうかまでは、記事からは分からないな。",
+          "en": "Models perform best reasoning in English, where training data is most abundant. Whether Japanese was impossible before, I can't tell from the paper."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、日本語でも考えさせる挑戦と、トークンの使いすぎが見えたことかな？",
+          "en": "So the takeaway is trying Japanese reasoning, plus seeing how many more tokens it can use?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。日本語推論版のモデルをコーディング・数学・科学で評価しているから、性能をどこまで保てるかが気になるところだよ。",
+          "en": "Right. They tested a Japanese-reasoning model on coding, math, and science, so how well it keeps its performance is worth watching."
+        }
+      ]
     },
     "41ab9622ee2e56f6": {
       "bodyJa": "大規模言語モデル（LLM）が、別のモデルの出力を利用した「知識蒸留」によって訓練されたかどうかを、参照モデルを手がかりに判定する手法が提案された。モデルの知的財産を保護し、AIのサプライチェーンの透明性を高める狙いがあり、arXivで公開された論文がその具体的なアプローチを示している。\n\n知識蒸留（knowledge distillation）は、高性能な「教師モデル」の応答や確率分布を、より小型の「生徒モデル」に学習させて能力を移転する技術だ。計算資源を抑えつつ性能を引き上げられるため広く使われる一方、商用APIの出力を無断で学習に流用すれば、提供元の利用規約に抵触する可能性が指摘されてきた。実際、OpenAIをはじめ多くの事業者は、自社モデルの出力を競合モデルの訓練に用いることを規約で禁じている。\n\n今回の手法は、疑わしいモデルと、蒸留元と目される参照モデルの振る舞いを比較し、両者の類似性から蒸留の痕跡を検出しようとするものと見られる。出力の分布や特定の入力に対する応答パターンなど、蒸留を経たモデルが教師モデルから受け継ぎやすい特徴に着目していると考えられる。\n\nこの種の研究は、モデルの来歴（プロベナンス）を巡る議論と密接に関わる。近年は、電子透かし（ウォーターマーク）の埋め込みや、訓練データの帰属を推定するメンバーシップ推論など、モデルの由来や学習内容を事後的に検証する技術が相次いで登場している。蒸留検出はこれらを補完し、モデル間の派生関係を明らかにする材料となり得る。\n\n一方で、こうした検出には課題も残る。蒸留の手法は多様で、複数モデルの混合や中間的な加工を経れば痕跡が薄まる可能性があり、検出の精度や適用範囲は今後の検証が必要だ。また、独自に学習したモデルを誤って蒸留と判定するリスクもあり、判定結果をどこまで法的・契約的な根拠として扱えるかは慎重な議論を要する。\n\nモデルの開発競争が激化し、オープンソースと商用モデルが複雑に絡み合う現在、学習の来歴を確かめる技術の重要性は増している。今回の提案は、AIサプライチェーンの信頼性を支える基盤技術の一つとして位置づけられる可能性がある。",
@@ -15810,81 +15874,81 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T09:38:33.899Z"
     },
-    "cb4f638784301c3b": {
-      "bodyJa": "## Copilot アプリから VS Code へ\n\nGitHub Copilot アプリのセッションを Visual Studio Code で直接開き、そのまま作業を続けられると説明されている。エージェントが変更の大部分を終えたあと、細部の確認や手作業での修正、ローカルでの実行といった工程を、同じ流れの中で進められる点が要点だ。\n\n## 作業が分断される場面\n\n想定されているのは、エージェントが変更の大半を完了した段階だ。開発者はここで、ある実装の細部を確認し、数行を手で直し、出荷前にプロジェクトをローカルで動かしたいと考える。ところが作業は Copilot アプリの中にあり、差分のレビューやデバッグ、最終調整を行う場所はエディターである。\n\nこの状況で、アプリのセッションに留まるか、VS Code で最初からやり直すかの二択を迫られるように見える。それに対して、そのような選択は不要だというのが今回の説明だ。\n\n## 引き継がれるもの\n\nCopilot アプリのセッションを VS Code で開くと、会話、コードの変更、作業の文脈がそのまま保たれるとされる。新しく始め直すのではなく、同じセッションの続きとして扱える。\n\nこれにより、反復的な作業や時間のかかる作業は Copilot に任せ、その後の制御を開発者の手に戻すという進め方ができると説明されている。\n\n## 手順の流れ\n\n紹介されている流れは次の四つだ。まず Copilot アプリのセッションを VS Code で開く。次にエージェントによる変更を一行ずつ確認する。続いて同じ会話をエディターから継続する。最後にコードを修正し、ローカルでテストする。\n\n会話の継続とコードの手動編集が同じ場所で行えるため、エージェントへの追加の指示と自分での修正を行き来しやすくなる。具体的な操作手順や画面上のボタン名、対応する環境の条件などは示されていない。",
-      "bodyEn": "The GitHub Copilot app's agent can complete much of a code change, but developers often still want to inspect, adjust, and run the result in their editor. According to the GitHub Copilot blog, a Copilot app session can be opened directly in Visual Studio Code, so moving to the editor does not mean starting over.\n\n## The Agent Has Finished the Bulk\n\nThe post begins with a familiar situation. The agent has done most of your change, and you now want to inspect one implementation detail, adjust a few lines by hand, and run the project locally before shipping. The work is sitting in the GitHub Copilot app, while the editor is where you review diffs, debug code, and make final adjustments.\n\nThe post frames this as an apparent choice between staying in the session and starting over in VS Code. Its answer is that you don't have to choose.\n\n## Continue With Context Intact\n\nThe post says you can open the Copilot app session directly in VS Code and continue with its conversation, code changes, and working context intact. In other words, the chat, the code edits, and the surrounding context carry over rather than being left behind in the app.\n\nThe post describes this as a division of labor. Copilot handles the repetitive or time-consuming work, then hands control back to you for closer review, hands-on editing, and local testing.\n\n## Review, Edit, and Test Locally\n\nThe post summarizes the workflow in four steps. First, open a Copilot app session in VS Code. Second, review the agent's changes line by line. Third, continue the same conversation from your editor. Fourth, modify and test the code locally.\n\nThis matters most for developers who want the agent to do the heavy lifting but still want to check diffs, make manual corrections, and run the code themselves before finalizing. Because the same conversation continues in the editor, the session you started with the agent remains the thread you work from, rather than a separate starting point.",
+    "7cf69f7ae5c77b67": {
+      "bodyJa": "AIコーディングツールはコードを素早く生成できますが、速度だけではソフトウェアエンジニアリングの最も難しい課題は解決しません。GitHub Copilotを実務でどう使いこなすかについて、3人のJava Championが具体例と実践を語っています。\n\n## 速度だけでは足りない\n\n記事は、AIが生成したコードをそのまま使えば済むわけではないという前提から始まります。開発者には、AIに文脈を与えること、出てきた結果を検証すること、保守性を守ることが引き続き求められます。さらに、最終的に出荷されるものへの責任も開発者自身に残るとされています。\n\n## 3人のJava Champion\n\n話を聞いたのは、いずれもJavaを10年以上使ってきた3人のJava Championです。経験豊富な開発者がこのバランスをどう取っているかを探るのが狙いで、本番開発とオープンソースの両方でGitHub Copilotを使った具体例が紹介されています。あわせて、AIが生成した出力を信頼できるソフトウェアへ仕上げるために各人が実践している方法も共有されています。\n\n## Hypersistenceでの活用\n\n「最近GitHub Copilotはどのように役立ったか」という問いに対する回答の一つとして、Hypersistence UtilsとHypersistence Optimizerの両方で使っているという例が挙がっています。用途は、さまざまな機能の分析、設計、実装です。コードを書く工程だけでなく、その前段にあたる分析や設計にも使われている点が読み取れます。\n\n## 文脈・検証・保守性\n\nこの記事で繰り返し示されているのは、文脈を渡し、結果を確かめ、保守しやすい状態を保つという姿勢です。Copilotの生成速度を活かしつつ、品質と説明責任は人間が引き受ける、という考え方といえます。AI支援で書いたコードを信頼できるものにしたい開発者にとって、経験者がどんな習慣を持っているかを知る手がかりになります。",
+      "bodyEn": "## Speed alone is not enough\n\nAI coding tools can generate code quickly, but the source argues that speed does not solve the hardest software engineering problems. Developers still need to provide context, validate results, protect maintainability, and remain accountable for what ships. That is the frame for a set of conversations with experienced Java developers about how they use GitHub Copilot.\n\n## Three Java Champions\n\nThe article draws on interviews with three Java Champions, each with more than a decade of experience using Java. According to the source, they shared concrete examples of using GitHub Copilot in both production work and open source. They also described the practices they follow to turn AI-generated output into reliable software. The piece is organized around tips collected from these conversations, which is useful for developers who want AI-assisted code they can trust.\n\n## How has Copilot helped you recently?\n\nThe article poses this question to its interviewees. The one answer the source presents in full comes from a developer who says they have been using GitHub Copilot to analyze, design, and implement various features in two projects, Hypersistence Utils and Hypersistence Optimizer. That description covers more than code generation. It spans analysis and design as well as implementation, which fits the article's point that the tool is used within a broader engineering workflow rather than only to produce code faster.\n\n## What readers can take from it\n\nThe central message is that the value of AI coding tools depends on the habits around them. The article names three of these: giving the tool context, checking its results, and keeping the code maintainable. It also stresses that developers stay responsible for what they release. Readers who want practical, experience-based examples of how to apply these ideas with GitHub Copilot, in both commercial and open source settings, are the audience the piece is written for.",
       "chat": [
         {
           "s": "a",
-          "ja": "エージェントが作業を終えたあとで、細かい部分は自分で直したいとき、どうすればいいの？",
-          "en": "When the agent finishes most of the work and I want to tweak the details myself, what do I do?"
+          "ja": "Java Championが3人も出てくるんだね。どの人も10年以上のJava経験ってあるけど、これって大きいこと？",
+          "en": "Three Java Champions, each with over ten years of Java experience. Is that a big deal?"
         },
         {
           "s": "b",
-          "ja": "この記事だと、Copilot アプリのセッションを VS Code で直接開けるんだ。会話や코ード変更、作業の文脈もそのまま続けられるよ。",
-          "en": "The article says you can open the Copilot app session directly in VS Code. The conversation, code changes, and working context all carry over."
+          "ja": "この記事では、経験豊富な人がAIとどう付き合うかを知るために3人に話を聞いています。速さだけでは難しい問題は解けない、という前提なんです。",
+          "en": "The article talked to them to see how seasoned developers balance AI use. Its starting point is that speed alone doesn't solve the hardest engineering problems."
         },
         {
           "s": "a",
-          "ja": "じゃあ、最初からやり直さなくていいんだね。それって、どんな人に役立つの？",
-          "en": "So I don't have to start over. Who does that help most?"
+          "ja": "「文脈を渡す」ってどういうこと？Copilotに何を渡すのかな。",
+          "en": "What does \"provide context\" mean? What are we handing to Copilot?"
         },
         {
           "s": "b",
-          "ja": "エージェントの作業後に、差分の確認や手での修正、ローカルでのテストをしたい開発者だね。時間のかかる作業は Copilot に任せて、最後は自分で見られるよ。",
-          "en": "Developers who want to review diffs, edit by hand, and test locally after the agent's work. Copilot handles the time-consuming parts, then hands control back to you."
+          "ja": "記事に細かい手順はないけど、一般的には、何を作りたいかや周りの状況を伝えることかな。そうすると的外れな答えが減るかもね。",
+          "en": "The article doesn't spell out steps. Generally it means telling the tool what you're building and the surrounding situation, which might cut down off-target answers."
         },
         {
           "s": "a",
-          "ja": "つまり、任せたあとにエディタで細かく確かめて、同じ会話の続きもできるんだね。",
-          "en": "So I let it do the heavy lifting, check things closely in my editor, and keep the same conversation going."
+          "ja": "私なら、新しい機能の分析や設計から相談してみたいな。でも最後まで任せていいの？",
+          "en": "I'd try it for analyzing and designing a new feature. But can I leave it to finish the job?"
         },
         {
           "s": "b",
-          "ja": "そうだね。流れは、セッションを開く、変更を一行ずつ見直す、会話を続ける、直してテストする、の順だよ。",
-          "en": "Right. The flow is: open the session, review changes line by line, continue the conversation, then modify and test the code."
+          "ja": "記事は、結果の検証や保守性の確保、出荷するものへの責任は開発者に残ると言っています。分析や設計、実装に使う例はありますが、任せきりではないんです。",
+          "en": "The article says developers still validate results, protect maintainability, and stay accountable for what ships. It mentions analysis, design and implementation, but not hands-off use."
         }
       ],
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T09:37:25.801Z"
+      "generatedAt": "2026-11-28T08:39:14.739Z"
     },
-    "ed744c789037c203": {
-      "bodyJa": "## ReviewBench\n\nReviewBenchは、AIコードレビューを行うエージェントの比較検証を支援する公開ベンチマークだ。代表的なGitHubプルリクエストを基に、開発者や研究者がレビューエージェントを公平に評価できる枠組みを提供する。\n\n## 複数情報源の正解\n\n評価セットには、複数の情報源から得た正解データとラベルが用いられる。レビュー結果を照合するための情報を複数の情報源に基づいて構成し、比較検証に利用できるようにしている。\n\n## 実運用に沿う指標\n\n評価手法とスコアリングは調整済みで、実運用に沿った指標を備える。代表的なプルリクエスト、複数情報源の正解、調整済みの評価、実運用を意識した指標を組み合わせ、レビューエージェントを共通の条件で評価できるよう設計されている。",
-      "bodyEn": "## ReviewBench\n\nReviewBench is an open benchmark for AI code review. It matters because it gives developers and researchers a shared evaluation set for comparing and validating code review agents.\n\nThe benchmark is built on representative GitHub pull requests. This provides a common basis for assessing agents against code review material drawn from GitHub pull requests.\n\n## Multi-source ground truth\n\nReviewBench uses ground truth and labels from multiple sources rather than relying on a single source. It also applies calibrated evaluation methods and scoring to support fair assessment of review agents.\n\n## Production-aligned metrics\n\nThe benchmark includes metrics aligned with production use. Representative pull requests, multi-source labels, calibrated scoring, and production-aligned metrics together form its evaluation approach.\n\nAs an open benchmark, ReviewBench is intended to help developers and researchers compare and verify the performance of AI code review agents using the same evaluation set and assessment framework.",
+    "73f986d3e9b463d0": {
+      "bodyJa": "GitHub Copilot app 入門シリーズの最新回は、Copilot にプロジェクト固有のルールを把握させる方法を扱っている。AI との作業では文脈が重要であり、規約やスクリプトをリポジトリ内に置いておけば、毎回同じ説明を繰り返さずに済むと説明されている。\n\n## コードベースごとの流儀\n\nどのコードベースにも、その場所ならではのハウスルールがある。コンポーネントをどう構成するか、どのスクリプトを実行するか、フレームワークやファイルの種類ごとにどの規約が適用されるか、といったことだ。Copilot はプロジェクト全体にわたる変更を手伝えるが、こうしたルールを知っているときのほうがよく機能するとされる。\n\nその知識の多くはリポジトリの中に置いておける。そうすれば Copilot が自動的に拾い上げるため、新しいタスクを始めるたびに同じ標準、スクリプト、ワークフローを人が説明し直す必要がなくなる。\n\n## 4つの調整方法\n\n今回の記事では、Copilot がプロジェクトに合わせて動く仕組みを整える方法として、4つの手法が紹介されている。そのうち、カスタム指示、エージェントスキル、カスタムエージェントの3つについて、役割の違いが次のように示されている。\n\n## 指示・スキル・エージェント\n\nカスタム指示は、Copilot が従うべき規約を伝えるためのものである。いわば、そのプロジェクトで守ってほしいルールを書き添えておく手段にあたる。\n\nエージェントスキルは、繰り返し行う手順をひとまとめにするためのものとされる。毎回同じ流れで進めたい作業を、再利用できる形で用意しておく発想だ。\n\nカスタムエージェントは、より大きなタスクに対して専門的なガイダンスをもたらす。規約を伝える、手順をまとめる、専門的な助言を加えるという形で、それぞれ異なる角度から Copilot の振る舞いを方向づけるものと整理できる。",
+      "bodyEn": "## Context matters with AI\n\nThis installment of the GitHub Copilot app for Beginners series looks at how to help Copilot understand a codebase. The source frames the problem simply: every project has its own house rules, and Copilot works best when it knows them.\n\nAccording to the source, those rules include how components are structured, which scripts to run, and which conventions apply to different frameworks and file types. Copilot can help make changes across a project, but it is more effective when it has this knowledge in hand.\n\n## Rules that live in the repository\n\nThe central idea is that much of this knowledge can be stored inside the repository itself. Copilot can then pick it up automatically, rather than a developer having to explain the same standards, scripts, and workflows each time a new task begins. For anyone who finds themselves repeating the same background to Copilot, this is the practical benefit the article highlights.\n\n## Four ways to tailor Copilot\n\nThe article says it will cover four ways to tailor how Copilot works with a project. The source text describes three of them:\n\nCustom instructions communicate the conventions Copilot should follow. In other words, they are the place to state a project's expected practices.\n\nAgent skills package repeatable procedures. They suit work that follows the same steps more than once.\n\nCustom agents bring specialized guidance to larger tasks. They are positioned for bigger pieces of work where focused direction helps.\n\nThe fourth method is not named in the material available here, so this explainer does not describe it.\n\n## What to take from it\n\nThe summary of the installment is that conventions and scripts can be kept in the repo so Copilot learns them without repeated prompting. The article is aimed at beginners using the GitHub Copilot app and is part of an ongoing series. Beyond the descriptions above, the source does not provide setup steps, file names, or examples, so the specifics of how each method is configured are left to the full installment.",
       "chat": [
         {
           "s": "a",
-          "ja": "正解データが一つじゃなくて、複数の情報源から作られてるんだ。これって大きいこと？",
-          "en": "The ground truth comes from multiple sources, not just one. Is that a big deal?"
+          "ja": "毎回同じ説明をしなくていいって書いてあったね。Copilotはどうやってルールを知るの？",
+          "en": "It says we don't have to repeat the same explanations every time. How does Copilot learn the rules?"
         },
         {
           "s": "b",
-          "ja": "この記事では、公平にレビューエージェントを評価する土台の一つとして扱っているよ。比較検証を支える工夫なんだね。",
-          "en": "The post presents it as part of a fair way to assess review agents. It’s designed to support meaningful comparisons."
+          "ja": "規約やスクリプトをリポジトリの中に置いておくと、Copilotが自動で拾ってくれる、という考え方だよ。",
+          "en": "The idea is to keep conventions and scripts inside the repository, so Copilot can pick them up automatically."
         },
         {
           "s": "a",
-          "ja": "「調整済みの評価」って、点数をあとから都合よく変えること？",
-          "en": "Does “calibrated evaluation” mean changing the scores afterward to get the result you want?"
+          "ja": "チームの決まりごとを置いておけば、新しい作業のたびに説明し直さなくていいってこと？ 手順も置けるのかな？",
+          "en": "So if we store our team's rules there, we skip re-explaining on each new task? Can procedures go in too?"
         },
         {
           "s": "b",
-          "ja": "ここでは、評価の物差しを整えて、結果を比べやすくするという意味だよ。",
-          "en": "Here, it means tuning the evaluation yardstick so results can be compared more consistently."
+          "ja": "カスタム指示は守ってほしい規約を伝える役で、エージェントスキルは繰り返す手順をまとめる役だよ。",
+          "en": "Custom instructions communicate the conventions to follow, and agent skills package repeatable procedures."
         },
         {
           "s": "a",
-          "ja": "ぼくなら、いくつかのレビューエージェントを並べて、どれが合いそうか比べてみたいな。",
-          "en": "I’d line up a few review agents and compare which one might suit me best."
+          "ja": "つまりプロジェクトの「家のルール」を先に置いておくと、Copilotが合わせやすくなるんだね。",
+          "en": "So we put our project's house rules in place first, and Copilot can work with them more easily."
         },
         {
           "s": "b",
-          "ja": "その使い方に近いね。GitHubの代表的なプルリクエストを基にし、実運用に沿う指標で比べる公開ベンチマークだよ。",
-          "en": "That’s close to its intended use. It’s an open benchmark based on representative GitHub pull requests, using metrics aligned with production."
+          "ja": "そうだね。ただ記事は「知識の多く」を置けると言っていて、全部とは言っていないよ。大きな作業にはカスタムエージェントも挙がってるね。",
+          "en": "Right. But the article says \"much of\" that knowledge can live in the repo, not all of it. Custom agents are mentioned for larger tasks."
         }
       ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T12:37:57.149Z"
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T08:40:12.714Z"
     }
   }
 }

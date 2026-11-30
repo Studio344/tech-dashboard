@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-30T11:06:53.854Z",
-  "count": 433,
+  "generatedAt": "2026-11-30T21:30:58.184Z",
+  "count": 432,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -11940,13 +11940,77 @@
       "bodyJa": "Claude CodeのToolSearch機能について、公式ドキュメントには明記されていない4つの実挙動を検証した実践ガイドが公開された。エージェント型の開発ツールが扱えるツール数が増えるなかで、どのツールが選ばれ、どう呼び出されるのかを正確に把握することは、動作の再現性や精度を高めるうえで重要な意味を持つ。\n\nToolSearchは、Model Context Protocol(MCP)を通じて接続された多数のツールの中から、モデルが必要なものを動的に検索・選択するための仕組みと位置づけられる。従来はエージェントが利用可能なツール定義をすべてコンテキストに読み込む必要があったが、対象が増えるとトークン消費や選択ミスが問題になりやすい。ToolSearchのような検索ベースの絞り込みは、この課題を緩和する狙いがあると見られる。\n\n背景にあるMCPは、AIモデルと外部ツールやデータソースを標準化された形式で接続するためにAnthropicが公開したオープンな仕様だ。対応するMCPサーバーが増えるほど、Claude Codeが同時に見渡せるツールの総数は膨らむ。そのため、実際にどの条件でツールが候補に上がり、どの順序で提示されるかといった細部が、開発体験を左右する要素になっている。\n\n今回のガイドが示すのは、こうした挙動のうちドキュメントに書かれていない部分を、実際の動作から確認して整理した知見である。記事では、ツールの検索・選択のタイミングや、想定と異なる呼び出しパターンなど、現場で遭遇しやすいポイントに焦点を当てているとされる。断定的な仕様ではなく実測に基づく観察であるため、バージョン更新によって挙動が変わる可能性がある点には留意が必要だ。\n\n同種の検証は、GitHub CopilotやCursorといった競合ツールでも活発になりつつあり、エージェントがツールをどう選ぶかという「ツール選択の透明性」は業界共通の関心事になりつつある。公式に文書化される前の段階で、利用者側が実挙動を共有し合う動きは、MCPエコシステムの成熟を促す一助になると考えられる。\n\nToolSearchを本番のワークフローに組み込む際は、ドキュメントの記載と実際の挙動の双方を突き合わせ、自分の環境で再検証する姿勢が求められる。今回のような実践ガイドは、その出発点として参照する価値があるだろう。",
       "bodyEn": "Claude Code's ToolSearch feature has quietly become one of the more consequential mechanisms for developers who connect many Model Context Protocol (MCP) servers at once, yet its precise behavior remains only partially documented. A recent practical guide published on Zenn sets out to close that gap, verifying four behaviors that do not appear in the official documentation. For teams building automation around Claude Code, these details matter because they directly affect which tools the model can find, how much context budget is consumed, and how reliably a workflow behaves in production.\n\nTo understand why ToolSearch exists, it helps to recall the underlying problem. MCP lets Claude Code talk to external tools through standardized servers, and each connected server exposes a set of tool definitions that normally must be loaded into the model's context. As developers add more servers, the combined tool definitions can consume a large share of the available context window before any real work begins. ToolSearch addresses this by allowing tools to be discovered on demand rather than injected in full upfront. In effect, the model searches an index of available tools and pulls in only the definitions it needs for a given task, which is meant to keep the context lean while still exposing a large catalog.\n\nThe first behavior the guide highlights concerns how matching actually works. According to the write-up, ToolSearch appears to rely on more than simple exact-string matching, weighing tool names and descriptions together when ranking candidates. The practical implication is that the wording of a tool's description is not cosmetic; it likely influences whether that tool surfaces for a given query. Developers writing MCP servers may therefore get more predictable results by describing tools in terms that match how the model is likely to phrase its search.\n\nThe second behavior relates to when ToolSearch engages at all. The guide reports that the feature does not necessarily activate in every session, and that its involvement appears to depend on how many tools are present. Below a certain scale, tools may be loaded directly, while larger catalogs trigger the search-based path. This threshold behavior is significant because it means a workflow can behave differently as more servers are connected, even if none of the individual tools changed. Testing at the scale you intend to run, rather than with a minimal setup, is a reasonable precaution the guide implies.\n\nA third observation involves the interaction between ToolSearch and tools that a developer wants always available. The guide suggests there are ways certain tools can remain directly accessible rather than being gated behind search, and that understanding this distinction helps avoid situations where a critical tool is present in the catalog but not readily surfaced. Getting this wrong can look like the model \"forgetting\" a capability, when in fact the tool simply was not retrieved for that turn.\n\nThe fourth behavior touches on consistency across repeated queries. The guide indicates that search results are not always identical, and that phrasing, prior context, and the current task can shift which tools appear. This is a familiar characteristic of retrieval-driven systems, and it argues for designing prompts and tool descriptions defensively rather than assuming a fixed mapping between an intent and a returned tool.\n\nThese findings sit within a broader industry shift. Anthropic and the wider MCP ecosystem have been working to manage the token cost of large tool sets, and dynamic tool discovery is a recurring theme across agent frameworks, not just Claude Code. Comparable ideas appear in other agent runtimes and in retrieval-augmented tool selection approaches, where the goal is to scale the number of available capabilities without overwhelming the model. Adjacent concerns include tool namespacing, permission scoping, and observability, all of which become more important as the catalog grows.\n\nAs with any behavior derived from hands-on testing rather than official specification, these conclusions should be treated as provisional and may change as Claude Code evolves. Still, the guide offers a useful reminder that features which look simple on the surface often carry hidden mechanics, and that verifying them empirically can meaningfully improve reliability in real-world workflows.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:50:21.275Z"
+      "generatedAt": "2026-08-30T16:50:21.275Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "遅延ツールって、何を遅らせているの？",
+          "en": "What exactly gets delayed in \"deferred tools\"?"
+        },
+        {
+          "s": "b",
+          "ja": "MCPツールのスキーマ定義、つまり引数や説明文を使う直前までロードしない仕組みだよ。名前だけ先に見せて、必要なときにToolSearchで読み込むんだ。",
+          "en": "The schema definitions for MCP tools, meaning arguments and descriptions, aren't loaded until just before use. Only names show up first, and ToolSearch loads the rest when needed."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、サーバーをたくさん繋ぐ人ほど助かるってこと？",
+          "en": "So it helps most when you connect lots of servers?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事ではそう説明してるよ。複数繋ぐと全ツールの定義が常駐してコンテキストを圧迫するから、それを避ける設計なんだ。",
+          "en": "That's how this article frames it. With several servers, every tool definition sits in the system prompt and eats context. This design avoids that."
+        },
+        {
+          "s": "a",
+          "ja": "ふむふむ。文脈を節約できる仕組みだけど、エラーの意味は読み違えやすいところもある、って感じ？",
+          "en": "So it saves context, but some errors are easy to misread. Is that about right?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、②のエラーは不存在と未接続を区別しないと書かれてるよ。ただ4つの挙動は実測ベースで、2026-07-09時点では公式ページに記述がなかった、という点は押さえておいてね。",
+          "en": "Yes. The article says that error doesn't distinguish a missing tool from a disconnected server. Keep in mind the four behaviors are based on testing, and none were in the official pages as of 2026-07-09."
+        }
+      ]
     },
     "b5b5461fd83d414f": {
       "bodyJa": "AI企業のAnthropicと投資大手のBlackstoneが、AI産業における次の巨大な成長機会は最先端モデルそのものの開発ではなく、企業への導入や実装にあるとの見方を打ち出した。両社の主張は、AI競争の焦点が基盤インフラの構築から、実際の業務での活用へと移りつつあることを示唆している。\n\nこれまでのAI業界は、OpenAI、Google、Anthropicといった主要プレイヤーが、より高性能な大規模言語モデル(LLM)の開発を競い合う構図が中心だった。モデルの性能向上には巨額の計算資源と資金が必要であり、その投資規模は年々拡大している。しかし、モデルの能力が一定の水準に達しつつある中で、その価値をどう企業の実務に落とし込むかという「実装」の局面が、新たな収益源として注目され始めている。\n\n企業がAIを実際に導入する際には、既存の業務システムとの統合、データの整備、セキュリティやコンプライアンスへの対応、従業員の運用体制づくりなど、多くの課題が伴う。モデルを提供するだけでは、こうした現場の複雑さを解決するのは難しい。Anthropicは自社の「Claude」シリーズを企業向けに展開しており、業務プロセスへ組み込むためのツールや連携機能を強化しているとされる。Blackstoneのような投資会社が実装領域に関心を寄せる背景には、この分野が今後大きな市場へ成長する可能性があるとの判断があると見られる。\n\nこうした動きは、AI業界全体の潮流とも重なる。近年はモデル単体ではなく、外部データやツールと連携させる「エージェント」型のAIや、企業固有の情報を参照させる仕組みへの関心が高まっている。Microsoftが「Copilot」を業務ソフトに統合したり、各社が業界特化型のソリューションを打ち出したりする動きも、価値の源泉が実用化へと移りつつあることを裏付けているといえる。\n\nただし、実装を軸とした市場が実際にどの程度の規模に育つかは、まだ不透明な部分も残る。企業のAI投資が期待通りの成果を生むかどうかは、導入後の運用や費用対効果の検証にかかっている。それでも、モデル開発の先にある「使いこなし」の段階に商機を見出す今回の視点は、AIビジネスの次の局面を占う手がかりになりそうだ。",
       "bodyEn": "Anthropic and Blackstone are publicly aligning around a thesis that could reshape how investors and executives think about artificial intelligence: the next major wave of value creation lies not in building ever-larger foundation models, but in the messy, unglamorous work of deploying those models inside enterprises. The claim matters because it reframes where the money, talent, and competitive advantage in AI are likely to accumulate over the coming years, shifting attention from the model labs toward the integration layer that connects AI to real business processes.\n\nThe core argument is that frontier model capability, while still advancing, is increasingly becoming a shared commodity. Multiple providers now offer models of broadly comparable strength, and the marginal benefit of each new release appears to be narrowing for many practical tasks. Under this view, the differentiator is no longer who has the smartest model, but who can reliably embed AI into workflows, connect it to proprietary data, meet security and compliance requirements, and demonstrate measurable returns. Anthropic, the maker of the Claude family of models, has leaned heavily into enterprise adoption, and Blackstone, one of the world's largest alternative asset managers, brings a capital-allocation lens that treats implementation as a durable, monetizable category rather than a temporary services cost.\n\nTechnically, the \"implementation\" opportunity encompasses a stack of components that sit between a raw model and a finished business outcome. These include retrieval-augmented generation, which grounds model responses in a company's own documents; fine-tuning and prompt engineering to align outputs with domain requirements; orchestration frameworks that let AI agents chain multiple steps and call external tools; and evaluation systems that monitor accuracy, cost, and safety in production. Much of the difficulty is what practitioners often call the \"last mile\" — cleaning and structuring data, integrating with legacy systems, managing access controls, and handling the change-management challenge of getting employees to actually use new tools. These problems are labor-intensive and specific to each organization, which is precisely why they are hard to commoditize and potentially lucrative.\n\nThe positioning also reflects Anthropic's broader commercial strategy. The company has emphasized enterprise-grade features, safety practices, and integrations, and has cultivated partnerships with cloud providers and consulting firms to reach large customers. Framing implementation as the trillion-dollar prize aligns with selling not just API access but a pathway to production. For Blackstone, an investment thesis centered on deployment fits patterns seen in prior technology transitions, where infrastructure buildout was eventually followed by a larger, longer-lived market in application and services.\n\nThis view sits within a wider industry conversation. System integrators and consultancies such as Accenture and Deloitte have been expanding generative-AI practices, and cloud platforms from Microsoft, Amazon, and Google have positioned themselves as the delivery channel for enterprise AI. OpenAI, Anthropic's closest competitor, has similarly pushed enterprise products and custom deployments. A parallel trend is the rise of AI agents and \"agentic\" workflows, which promise to automate multi-step tasks but also raise the stakes for reliability, governance, and integration — reinforcing the argument that execution, not raw model horsepower, becomes the bottleneck.\n\nSeveral caveats temper the thesis. Foundation-model progress has repeatedly surprised observers, and a significant leap in capability could once again shift value back toward the labs. Enterprise adoption has also proven slower and more uneven than early enthusiasm suggested, with many pilots failing to reach production because of data readiness, cost, or unclear return on investment. The specific dollar figures cited for the opportunity should be read as directional framing rather than precise forecasts, and it is worth noting that both companies have commercial incentives to promote a narrative in which their own strengths are decisive.\n\nStill, the alignment of a leading model developer and a major institutional investor around the same idea is notable. It suggests that at least part of the market believes the hardest and most valuable problems in AI are now organizational and operational rather than purely scientific. Whether implementation ultimately proves to be the trillion-dollar layer or simply one important segment among many, the framing captures a real shift underway: the center of gravity in enterprise AI appears to be moving from what a model can do in principle to what it can reliably do inside a business.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:51:21.328Z"
+      "generatedAt": "2026-08-30T16:51:21.328Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "15億ドルの導入専門会社を作ったって、すごい数字だよね。これって大きいこと？",
+          "en": "A $1.5 billion company just for AI implementation? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、5月に立ち上げた共同事業で、Blackstoneなども参加しているよ。導入支援を「次の兆ドル規模」と見て賭けているんだ。",
+          "en": "The article says it launched in May as a joint venture with Blackstone and others. They're betting that helping companies adopt AI is the next trillion-dollar category."
+        },
+        {
+          "s": "a",
+          "ja": "AIエンジニアを顧客のオフィスに派遣するって、どういうことなの？",
+          "en": "What does it mean to send AI engineers to customers' offices?"
+        },
+        {
+          "s": "b",
+          "ja": "AIモデルをどう仕事に使うか迷う企業のそばで、エンジニアが一緒に形にしていく、くらいの意味だね。導入のお手伝い役だよ。",
+          "en": "Roughly, engineers work alongside companies that aren't sure how to use AI models and help turn that into something real. Think of it as hands-on adoption help."
+        },
+        {
+          "s": "a",
+          "ja": "うちの会社でAIを使いたいのに分からないとき、そういうサービスに頼れるのかな？",
+          "en": "If my company wanted AI but had no idea where to start, could we lean on a service like this?"
+        },
+        {
+          "s": "b",
+          "ja": "そういう場面を狙った事業なんだと思う。ただ記事では、企業導入の姿はまだ大きな疑問とされていて、対象や条件までは書かれていないよ。",
+          "en": "That seems to be the kind of situation it targets. But the article says enterprise adoption is still a big open question, and it doesn't spell out who qualifies or on what terms."
+        }
+      ]
     },
     "12f7e79056948afc": {
       "bodyJa": "生成AIを開発者の「育成」に活用する動きが広がるなか、コードレビューや壁打ち、ペアプログラミングにそのまま貼り付けて使えるプロンプト集を紹介する記事が、Qiita上で公開された。チームの学習効率を高める実践的なテンプレートとして注目される内容だ。\n\n近年、GitHub CopilotやCursor、Claude、ChatGPTといったAIコーディング支援ツールは、単なるコード補完から、対話を通じた設計相談やレビュー支援へと役割を広げつつある。今回のプロンプト集は、こうしたツールを「作業の自動化」だけでなく「人材育成の相棒」として位置づける点に特徴があるとみられる。\n\n具体的には、大きく三つの用途が想定されている。一つ目はコードレビューで、AIに指摘の観点や改善理由を言語化させることで、レビュアー不足を補いつつ、なぜその書き方が望ましいのかを学べるよう設計されているようだ。二つ目は「壁打ち」と呼ばれる、設計や実装方針を相談しながら思考を整理する使い方。三つ目はペアプログラミングで、AIをペアの相手に見立て、実装を進めながら知識の定着を図る狙いがある。\n\nこうしたプロンプトの背景には、プロンプトエンジニアリングの知見がある。役割や前提、出力形式を明示的に指定することでLLMの回答品質が安定しやすくなることは広く知られており、育成用途でも「初心者向けに丁寧に説明する」「答えを即座に示さず考えさせる」といった指示が効果を左右する可能性がある。\n\n一方で、AIによる育成には注意点もある。生成される回答は必ずしも正確とは限らず、誤った知識をそのまま学んでしまうリスクは残る。最終的な判断や検証は人間側が担う前提で、あくまで学習を補助する道具として使うことが望ましいだろう。\n\nチーム開発の現場では、レビュー担当者の負荷やメンター不足が慢性的な課題となりやすい。すぐにコピペで試せる形でテンプレートが共有される意義は大きく、各社が模索するAI活用の一つの実践例として参考になりそうだ。",
@@ -13239,44 +13303,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T00:39:03.929Z"
-    },
-    "82125adf0975fcf0": {
-      "bodyJa": "マルチモーダル大規模言語モデル(MLLM)の安全対策では、安全性と有用性のトレードオフが根本的な課題になっている。本論文(Jiayi Li氏ら)は、入力だけでなくモデルが生成する応答にも着目するガードレールを提案し、過剰拒否の軽減を目指している。\n\n## 安全性と有用性の板挟み\n\n既存の安全対策のうち、モデルのファインチューニングは頑健な安全性を実現できる一方で、汎用的な有用性が損なわれるとされる。そこで軽量な代替策として、入力側のガードレールが用いられている。\n\nただし入力側のガードレールには、過剰拒否という深刻な問題があると指摘されている。無害な問い合わせを区別なく遮断してしまい、本来は拒否や助言的な応答によって、モデル自身が安全に答えられたはずの問い合わせまで止めてしまうという。\n\n## 過剰拒否の根本原因\n\n著者らは、この問題の根本原因を「入力認識型」というパラダイムそのものにあると位置づけている。入力認識型のガードレールは、モデル自身が安全な応答を生成できるかどうかを考慮しないまま、安全性の判断を下す。入力だけを見て可否を決めるため、モデルが適切に対処できる場合でも遮断が起きうるという整理である。\n\n## 出力を評価する提案手法\n\n提案されたのは、出力認識型のセーフティガードレールである。入力だけで判断するのではなく、モデルが生成した応答の内容も評価の対象とする。\n\nこの方針により、有害なコンテンツを防ぎつつ、正当な要求への応答の精度を高められると説明されている。安全性を損なわずに使い勝手を改善することが狙いであり、モデルの再学習に頼らずに過剰拒否へ対処する方向性として位置づけられている。\n\n論文はarXivのcs.LG分野で2026年7月14日に公開された。",
-      "bodyEn": "## Safety versus utility trade-off\n\nA paper on multimodal large language models (MLLMs) takes up the problem of over-refusal, where a safeguarded model turns away requests it should have handled. The question matters because, according to the authors, existing safety mechanisms for MLLMs face a basic trade-off between safety and utility.\n\nThe paper, by Jiayi Li and one other author, describes two existing approaches. Model fine-tuning achieves robust safety, but it compromises the model's general utility. Input-side safety guardrails are presented as a lightweight alternative to fine-tuning.\n\n## Over-refusal in input-side guardrails\n\nThe abstract says input-side guardrails suffer from severe over-refusal. They block benign queries indiscriminately. They also block queries the model could have safely answered through a refusal or an advisory response. In those cases the model itself might have produced an acceptable reply, yet the guardrail stops the request before that can happen.\n\n## The input-aware paradigm\n\nThe authors identify the root cause of over-refusal as the input-aware paradigm. In that paradigm, a safety guardrail makes its decision without considering whether the model is capable of generating a safe response. The decision rests on the input alone, not on what the model would actually say.\n\n## Output-aware guardrail\n\nIn response, the paper proposes an output-aware safety guardrail for multimodal LLMs. According to the summary of the work, the guardrail evaluates the model's generated response rather than only the input. The paper's stated aim is to reduce over-refusal while still preventing harmful content, so that legitimate requests receive more accurate responses.\n\nThe summary also says this improves usability without compromising safety. The material provided does not describe the guardrail's architecture, the evaluation setup, or any measured results, so how it performs in practice is not covered here. What the paper does establish is its diagnosis: refusals driven by input alone ignore the model's own ability to respond safely, and the proposed remedy is to take the output into account.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "安全なお願いまで断っちゃう「過剰拒否」が問題って書いてあったけど、これって大きいことなの？",
-          "en": "The paper says models turn down even harmless requests, called over-refusal. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、安全性と使いやすさのトレードオフが根本的な課題とされています。入力側のガードレールは軽い反面、無害な質問まで無差別に止めてしまうそうです。",
-          "en": "The paper frames it as a core trade-off between safety and usefulness. Input-side guardrails are lightweight, but they indiscriminately block harmless questions too."
-        },
-        {
-          "s": "a",
-          "ja": "「入力認識型」ってなに？ 質問だけを見て判断するってこと？",
-          "en": "What does \"input-aware\" mean? Does it judge only by looking at the question?"
-        },
-        {
-          "s": "b",
-          "ja": "その読み方で合っています。この記事では、モデル自身が安全に答えられるかを考えずに、入力だけで可否を決めてしまう点が原因だと指摘しています。",
-          "en": "That reading works. The paper says the cause is deciding on the input alone, without asking whether the model itself can produce a safe response."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ普段使うAIが、ちゃんと答えてくれる場面が増えるのかな？",
-          "en": "So would everyday AI tools answer properly more often?"
-        },
-        {
-          "s": "b",
-          "ja": "そうなれば嬉しいですね。要約では、出力も評価して使いやすさを高めつつ安全性は損なわないとされています。ただ、ここで読み取れる範囲では具体的な効果の大きさまでは分かりません。",
-          "en": "That would be nice. The summary says checking the output improves usability without compromising safety. But the text here doesn't tell us how large the effect is."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T00:39:34.328Z"
     },
     "cd23b3f138af1f15": {
       "bodyJa": "Cline v4.1.27 では、LM Studio の設定に API キー欄が加わりました。MCP タブには読み取り専用ツールを示すバッジも表示されます。接続設定とモデル選択まわりの変更が中心のリリースです。\n\n## APIキー欄の追加\n\nLM Studio の設定に API キーを入力する欄が追加されました。対象は「Require Authentication」を有効にしているサーバーです。認証を必須にした LM Studio サーバーに接続する際の設定項目として使えます。\n\n## 読み取り専用バッジ\n\nMCP タブでは、サーバーが読み取り専用と宣言しているツールに「read-only」バッジが表示されます。表示の根拠はサーバー側の宣言である点がポイントです。\n\nAccount ビューには Privacy settings のリンクが加わり、Cline の Web アプリにあるデータ利用の設定へ移動できます。また、拡張機能のパッケージにはサードパーティのライセンス表示が含まれるようになりました。\n\n## 最初の無料モデル\n\nCline プロバイダは、保存されたモデルがない場合、従来の Claude Sonnet 5.5 ではなく最初の無料モデルで開始します。すでに保存されている選択には影響しないと説明されています。\n\n## Default項目\n\n推論エフォートのドロップダウンは、新しいタスクで実際に使われるエフォートを表示するようになりました。さらに Default という項目が加わり、保存済みの設定をクリアできます。\n\nプロバイダのモデル一覧は、API キーまたは base URL を保存したあとに更新されます。更新に失敗した場合、たとえばキーが拒否された場合は、モデルピッカーにエラーとして表示されます。",

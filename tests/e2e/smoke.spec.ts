@@ -3842,7 +3842,7 @@ test.describe("TECH Dashboard smoke", () => {
       /^\(arXiv \d+件中、同等以上 \d+件\)$/,
     );
     await expect(importanceStanding.locator(".i18n-ja")).not.toContainText("Papers / Benchmarks");
-    await expect(page.locator("aside.left")).toHaveCount(0);
+    await expect(page.locator("aside.left .side-item.active")).toHaveCount(0);
     await expect(page.locator('a[href="/c/research"].ed-cat-pill')).toHaveCount(0);
     const format = page.locator(`[data-entry-format="${arxivEntry!.sourceType}"]`);
     await expect(format.locator(".k .i18n-ja")).toHaveText("配信形式");

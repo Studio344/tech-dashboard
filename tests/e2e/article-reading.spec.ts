@@ -118,7 +118,7 @@ test("article prose retains natural Japanese spacing and a measured JA/EN readin
       expect(geometry, `${width}px ${lang}: article body and heading`).not.toBeNull();
       const measured = geometry!;
       expect(measured.pageOverflow, `${width}px ${lang}: no page overflow`).toBeLessThanOrEqual(0);
-      expect(measured.proseWidth, `${width}px ${lang}: readable line measure`).toBeLessThanOrEqual(710);
+      expect(measured.proseWidth, `${width}px ${lang}: readable line measure`).toBeLessThanOrEqual(650);
       expect(measured.fontSize, `${width}px ${lang}: body font floor`).toBeGreaterThanOrEqual(16);
       expect(measured.lineHeight / measured.fontSize).toBeGreaterThanOrEqual(1.65);
       expect(measured.textAlign).toBe("start");
@@ -246,7 +246,7 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(article.width, `${scope}: article fills its own grid track`).toBeCloseTo(main.width, 0);
     expect(chat.width, `${scope}: dialogue belongs to the article panel`)
       .toBeGreaterThan(main.width - 4);
-    expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(705);
+    expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(641);
     expect(Math.abs((main.left + main.right - prose.left - prose.right) / 2),
       `${scope}: prose centered inside its article track`).toBeLessThanOrEqual(2);
     expect(layout.chatHead.position, `${scope}: dialogue header must not stick over prose`)
@@ -254,11 +254,11 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(layout.chatHead.background, scope).toBe("rgba(0, 0, 0, 0)");
     expect(layout.chatHead.blur, scope).toBe("none");
     expect(layout.chatHead.border, scope).toBe("0px");
-    expect(layout.left, `${scope}: articles carry no Timeline category rail`).toBeNull();
     expect(layout.hero!.height, `${scope}: hero leaves room for the article`)
       .toBeCloseTo(width <= 820 ? 190 : 220, 0);
     if (width <= 1180) {
       expect(layout.columns, scope).toBe(1);
+      expect(layout.left, scope).toBeNull();
       expect(layout.right, scope).toBeNull();
       expect(Math.abs(prose.left - (layout.viewport.clientWidth - prose.right)),
         `${scope}: reading column is centered in the actual viewport`)
@@ -270,17 +270,19 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         expect(layout.heroCategory, `${scope}: article lane remains reachable`).not.toBeNull();
       }
     } else {
-      expect(layout.columns, scope).toBe(2);
+      expect(layout.columns, scope).toBe(3);
+      expect(layout.left, scope).not.toBeNull();
       expect(layout.right, scope).not.toBeNull();
       expect(layout.readingCard, scope).not.toBeNull();
+      expect(layout.left!.right, scope).toBeLessThanOrEqual(main.left - 12);
       expect(main.right, scope).toBeLessThanOrEqual(layout.right!.left - 12);
       expect(layout.rightCardSpill, `${scope}: rail cards stay within their track`).toBe(false);
       expect(main.width, `${scope}: article is not squeezed by the rail`)
-        .toBeGreaterThanOrEqual(width >= 1280 ? 940 : 860);
-      expect(main.width, `${scope}: article panel keeps its cap`).toBeLessThanOrEqual(961);
-      expect(prose.width, `${scope}: prose uses the wider measure`).toBeGreaterThanOrEqual(700);
-      expect(Math.abs(main.left - (layout.viewport.clientWidth - layout.right!.right)),
-        `${scope}: article and rail are centered together`)
+        .toBeGreaterThanOrEqual(width >= 1360 ? 750 : 590);
+      const gutterDifference = prose.left - (layout.viewport.clientWidth - prose.right);
+      const railDifference = layout.left!.width - layout.right!.width;
+      expect(Math.abs(gutterDifference - railDifference),
+        `${scope}: the only reading-column offset is the measured rail-width difference`)
         .toBeLessThanOrEqual(2);
     }
     if (width <= 720) {
@@ -332,9 +334,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         proseLeft: prose.left,
         proseRight: prose.right,
         proseWidth: prose.width,
-        mainLeft: main.left,
-        railRight: document.querySelector(".layout.entry-layout > aside.right")!
-          .getBoundingClientRect().right,
+        leftRailWidth: document.querySelector(".layout.entry-layout > aside.left")!
+          .getBoundingClientRect().width,
+        rightRailWidth: document.querySelector(".layout.entry-layout > aside.right")!
+          .getBoundingClientRect().width,
         headerOverlap: controls.some((rect, index) =>
           index > 0 && controls[index - 1].right > rect.left + 1),
         chatTurns: document.querySelectorAll("[data-article-chat] .ed-chat-turn").length,
@@ -342,14 +345,15 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       };
     });
     expect(en.proseWidth, `${width}px EN prose is visible`).toBeGreaterThan(195);
-    expect(en.proseWidth, `${width}px EN line measure`).toBeLessThanOrEqual(710);
+    expect(en.proseWidth, `${width}px EN line measure`).toBeLessThanOrEqual(650);
     expect(Math.abs(en.mainCenter - en.proseCenter), `${width}px EN centered`).toBeLessThan(2);
     if (width <= 1180) {
       expect(Math.abs(en.proseLeft - (en.clientWidth - en.proseRight)),
         `${width}px EN viewport gutters`).toBeLessThanOrEqual(8);
     } else {
-      expect(Math.abs(en.mainLeft - (en.clientWidth - en.railRight)),
-        `${width}px EN article and rail are centered together`).toBeLessThanOrEqual(2);
+      const gutterDifference = en.proseLeft - (en.clientWidth - en.proseRight);
+      expect(Math.abs(gutterDifference - (en.leftRailWidth - en.rightRailWidth)),
+        `${width}px EN opposing rails`).toBeLessThanOrEqual(2);
     }
     expect(en.headerOverlap, `${width}px EN header controls`).toBe(false);
     expect(en.chatTurns, `${width}px preserves all dialogue turns`).toBe(6);
@@ -990,18 +994,25 @@ test("article sticky rails, contents links, and mobile controls remain reachable
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(resolve)));
     const clearance = await page.evaluate(() => {
       const headerBottom = document.querySelector("body > header")!.getBoundingClientRect().bottom;
+      const left = document.querySelector<HTMLElement>(".layout.entry-layout > aside.left");
       const right = document.querySelector<HTMLElement>(".layout.entry-layout > aside.right");
       return {
         headerBottom,
+        leftTop: left && getComputedStyle(left).display !== "none"
+          ? left.getBoundingClientRect().top : null,
         rightTop: right && getComputedStyle(right).display !== "none"
           ? right.getBoundingClientRect().top : null,
       };
     });
     if (width >= 1181) {
+      expect(clearance.leftTop, `${width}px category rail is present`).not.toBeNull();
+      expect(clearance.leftTop!, `${width}px category rail clears the site header`)
+        .toBeGreaterThanOrEqual(clearance.headerBottom + 8);
       expect(clearance.rightTop, `${width}px right rail is present`).not.toBeNull();
       expect(clearance.rightTop!, `${width}px reading rail clears the site header`)
         .toBeGreaterThanOrEqual(clearance.headerBottom + 8);
     } else {
+      expect(clearance.leftTop, `${width}px panel has no off-center sidebar`).toBeNull();
       expect(clearance.rightTop, `${width}px panel defers the context rail`).toBeNull();
     }
   }

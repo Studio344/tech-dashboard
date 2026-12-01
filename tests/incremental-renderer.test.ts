@@ -38,17 +38,18 @@ const metadata = [
 ].join("");
 
 function productionHtml() {
-  return `<!doctype html><html lang="ja"><head>${metadata}<link rel="canonical" href="https://example.com/e/entry/"><link rel="stylesheet" href="/_astro/page.css"><style>.inline{color:red}</style></head><body><main><h1>Article</h1><p>Summary</p></main><script type="module">const bootstrap = 1;</script><script type="module" src="/_astro/article.js"></script><script type="module" src="/_astro/portal.js"></script></body></html>`;
+  return `<!doctype html><html lang="ja"><head>${metadata}<link rel="canonical" href="https://example.com/e/entry/"><link rel="stylesheet" href="/_astro/page.css"><style>.inline{color:red}</style></head><body><main><h1>Article</h1><p>Summary</p></main><script type="module">const bootstrap = 1;</script><script type="module" src="/_astro/share.js"></script><script type="module" src="/_astro/article.js"></script><script type="module" src="/_astro/portal.js"></script></body></html>`;
 }
 
 function incrementalHtml() {
-  return `<!doctype html><html lang="ja"><head>${metadata}<link rel="canonical" href="https://example.com/e/entry/"></head><body><main><h1>Article</h1><p>Summary</p></main><script type="module">const bootstrap = 0;</script><script type="module" src="/repo/src/article.astro?astro&type=script"></script><script type="module" src="/repo/src/portal.astro?astro&type=script"></script></body></html>`;
+  return `<!doctype html><html lang="ja"><head>${metadata}<link rel="canonical" href="https://example.com/e/entry/"></head><body><main><h1>Article</h1><p>Summary</p></main><script type="module">const bootstrap = 0;</script><script type="module" src="/repo/src/share.astro?astro&type=script"></script><script type="module" src="/repo/src/article.astro?astro&type=script"></script><script type="module" src="/repo/src/portal.astro?astro&type=script"></script></body></html>`;
 }
 
 function shellFixture() {
   const root = mkdtempSync(join(tmpdir(), "incremental-shell-"));
   mkdirSync(join(root, "_astro"), { recursive: true });
   writeFileSync(join(root, "_astro/page.css"), ".page{}\n", "utf8");
+  writeFileSync(join(root, "_astro/share.js"), "export const share = 1;\n", "utf8");
   writeFileSync(join(root, "_astro/article.js"), "export const article = 1;\n", "utf8");
   writeFileSync(join(root, "_astro/portal.js"), "export const portal = 1;\n", "utf8");
   return {
@@ -73,7 +74,7 @@ describe("incremental detail renderer", () => {
     expect(rendered).toContain("<style>.inline{color:red}</style>");
     expect(rendered).not.toContain("/repo/src/");
     expect(rendered).not.toContain("astro&amp;type=script");
-    expect(shell.assets).toHaveLength(3);
+    expect(shell.assets).toHaveLength(4);
     expect(shell.assets.every((asset) => /^[0-9a-f]{64}$/.test(asset.sha256))).toBe(true);
   });
 

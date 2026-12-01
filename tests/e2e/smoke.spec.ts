@@ -2716,7 +2716,7 @@ test.describe("TECH Dashboard smoke", () => {
       await expect(disclaimer).toHaveCount(0);
     } else {
       await expect(disclaimer).toBeVisible();
-      await expect(disclaimer.locator(".i18n-ja")).toContainText("AI による自動生成");
+      await expect(disclaimer.locator(".i18n-ja")).toContainText("AI 生成");
       await expect(disclaimer.locator(".i18n-en")).toContainText("AI-generated");
     }
   });
@@ -2790,7 +2790,7 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/e/${bodyEntryId}/`);
 
-    const bodyOrigin = page.locator(".ed-body-origin");
+    const bodyOrigin = page.locator(".ed-disclaim");
     await expect(bodyOrigin).toBeVisible();
     await expect(bodyOrigin).toHaveAttribute(
       "data-body-source",
@@ -2848,7 +2848,7 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(bodyOrigin).toBeVisible();
     const mobileGeometry = await page.evaluate(() => {
-      const rect = document.querySelector(".ed-body-origin")?.getBoundingClientRect();
+      const rect = document.querySelector(".ed-disclaim")?.getBoundingClientRect();
       return {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -3842,7 +3842,7 @@ test.describe("TECH Dashboard smoke", () => {
       /^\(arXiv \d+件中、同等以上 \d+件\)$/,
     );
     await expect(importanceStanding.locator(".i18n-ja")).not.toContainText("Papers / Benchmarks");
-    await expect(page.locator("aside.left .side-item.active")).toHaveCount(0);
+    await expect(page.locator("aside.left")).toHaveCount(0);
     await expect(page.locator('a[href="/c/research"].ed-cat-pill')).toHaveCount(0);
     const format = page.locator(`[data-entry-format="${arxivEntry!.sourceType}"]`);
     await expect(format.locator(".k .i18n-ja")).toHaveText("配信形式");

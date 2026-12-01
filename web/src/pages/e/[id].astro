@@ -1,6 +1,5 @@
 ---
 import Portal from "../../layouts/Portal.astro";
-import Sidebar from "../../components/Sidebar.astro";
 import AdSlot from "../../components/AdSlot.astro";
 import CategoryThumb from "../../components/CategoryThumb.astro";
 import { ADSENSE_SLOT_ARTICLE_BOTTOM } from "../../lib/ad-slots.ts";
@@ -371,16 +370,25 @@ const summaryLanguageScope = hasGeneratedSummaryJa && hasGeneratedSummaryEn
   : hasGeneratedSummaryJa
     ? "ja-only"
     : "en-only";
-const generationDisclosureJa = hasGeneratedSummaryJa && hasGeneratedSummaryEn
-  ? `本ページの${hasRealBody ? "本文と要約" : "要約"}は AI による自動生成です。日本語版と英語版は言語ごとに独立して生成されるため、表現や詳しさが異なる場合があります。正確性は元記事 (${sourceHost(sourceUrl)}) をご確認ください。`
-  : hasGeneratedSummaryJa
-    ? `現在利用できる AI 要約は日本語版のみです。英語要約は準備中で、英語表示では日本語要約を翻訳せず表示します。${hasRealBody ? "本文も AI による自動生成です。" : ""} 正確性は元記事 (${sourceHost(sourceUrl)}) をご確認ください。`
-    : `日本語要約は準備中です。現在は AI 生成された英語要約を翻訳せず表示しています。${hasRealBody ? "本文も AI による自動生成です。" : ""} 正確性は元記事 (${sourceHost(sourceUrl)}) をご確認ください。`;
-const generationDisclosureEn = hasGeneratedSummaryJa && hasGeneratedSummaryEn
-  ? `The ${hasRealBody ? "body and summaries are" : "summaries are"} AI-generated independently for each language, so wording and detail may differ. Verify accuracy at the original source (${sourceHost(sourceUrl)}).`
-  : hasGeneratedSummaryJa
-    ? `The English summary is not yet available. The AI-generated Japanese summary is shown without translation.${hasRealBody ? " The body is also AI-generated." : ""} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`
-    : `Only the AI-generated English summary is currently available.${hasRealBody ? " The body is also AI-generated." : ""} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
+const showsBody = hasRealBody && (renderedJa.length > 0 || renderedEn.length > 0);
+// One note carries every disclosure: AI-generated, not a copy or translation of
+// the source, verify at the source, plus which summary languages exist.
+const disclosureScopeJa = summaryAbsent
+  ? ""
+  : summaryLanguageScope === "bilingual"
+    ? "日本語版と英語版は言語ごとに独立して生成しています。"
+    : summaryLanguageScope === "ja-only"
+      ? "英語要約は準備中のため、英語表示でも日本語要約を表示します。"
+      : "日本語要約は準備中のため、英語要約を表示しています。";
+const disclosureScopeEn = summaryAbsent
+  ? ""
+  : summaryLanguageScope === "bilingual"
+    ? " Generated independently for each language."
+    : summaryLanguageScope === "ja-only"
+      ? " The English summary is not yet available, so the Japanese one is shown."
+      : " Only the English summary is currently available.";
+const generationDisclosureJa = `${showsBody ? "AI 生成の要約と解説（解説は要約と収集メタデータに基づく）" : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
+const generationDisclosureEn = `${showsBody ? "AI-generated summary and explainer (the latter based on the summaries and collected metadata)" : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
 
 function fmtDate(iso: string): string {
   try {
@@ -402,8 +410,7 @@ const structuredImageAlt = effectiveTitleLang === "ja"
   ? articleMetadata.image.altJa
   : articleMetadata.image.altEn;
 
-// Structured data must agree with the visible disclosure at :695-699 and
-// :905-910: this page is AI-generated commentary built from the summary and
+// Structured data must agree with the visible disclosure (.ed-disclaim): this page is AI-generated commentary built from the summary and
 // collection metadata, not the source's own words. So the type is Article
 // (not NewsArticle - this is not original reporting), the author and the
 // publisher are this site, and the source is credited through isBasedOn /
@@ -470,8 +477,6 @@ const jsonLd = buildArticleJsonLd({
   </div>
 
   <div class="layout entry-layout">
-    <Sidebar active={entryIsArxiv ? undefined : entry.category} />
-
     <main class="entry-main" id="entry-main">
       <article
         class="entry-detail"
@@ -512,11 +517,11 @@ const jsonLd = buildArticleJsonLd({
                 onerror="this.parentElement.classList.add('ed-hero-failed')"
               />
               <div class="ed-hero-fallback">
-                <CategoryThumb category={entry.category} seed={entry.id} height="320px" />
+                <CategoryThumb category={entry.category} seed={entry.id} height="100%" />
               </div>
             </>
           ) : (
-            <CategoryThumb category={entry.category} seed={entry.id} height="320px" />
+            <CategoryThumb category={entry.category} seed={entry.id} height="100%" />
           )}
           <div class="ed-hero-overlay">
             <a class="ed-cat-pill" href={laneHref}>
@@ -589,7 +594,13 @@ const jsonLd = buildArticleJsonLd({
               <span class="i18n-ja">重要度 {importanceMeta.ja.replace(/^重要度\s*/, "")}</span>
               <span class="i18n-en" lang="en">Importance {importanceMeta.en}</span>
             </span>
-            {readMinutes > 0 && <span class="ed-read">📖 {readMinutes} min</span>}
+            {readMinutes > 0 && (
+              <span class="ed-read">
+                <span aria-hidden="true">📖</span>{" "}
+                <span class="i18n-ja">約 {readMinutes} 分</span>
+                <span class="i18n-en" lang="en">{readMinutes} min</span>
+              </span>
+            )}
           </div>
           <div class="ed-action-strip">
             <a class="ed-header-cta" href={sourceUrl} target="_blank" rel={EXTERNAL_ENTRY_REL}>
@@ -701,21 +712,20 @@ const jsonLd = buildArticleJsonLd({
           </section>
         )}
 
-        {!summaryAbsent && (
-          <p class="ed-disclaim" data-generation-scope={summaryLanguageScope}>
+        {(!summaryAbsent || showsBody) && (
+          <p
+            class="ed-disclaim"
+            data-generation-scope={summaryAbsent ? undefined : summaryLanguageScope}
+            data-body-source={showsBody ? "summary-and-collection-metadata" : undefined}
+          >
             <span class="i18n-ja">{generationDisclosureJa}</span>
             <span class="i18n-en" lang="en">{generationDisclosureEn}</span>
           </p>
         )}
 
         {/* BODY */}
-        {hasRealBody && (renderedJa.length > 0 || renderedEn.length > 0) ? (
+        {showsBody ? (
           <section class="ed-body">
-            <p class="ed-body-origin" data-body-source="summary-and-collection-metadata">
-              <span class="ai-badge" aria-hidden="true">AI</span>
-              <span class="i18n-ja">要約と収集メタデータに基づく AI 解説。元記事全文の転載・翻訳ではありません。</span>
-              <span class="i18n-en" lang="en">AI explainer based on the summaries and collected metadata, not a copy or translation of the full source article.</span>
-            </p>
             {renderedJa.length > 0 && (
               <div class="ed-body-prose i18n-ja" lang="ja">
                 {renderedJa.map((p, i) => {
@@ -1134,20 +1144,29 @@ const jsonLd = buildArticleJsonLd({
           <span class="i18n-ja">読む前に</span>
           <span class="i18n-en" lang="en">Before reading</span>
         </div>
-        <div class="rail-metrics">
-          <span>
-            <strong>{Math.max(readMinutes, 1)}</strong>
-            <small><span class="i18n-ja">分</span><span class="i18n-en" lang="en">min</span></small>
-          </span>
-          <span>
-            <strong>{entry.importance}</strong>
-            <small><span class="i18n-ja">重要度</span><span class="i18n-en" lang="en">importance</span></small>
-          </span>
-          <span data-reading-language={effectiveTitleLang}>
-            <strong>{effectiveTitleLang.toUpperCase()}</strong>
-            <small><span class="i18n-ja">原文言語</span><span class="i18n-en" lang="en">source language</span></small>
-          </span>
-        </div>
+        <dl class="rail-metrics">
+          <div data-reading-metric="time">
+            <dt><span class="i18n-ja">読書時間</span><span class="i18n-en" lang="en">Reading time</span></dt>
+            <dd>
+              <span class="i18n-ja">約 {Math.max(readMinutes, 1)} 分</span>
+              <span class="i18n-en" lang="en">{Math.max(readMinutes, 1)} min</span>
+            </dd>
+          </div>
+          <div data-reading-metric="importance">
+            <dt><span class="i18n-ja">重要度</span><span class="i18n-en" lang="en">Importance</span></dt>
+            <dd>
+              <span class="i18n-ja">{importanceMeta.ja.replace(/^重要度\s*/, "")} ({entryImportance}/3)</span>
+              <span class="i18n-en" lang="en">{importanceMeta.en} ({entryImportance}/3)</span>
+            </dd>
+          </div>
+          <div data-reading-metric="language" data-reading-language={effectiveTitleLang}>
+            <dt><span class="i18n-ja">原文言語</span><span class="i18n-en" lang="en">Source language</span></dt>
+            <dd>
+              <span class="i18n-ja">{effectiveTitleLang === "ja" ? "日本語" : "英語"}</span>
+              <span class="i18n-en" lang="en">{effectiveTitleLang === "ja" ? "Japanese" : "English"}</span>
+            </dd>
+          </div>
+        </dl>
         <p class="rail-published">
           <span class="i18n-ja">
             公開 <time datetime={entry.publishedAt} data-relative-time>{relativeTime(entry.publishedAt, now)}</time>
@@ -1293,7 +1312,10 @@ const jsonLd = buildArticleJsonLd({
       )}
 
       <div class="side-card">
-        <div class="rail-title">Trending Tags</div>
+        <div class="rail-title">
+          <span class="i18n-ja">注目のタグ</span>
+          <span class="i18n-en" lang="en">Trending tags</span>
+        </div>
         <div class="tag-cloud">
           {tags.map((t) => (
             <a class="tag" href={tagHref(t.tag)}>
@@ -1490,8 +1512,8 @@ const jsonLd = buildArticleJsonLd({
     position: relative;
     background: #1a1917;
     border-bottom: 1px solid var(--border);
-    height: 320px;
-    min-height: 320px;
+    height: 220px;
+    min-height: 220px;
     overflow: hidden;
   }
   .ed-hero-skeleton {
@@ -1719,20 +1741,19 @@ const jsonLd = buildArticleJsonLd({
   /* BODY */
   .ed-body { padding: 28px 32px 8px; }
   .ed-body-prose {
-    max-width: 40em;
+    max-width: 44em;
     margin-inline: auto;
     font-size: 16px;
     line-height: 1.85;
   }
   .ed-body-prose.i18n-en {
-    max-width: 68ch;
+    max-width: 76ch;
     line-height: 1.75;
   }
   .ed-body-note,
-  .ed-body-origin,
   .ed-pullquote,
   .ed-divider {
-    max-width: 640px;
+    max-width: 704px;
   }
   .ed-sec-h {
     margin: 38px 0 16px;
@@ -1748,18 +1769,6 @@ const jsonLd = buildArticleJsonLd({
     scroll-margin-top: 84px;
   }
   .ed-body-prose .ed-sec-h:first-child { margin-top: 4px; }
-  .ed-body-origin {
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-    margin: 0 0 22px;
-    padding: 0 0 14px;
-    border-bottom: 1px solid color-mix(in srgb, var(--cat-color) 18%, var(--border));
-    color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.65;
-  }
-  .ed-body-origin .ai-badge { flex: 0 0 auto; margin-top: 1px; }
   .ed-body-prose p {
     color: var(--text);
     margin: 0 0 1.25em;
@@ -1839,7 +1848,6 @@ const jsonLd = buildArticleJsonLd({
   }
   /* The prose and its supporting text share the same centered measure. */
   .ed-body-note,
-  .ed-body-origin,
   .ed-pullquote,
   .ed-divider {
     margin-inline: auto;
@@ -1982,13 +1990,11 @@ const jsonLd = buildArticleJsonLd({
     color: var(--important);
   }
   .ed-disclaim {
-    max-width: 640px;
-    margin: 14px auto 0;
-    padding-top: 10px;
-    border-top: 1px solid var(--border);
+    max-width: 704px;
+    margin: 12px auto 0;
     color: var(--muted);
-    font-size: 12.5px;
-    line-height: 1.65;
+    font-size: 12px;
+    line-height: 1.55;
   }
 
   /* PREV/NEXT */
@@ -2150,19 +2156,26 @@ const jsonLd = buildArticleJsonLd({
       var(--surface);
     border-color: color-mix(in srgb, var(--cat-color) 24%, var(--border));
   }
-  .rail-metrics {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    margin-bottom: 10px;
+  .rail-metrics { margin: 0 0 10px; }
+  .rail-metrics > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
   }
-  .rail-metrics span {
-    display: flex; flex-direction: column; gap: 2px;
-    padding: 8px 6px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: rgba(255,255,255,0.025);
+  .rail-metrics dt { flex: none; color: var(--muted); font-size: 12px; }
+  .rail-metrics dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    overflow-wrap: anywhere;
   }
-  .rail-metrics strong { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
-  .rail-metrics small { color: var(--muted-2); font-size: 10px; }
   .rail-published {
     margin: 0;
     color: var(--muted);

@@ -869,6 +869,33 @@ describe("selectTickerDayEntries", () => {
     expect(selected.entries.map((entry) => entry.id)).toEqual(["yesterday"]);
   });
 
+  it("Spotlight と Top 3 の除外で当日が空になれば前日の記事へ切り替わる", () => {
+    const selected = selectTickerDayEntries([
+      entryForDay("spotlight", "2026-05-04T02:00:00.000Z"),
+      entryForDay("top-1", "2026-05-04T01:00:00.000Z"),
+      entryForDay("top-2", "2026-05-04T00:00:00.000Z"),
+      entryForDay("top-3", "2026-05-03T02:00:00.000Z"),
+      entryForDay("yesterday", "2026-05-03T01:00:00.000Z"),
+    ], now, ["spotlight", "top-1", "top-2", "top-3"]);
+
+    expect(selected.dayKey).toBe("2026-05-03");
+    expect(selected.dayScope).toBe("latest");
+    expect(selected.entries.map((entry) => entry.id)).toEqual(["yesterday"]);
+  });
+
+  it("Spotlight と Top 3 の除外で 1 件も残らなければ ticker の表示項目も空になる", () => {
+    const selected = selectTickerDayEntries([
+      entryForDay("spotlight", "2026-05-04T02:00:00.000Z"),
+      entryForDay("top-1", "2026-05-04T01:00:00.000Z"),
+      entryForDay("top-2", "2026-05-03T01:00:00.000Z"),
+      entryForDay("top-3", "2026-05-02T01:00:00.000Z"),
+    ], now, ["spotlight", "top-1", "top-2", "top-3"]);
+
+    expect(selected).toEqual({ dayKey: null, dayScope: "latest", entries: [] });
+    // TickerBar.astro renders nothing when this list is empty.
+    expect(selectTickerItems(selected.entries)).toEqual([]);
+  });
+
   it("当日と前日が空でも過去の最新掲載日を選ぶ", () => {
     const selected = selectTickerDayEntries([
       entryForDay("older", "2026-04-30T01:00:00.000Z"),

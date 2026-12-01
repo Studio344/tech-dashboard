@@ -244,8 +244,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       }
     }
     expect(article.width, `${scope}: article fills its own grid track`).toBeCloseTo(main.width, 0);
-    expect(chat.width, `${scope}: dialogue belongs to the article panel`)
-      .toBeGreaterThan(main.width - 4);
+    expect(Math.abs(chat.left - prose.left), `${scope}: dialogue starts at the JA prose edge`)
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(chat.right - prose.right), `${scope}: dialogue ends at the JA prose edge`)
+      .toBeLessThanOrEqual(1);
     expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(641);
     expect(Math.abs((main.left + main.right - prose.left - prose.right) / 2),
       `${scope}: prose centered inside its article track`).toBeLessThanOrEqual(2);
@@ -320,6 +322,7 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     const en = await page.evaluate(() => {
       const main = document.querySelector(".entry-main")!.getBoundingClientRect();
       const prose = document.querySelector(".ed-body-prose.i18n-en")!.getBoundingClientRect();
+      const chat = document.querySelector(".ed-chat")!.getBoundingClientRect();
       const controls = [
         ".header-inner .logo", ".header-inner .header-switcher",
         ".header-inner > .search", ".header-inner .lang-toggle",
@@ -334,6 +337,8 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         proseLeft: prose.left,
         proseRight: prose.right,
         proseWidth: prose.width,
+        chatLeft: chat.left,
+        chatRight: chat.right,
         leftRailWidth: document.querySelector(".layout.entry-layout > aside.left")!
           .getBoundingClientRect().width,
         rightRailWidth: document.querySelector(".layout.entry-layout > aside.right")!
@@ -347,6 +352,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(en.proseWidth, `${width}px EN prose is visible`).toBeGreaterThan(195);
     expect(en.proseWidth, `${width}px EN line measure`).toBeLessThanOrEqual(650);
     expect(Math.abs(en.mainCenter - en.proseCenter), `${width}px EN centered`).toBeLessThan(2);
+    expect(Math.abs(en.chatLeft - en.proseLeft), `${width}px dialogue starts at the EN prose edge`)
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(en.chatRight - en.proseRight), `${width}px dialogue ends at the EN prose edge`)
+      .toBeLessThanOrEqual(1);
     if (width <= 1180) {
       expect(Math.abs(en.proseLeft - (en.clientWidth - en.proseRight)),
         `${width}px EN viewport gutters`).toBeLessThanOrEqual(8);

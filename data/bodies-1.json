@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T15:01:01.455Z",
-  "count": 426,
+  "generatedAt": "2026-12-01T18:01:01.750Z",
+  "count": 425,
   "bodies": {
     "7b752c9b3e3af2c6": {
       "bodyJa": "AIエージェントが高度化するにつれ、誤動作や悪用が発生した際の影響範囲（ブラスト半径）も拡大する。本記事はAnthropicのエンジニアリングブログに掲載され、その上限をどう設計するかという実践的な問いに答えている。\n\n対象製品はclaude.ai・Claude Code・Coworkの3つ。それぞれ異なるユースケースと権限モデルを持つ中で、共通の封じ込め原則をどう適用したかが論点と推察される。具体的な実装詳細は原文で確認することを推奨する。\n\nエージェントの安全設計に携わる開発者や、Claudeを自社プロダクトに組み込む実務者にとって参考になる内容と見られる。",
@@ -16151,44 +16151,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:38:01.735Z"
-    },
-    "9c950e309ba7defd": {
-      "bodyJa": "OpenAIは、大規模なAI学習を支える新しいネットワーク技術「MRC(Multipath Reliable Connection)」を公開した。複数の通信経路を同時に活用することで信頼性とスループットを高め、スーパーコンピュータ規模に達するGPUクラスタを効率的に結ぶことを狙う技術だ。\n\n近年の生成AIモデルは、数万から数十万規模のGPUを連携させて学習する。その際、各GPUが計算した勾配などを互いにやり取りする集団通信(collective communication)が頻繁に発生し、ネットワークの遅延や帯域が学習全体の速度を大きく左右する。計算資源を増やしても通信が追いつかなければ性能は頭打ちになるため、ネットワークはAI基盤における重要なボトルネックとされてきた。\n\nMRCは、この課題に対して「複数経路(マルチパス)」と「信頼性のある接続」を組み合わせて応える設計と見られる。単一の経路に依存せず複数のルートにトラフィックを分散させることで、一部の経路で障害や輻輳が起きても通信を継続でき、全体の帯域利用効率も高められる。大規模クラスタでは配線やスイッチの故障が日常的に起こり得るため、こうした耐障害性は学習を止めないうえで重要になる。\n\n注目すべきは、OpenAIがこの技術をOCP(Open Compute Project)を通じて公開した点だ。OCPはデータセンター向けのハードウェアやネットワーク仕様をオープンに共有する業界団体で、Metaなどが主導してきた経緯がある。標準化の枠組みに乗せることで、特定ベンダーに縛られない相互運用性の向上が期待される。\n\n背景として、AI向けネットワークの分野ではNVIDIAのInfiniBandやNVLink、Ethernetの高速化を進めるUltra Ethernet Consortiumなど、各社・各陣営の取り組みが活発化している。OpenAIがインフラ層の技術を自ら公開する動きは、モデル開発だけでなく学習基盤そのものをめぐる競争が激しくなっている状況を映しているとも言えそうだ。今後、MRCがどの程度広く採用されるかが、その実用性を測る一つの指標となるだろう。",
-      "bodyEn": "OpenAI has introduced a networking technology called MRC, short for Multipath Reliable Connection, aimed at interconnecting the supercomputer-scale GPU clusters that train its largest models. The announcement matters because the network fabric has become one of the central bottlenecks in modern AI training, where tens of thousands of accelerators must exchange data almost continuously, and a single congested or failed link can stall an entire job that spans thousands of machines.\n\nAccording to OpenAI, MRC is being released through the Open Compute Project (OCP), the industry consortium originally founded by Meta to share open hardware and data-center designs. Publishing the protocol through OCP rather than keeping it proprietary suggests OpenAI is seeking broader interoperability and external adoption, a path that could let hardware vendors and other operators build compatible switches, network interface cards, and software stacks. The move aligns with a wider trend of large AI labs and cloud providers contributing infrastructure specifications to open bodies in order to influence the supply chain they depend on.\n\nThe core idea behind MRC, as its name indicates, is to spread traffic across multiple network paths simultaneously while preserving reliable delivery. Large-scale training depends heavily on collective communication operations such as all-reduce, all-gather, and reduce-scatter, in which gradients and model parameters are synchronized across every participating GPU. These collectives are only as fast as their slowest path, so uneven load distribution or transient congestion can disproportionately slow down an entire training step. By using several paths at once and rerouting around hotspots or faults, a multipath approach is intended to raise effective throughput and reduce the impact of so-called stragglers and tail latency.\n\nThis addresses a known limitation of conventional data-center routing. Many AI clusters today run RDMA over Converged Ethernet (RoCE) or InfiniBand, and they often rely on equal-cost multi-path (ECMP) routing that hashes each flow onto a single path. When several large flows hash onto the same link, the result is congestion on some paths while others sit idle. Techniques that distribute packets more granularly across the fabric, sometimes described as packet spraying, attempt to balance load more evenly, but they require careful handling to reassemble data correctly and to maintain reliable, in-order delivery. MRC appears to target exactly this class of problem, combining multipath distribution with reliability mechanisms suited to the bursty, synchronized traffic that AI workloads generate.\n\nMRC also enters a crowded and fast-moving area of the industry. The Ultra Ethernet Consortium (UEC), which includes major chip, networking, and cloud companies, is developing updated Ethernet specifications for AI and high-performance computing that similarly emphasize multipathing and modern congestion control. NVIDIA, meanwhile, promotes its InfiniBand and Spectrum-X Ethernet platforms, along with NVLink for tight intra-server GPU connections, as integrated alternatives. It is not yet fully clear from the announcement how MRC relates to these efforts, whether it complements emerging Ethernet standards or defines a distinct protocol layer, and the details that OpenAI publishes through OCP will likely determine how easily it can be implemented on existing or near-future hardware.\n\nThe context for this work is the relentless growth in cluster size. Training frontier models now involves coordinating very large numbers of accelerators across many racks, and at that scale the probability of component failures during a long run rises substantially. Resilience features that allow the network to keep operating smoothly when individual links degrade are therefore as important as raw bandwidth. OpenAI frames MRC as contributing to both goals, improving performance under normal conditions and maintaining stability when parts of the fabric falter.\n\nFor readers tracking the AI infrastructure landscape, MRC is a reminder that progress in model capability is increasingly tied to advances below the software layer, in the interconnects, switches, and protocols that bind accelerators together. The practical impact will depend on independent implementation, published benchmarks, and how the protocol performs in production deployments outside OpenAI. As an openly released specification, it offers other operators a chance to evaluate the design directly, though its long-term significance will become clearer only as adoption, tooling, and real-world results accumulate.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T18:09:12.132Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "GPUをたくさんつないでAIを学習させるとき、ネットワークまわりで何が変わるの？",
-          "en": "When lots of GPUs are linked up to train AI, what changes on the network side?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、MRCはGPUクラスタの耐障害性とスループットを高めるプロトコルだと説明されているよ。大規模な学習を壊れにくく、より多くのデータを流せる方向の話だね。",
-          "en": "This piece describes MRC as a protocol that boosts fault tolerance and throughput across GPU clusters. So large-scale training should hold up better and move more data."
-        },
-        {
-          "s": "a",
-          "ja": "前はできなかったのかな？それと、マルチパスって道がいくつもあるってこと？",
-          "en": "Couldn't that be done before? And does multipath just mean there are several routes?"
-        },
-        {
-          "s": "b",
-          "ja": "マルチパスは「複数の経路を使う」くらいの意味だよ。ただ、従来の方式と具体的に何が違うのかは、記事には書かれていないから分からないんだ。",
-          "en": "Multipath roughly means using several routes, yes. But the article doesn't say how it differs from earlier approaches, so I can't tell you that."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、OpenAIがMRCをOCP経由でオープンに公開したことかな。",
-          "en": "So the big takeaway is that OpenAI released MRC openly through OCP, right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。記事ではAI業界がよりスケーラブルで強いインフラを作れるようになるとされているよ。次は、実際に誰がどう使うかに注目したいね。",
-          "en": "Right. The article says it lets the AI industry build more scalable, resilient infrastructure. Next, I'd watch who actually picks it up and how they use it."
-        }
-      ]
     }
   }
 }

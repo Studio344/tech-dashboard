@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T17:01:11.625Z",
-  "count": 436,
+  "generatedAt": "2026-12-01T18:01:01.750Z",
+  "count": 433,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -7792,82 +7792,6 @@
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-05T15:50:13.384Z"
     },
-    "24b7f9088396922d": {
-      "bodyJa": "## 非決定的な出力\n\nGitHubは、エージェント型AIでは正解が一意に定まらず、従来型のソフトウェアテストが前提としてきた再現性が崩れると説明している。確率的な出力を継続的に検証し、実際の成功とテスト結果のずれを減らすことが重要な課題となる。\n\n## 複数経路の正しさ\n\n決定的なコードでは、正しい挙動を繰り返し再現できるという前提がおおむね成り立つ。一方、GitHub Copilot cloud agentのような自律型エージェントが、単純なコード提案を超えてUI、ブラウザー、IDEなどの実環境を操作すると、正しさに至る経路は複数になる。異なる操作手順でも、最終的に同じ結果へ到達し得るためだ。\n\n## 偽陰性の発生\n\n実環境では、読み込み画面が表示される場合もあれば、表示されない場合もある。処理のタイミングも変動する。この違いをGitHub Actionsのワークフローが許容できなければ、エージェント自身はタスクを完了しているのに、テストだけが失敗と判定することがある。こうした「偽陰性」は、正しい結果を誤って失敗として扱い、プロダクションを停止させる要因になる。\n\n## 継続検証の手法\n\nGitHubは、非決定的な挙動を評価する方法として、LLM-as-a-judge、シナリオ評価、トレース分析を挙げている。固定された一つの操作列との一致だけで判断するのではなく、シナリオに沿った結果の評価や、実行時のトレースの分析を組み合わせる。これにより、複数の有効な経路を取り得る確率的な出力を継続的に確認するための信頼レイヤーを構築するとされる。",
-      "bodyEn": "## Correctness Becomes Multi-Path\n\nGitHub explains why conventional testing can fail when applied to agentic AI with non-deterministic outputs. The issue matters because an agent may complete a task successfully while the test reports failure, creating a false negative that can halt production.\n\nModern software testing generally assumes that correct behavior is repeatable. That assumption mostly holds for deterministic code, but it can break down for autonomous agents such as the GitHub Copilot cloud agent, particularly with integrated “Computer Use.”\n\n## Interacting With Real Environments\n\nAs agents move beyond code suggestions, they may interact directly with user interfaces, browsers, and IDEs. In these environments, correctness can involve multiple valid paths rather than one fixed sequence of actions.\n\nLoading screens may appear in one run and disappear in another, while timing can shift between executions. An agent may also use different action sequences that still produce the same valid result. Tests that expect a single repeatable sequence can therefore reject successful behavior.\n\nGitHub Actions workflows need to account for this variability. Otherwise, a mismatch between the expected sequence and the agent’s actual—but still valid—sequence can cause the workflow to fail.\n\n## LLM-as-a-Judge\n\nGitHub describes LLM-as-a-judge as one method for evaluating probabilistic agent outputs. This approach forms part of a broader effort to validate behavior when a single deterministic expected output is not sufficient.\n\nThe goal is to support quality checks for outcomes that can vary while remaining correct, rather than relying exclusively on exact repetition.\n\n## Scenario-Based Evaluation\n\nThe proposed validation approach also includes scenario-based evaluation and trace analysis. Scenario evaluation addresses agent behavior through defined scenarios, while trace analysis examines the agent’s execution trace.\n\nTogether with LLM-as-a-judge, these methods are presented as a trust layer for continuously validating probabilistic outputs. The focus is not on forcing every successful run to follow one identical path, but on making testing robust enough to recognize valid behavior across variable interactions.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "コード提案だけでなく、UIやブラウザー、IDEまで操作すると、正解への道筋が複数になるんだね。これって大きいこと？",
-          "en": "Once agents go beyond code suggestions and start using UIs, browsers, and IDEs, there can be several valid paths. Is that a big shift?"
-        },
-        {
-          "s": "b",
-          "ja": "大きな変化じゃ。この記事では、同じ結果でも手順や表示、タイミングが揺れ、成功したのにテストが失敗扱いすることがあると説明しておる。",
-          "en": "It is. The article explains that steps, screens, and timing can vary, so an agent may succeed while the test still marks it as a failure."
-        },
-        {
-          "s": "a",
-          "ja": "そこで出てくる「LLM-as-a-judge」って何？つまりどういうこと？",
-          "en": "So what is “LLM-as-a-judge”? What does that actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "別のLLMに、出力が条件を満たすか判定させる考え方じゃ。ここでは、シナリオ評価やトレース分析と組み合わせて継続検証する手法として挙げられておるよ。",
-          "en": "It means having another LLM judge whether an output meets the criteria. Here, it’s presented alongside scenario evaluation and trace analysis as a way to validate behavior continuously."
-        },
-        {
-          "s": "a",
-          "ja": "僕なら、ブラウザーやIDEを動かすエージェントのテストに使って、手順が違っても結果が合えば通したいな！",
-          "en": "I’d use that to test agents working in browsers or IDEs, so they can pass even if they take a different valid route!"
-        },
-        {
-          "s": "b",
-          "ja": "現実的な使い方じゃのう。ただ、記事だと画面表示や時間差で誤判定が起こりうるので、GitHub Actions側も揺れを受け止める堅牢さが必要じゃ。",
-          "en": "That’s a practical idea. But as the piece notes, screen changes and timing can cause false failures, so the GitHub Actions workflow must be robust enough to handle that variability."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-15T23:21:57.885Z"
-    },
-    "f51e2715a706426e": {
-      "bodyJa": "## 参加登録開始\n\nGitHubは、「OpenClaw: After Hours」の参加登録を開始した。急速に成長するオープンソースプロジェクトOpenClawのコミュニティを一堂に集め、実際のエージェント型システムについてデモや対話、交流を行う夜のイベントとなる。\n\n## 350,000スター\n\nOpenClawはすでに350,000を超えるスターを獲得しており、エージェント型システムが実践で何を実現できるのかを探る、初期の開発者コミュニティも形成されている。イベントは2026年6月3日、Microsoft Build 2026の開催期間中に、サンフランシスコのGitHub本社で実施される。\n\n## 炉辺対話と座談会\n\n夕方の冒頭では、OpenClawの作者で「ClawFather」と呼ばれるPeter Steinbergerを迎えた炉辺対話が行われる。続くパネルにはOpenClawのメンテナーとエコシステムの開発者が登壇し、実際のエージェント型システムを提供する際に、何がうまく機能しているのか、何が機能していないのかを共有する。\n\n## Twitch配信\n\n夜が進むと、短時間で展開する一連のライトニングトークへ移り、最後はほかの開発者と交流できるカジュアルなハッピーアワーで締めくくられる。参加方法はGitHub本社での現地参加に加え、Twitchのライブ配信視聴も用意されている。",
-      "bodyEn": "## OpenClaw: After Hours\n\nRegistration is open for OpenClaw: After Hours, a casual evening event hosted by GitHub on June 3, 2026. Held at GitHub HQ in San Francisco during Microsoft Build 2026, the gathering will bring the OpenClaw community together for demos, conversations, and opportunities to connect.\n\nThe event is available to attend in person, while those unable to join at the venue can watch a live stream on Twitch.\n\n## OpenClaw community\n\nThe announcement describes OpenClaw as one of the fastest-growing open source projects. It has collected more than 350,000 stars and attracted an early community of builders exploring what agentic systems can do in practice.\n\nOpenClaw: After Hours is intended to put members of that community in the same room. The evening’s discussions will focus on practical experience with building and shipping real agentic systems, including both what is working and what is not.\n\n## Fireside conversation\n\nThe program will begin in the early evening with a fireside conversation featuring Peter Steinberger, identified as the ClawFather and creator of OpenClaw. That conversation will be followed by a panel featuring OpenClaw maintainers and ecosystem builders.\n\nThe panel will share practical perspectives on shipping agentic systems. Alongside these conversations, the event will feature demos intended for builders attending at GitHub HQ or following through the Twitch live stream.\n\n## Lightning talks and happy hour\n\nLater in the evening, the program will shift to a series of fast-paced lightning talks. These shorter sessions will continue the event’s emphasis on sharing experiences among OpenClaw maintainers, ecosystem builders, and the wider community.\n\nOpenClaw: After Hours will conclude with a relaxed happy hour, giving attendees time to connect with other builders after the scheduled conversations, panel, demos, and lightning talks.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "OpenClawがもう35万以上のスターを集めたって、へえ、すごい！ これって大きいこと？",
-          "en": "OpenClaw already has over 350,000 stars—wow! Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "本文では、最も急成長しているオープンソースプロジェクトの一つと位置づけられておる。早くも開発者のコミュニティができているそうじゃ。",
-          "en": "The post calls it one of the fastest-growing open-source projects. It also says an early community of builders is already exploring it."
-        },
-        {
-          "s": "a",
-          "ja": "そこで試されている「エージェント型システム」って何？ つまりどういうこと？",
-          "en": "What are the “agentic systems” they’re exploring? What does that actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "人の指示を受け、目標に向けて動く仕組み、くらいに捉えるとよいじゃろう。紹介では、実際に何ができるかを開発者が探っておる段階じゃ。",
-          "en": "Think of systems that take instructions and act toward a goal. The write-up says builders are exploring what they can actually do in practice."
-        },
-        {
-          "s": "a",
-          "ja": "自分ならTwitchでデモを見て、どんな使い方ができそうか考えたいな。現地に行けなくても参加できるんだね！",
-          "en": "I’d watch the demos on Twitch and imagine how I might use this. Nice that I can join without being there in person!"
-        },
-        {
-          "s": "b",
-          "ja": "うむ。案内では2026年6月3日にサンフランシスコのGitHub本社で開かれ、現地参加かTwitch配信で視聴できるとなっておるよ。",
-          "en": "Indeed. The event details list June 3, 2026, at GitHub HQ in San Francisco, with the option to attend in person or watch live on Twitch."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-15T23:22:49.789Z"
-    },
     "968cf9a4e244ef29": {
       "bodyJa": "## Ruby SDK\n\nModel Context Protocolの公式Ruby SDK「mcp gem」で、バージョン1.0.0が公開された。初の安定版として公開APIの安定性が明示され、サーバーとクライアントの適合シナリオをすべて通過している点が重要となる。\n\n## 公開API\n\nバージョン1.0.0では、mcp gemの公開APIが安定版として扱われる。互換性を壊す変更は、VERSIONING.mdに記載されたセマンティックバージョニングの方針に従い、メジャーリリースでのみ提供される。つまり、破壊的変更を含むリリースの区分が明確になり、RubyでMCPサーバーを構築する開発者にとって、継続的に利用しやすい基盤となる。\n\n## Tier 2要件\n\n今回のリリースに合わせ、Ruby SDKはSDKの階層システムにおけるTier 2の全要件を満たした。達成状況はTier 2 assessmentに記録されている。また、Tier 1に向けた開発は継続中とされるが、その到達時期や具体的な追加内容は示されていない。\n\n## 仕様改訂と適合\n\n1.0リリースは、2025-06-18版と2025-11-25版の仕様改訂を実装している。さらに、サーバー側とクライアント側の適合シナリオで100％通過した。公開APIの安定化、Tier 2要件への完全準拠、仕様改訂への対応、適合シナリオの全通過が、今回の安定版を構成する主要な内容となっている。",
       "bodyEn": "## First Stable Release\n\nVersion 1.0.0 of the official Ruby SDK for the Model Context Protocol is now available. The release matters because it is the first stable version of the mcp gem, giving Ruby developers a production-ready foundation for building MCP servers.\n\nThe SDK’s public API is now stable. Developers can therefore use the version 1.0 release with a defined policy governing when breaking changes may be introduced.\n\n## Semantic Versioning Policy\n\nBreaking changes to the public API will ship only in major releases. This approach follows the Semantic Versioning policy documented in VERSIONING.md.\n\nThe stable public API and major-release policy establish the compatibility expectations for the mcp gem after its first stable release. Version 1.0.0 marks the point at which those expectations apply to the official Ruby SDK.\n\n## Tier 2 Requirements\n\nAlongside the stable release, the Ruby SDK now meets every Tier 2 requirement in the SDK tiering system. This status is recorded in the Tier 2 assessment.\n\nThe release also passes 100% of the server and client conformance scenarios. Together, the completed Tier 2 requirements and full conformance pass rate provide the stated basis for treating the SDK as a reliable foundation for Ruby developers building MCP servers.\n\nDevelopment toward Tier 1 is ongoing. The announcement does not present the current release as having reached that tier, but confirms that work is continuing beyond the completed Tier 2 requirements.\n\n## Specification Revisions\n\nThe 1.0 release implements the 2025-06-18 and 2025-11-25 specification revisions. Its implementation of those revisions accompanies the stable public API, compliance with every Tier 2 requirement, and the 100% result across server and client conformance scenarios.\n\nThese elements define the scope of the 1.0 milestone: the mcp gem has reached its first stable release, follows its documented versioning policy, satisfies Tier 2, and continues development toward Tier 1.",
@@ -11933,44 +11857,6 @@
           "en": "The article says no, since the key would leak. Keep it server-side, and note that using an expensive model all the time makes costs unpredictable."
         }
       ]
-    },
-    "e2fe38aff0a2c2f5": {
-      "bodyJa": "AlphaEvolveは、Geminiを活用した進化的コーディングエージェントで、高度なアルゴリズムの設計を目的としている。数学や計算機科学での発見から、Googleのインフラで使われるアルゴリズムの最適化まで、適用領域を広げている。\n\n## 進化的探索\n\nAlphaEvolveは、Geminiを基盤とする進化的探索を現実の課題に適用する。対象となるのは、既存の手順を単に実行する作業ではなく、高度なアルゴリズムを設計し、課題に適した解を探索する取り組みだ。チップ設計やアルゴリズム最適化、科学研究など、異なる領域で実績を積み重ねている。\n\n## 数学と計算機科学\n\n導入時には、数学と計算機科学における未解決問題について、新たな発見を支援できることが示された。研究上の問題に対して進化的探索を用い、科学者の進展を加速させる役割が説明されている。研究者や開発者がAlphaEvolveを活用できる体制も整いつつあり、利用可能性が広がっているとされる。\n\n## Googleの基盤\n\nAlphaEvolveが最適化したアルゴリズムの一部は、その後、Googleの重要なインフラへ導入された。研究上の成果だけでなく、実際の計算基盤を支える領域にも適用されている点が特徴となる。アルゴリズム最適化を通じ、インフラに関わる実用的な課題にも取り組んでいる。\n\n## 多分野への展開\n\nアルゴリズムが生活のほぼあらゆる側面に関わることから、AlphaEvolveが取り組める範囲はさらに広いと説明されている。自然界の物理の解明を支援することから、電力網や計算インフラを動かすことまで、科学者や企業の進歩を加速させる多様な活用方法が想定されている。",
-      "bodyEn": "## Gemini-powered coding agent\n\nAlphaEvolve is a Gemini-powered evolutionary coding agent designed to develop advanced algorithms. Its significance lies in the range of problems to which it is being applied, spanning mathematics, computer science, chip design, infrastructure optimization, and scientific research.\n\nIntroduced a year ago, AlphaEvolve uses Gemini-powered evolutionary search to address real-world problems. Google DeepMind is now presenting a collection of what it describes as the system’s most significant impact to date.\n\n## Mathematics and computer science\n\nAlphaEvolve has helped make new discoveries involving open problems across mathematics and computer science. Its role extends beyond research results: algorithms optimized with AlphaEvolve have subsequently been deployed in critical parts of Google’s infrastructure.\n\nThese applications show the coding agent operating in both discovery and optimization. The stated areas of work include advanced algorithm design, algorithm optimization, and infrastructure optimization, as well as chip design.\n\n## Across a variety of fields\n\nGoogle DeepMind says the potential range of AlphaEvolve has become broader because algorithms are involved in nearly every aspect of life. The applications described extend from helping explain the physics of the natural world to supporting electricity grids and computing infrastructure.\n\nThis expansion places the same evolutionary-search approach across scientific and operational settings. Rather than being limited to mathematics or computer science, AlphaEvolve is being applied to problems in multiple fields where algorithm design and optimization are central.\n\n## Researchers and developers\n\nAlphaEvolve’s development is also broadening access for researchers and developers. According to the announcement, the system can help accelerate progress for scientists and businesses across a variety of fields.\n\nThe work presented to date therefore combines discoveries on open research problems with algorithms used in infrastructure and applications involving chip design, electricity grids, and scientific research. Together, these examples define AlphaEvolve as a Gemini-powered coding agent whose impact is scaling across fields.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "1年前に登場したAlphaEvolveが、もう数学からチップ設計やインフラまで広がったの？ これって大きいこと？",
-          "en": "AlphaEvolve arrived just a year ago, and it’s already expanding from math to chip design and infrastructure? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、数学やコンピュータ科学から、チップ設計、科学研究、インフラ最適化へ対象が広がった変化を示しているよ。その幅が注目点だね。",
-          "en": "The piece highlights a real expansion: from math and computer science to chip design, scientific research, and infrastructure optimization. That breadth is the notable change."
-        },
-        {
-          "s": "a",
-          "ja": "「進化的探索」って、生き物みたいに変化するの？",
-          "en": "Does “evolutionary search” mean it changes like a living thing?"
-        },
-        {
-          "s": "b",
-          "ja": "候補のコードをいくつも作り、評価して、良いものを残しながら改良を重ねる考え方だよ。ここではGeminiがその探索を支えるんだ。",
-          "en": "It means generating candidate code, evaluating it, and repeatedly improving the stronger options. Here, Gemini supports that search process."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら、自分のコードをもっと速くする案を探してもらいたいな。そんな使い方も想像していい？",
-          "en": "I’d ask it to find ways to make my code faster. Is that a fair use to imagine?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、アルゴリズム最適化は紹介されている用途の一つだよ。ただ、研究者や開発者が活用できる体制は整いつつある段階、と受け止めるのがよさそう。",
-          "en": "Yes, algorithm optimization is one use described. But access for researchers and developers is still being broadened, so it’s best viewed as an option that’s still taking shape."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T21:39:35.051Z"
     },
     "4bd10cf53d72879d": {
       "bodyJa": "Hugging Faceは、検索拡張生成（RAG）パイプラインの精度向上を狙ったオープンなリランカーモデル群「Ettin Reranker」を公開した。候補文書をより正確かつ効率的に並べ替えることで、ローカルLLM環境でも高品質な検索結果を得やすくする狙いがある。\n\nリランカーは、RAGにおける二段階検索の後段を担うモデルだ。一般的なRAGでは、まず埋め込みベクトルによる類似度検索で数十件程度の候補文書を高速に絞り込み、その後にリランカーが質問文と各文書を突き合わせて関連度を精密に評価し直す。埋め込みモデルが質問と文書を別々にベクトル化する「バイエンコーダ」であるのに対し、多くのリランカーは質問と文書を一組にして同時に処理する「クロスエンコーダ」構成を取り、文脈の対応関係をより深く捉えられるとされる。その分だけ計算コストは高いが、少数の候補に絞ってから適用するため実用的な速度を保ちやすい。\n\nEttin Rerankerはオープンモデルとして公開されており、重みをダウンロードして自前の環境で動かせる点が特徴となる。外部APIに依存しないため、機密性の高いデータを社外に出さずに処理できるほか、用途に合わせた微調整やコスト管理の面でも柔軟性が高いと見られる。sentence-transformersなどの既存ライブラリと組み合わせれば、現行のRAG構成へ比較的容易に組み込める可能性がある。\n\nリランカー分野では、これまでもCohereの「Rerank」やJina AI、BAAIの「BGE reranker」、mixedbreadなどが商用・オープン双方でモデルを提供してきた。近年はRAGの普及に伴って再順位付けの重要性が再認識されており、検索の初段だけでは拾いきれない微妙な関連性を補う手段として注目が集まっている。Ettin Rerankerがどの程度の精度と効率を示すかは、公開されたベンチマークや実運用での検証を通じて明らかになっていくとみられる。",

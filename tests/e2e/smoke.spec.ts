@@ -561,6 +561,13 @@ test.describe("TECH Dashboard smoke", () => {
     );
     expect(featuredHref, "Featured exposes an article destination").toBeTruthy();
     expect(tickerHrefs, "Ticker does not repeat the Featured article").not.toContain(featuredHref);
+    const topThreeHrefs = await page.locator(".top-rank-item .rank-content-link").evaluateAll((links) =>
+      links.map((link) => link.getAttribute("href")),
+    );
+    expect(
+      tickerHrefs.filter((href) => topThreeHrefs.includes(href)),
+      "Ticker does not repeat the Top 3 articles",
+    ).toEqual([]);
     const tickerSourceCounts = await page.locator(".ticker-bar .tb-slide").evaluateAll((slides) => {
       const countBy = (attribute: string) => slides.reduce<Record<string, number>>((counts, slide) => {
         const key = slide.getAttribute(attribute) ?? "";
@@ -2411,6 +2418,53 @@ test.describe("TECH Dashboard smoke", () => {
       if (viewport.width <= 390) {
         expect(metrics.digestHeight, "mobile Daily Summary is materially shorter than the old 1309px layout")
           .toBeLessThanOrEqual(1150);
+      }
+    }
+  });
+
+  test("home supporting text is 12px and the badge legend wraps inside its panel", async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await page.goto("/");
+    for (const selector of [
+      ".home-right .rail-ranking-scope",
+      ".home-right .rail-scope-note",
+      ".home-right .right-title small",
+      "[data-daily-summary] .kpi-date",
+      "[data-daily-summary] .retention-note",
+    ]) {
+      await expect(page.locator(selector).first(), selector).toHaveCSS("font-size", "12px");
+    }
+
+    const weekLabel = page.locator(".home-right .home-side-metric").last().locator(":scope > span");
+    await expect(weekLabel.locator(".i18n-ja")).toBeVisible();
+    await page.locator('.lang-btn[data-lang="en"]').click();
+    await expect(weekLabel.locator(".i18n-ja")).toBeHidden();
+    await expect(weekLabel.locator(".i18n-en")).toBeVisible();
+    await expect(weekLabel.locator(".i18n-en")).toHaveText("Last 7 days");
+
+    const legend = page.locator("[data-daily-summary] .badge-legend");
+    // The legend is only rendered when the board has visible rows.
+    if ((await legend.count()) === 0) return;
+    await expect(legend).toHaveCSS("font-size", "12px");
+    await expect(legend.locator(".t-tag").first()).toHaveCSS("font-size", "12px");
+    for (const width of [1440, 768, 390, 375]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const lang of ["ja", "en"]) {
+        await page.locator(`.lang-btn[data-lang="${lang}"]`).click();
+        const layout = await legend.evaluate((element) => {
+          const title = element.closest<HTMLElement>(".panel-title")!.getBoundingClientRect();
+          const items = Array.from(element.children)
+            .map((child) => child.getBoundingClientRect())
+            .filter((rect) => rect.width > 0);
+          return {
+            itemCount: items.length,
+            inside: items.every((rect) => rect.left >= title.left - 1 && rect.right <= title.right + 1),
+            pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        expect(layout.itemCount, `${width}px ${lang} shows both badges and labels`).toBe(4);
+        expect(layout.inside, `${width}px ${lang} legend stays inside its heading`).toBe(true);
+        expect(layout.pageOverflow, `${width}px ${lang} has no horizontal overflow`).toBeLessThanOrEqual(0);
       }
     }
   });

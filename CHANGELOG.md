@@ -39,6 +39,8 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
+- 毎時の Publisher の全件検証 (reconcile) が、公開するデータに「本文ありで index 条件を満たす hot 記事」が 1 件もない時間帯に `tests/web-sitemap.test.ts` で失敗し、2026-11-30 に約 10 時間サイトの更新が止まっていた問題を直しました。条件を満たす hot 記事は 0〜1 件を行き来しており、テストがその時々のデータの tier 分布に依存していたためです。テストは本文あり・本文なしの記事を 1 件ずつ選び、tier を付け替えたコピーで同じ判定を確かめるようにしました。
+- 本番ヘルスチェック (`npm run health:prod`、Worker Health) が summary Queue の滞留を見るようにしました。`data/index.json` の `summaryQueueBacklog` が 1 回の上限 `queueCap` を超えると警告、2 倍以上で失敗にします。2026-11-27 に Cloudflare の Queue が Paused になり backlog が 66〜87 まで積み上がった状態を、どこにもエラーが出ないまま見逃していたためです。
 - 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
 
 ## 2026-09-17

@@ -256,19 +256,23 @@ describe("sitemap", () => {
   });
 
   it("per-entry criteria still exclude cold and body-less details and keep bodied hot and warm ones", () => {
+    // This suite also runs inside every Publisher reconcile against the data
+    // that run is about to publish. How many entries sit in each archive tier
+    // with a body moves hour to hour (only 0-1 hot entries qualified in late
+    // November 2026), so requiring a qualifying entry in a given tier failed
+    // reconciles for ten hours until the data happened to change. The policy
+    // under test is per entry, so take one bodied and one body-less entry from
+    // any tier and re-tier copies of them: the assertions stay the same and no
+    // longer depend on the live tier distribution.
     const liveIds = new Set(ALL_ENTRIES.map((entry) => entry.id));
+    const allDetails = [...ALL_ENTRIES, ...ARCHIVE_WARM_ENTRIES];
     const coldEntries = ALL_ENTRIES.filter((entry) => entry.archiveTier === "cold");
-    const qualifyingHot = ALL_ENTRIES.find(
-      (entry) => entry.archiveTier === "hot" && meetsDetailIndexCriteria(entry),
-    );
-    const bodylessHot = ALL_ENTRIES.find(
+    const bodied = allDetails.find((entry) => meetsDetailIndexCriteria(entry));
+    const bodyless = allDetails.find(
       (entry) =>
-        entry.archiveTier === "hot"
-        && isAddressableDetailEntry(entry)
+        isAddressableDetailEntry(entry)
+        && entry.publicationHold !== true
         && !hasRealBody(entry),
-    );
-    const qualifyingWarm = ARCHIVE_WARM_ENTRIES.find((entry) =>
-      meetsDetailIndexCriteria(entry),
     );
     const bodylessArchiveOnlyWarm = ARCHIVE_WARM_ENTRIES.find(
       (entry) =>
@@ -278,18 +282,23 @@ describe("sitemap", () => {
     );
 
     expect(coldEntries.length).toBeGreaterThan(0);
-    expect(qualifyingHot, "fixture includes a bodied hot entry").toBeTruthy();
-    expect(bodylessHot, "fixture includes a body-less hot entry").toBeTruthy();
-    expect(qualifyingWarm, "fixture includes a bodied warm entry").toBeTruthy();
+    expect(bodied, "fixture includes a bodied, indexable-quality entry").toBeTruthy();
+    expect(bodyless, "fixture includes a body-less addressable entry").toBeTruthy();
     expect(
       bodylessArchiveOnlyWarm,
       "fixture includes a body-less archive-only warm entry",
     ).toBeTruthy();
 
+    expect(meetsDetailIndexCriteria({ ...bodied!, archiveTier: "hot" })).toBe(true);
+    expect(meetsDetailIndexCriteria({ ...bodied!, archiveTier: "warm" })).toBe(true);
+    expect(meetsDetailIndexCriteria({ ...bodied!, archiveTier: "cold" })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodied!, archiveTier: "dropped" })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodyless!, archiveTier: "hot" })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodyless!, archiveTier: "warm" })).toBe(false);
+
     for (const entry of coldEntries) {
       expect(meetsDetailIndexCriteria(entry)).toBe(false);
     }
-    expect(meetsDetailIndexCriteria(bodylessHot!)).toBe(false);
   });
 
   it("per-entry criteria require a real body and allow only the declared exclusion reasons", () => {

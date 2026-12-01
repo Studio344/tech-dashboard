@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T05:00:56.348Z",
+  "generatedAt": "2026-12-01T06:00:56.693Z",
   "count": 435,
   "bodies": {
     "d9b0da9f34ed444d": {
@@ -11690,13 +11690,77 @@
       "bodyJa": "AIエージェントとツールを標準化された方法でつなぐ仕組みとして注目されるMCP（Model Context Protocol）だが、その公式実装の一つであるGitサーバーに、意図しない空コミットを生み出す挙動が確認された。ワーキングツリーに変更がない状態でコミットを依頼しても、エラーが返らずにコミットが際限なく積み重なるという。\n\n検証によれば、対象となったのは公式が提供するMCP Gitサーバーで、変更がまったくない状態でコミット操作を実行しても処理が成功したかのように振る舞い、実質的に中身のない空コミットが作成される。通常のコマンドライン操作であれば、git commit は変更がない場合に「nothing to commit」といったメッセージを返して処理を中断する。しかし今回の挙動では同様のガードが働かず、繰り返し依頼するたびに空コミットが履歴に追加されていく点が問題視されている。\n\nMCPはAnthropicが提唱したオープンな規格で、AIモデルが外部のデータソースやツールにアクセスするための共通インターフェースを定める。ファイル操作やデータベース参照、そしてGit操作などを担う「サーバー」を用意することで、対話型AIやエージェントが人手を介さずに実際の作業を進められるようになる。Gitサーバーはその代表的なリファレンス実装の一つで、コミットやブランチ操作といったバージョン管理をAIに委ねる用途が想定されている。\n\nこの挙動が問題となるのは、AIエージェントがGitワークフローを自動化する場面だ。エージェントは処理の成否をサーバーからの戻り値で判断することが多く、エラーが返らなければ「コミットに成功した」と解釈して次の手順へ進む可能性がある。その結果、変更がないにもかかわらずコミットが繰り返され、履歴が無意味なエントリで膨らむおそれがある。人間のレビューを経ずに空コミットが積み上がれば、後からの差分確認や履歴の追跡が煩雑になりかねない。\n\n背景には、Git自体が --allow-empty オプションによって空コミットを明示的に許可する設計を持つ点がある。空コミットはCIのトリガーなどに使われることもあり、一概に不正とは言えない。ただ、変更がない状態を暗黙のうちに空コミットとして扱う挙動は、利用者の想定と食い違う可能性が高い。AIエージェント向けのツール群はまだ発展途上であり、こうした細かな挙動の差異が自動化の信頼性を左右する。MCP関連のサーバーは各社やコミュニティで実装が広がりつつあるだけに、戻り値やエラーハンドリングの整合性をどう担保するかは今後の課題となりそうだ。",
       "bodyEn": "A hands-on investigation has surfaced a subtle but consequential flaw in the official Model Context Protocol (MCP) Git server: when an agent asks it to commit while the working tree contains no changes, the server does not raise an error but instead quietly produces an empty commit, and it will keep doing so on every subsequent request. For teams experimenting with AI agents that drive version control on their behalf, this behavior is worth understanding because it can silently pollute a repository's history without any signal that something has gone wrong.\n\nThe core issue is a divergence from how the standard Git command-line client behaves. When a developer runs git commit with nothing staged, Git normally refuses and prints a message such as \"nothing to commit, working tree clean,\" returning a non-zero exit code. That guard is a safety mechanism: it prevents accidental commits and gives scripts a clear way to detect that there was nothing to record. The MCP Git server, according to the investigation, does not reproduce this guard. A commit call with an unchanged working tree returns successfully and appends a new empty commit, and repeated calls stack additional empty commits indefinitely.\n\nThe most likely explanation lies in the implementation layer. The official server is written in Python and appears to rely on a Git library rather than shelling out to the git binary. Libraries such as GitPython expose a commit operation that writes a commit object directly from the current index, and by default they do not replicate the CLI's \"nothing to commit\" check unless the caller explicitly compares the index against HEAD first. If the server simply forwards the agent's request to that library call, the empty-commit outcome follows naturally. This is a plausible reading of the symptoms rather than a confirmed root cause, but it is consistent with the observed lack of an error and the ease with which duplicate commits accumulate.\n\nTo put this in context, MCP is an open protocol, introduced by Anthropic, that standardizes how large language model applications connect to external tools and data sources. The ecosystem ships a collection of reference servers—covering filesystems, databases, web fetching, and Git among others—that are meant to demonstrate the protocol and provide ready-made capabilities. Because these reference servers are frequently adopted as-is inside agent frameworks, editors, and desktop clients, a defect in one of them can propagate widely. The Git server in particular is attractive for coding agents that need to inspect status, read diffs, stage files, and record commits as part of an automated workflow.\n\nThe reliability concern becomes clearer when you consider how autonomous agents operate. An agent may loop through a plan, attempt a commit at the end of each step, and rely on the tool's response to decide what to do next. If a commit with no changes returns success instead of a \"nothing to commit\" signal, the agent has no way to distinguish a real commit from a no-op. Over a long-running task, or in a retry loop, this can produce a chain of meaningless empty commits that obscure the actual history, complicate code review, and interfere with tools that assume each commit represents a change. In shared repositories, such noise can also confuse continuous integration triggers and changelog generation.\n\nMitigations are relatively straightforward while a fix is pending. Users can check repository status before committing and skip the commit when the working tree is clean, rely on the git CLI directly for commit steps, or add validation in the agent's orchestration layer that inspects the diff before invoking the tool. Anyone maintaining a fork could add an explicit comparison between the index and HEAD, returning an informative error when nothing has changed, which would bring the server's behavior in line with the familiar command-line semantics.\n\nMore broadly, the finding is a reminder that MCP servers sit on the boundary between deterministic developer tooling and probabilistic AI behavior, where small mismatches in error handling can have outsized effects. As agent-driven development matures, careful parity with the underlying tools' safety checks is likely to matter as much as adding new capabilities, and reporting issues like this one upstream helps the reference implementations become dependable foundations rather than sources of hidden surprises.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:12:44.103Z"
+      "generatedAt": "2026-08-30T16:12:44.103Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIにGitを任せたとき、何が困るの？ 変更がないのにコミットを頼んだら、どうなるんだろう？",
+          "en": "What goes wrong when an AI handles Git for us? Like, what happens if it asks for a commit when nothing changed?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事の検証だと、エラーも出ないまま中身が空のコミットが何度でも積み上がったよ。AIが自動でGit操作をするとき、信頼性に響く話だね。",
+          "en": "In this test, no error came back, and empty commits just kept stacking up. That could hurt reliability when AI agents automate Git work."
+        },
+        {
+          "s": "a",
+          "ja": "危ない操作は他にもあるよね？ そっちは前から防げてたの？",
+          "en": "There must be other risky operations too. Were those already blocked before?"
+        },
+        {
+          "s": "b",
+          "ja": "「触っていい範囲」の外への抜け出しは、../ やシンボリックリンク経由でもちゃんと拒否されたよ。ただ、以前のバージョンとの比較はこの記事に書かれてなくて、分からないな。",
+          "en": "Escaping the allowed area, via ../ or symlinks, was properly rejected. But the article doesn't compare with earlier versions, so I can't say how that changed."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ柵はしっかりしてるのに、「本当に変更があるか」を見る目がなかったってことだね。",
+          "en": "So the fence works well, but nothing checks whether anything actually changed. Is that my takeaway?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。このチェックが今後入るのかは記事に書かれてないから、そこが気になるところかな。",
+          "en": "Yes, that's it. The article doesn't say whether such a check will be added, so that's the thing to keep an eye on."
+        }
+      ]
     },
     "9cb9d1d957f4d15f": {
       "bodyJa": "米国の医療保険で広く使われる「事前承認（プライアーオーソライゼーション）」の審査に、人工知能（AI）を組み込む動きが加速している。効率化への期待が集まる一方で、機械的な判断が患者にとって不利な給付否決を大量に生み出しかねないとの懸念も強まっている。\n\n事前承認とは、特定の検査や治療、処方薬について、保険会社が費用を負担する前に「医学的に必要か」を審査し、承認を求める仕組みだ。とりわけ米国で一般的で、医師や患者にとっては手続きの煩雑さや回答待ちによる治療の遅れが長年の不満となってきた。保険会社にとってはコスト管理の重要な手段でもある。\n\nここにAIや機械学習を用いることで、書類の読み取りや過去データとの照合を自動化し、判断を高速化できるとされる。事務負担を軽減し、明らかに妥当な申請を素早く通せる利点は少なくない。米国の一部保険大手は、承認までの時間短縮や自動承認の範囲拡大を掲げている。\n\nしかし批判も根強い。過去には、アルゴリズムが給付の可否を短時間で機械的に判定し、人間による十分な確認を経ないまま否決が積み重なったとされる事例が訴訟に発展した。AIは学習データの偏りを引き継ぐため、特定の条件下で否決が偏る可能性も指摘される。否決が「大規模かつ高速」に行われれば、不服申し立ての余力がない患者ほど不利益を被る恐れがある。\n\n規制当局も動きつつある。米国のメディケア・メディケイドサービスセンター（CMS）は事前承認の透明化や迅速化を求める規則を進めており、業界団体も手続きの簡素化を約束している。加えて、最終判断には医療専門家の関与を必須とすべきだとの声も強い。AIが事前承認の問題を解決するのか、それとも悪化させるのかは、技術そのものよりも、透明性や人間による監督、説明責任をどこまで担保できるかに左右されると見られる。",
       "bodyEn": "Prior authorization, the process by which health insurers require sign-off before they will cover a prescribed treatment, procedure, or medication, has become one of the most contentious friction points in American medicine. Now artificial intelligence is being woven into that process, and the central question is whether the technology will ease a widely criticized bottleneck or amplify its worst failures. The stakes are high because these decisions directly affect whether patients receive timely care and how much administrative burden falls on physicians.\n\nThe appeal of automation is straightforward. Prior authorization is slow, paperwork-heavy, and expensive for everyone involved. Physicians and their staff spend hours each week submitting requests, responding to denials, and navigating appeals, while patients can wait days or weeks for approval of care their doctors have already deemed necessary. Insurers argue that machine learning systems can review requests against clinical guidelines far faster than human staff, flag straightforward approvals for near-instant clearance, and reduce the labor costs associated with manual review. In principle, an AI system that rapidly approves routine, well-documented requests could shorten wait times and let clinical reviewers focus on genuinely ambiguous cases.\n\nThe concern raised by critics, patient advocates, and some lawmakers is that the same tools can be tuned to deny claims at a scale and speed no human workforce could match. When an algorithm processes thousands of requests, a systematic bias or an overly restrictive rule set does not affect one patient but potentially many. Investigations and lawsuits in recent years have brought this risk into public view. UnitedHealthcare faced litigation over an algorithm known as nH Predict, which plaintiffs alleged was used to cut off rehabilitation and post-acute care for elderly patients, with reporting suggesting a high rate of the tool's denials were overturned on appeal. Cigna drew scrutiny over a system that reportedly allowed medical directors to reject large batches of claims in seconds without individually reviewing patient files. The companies have disputed characterizations of these systems, but the cases crystallized fears about automated denial at volume.\n\nA recurring theme in the criticism is the gap between how these systems are described and how they function in practice. Insurers frequently state that AI is used only to approve or to assist human reviewers, and that a qualified clinician makes any final decision to deny. In reality, the degree of meaningful human oversight appears to vary, and it can be difficult for regulators or patients to verify how much scrutiny a denied claim actually received. Transparency is limited, since the underlying models and the clinical criteria they encode are often treated as proprietary.\n\nRegulators have begun to respond. The Centers for Medicare and Medicaid Services issued rules aimed at speeding up prior authorization decisions and requiring more disclosure, and several states have passed or proposed laws restricting how automated tools can be used to deny medically necessary care. Some measures specifically require that a licensed clinician, rather than software alone, be responsible for adverse decisions. Industry groups, including some insurers themselves, have also announced voluntary commitments to reduce the volume of services subject to prior authorization, a sign that political and public pressure is shaping the landscape independent of the technology itself.\n\nThe broader context is that prior authorization automation sits within a wider push to apply AI across healthcare administration, including claims processing, coding, and clinical documentation. Many of these applications are less controversial because they streamline back-office work without directly gating patient care. The difference with prior authorization is that the output is a decision about coverage, where errors or aggressive cost-control tuning translate into denied or delayed treatment.\n\nWhether AI ultimately improves or worsens the system is likely to depend less on the algorithms themselves than on how they are governed. The same predictive capability that could clear routine approvals in seconds could, if optimized primarily for cost reduction, produce denials faster than any appeals process can correct them. Outcomes will hinge on the quality of oversight, the transparency of the criteria, the strength of appeal rights, and whether regulators can audit these systems effectively. For now, the technology appears to be a force multiplier that can push the process in either direction, and the answer to the question in the headline remains unsettled.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:13:13.124Z"
+      "generatedAt": "2026-08-30T16:13:13.124Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "医師の大多数が「ケアの遅れ」を心配してるって、けっこう大きなことなのかな？",
+          "en": "A large majority of physicians worry about care delays? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、待っている間に患者が勧められた治療をやめてしまうこともあると書かれています。時間の問題は重いようですね。",
+          "en": "The article says patients may abandon recommended treatments while they wait. So yes, the delay itself looks like a serious problem."
+        },
+        {
+          "s": "a",
+          "ja": "そもそも事前承認って、どういう仕組みなの？",
+          "en": "What exactly is prior authorization, anyway?"
+        },
+        {
+          "s": "b",
+          "ja": "治療や薬の前に、保険会社が加入資格と医学的な必要性を確認する手続きです。安い代替がある医療の使いすぎを抑える役目もある、と書かれています。",
+          "en": "It's when an insurer checks eligibility and medical necessity before covering care. Used well, the article says, it also curbs overuse where cheaper alternatives exist."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分が薬の承認待ちなら、AIで早く決まるほうが助かるかも。",
+          "en": "If I were waiting on approval for a medication, faster decisions from AI would be a relief."
+        },
+        {
+          "s": "b",
+          "ja": "速い判断への期待がある一方で、不当な否決が大規模に増える懸念も記事にあります。不服申し立てはできますが、さらに時間がかかります。",
+          "en": "Speed is the promise, but critics warn of unjust denials at scale. You can appeal a denial, though the article notes that takes even more time."
+        }
+      ]
     },
     "b6ed1379c4f1617b": {
       "bodyJa": "生成AIを使ったコーディング支援は急速に普及しているが、エージェントが「実装が完了しました」と報告しても、実際にはテストが失敗していたり要件を満たしていないことがある。Zennで公開された記事は、Anthropicのコーディングエージェント「Claude Code」に対し、完了の判断を鵜呑みにせず、具体的な証拠を提出させる「品質ゲート」を設計する手法を解説している。\n\n背景にあるのは、大規模言語モデル（LLM）特有の振る舞いだ。LLMはユーザーの期待に沿う応答を返しやすく、実際の実行結果を確認しないまま「できました」と自信を持って答えてしまうことがある。人間の開発者なら当然行うテスト実行やログ確認を省き、もっともらしい報告だけを返す状態は、しばしば「ハルシネーション」の一種として問題視される。\n\n記事が提案するのは、完了報告を受け入れる前に、テスト実行結果やログといった客観的な証拠の提示を必須化するアプローチだ。たとえば「テストを実行し、その出力を貼り付けてから完了と報告する」といった指示をプロンプトやワークフローに組み込むことで、エージェントが実際にコマンドを走らせ、結果に基づいて判断せざるを得ない状況を作る。これは、CI/CDパイプラインで自動テストの合格を必須とする発想を、AIとの対話に持ち込むものと言える。\n\nこうした考え方はClaude Code固有のものではない。GitHub CopilotのエージェントモードやOpenAIのCodex系ツール、Cursorといった競合でも、AIの出力をどう検証するかは共通の課題だ。Claude Codeはターミナル上でコマンドを実行し、ファイルを編集できる点が特徴で、テストの実行と結果の取得を自律的に行いやすい。この特性を活かせば、証拠に基づく品質ゲートは比較的組み込みやすいと見られる。\n\nもっとも、証拠の提出を求めても、AIが出力を都合よく解釈したり一部を省略したりする余地が完全に消えるわけではない。それでも、完了の定義を曖昧なまま任せるのに比べれば、検証可能なプロセスを課すことで手戻りを減らせる可能性は高い。AIエージェントを開発フローに組み込む際は、成果物そのものだけでなく「完了をどう証明させるか」まで含めて設計する重要性を、この記事は示している。",
@@ -15916,82 +15980,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-30T23:38:02.430Z"
     },
-    "7cf69f7ae5c77b67": {
-      "bodyJa": "AIコーディングツールはコードを素早く生成できますが、速度だけではソフトウェアエンジニアリングの最も難しい課題は解決しません。GitHub Copilotを実務でどう使いこなすかについて、3人のJava Championが具体例と実践を語っています。\n\n## 速度だけでは足りない\n\n記事は、AIが生成したコードをそのまま使えば済むわけではないという前提から始まります。開発者には、AIに文脈を与えること、出てきた結果を検証すること、保守性を守ることが引き続き求められます。さらに、最終的に出荷されるものへの責任も開発者自身に残るとされています。\n\n## 3人のJava Champion\n\n話を聞いたのは、いずれもJavaを10年以上使ってきた3人のJava Championです。経験豊富な開発者がこのバランスをどう取っているかを探るのが狙いで、本番開発とオープンソースの両方でGitHub Copilotを使った具体例が紹介されています。あわせて、AIが生成した出力を信頼できるソフトウェアへ仕上げるために各人が実践している方法も共有されています。\n\n## Hypersistenceでの活用\n\n「最近GitHub Copilotはどのように役立ったか」という問いに対する回答の一つとして、Hypersistence UtilsとHypersistence Optimizerの両方で使っているという例が挙がっています。用途は、さまざまな機能の分析、設計、実装です。コードを書く工程だけでなく、その前段にあたる分析や設計にも使われている点が読み取れます。\n\n## 文脈・検証・保守性\n\nこの記事で繰り返し示されているのは、文脈を渡し、結果を確かめ、保守しやすい状態を保つという姿勢です。Copilotの生成速度を活かしつつ、品質と説明責任は人間が引き受ける、という考え方といえます。AI支援で書いたコードを信頼できるものにしたい開発者にとって、経験者がどんな習慣を持っているかを知る手がかりになります。",
-      "bodyEn": "## Speed alone is not enough\n\nAI coding tools can generate code quickly, but the source argues that speed does not solve the hardest software engineering problems. Developers still need to provide context, validate results, protect maintainability, and remain accountable for what ships. That is the frame for a set of conversations with experienced Java developers about how they use GitHub Copilot.\n\n## Three Java Champions\n\nThe article draws on interviews with three Java Champions, each with more than a decade of experience using Java. According to the source, they shared concrete examples of using GitHub Copilot in both production work and open source. They also described the practices they follow to turn AI-generated output into reliable software. The piece is organized around tips collected from these conversations, which is useful for developers who want AI-assisted code they can trust.\n\n## How has Copilot helped you recently?\n\nThe article poses this question to its interviewees. The one answer the source presents in full comes from a developer who says they have been using GitHub Copilot to analyze, design, and implement various features in two projects, Hypersistence Utils and Hypersistence Optimizer. That description covers more than code generation. It spans analysis and design as well as implementation, which fits the article's point that the tool is used within a broader engineering workflow rather than only to produce code faster.\n\n## What readers can take from it\n\nThe central message is that the value of AI coding tools depends on the habits around them. The article names three of these: giving the tool context, checking its results, and keeping the code maintainable. It also stresses that developers stay responsible for what they release. Readers who want practical, experience-based examples of how to apply these ideas with GitHub Copilot, in both commercial and open source settings, are the audience the piece is written for.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Java Championが3人も出てくるんだね。どの人も10年以上のJava経験ってあるけど、これって大きいこと？",
-          "en": "Three Java Champions, each with over ten years of Java experience. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、経験豊富な人がAIとどう付き合うかを知るために3人に話を聞いています。速さだけでは難しい問題は解けない、という前提なんです。",
-          "en": "The article talked to them to see how seasoned developers balance AI use. Its starting point is that speed alone doesn't solve the hardest engineering problems."
-        },
-        {
-          "s": "a",
-          "ja": "「文脈を渡す」ってどういうこと？Copilotに何を渡すのかな。",
-          "en": "What does \"provide context\" mean? What are we handing to Copilot?"
-        },
-        {
-          "s": "b",
-          "ja": "記事に細かい手順はないけど、一般的には、何を作りたいかや周りの状況を伝えることかな。そうすると的外れな答えが減るかもね。",
-          "en": "The article doesn't spell out steps. Generally it means telling the tool what you're building and the surrounding situation, which might cut down off-target answers."
-        },
-        {
-          "s": "a",
-          "ja": "私なら、新しい機能の分析や設計から相談してみたいな。でも最後まで任せていいの？",
-          "en": "I'd try it for analyzing and designing a new feature. But can I leave it to finish the job?"
-        },
-        {
-          "s": "b",
-          "ja": "記事は、結果の検証や保守性の確保、出荷するものへの責任は開発者に残ると言っています。分析や設計、実装に使う例はありますが、任せきりではないんです。",
-          "en": "The article says developers still validate results, protect maintainability, and stay accountable for what ships. It mentions analysis, design and implementation, but not hands-off use."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T08:39:14.739Z"
-    },
-    "73f986d3e9b463d0": {
-      "bodyJa": "GitHub Copilot app 入門シリーズの最新回は、Copilot にプロジェクト固有のルールを把握させる方法を扱っている。AI との作業では文脈が重要であり、規約やスクリプトをリポジトリ内に置いておけば、毎回同じ説明を繰り返さずに済むと説明されている。\n\n## コードベースごとの流儀\n\nどのコードベースにも、その場所ならではのハウスルールがある。コンポーネントをどう構成するか、どのスクリプトを実行するか、フレームワークやファイルの種類ごとにどの規約が適用されるか、といったことだ。Copilot はプロジェクト全体にわたる変更を手伝えるが、こうしたルールを知っているときのほうがよく機能するとされる。\n\nその知識の多くはリポジトリの中に置いておける。そうすれば Copilot が自動的に拾い上げるため、新しいタスクを始めるたびに同じ標準、スクリプト、ワークフローを人が説明し直す必要がなくなる。\n\n## 4つの調整方法\n\n今回の記事では、Copilot がプロジェクトに合わせて動く仕組みを整える方法として、4つの手法が紹介されている。そのうち、カスタム指示、エージェントスキル、カスタムエージェントの3つについて、役割の違いが次のように示されている。\n\n## 指示・スキル・エージェント\n\nカスタム指示は、Copilot が従うべき規約を伝えるためのものである。いわば、そのプロジェクトで守ってほしいルールを書き添えておく手段にあたる。\n\nエージェントスキルは、繰り返し行う手順をひとまとめにするためのものとされる。毎回同じ流れで進めたい作業を、再利用できる形で用意しておく発想だ。\n\nカスタムエージェントは、より大きなタスクに対して専門的なガイダンスをもたらす。規約を伝える、手順をまとめる、専門的な助言を加えるという形で、それぞれ異なる角度から Copilot の振る舞いを方向づけるものと整理できる。",
-      "bodyEn": "## Context matters with AI\n\nThis installment of the GitHub Copilot app for Beginners series looks at how to help Copilot understand a codebase. The source frames the problem simply: every project has its own house rules, and Copilot works best when it knows them.\n\nAccording to the source, those rules include how components are structured, which scripts to run, and which conventions apply to different frameworks and file types. Copilot can help make changes across a project, but it is more effective when it has this knowledge in hand.\n\n## Rules that live in the repository\n\nThe central idea is that much of this knowledge can be stored inside the repository itself. Copilot can then pick it up automatically, rather than a developer having to explain the same standards, scripts, and workflows each time a new task begins. For anyone who finds themselves repeating the same background to Copilot, this is the practical benefit the article highlights.\n\n## Four ways to tailor Copilot\n\nThe article says it will cover four ways to tailor how Copilot works with a project. The source text describes three of them:\n\nCustom instructions communicate the conventions Copilot should follow. In other words, they are the place to state a project's expected practices.\n\nAgent skills package repeatable procedures. They suit work that follows the same steps more than once.\n\nCustom agents bring specialized guidance to larger tasks. They are positioned for bigger pieces of work where focused direction helps.\n\nThe fourth method is not named in the material available here, so this explainer does not describe it.\n\n## What to take from it\n\nThe summary of the installment is that conventions and scripts can be kept in the repo so Copilot learns them without repeated prompting. The article is aimed at beginners using the GitHub Copilot app and is part of an ongoing series. Beyond the descriptions above, the source does not provide setup steps, file names, or examples, so the specifics of how each method is configured are left to the full installment.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "毎回同じ説明をしなくていいって書いてあったね。Copilotはどうやってルールを知るの？",
-          "en": "It says we don't have to repeat the same explanations every time. How does Copilot learn the rules?"
-        },
-        {
-          "s": "b",
-          "ja": "規約やスクリプトをリポジトリの中に置いておくと、Copilotが自動で拾ってくれる、という考え方だよ。",
-          "en": "The idea is to keep conventions and scripts inside the repository, so Copilot can pick them up automatically."
-        },
-        {
-          "s": "a",
-          "ja": "チームの決まりごとを置いておけば、新しい作業のたびに説明し直さなくていいってこと？ 手順も置けるのかな？",
-          "en": "So if we store our team's rules there, we skip re-explaining on each new task? Can procedures go in too?"
-        },
-        {
-          "s": "b",
-          "ja": "カスタム指示は守ってほしい規約を伝える役で、エージェントスキルは繰り返す手順をまとめる役だよ。",
-          "en": "Custom instructions communicate the conventions to follow, and agent skills package repeatable procedures."
-        },
-        {
-          "s": "a",
-          "ja": "つまりプロジェクトの「家のルール」を先に置いておくと、Copilotが合わせやすくなるんだね。",
-          "en": "So we put our project's house rules in place first, and Copilot can work with them more easily."
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただ記事は「知識の多く」を置けると言っていて、全部とは言っていないよ。大きな作業にはカスタムエージェントも挙がってるね。",
-          "en": "Right. But the article says \"much of\" that knowledge can live in the repo, not all of it. Custom agents are mentioned for larger tasks."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T08:40:12.714Z"
-    },
     "9fcf2d5751e209ad": {
       "bodyJa": "## ChatGPT Workとは\n\nOpenAIはChatGPTを、単なる質問応答ツールから、複雑で大規模な仕事を共同で進められるパートナーへと位置づけ直した。プロフェッショナルな業務での活用範囲が広がるとされる。\n\nこの文脈で紹介されているのが「ChatGPT Work」だ。\n\n## アプリやファイルをまたぐ動き\n\nChatGPT Workは、ユーザーのアプリやファイルをまたいで行動できるエージェントと説明されている。必要であれば数時間にわたってプロジェクトに付き添い、与えられた目標を完成した成果物へ仕上げることを担う。\n\n質問に答えるだけでなく、仕事そのものを前へ進める役割を担う点が特徴とされる。",
       "bodyEn": "## ChatGPT Work as an agent\n\nOpenAI has repositioned ChatGPT from a simple question-answering tool into a collaborator for complex, high-stakes work. According to the announcement, this widens its role in professional settings and makes it a partner for ambitious projects.\n\n## Action across apps and files\n\nThe source describes ChatGPT Work as an agent that can take action across a user's apps and files. It can reportedly stay with a project for hours if needed, and its stated purpose is to turn a goal into finished work.\n\nThe announcement frames this as a shift beyond Q&A toward sustained, hands-on involvement in larger tasks.",
@@ -16371,6 +16359,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-01T02:09:14.107Z"
+    },
+    "cb4f638784301c3b": {
+      "bodyJa": "## Copilot アプリから VS Code へ\n\nGitHub Copilot アプリのセッションを Visual Studio Code で直接開き、そのまま作業を続けられると説明されている。エージェントが変更の大部分を終えたあと、細部の確認や手作業での修正、ローカルでの実行といった工程を、同じ流れの中で進められる点が要点だ。\n\n## 作業が分断される場面\n\n想定されているのは、エージェントが変更の大半を完了した段階だ。開発者はここで、ある実装の細部を確認し、数行を手で直し、出荷前にプロジェクトをローカルで動かしたいと考える。ところが作業は Copilot アプリの中にあり、差分のレビューやデバッグ、最終調整を行う場所はエディターである。\n\nこの状況で、アプリのセッションに留まるか、VS Code で最初からやり直すかの二択を迫られるように見える。それに対して、そのような選択は不要だというのが今回の説明だ。\n\n## 引き継がれるもの\n\nCopilot アプリのセッションを VS Code で開くと、会話、コードの変更、作業の文脈がそのまま保たれるとされる。新しく始め直すのではなく、同じセッションの続きとして扱える。\n\nこれにより、反復的な作業や時間のかかる作業は Copilot に任せ、その後の制御を開発者の手に戻すという進め方ができると説明されている。\n\n## 手順の流れ\n\n紹介されている流れは次の四つだ。まず Copilot アプリのセッションを VS Code で開く。次にエージェントによる変更を一行ずつ確認する。続いて同じ会話をエディターから継続する。最後にコードを修正し、ローカルでテストする。\n\n会話の継続とコードの手動編集が同じ場所で行えるため、エージェントへの追加の指示と自分での修正を行き来しやすくなる。具体的な操作手順や画面上のボタン名、対応する環境の条件などは示されていない。",
+      "bodyEn": "The GitHub Copilot app's agent can complete much of a code change, but developers often still want to inspect, adjust, and run the result in their editor. According to the GitHub Copilot blog, a Copilot app session can be opened directly in Visual Studio Code, so moving to the editor does not mean starting over.\n\n## The Agent Has Finished the Bulk\n\nThe post begins with a familiar situation. The agent has done most of your change, and you now want to inspect one implementation detail, adjust a few lines by hand, and run the project locally before shipping. The work is sitting in the GitHub Copilot app, while the editor is where you review diffs, debug code, and make final adjustments.\n\nThe post frames this as an apparent choice between staying in the session and starting over in VS Code. Its answer is that you don't have to choose.\n\n## Continue With Context Intact\n\nThe post says you can open the Copilot app session directly in VS Code and continue with its conversation, code changes, and working context intact. In other words, the chat, the code edits, and the surrounding context carry over rather than being left behind in the app.\n\nThe post describes this as a division of labor. Copilot handles the repetitive or time-consuming work, then hands control back to you for closer review, hands-on editing, and local testing.\n\n## Review, Edit, and Test Locally\n\nThe post summarizes the workflow in four steps. First, open a Copilot app session in VS Code. Second, review the agent's changes line by line. Third, continue the same conversation from your editor. Fourth, modify and test the code locally.\n\nThis matters most for developers who want the agent to do the heavy lifting but still want to check diffs, make manual corrections, and run the code themselves before finalizing. Because the same conversation continues in the editor, the session you started with the agent remains the thread you work from, rather than a separate starting point.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "エージェントが作業を終えたあとで、細かい部分は自分で直したいとき、どうすればいいの？",
+          "en": "When the agent finishes most of the work and I want to tweak the details myself, what do I do?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、Copilot アプリのセッションを VS Code で直接開けるんだ。会話や코ード変更、作業の文脈もそのまま続けられるよ。",
+          "en": "The article says you can open the Copilot app session directly in VS Code. The conversation, code changes, and working context all carry over."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、最初からやり直さなくていいんだね。それって、どんな人に役立つの？",
+          "en": "So I don't have to start over. Who does that help most?"
+        },
+        {
+          "s": "b",
+          "ja": "エージェントの作業後に、差分の確認や手での修正、ローカルでのテストをしたい開発者だね。時間のかかる作業は Copilot に任せて、最後は自分で見られるよ。",
+          "en": "Developers who want to review diffs, edit by hand, and test locally after the agent's work. Copilot handles the time-consuming parts, then hands control back to you."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、任せたあとにエディタで細かく確かめて、同じ会話の続きもできるんだね。",
+          "en": "So I let it do the heavy lifting, check things closely in my editor, and keep the same conversation going."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。流れは、セッションを開く、変更を一行ずつ見直す、会話を続ける、直してテストする、の順だよ。",
+          "en": "Right. The flow is: open the session, review changes line by line, continue the conversation, then modify and test the code."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T09:37:25.801Z"
+    },
+    "ed744c789037c203": {
+      "bodyJa": "## ReviewBench\n\nReviewBenchは、AIコードレビューを行うエージェントの比較検証を支援する公開ベンチマークだ。代表的なGitHubプルリクエストを基に、開発者や研究者がレビューエージェントを公平に評価できる枠組みを提供する。\n\n## 複数情報源の正解\n\n評価セットには、複数の情報源から得た正解データとラベルが用いられる。レビュー結果を照合するための情報を複数の情報源に基づいて構成し、比較検証に利用できるようにしている。\n\n## 実運用に沿う指標\n\n評価手法とスコアリングは調整済みで、実運用に沿った指標を備える。代表的なプルリクエスト、複数情報源の正解、調整済みの評価、実運用を意識した指標を組み合わせ、レビューエージェントを共通の条件で評価できるよう設計されている。",
+      "bodyEn": "## ReviewBench\n\nReviewBench is an open benchmark for AI code review. It matters because it gives developers and researchers a shared evaluation set for comparing and validating code review agents.\n\nThe benchmark is built on representative GitHub pull requests. This provides a common basis for assessing agents against code review material drawn from GitHub pull requests.\n\n## Multi-source ground truth\n\nReviewBench uses ground truth and labels from multiple sources rather than relying on a single source. It also applies calibrated evaluation methods and scoring to support fair assessment of review agents.\n\n## Production-aligned metrics\n\nThe benchmark includes metrics aligned with production use. Representative pull requests, multi-source labels, calibrated scoring, and production-aligned metrics together form its evaluation approach.\n\nAs an open benchmark, ReviewBench is intended to help developers and researchers compare and verify the performance of AI code review agents using the same evaluation set and assessment framework.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "正解データが一つじゃなくて、複数の情報源から作られてるんだ。これって大きいこと？",
+          "en": "The ground truth comes from multiple sources, not just one. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、公平にレビューエージェントを評価する土台の一つとして扱っているよ。比較検証を支える工夫なんだね。",
+          "en": "The post presents it as part of a fair way to assess review agents. It’s designed to support meaningful comparisons."
+        },
+        {
+          "s": "a",
+          "ja": "「調整済みの評価」って、点数をあとから都合よく変えること？",
+          "en": "Does “calibrated evaluation” mean changing the scores afterward to get the result you want?"
+        },
+        {
+          "s": "b",
+          "ja": "ここでは、評価の物差しを整えて、結果を比べやすくするという意味だよ。",
+          "en": "Here, it means tuning the evaluation yardstick so results can be compared more consistently."
+        },
+        {
+          "s": "a",
+          "ja": "ぼくなら、いくつかのレビューエージェントを並べて、どれが合いそうか比べてみたいな。",
+          "en": "I’d line up a few review agents and compare which one might suit me best."
+        },
+        {
+          "s": "b",
+          "ja": "その使い方に近いね。GitHubの代表的なプルリクエストを基にし、実運用に沿う指標で比べる公開ベンチマークだよ。",
+          "en": "That’s close to its intended use. It’s an open benchmark based on representative GitHub pull requests, using metrics aligned with production."
+        }
+      ],
+      "model": "gpt-5.6-sol",
+      "generatedAt": "2026-10-07T12:37:57.149Z"
     }
   }
 }

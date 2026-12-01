@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T04:00:50.022Z",
-  "count": 428,
+  "generatedAt": "2026-12-01T06:00:56.693Z",
+  "count": 427,
   "bodies": {
     "7b752c9b3e3af2c6": {
       "bodyJa": "AIエージェントが高度化するにつれ、誤動作や悪用が発生した際の影響範囲（ブラスト半径）も拡大する。本記事はAnthropicのエンジニアリングブログに掲載され、その上限をどう設計するかという実践的な問いに答えている。\n\n対象製品はclaude.ai・Claude Code・Coworkの3つ。それぞれ異なるユースケースと権限モデルを持つ中で、共通の封じ込め原則をどう適用したかが論点と推察される。具体的な実装詳細は原文で確認することを推奨する。\n\nエージェントの安全設計に携わる開発者や、Claudeを自社プロダクトに組み込む実務者にとって参考になる内容と見られる。",
@@ -11760,19 +11760,115 @@
       "bodyJa": "AIエージェントにブラウザなどの人間向けGUIをそのまま操作させるのは非効率であり、MCP（Model Context Protocol）を通じてAPIやCLIのような機械向けインターフェースを提供すべきだ——。こうした設計指針を論じた記事が公開され、AI自動化の信頼性と効率をめぐる議論を呼んでいる。\n\nMCPは、AIモデルと外部ツールやデータソースを標準化された方法で接続するためのプロトコルで、Anthropicが2024年に提唱した。対応するクライアントとサーバー間でツールやリソースをやり取りでき、対応エコシステムはClaude以外のモデルやIDE、各種開発ツールへと広がりつつある。\n\n記事が問題視するのは、AIに人間用の画面を「見せて」クリックやスクロールを再現させるアプローチだ。GUIはそもそも人間の視覚と操作を前提に設計されており、ボタンの位置やレイアウトの変更に弱い。画面解析や座標指定を挟むぶん処理も冗長になり、意図しない誤操作や失敗が起きやすくなると指摘する。\n\nこれに対し、APIやCLIといった機械向けインターフェースは入力と出力が構造化されており、AIが解釈・実行しやすい。同じ処理でも余計な推論ステップが減り、結果の再現性が高まる。MCPサーバーを設計する際は、人間のUIをなぞるのではなく、目的の操作を明確な関数やコマンドとして公開することが望ましい、というのが主張の核心だ。\n\n背景には、ブラウザ操作を自動化するAIエージェントの流行がある。OpenAIやGoogle、Anthropicなどが画面を操作する「コンピュータ操作」型のエージェントを相次いで公開しており、GUI操作自体の需要は確かに存在する。ただし記事は、こうした手法はAPIが用意されていない場合の次善策と位置づけるべきで、機械向けの経路が使えるなら優先すべきだと整理している。\n\nもっとも、すべての対象システムがAPIやCLIを備えているわけではなく、レガシーな社内システムなどではGUI操作に頼らざるを得ない場面も残る。どちらか一方に固執するのではなく、対象や信頼性要件に応じて適切なインターフェースを選ぶ設計判断が、実運用では重要になると見られる。",
       "bodyEn": "The Model Context Protocol (MCP) has quickly become a common way to connect AI agents to external systems, but a recurring design question is how those systems should be exposed to the model. A recent argument from the developer community holds that pointing AI agents at graphical user interfaces built for humans is an anti-pattern, and that MCP servers should instead surface machine-friendly interfaces such as APIs or command-line tools. The distinction matters because tool design appears to be one of the largest factors in whether an agent behaves reliably or fails in unpredictable ways.\n\nThe reasoning starts with what a GUI actually is. Graphical interfaces are optimized for human perception and motor control: they rely on spatial layout, color, icons, and the assumption that a person can visually locate an element and click it. When an AI agent is asked to drive that same interface, it typically has to capture screenshots, run a vision model to interpret pixels, infer coordinates, and then simulate mouse and keyboard input. Each of those steps introduces ambiguity and cost. A button that moves a few pixels, a modal dialog that appears unexpectedly, or a minor visual redesign can break an automation flow that previously worked, because the agent is reasoning about appearance rather than intent.\n\nBy contrast, machine-oriented interfaces expose structured, deterministic operations. An API endpoint or a CLI command takes named parameters and returns predictable, typed results, often as JSON or plain text. This is a far better match for how language models operate: they generate structured tool calls and consume structured responses. The article argues that routing work through these interfaces produces automation that is both more reliable and more efficient. It also tends to be more token-efficient, since a compact API response conveys the same information as a large screenshot would, without the overhead of image processing or lengthy visual descriptions.\n\nThis is precisely the gap MCP is meant to fill. MCP, introduced by Anthropic in late 2024 and since adopted across a range of clients and frameworks, standardizes how models discover and invoke tools, read resources, and use prompts. An MCP server sits between the agent and an underlying system, and the guidance here is that server authors should treat this boundary as an opportunity to design clean, purpose-built operations rather than to wrap a human workflow. Instead of a tool that says \"open this page and click submit,\" a well-designed server would offer something like \"create_order\" or \"query_records,\" exposing the capability directly and hiding the presentation layer entirely.\n\nThe recommendation should be read alongside the broader industry push toward so-called computer use, where models such as Anthropic's Claude and OpenAI's agent offerings can control a screen, move a cursor, and operate arbitrary desktop or browser applications. Those capabilities are genuinely useful when no programmatic interface exists, for example with legacy software or third-party websites that offer no API. The argument is not that GUI automation is worthless, but that it is likely a fallback of last resort rather than a default. When an API, SDK, or CLI is available, building the MCP tool on top of it is generally the sounder engineering choice.\n\nThere are practical trade-offs to weigh. Wrapping an internal API in an MCP server requires access, authentication handling, and ongoing maintenance as the underlying interface evolves. Some teams may not control the systems they need to automate, which is part of why visual agents exist at all. Good tool design also involves more than choosing an interface: clear naming, well-scoped parameters, sensible error messages, and appropriately granular operations all shape how well an agent can plan and recover from mistakes. Overly broad or ambiguous tools can undermine reliability even when they are API-based.\n\nFor developers building agent systems, the takeaway is to think of MCP as a design surface rather than a passthrough. Favoring machine-readable interfaces, reserving GUI control for cases where nothing else is available, and investing in clear tool definitions appear to be the more durable path. As the ecosystem matures, these conventions are likely to become part of the baseline expectations for how MCP servers are built and evaluated.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:11:51.727Z"
+      "generatedAt": "2026-08-30T16:11:51.727Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Excel MCPとかBlender MCPって、ふだんの作業だと何が変わるの？AIにお任せで楽になる感じ？",
+          "en": "So with things like Excel MCP or Blender MCP, what changes in everyday work? Does it just get easier?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事は「何でもGUI操作で任せるのは待って」という立場だね。コードを一度実行すれば終わる仕事に、遠回りをさせていないか、と問いかけているよ。",
+          "en": "This piece says hold on before handing everything to GUI control. If running code once finishes the job, are you taking a long detour?"
+        },
+        {
+          "s": "a",
+          "ja": "前は、AIがボタンを押す以外のやり方はなかったの？画面を操作させるのが普通だったのかな。",
+          "en": "Before this, was pressing buttons the only way? Was making AI work through the screen just normal?"
+        },
+        {
+          "s": "b",
+          "ja": "そこまでは書かれていないから、昔どうだったかは分からないよ。ただ記事は、GUIは人間向けの仕組みだから、AIにはAPIやCLIなど機械向けの口を使わせるほうがいい、と言っているね。",
+          "en": "The article doesn't say how it used to be, so I can't tell. It does argue GUIs are made for humans, so AI should use machine-friendly routes like APIs or CLIs."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ大事なのは、MCPがあるから使うんじゃなくて、何が欲しいかを先に考えること？",
+          "en": "So the key isn't using MCP just because it exists, but first asking what you actually want?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めるよ。Excelなら成果物が必要なのか、計算結果だけでいいのか、という区別が例に出ているね。そこを分けて考える点に注目したいな。",
+          "en": "That's how I read it. With Excel, the article asks whether you need the file itself or just the calculated result. That distinction is worth watching."
+        }
+      ]
     },
     "62e2ec28f58e9349": {
       "bodyJa": "AI コードエディタとして知られる Cursor が、Slack 連携機能を強化した。複数リポジトリをまたいだ操作に対応し、さらにアクションを実行する前に計画内容を提示する仕組みが追加されたことで、チーム開発における利用がより安全かつ柔軟になったとされる。\n\nCursor の Slack 連携は、チャットツール上から AI エージェントに指示を出し、コードの調査や修正、プルリクエストの作成といった作業を依頼できる機能だ。開発者がエディタを離れていても、Slack のスレッドから会話形式でタスクを進められる点が特徴で、チームメンバーが同じチャンネル上で経緯を共有しやすいという利点がある。\n\n今回のアップデートで注目されるのが、マルチリポジトリ対応だ。従来は単一のリポジトリを対象とした操作が中心だったと見られるが、複数のリポジトリを横断して扱えるようになることで、フロントエンドとバックエンドが分かれた構成や、マイクロサービスのように多数のリポジトリで運用されるプロジェクトでも、Slack から一貫して指示を出しやすくなる可能性がある。\n\nもう一つの柱が、実行前のプラン提示だ。エージェントがコードへ変更を加える前に、どのような手順で作業を進めるかという計画をあらかじめ示すことで、利用者は内容を確認したうえで承認や修正を判断できる。AI エージェントが自律的にコードを書き換える運用では、意図しない変更が入り込むリスクが懸念されてきたため、こうした事前確認の仕組みは、チームでの導入における心理的なハードルを下げる効果が期待される。\n\n背景には、AI コーディング支援の主戦場がエディタ内から、Slack や GitHub といった既存の開発ワークフローへ広がりつつある流れがある。GitHub Copilot をはじめとする競合ツールも、プルリクエストのレビューやイシュー対応など、開発プロセス全体への統合を進めており、Cursor の今回の対応もその潮流に沿ったものと位置づけられる。\n\nチームで AI エージェントを活用する際には、権限管理や変更内容のトレーサビリティが重要になる。事前のプラン提示とマルチリポジトリ対応は、こうした運用面の課題に応える一歩と言えそうだ。実際の使い勝手や適用範囲については、今後の利用事例を通じて評価が固まっていくとみられる。",
       "bodyEn": "Cursor, the AI-assisted code editor built on a fork of Visual Studio Code, has updated its Slack integration to handle work across multiple repositories and to display a proposed plan before it carries out any changes. The update matters because it moves the tool's agent capabilities further into shared team spaces, where code changes are increasingly initiated, reviewed, and coordinated without anyone opening the editor itself.\n\nThe Slack integration lets developers trigger Cursor's background agent directly from a Slack channel or thread, typically by mentioning the bot and describing a task in natural language. The agent then works against a connected codebase, and can open pull requests or report results back into the conversation. Bringing this capability into Slack is significant because it turns an ambient chat tool into an entry point for coding work, allowing a team member to delegate a fix or investigation from wherever a discussion is already happening.\n\nThe headline change is support for multiple repositories. Previously, a given interaction was generally scoped to a single repository, which constrained tasks that touched more than one service or crossed the boundaries of a typical microservices layout. With multi-repository support, a request made from Slack can appear to span several codebases, which is useful for organizations that split functionality across many smaller repositories rather than keeping everything in one monolith. The practical effect is that teams should be able to route a task to the correct repository, or coordinate related changes, without having to reconfigure the integration or switch contexts for each project.\n\nThe second addition is a plan presented before execution. Instead of immediately acting on an instruction, the agent appears to outline what it intends to do, giving a human a chance to review the approach before code is written or a pull request is opened. This kind of preview step reflects a broader pattern in agentic coding tools, where an explicit planning phase is used both to improve the quality of the eventual output and to keep a person in the loop. For team workflows in particular, showing intent up front lowers the risk of an autonomous agent making unwanted or wide-reaching changes, since reviewers can catch a misunderstanding at the planning stage rather than after the work is done.\n\nTogether, these two features are framed as making team use safer and more flexible. The multi-repository capability addresses flexibility by matching how many engineering organizations actually structure their code, while the pre-execution plan addresses safety by adding a checkpoint before changes land. The combination is aimed at the collaborative scenario where several people share a channel and any of them might invoke the agent, and where a visible plan doubles as a lightweight record of what was requested and why.\n\nThis release fits into a wider industry push toward what is often called agentic or autonomous coding, where AI systems take on multi-step tasks rather than only offering inline completions. Cursor competes in a crowded field that includes GitHub Copilot and its more agent-oriented features, tools such as Devin from Cognition, Anthropic's Claude Code, and various open-source coding agents. Many of these products are converging on similar ideas: background agents that run asynchronously, integration with chat and issue-tracking surfaces, and mechanisms to review or approve an agent's actions before they take effect. Slack has separately been positioning itself as a hub for such integrations, exposing app and bot frameworks that let third-party tools operate inside conversations.\n\nFor teams considering the update, a few prerequisites are worth keeping in mind. Using the integration generally requires connecting Cursor to a code host such as GitHub and granting the appropriate repository permissions, along with installing and authorizing the Slack app for the relevant workspace. Organizations with strict access controls will likely want to confirm how repository permissions map onto Slack-initiated tasks, especially now that a single request can reach across multiple repositories. As with any tool that can modify source code from a chat prompt, the value of the new plan-preview step depends on teams actually reading and vetting the proposed actions. Readers should consult Cursor's official documentation for the precise configuration steps and any limits, since integration features of this kind tend to evolve quickly.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:12:15.212Z"
+      "generatedAt": "2026-08-30T16:12:15.212Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Slackで Cursor にコードを書かせるとき、普段の使い方はどう変わるの？",
+          "en": "When we ask Cursor to write code in Slack, what changes day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "タスクを始める前に、まず作業のプランが返ってきます。実行中も各ステップの状況が更新されるので、進み具合が追いやすくなりますよ。",
+          "en": "Cursor now replies with a plan before it starts. During the task, each step's status updates too, so it's easier to follow progress."
+        },
+        {
+          "s": "a",
+          "ja": "前はリポジトリをいくつも扱えなかったの？",
+          "en": "So before this, it couldn't handle multiple repositories?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、これまでは単一のデフォルトリポジトリに紐づく形でした。今回は名前付きのマルチリポジトリ環境を指定して起動できます。",
+          "en": "Per the post, it used to be tied to one default repository. Now you can launch it with a named multi-repo environment."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、実行前にプランを見て止められることと、複数リポジトリを扱えることかな？",
+          "en": "So the big wins are checking the plan before it runs, and working across several repos. Right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。もう一つ、タスク中に他のチャンネルやスレッドを読み書きできるようになった点も、実際の運用でどう働くか注目です。",
+          "en": "Yes. Also worth watching: Cursor can now read and write other channels and threads mid-task, and how that works in real team use."
+        }
+      ]
     },
     "502fbae5eadc6140": {
       "bodyJa": "個人開発者が自作の Steam 公開ゲームに MCP(Model Context Protocol)サーバーを組み込み、OpenAI Codex などの AI エージェントからゲームを直接操作・プレイできる仕組みを実装した事例が公開された。商用ゲームと AI エージェントのツール群を橋渡しする新しいアプローチとして注目される。\n\nMCP は、Anthropic が 2024 年末に提唱したオープンな規格で、AI モデルと外部のデータソースやツールを標準化された方法で接続するためのプロトコルだ。従来はサービスごとに個別の連携実装が必要だったが、MCP サーバーを用意すれば AI エージェント側は共通の手順でツールを呼び出せる。ファイル操作やデータベース参照といった用途で採用が広がっており、今回はその接続先として「ゲーム」を選んだ点が特徴的といえる。\n\n具体的には、ゲーム側に MCP サーバーを実装し、ゲーム内の状態取得や操作コマンドをツールとして公開する。これにより、AI エージェントはゲームの現在の状況を読み取り、次に取るべき行動を判断して入力を送り返すというループを回せるようになると見られる。Codex は OpenAI が提供するコーディング支援エージェントで、MCP クライアントとして外部ツールを扱える点が今回の連携を支えている。\n\n背景には、AI エージェントの実用化が急速に進む状況がある。Claude や ChatGPT などの大規模言語モデルが単なる対話を超えて、ツールを自律的に呼び出して作業を完遂する方向へと発展してきた。ゲームを AI の操作対象とする試みはこれまでも研究領域で行われてきたが、Steam で実際に販売されている商用タイトルに MCP を組み込む事例は比較的珍しい。\n\nこの取り組みは、ゲームのテスト自動化や AI によるプレイ検証、あるいは NPC の高度化といった応用につながる可能性がある。一方で、対戦ゲームでの不正利用や、AI による自動プレイの扱いなど、運用面での課題が今後議論される可能性もある。個人開発者が最新のプロトコルをいち早く商用製品へ取り入れた点で、AI とゲーム開発の接点を示す興味深い試みといえるだろう。",
       "bodyEn": "A game developer has documented integrating a Model Context Protocol (MCP) server into a title they published on Valve's Steam storefront, making it possible for AI agents including OpenAI's Codex to operate and play the game directly. The experiment matters because it bridges a commercially distributed consumer game with the fast-growing world of agentic AI tooling, a space where integrations have so far concentrated on coding assistants, file systems, and business software rather than real-time interactive entertainment.\n\nMCP is an open standard originally introduced by Anthropic in late 2024 to give language models a consistent way to reach external tools and data. It follows a client-server design: an MCP server advertises a set of capabilities, typically callable \"tools,\" readable \"resources,\" and reusable prompts, and any compliant client can discover and invoke them. Because the protocol standardizes how these capabilities are described and called, a single server can, in principle, work with many different AI agents without custom glue code for each one. Since its debut, MCP has gained support across several major vendors, and OpenAI has added compatibility to parts of its agent tooling.\n\nIn this case, the author appears to have wrapped the game's internal actions as MCP tools, so that an agent can query the current state and issue commands such as moving, selecting, or otherwise interacting with the game world. The agent does not need to understand the game's binary or rendering pipeline; it simply calls the exposed functions and reads back structured results. This is a meaningful distinction from traditional game-playing AI research, which often relies on reading pixels from the screen or hooking into memory, because an MCP-based approach turns the game itself into a well-defined interface that the model can reason about in text.\n\nCodex, the OpenAI coding agent referenced in the project, is designed to plan and execute multi-step tasks, and connecting it to a game demonstrates that such agents can be repurposed beyond software development. When an agent like Codex is pointed at the game's MCP server, it can treat \"play the game\" as a sequence of tool invocations, deciding what to do next based on the state it receives. The result, as described, is that the AI can play the game on its own, though the quality and consistency of that play would depend heavily on how much context the tools expose and how the game state is represented.\n\nThe work sits alongside a broader industry interest in letting AI agents drive applications. Anthropic and others have promoted \"computer use\" style capabilities in which models control a desktop through screenshots and simulated input, while frameworks such as OpenAI's Agents SDK and various open-source orchestration layers aim to make tool-calling agents easier to build. Game-specific efforts also have a long history, from reinforcement-learning bots to text adventure benchmarks, but wiring MCP into a released Steam product is a comparatively practical demonstration aimed at existing tooling rather than a research environment.\n\nSeveral caveats are worth keeping in mind. A setup like this generally requires the game to be built or modified to host a server and to expose its logic safely, so it is not something that can be applied to arbitrary third-party titles without cooperation from their developers. Latency, security, and the risk of an agent taking unintended actions are practical concerns, and exposing game internals over a local or networked interface could have implications for anti-cheat systems or online play. The author's project reads primarily as a proof of concept that illustrates what is possible when a developer controls both sides of the integration.\n\nEven so, the demonstration hints at potential uses beyond novelty. An MCP-enabled game could support automated playtesting, accessibility features that let players issue high-level instructions, tutorial systems, or new forms of AI-driven non-player behavior. As MCP adoption continues and more agents ship with native support for the protocol, similar integrations are likely to appear, and this Steam example offers an early, concrete look at how commercial games and AI agents might interoperate.",
       "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:14:04.955Z"
+      "generatedAt": "2026-08-30T16:14:04.955Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ゲームをAIエージェントが直接操作できるようになったって、これって大きいこと？",
+          "en": "So an AI agent can control a game directly now. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Steamで公開中の自作ゲームをMCP対応にして、Codexなどから操作できるようにしているよ。ゲームとAIをつなぐ新しいやり方として紹介されているんだ。",
+          "en": "The author made their own Steam game MCP-compatible, so tools like Codex can operate it. It's presented as a fresh way to connect games and AI agents."
+        },
+        {
+          "s": "a",
+          "ja": "ツールの説明に使う「docstring」って、何のためのものなの？",
+          "en": "What's a docstring, the thing used to describe a tool? What's it for?"
+        },
+        {
+          "s": "b",
+          "ja": "関数に書く説明文のことで、MCPではAIへのツール説明になるんだ。内容が悪いと意図通りに使われず、長すぎるとコンテキストを圧迫するって。",
+          "en": "It's the description text written in a function. MCP shows it to the AI as the tool's explanation. If it's poor, the tool won't be used as intended, and if it's too long, it eats up context."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分のアプリで試すなら、起動中のゲームにAIをつなぐ感じ？気をつけることはある？",
+          "en": "If I tried this with my own app, I'd connect the AI to the running game, right? Anything to watch out for?"
+        },
+        {
+          "s": "b",
+          "ja": "起動中のアプリにつなぐならhttpが向いていて、stdioは子プロセス起動が前提だから合わないと書かれているよ。あと、信用できないMCPサーバーは起動も接続もしないでね。",
+          "en": "For a running app, http fits. The article says stdio assumes the client launches the server as a child process. Also, never start or connect to an MCP server you don't trust."
+        }
+      ]
     },
     "8af3f596f867ab84": {
       "bodyJa": "Index Venturesの共同創業者Neil Rimer氏が、生成AIブーム以降にこの分野へ流れ込んできた巨額の資本が、いよいよ具体的なリターンを生み始める段階に入りつつあると論じた。投機的な期待に基づく賭けから、測定可能な成果へと投資家心理が移行しつつあることを示唆する発言として注目される。\n\n2022年末のChatGPT公開を契機に、AIは世界のベンチャー投資で最大級のテーマとなった。OpenAIやAnthropicといった基盤モデル企業には桁違いの資金が集まり、NVIDIA製GPUやデータセンターといったインフラ投資も急速に拡大した。一方で、こうした支出に見合う収益がいつ実現するのかという疑問は、投資家の間で繰り返し議論されてきた。多くの資金が売上ではなく計算資源の確保に向かってきたためだ。\n\nRimer氏の主張は、そのリターンの局面が現実味を帯びてきたという認識に立つ。企業向けのコーディング支援ツールやカスタマーサポートの自動化、既存の業務アプリケーションへのAI組み込みなど、実際の売上や生産性向上につながる用途が広がりつつあることが背景にあると見られる。有料契約や利用量の拡大を通じて、一部の企業では収益基盤が形づくられ始めている可能性がある。\n\nもっとも、市場全体が回収フェーズに入ったと断定できる段階ではない。モデル開発や推論に伴う計算コストは依然として重く、投資額に対する回収の持続性を疑問視する声も残る。一部のアナリストはバリュエーションの過熱やバブルの可能性を指摘しており、成果の実態をどう評価するかは投資家ごとに温度差がある。多くのスタートアップが黒字化への明確な道筋を示せていないという現実も残る。\n\nIndex Venturesは欧米を拠点とする有力ベンチャーキャピタルの一つであり、その共同創業者による見解は業界の空気を映す指標として受け止められやすい。今後は、個々のスタートアップが公表する収益指標や、資金調達ラウンドの規模と条件の変化が、AI投資が本当に成熟段階へ移りつつあるのかを見極める材料になりそうだ。",
@@ -15472,44 +15568,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-30T23:37:19.410Z"
     },
-    "571c8c47df881aa3": {
-      "bodyJa": "## ReviewBench\n\nReviewBenchは、AIコードレビューを行うエージェントの比較検証を支援する公開ベンチマークだ。代表的なGitHubプルリクエストを基に、開発者や研究者がレビューエージェントを公平に評価できる枠組みを提供する。\n\n## 複数情報源の正解\n\n評価セットには、複数の情報源から得た正解データとラベルが用いられる。レビュー結果を照合するための情報を複数の情報源に基づいて構成し、比較検証に利用できるようにしている。\n\n## 実運用に沿う指標\n\n評価手法とスコアリングは調整済みで、実運用に沿った指標を備える。代表的なプルリクエスト、複数情報源の正解、調整済みの評価、実運用を意識した指標を組み合わせ、レビューエージェントを共通の条件で評価できるよう設計されている。",
-      "bodyEn": "## ReviewBench\n\nReviewBench is an open benchmark for AI code review. It matters because it gives developers and researchers a shared evaluation set for comparing and validating code review agents.\n\nThe benchmark is built on representative GitHub pull requests. This provides a common basis for assessing agents against code review material drawn from GitHub pull requests.\n\n## Multi-source ground truth\n\nReviewBench uses ground truth and labels from multiple sources rather than relying on a single source. It also applies calibrated evaluation methods and scoring to support fair assessment of review agents.\n\n## Production-aligned metrics\n\nThe benchmark includes metrics aligned with production use. Representative pull requests, multi-source labels, calibrated scoring, and production-aligned metrics together form its evaluation approach.\n\nAs an open benchmark, ReviewBench is intended to help developers and researchers compare and verify the performance of AI code review agents using the same evaluation set and assessment framework.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "正解データが一つじゃなくて、複数の情報源から作られてるんだ。これって大きいこと？",
-          "en": "The ground truth comes from multiple sources, not just one. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、公平にレビューエージェントを評価する土台の一つとして扱っているよ。比較検証を支える工夫なんだね。",
-          "en": "The post presents it as part of a fair way to assess review agents. It’s designed to support meaningful comparisons."
-        },
-        {
-          "s": "a",
-          "ja": "「調整済みの評価」って、点数をあとから都合よく変えること？",
-          "en": "Does “calibrated evaluation” mean changing the scores afterward to get the result you want?"
-        },
-        {
-          "s": "b",
-          "ja": "ここでは、評価の物差しを整えて、結果を比べやすくするという意味だよ。",
-          "en": "Here, it means tuning the evaluation yardstick so results can be compared more consistently."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら、いくつかのレビューエージェントを並べて、どれが合いそうか比べてみたいな。",
-          "en": "I’d line up a few review agents and compare which one might suit me best."
-        },
-        {
-          "s": "b",
-          "ja": "その使い方に近いね。GitHubの代表的なプルリクエストを基にし、実運用に沿う指標で比べる公開ベンチマークだよ。",
-          "en": "That’s close to its intended use. It’s an open benchmark based on representative GitHub pull requests, using metrics aligned with production."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T12:37:57.149Z"
-    },
     "8d69b8aa97759211": {
       "bodyJa": "## 8,192チップへの拡張\n\nIronwood上でMoE(Mixture-of-Experts)モデルを学習する際のベンチマークとスケーリングを扱うシリーズの第1回です。MaxTextとJAXを使い、DeepSeek-V3のような大規模MoEモデルを最大8,192個のIronwoodチップまで拡張する方法が解説されています。\n\n## FSDPとEPの併用\n\n紹介されている戦略の一つが、Fully Sharded Data Parallelism(FSDP)を重く効かせつつ、Expert Parallelism(EP)と組み合わせる構成です。モデルを多数のチップへ広げる際の並列化の考え方として示されています。\n\n## FP8による通信削減\n\nFP8量子化を統合することで、通信のオーバーヘッドを大きく削減できると説明されています。これも、並列化の工夫と並んで開発者向けの戦略として挙げられています。\n\n## カーネル最適化\n\n加えて、GMM v2やsplash attentionといったカスタムカーネルの最適化を適用し、学習効率を最大限に高める取り組みが紹介されています。並列化、FP8、カーネルという複数の層の工夫を組み合わせてスケールさせる内容で、大規模MoEの学習を効率よく進めたい開発者に向けたものとされています。",
       "bodyEn": "Google's developer blog has published Part 1 of a series on benchmarking Mixture-of-Experts (MoE) training on Ironwood, focused on scaling up to 8,192 chips. It matters for teams that train large MoE models and want to run them efficiently at this scale.\n\n## Scaling to 8,192 Chips\n\nAccording to the post, the work uses MaxText and JAX to benchmark and scale large MoE models of the DeepSeek-V3 class on Ironwood hardware. The stated ceiling is 8,192 Ironwood chips. The post describes its approach as a set of strategies aimed at developers who want to get the most training efficiency out of that scale.\n\n## FSDP Combined With Expert Parallelism\n\nOne of the central strategies the post highlights is pairing heavy Fully Sharded Data Parallelism (FSDP) with Expert Parallelism (EP). Rather than relying on one parallelism approach alone, the described setup combines the two for training large MoE models across a very large chip count. The announcement frames this combination as a core part of the scaling method.\n\n## FP8 to Cut Communication\n\nThe post also covers integrating FP8 quantization, which it says is used to slash communication overhead. In a distributed run spanning thousands of chips, the post presents this reduction in communication as a way to improve training efficiency.\n\n## Custom Kernel Optimizations\n\nBeyond parallelism and quantization, the post describes custom kernel optimizations. It names two specifically: GMM v2 and splash attention. According to the source, these are applied to maximize training efficiency.\n\nTaken together, the post outlines a combination of parallelism strategy, reduced-precision communication, and kernel-level tuning for running DeepSeek-V3-class MoE training on Ironwood with MaxText and JAX. Since this is Part 1 of a series, the source positions it as the first installment of the benchmarking discussion.",
@@ -15585,44 +15643,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-01T00:37:59.386Z"
-    },
-    "09d959130266fcb7": {
-      "bodyJa": "GitHub Copilot のコードレビューが、内部の構成を作り直しました。軸になっているのは、補完的なモデルを使う小規模で独立した複数のレビュアーを組み合わせる設計です。同じ価格であれば、単一の強力なモデルより成果が出やすいと説明されています。\n\n## 増え続けるプルリクエスト\n\nエージェントが書くコードは日々増えていますが、プルリクエストはマージされる前に必ずレビューを受ける必要があります。人間のレビュアーは、増え続けるコードのすべての行を読み切れません。そのためチームは、レビューの負担を和らげる手段としてAIを使っています。\n\n## 見逃しと誤検知の両立\n\nAIレビュアーには高い基準が求められます。実際のバグを見逃せば、コメントがないことを誰も信用しなくなります。逆に、バグが大量の誤検知に埋もれれば、コメントそのものが読まれなくなります。\n\nこの基準を満たすには、対処可能なバグを見つけること、誤検知を低く保つこと、遅延とコストを抑えることの3点を同時に成り立たせる必要があるとされています。\n\n## 小さな独立レビュアーを重ねる\n\n固定価格で比べた場合、補完的なモデルを使う小規模で独立したレビュアーを複数用意する構成が、より強力なモデル1つで動くレビュアーを上回ることが多いと、GitHub は述べています。レビュアーごとに異なるモデルを割り当てることで、互いの弱点を補い合う考え方です。\n\n## Lite・Balanced・Max\n\nこの考え方は、Copilot コードレビューの Lite と Balanced の2つのティアを作り直すために使われました。あわせて、最も重要度の高いプルリクエスト向けに、新しい Max ティアが用意されています。",
-      "bodyEn": "## Agents Writing More Code\n\nAgents are writing more of the code teams ship every day, and each pull request still needs a review before it merges. According to the source, human reviewers cannot read every line of that growing volume, so teams are turning to AI to help. This is the problem GitHub's Copilot code review team set out to address in its latest rebuild.\n\n## A Hard Bar for AI Review\n\nThe announcement describes the standard an AI reviewer has to meet. If it misses real bugs, nobody trusts its silence. If it buries those bugs in false alarms, nobody reads its comments. Meeting both conditions, the source says, means finding actionable bugs, keeping false positives low, and holding latency and cost in check.\n\nThese goals pull against each other, which is why the source frames the task as getting all of them right at once rather than optimizing for a single measure.\n\n## Several Smaller Reviewers\n\nThe central finding reported is that, at a fixed price, several smaller, independent reviewers using complementary models often outperform a single reviewer powered by a stronger model. In other words, spreading the same budget across multiple independent reviewers can catch more than concentrating it in one more capable model. The source presents this as something the team has found, using the word \"often\" rather than claiming it holds in every case.\n\nThe title of the piece captures the same idea: adding more agents to reduce blind spots. Each reviewer works independently and draws on a model that complements the others, so what one misses another may catch.\n\n## Lite, Balanced, and Max\n\nThe team applied this approach to rebuild two existing tiers of Copilot code review, Lite and Balanced. It also launched a new tier called Max, which the source positions for a team's highest-stakes pull requests.\n\nThe material provided does not spell out how each tier is configured internally, so the practical takeaway is limited to what is stated: the Lite and Balanced tiers were rebuilt around the multi-reviewer design, and Max is new. The stated aim is for teams to catch real bugs with fewer false alarms, without the cost or latency growing out of hand.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "同じ価格なら、小さめのレビュアーを複数並べたほうが、強いモデル1つより良いことがあるの？ それって大きい話なのかな。",
-          "en": "So at the same price, several smaller reviewers can beat one stronger model? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではそう書かれているよ。ただ「しばしば上回る」という言い方で、常にとは言っていないんだ。見逃しと誤検知の両方を減らす狙いだね。",
-          "en": "That's what the post says, yes. But it says \"often,\" not \"always.\" The aim is catching real bugs while keeping false alarms low."
-        },
-        {
-          "s": "a",
-          "ja": "「補完的なモデル」って、どういうこと？",
-          "en": "What does \"complementary models\" mean?"
-        },
-        {
-          "s": "b",
-          "ja": "一般的な言い方だと、得意なところが違うモデル同士で、お互いの見落としを補い合うイメージかな。",
-          "en": "In general terms, it's models with different strengths, so each can cover what another might miss."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ大事なプルリクのときは、新しいMaxを使えばいいのかな？",
-          "en": "So for an important pull request, I'd just use the new Max tier?"
-        },
-        {
-          "s": "b",
-          "ja": "Maxは特に重要なプルリク向けと紹介されているよ。ただ、速さとコストも抑える必要があると書かれているから、何でもMaxとはいかないかもね。",
-          "en": "Max is described as for your highest-stakes pull requests. But the post also stresses keeping latency and cost in check, so Max for everything may not fit."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-01T01:09:11.118Z"
     },
     "7873e00dd904f32f": {
       "bodyJa": "## 支援から実行へ\n\nOpenAIの調査は、企業のAI活用が単純な支援から自律的な実行へ移りつつあることを示した。ChatGPTとCodexを通じ、AIをアシスタントとして使う段階から、実行エージェントとして活用する動きが明らかになった。\n\n## 先進企業の先行\n\n調査では、企業間の採用状況にも差があるとされる。特に先進企業は、AIを自律的な実行エージェントへ移行させる採用で他の企業より大きく先行しており、支援中心の利用との違いが示されている。",
@@ -16009,6 +16029,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-01T02:08:38.798Z"
+    },
+    "80955af470da00f0": {
+      "bodyJa": "## AIエージェント\n\nGitHubでは、AIエージェントが関与するプルリクエストが急増しており、それに合わせてシークレット保護も拡張する必要がある。コード作成の速度が上がるなか、漏洩を未然に防ぎ、発生後の対応を人手だけに頼らない仕組みが重要だと説明されている。\n\n現在、GitHub上のプルリクエストの3件に1件にはAIエージェントが関与している。1年前は10件に1件未満だったため、短期間で比率が大きく上昇したことになる。このペースが続けば、今後2年以内にGitHubへプッシュされるコードの大半がエージェントによって書かれる可能性があるという。\n\n## コード作成の加速\n\nエージェントが生成するコードの増加に伴い、その多くが人間によって完全には読まれない可能性も示されている。開発者とエージェントがより速く動くほど、保護の仕組みにも、加速したコード作成へ追随することが求められる。\n\nここでの問題は、開発者が以前より不注意になったことではない。開発速度が上がり、人間による確認や対応の速度を上回りつつある点が焦点とされている。ソフトウェアをより多く作れるようにするツールは、そのソフトウェアを守る作業も、より多く担うべきだという考え方だ。\n\n## シークレット保護\n\n必要とされるのは、シークレットの漏洩を発生前により多く防ぐことと、残った漏洩への対応で手作業への依存を減らすことだ。自動化された保護によって予防範囲を広げ、露出が起きた場合の対応負担も抑えることが、開発者を支える手段として位置付けられている。\n\nこの主張は、9四半期分のデータを基に提示されている。AIエージェントの関与が拡大する局面で、コード作成だけでなくシークレット保護も同じ速度で拡張する必要がある、というのが中心的な論点である。",
+      "bodyEn": "## AI agents and pull requests\n\nAI agents now touch one in three pull requests on GitHub, compared with fewer than one in 10 a year ago. This rapid increase matters because secret protection needs to expand alongside the accelerating rate of code creation.\n\nThe essay says that, if the current pace holds, most code pushed to GitHub within the next two years could be written by an agent. It also suggests that much of this code may never be fully read by a human. The claim is supported by nine quarters of data, according to the author.\n\n## Protection keeps up\n\nAs developers and agents move faster, protections must keep pace with the increased volume of code being created. The central requirement is to prevent more secret leaks before they happen rather than relying primarily on action after an exposure.\n\nThis approach places more responsibility on automated secret protection. The tools that allow developers to create more software should also perform more of the work required to protect that software. Protection therefore needs to scale with development activity, rather than remaining dependent on developers manually reviewing every piece of code.\n\n## Less manual human effort\n\nSome secret exposures may still occur. For those cases, the response should become less dependent on manual human effort. Automated protection can support developers in two ways: by preventing leaks in advance and by reducing the human work required when remaining exposures must be addressed.\n\nThe essay frames this as a pivotal point for leaked secrets. Its argument is not that developers are becoming more careless, but that the pace of software creation is outstripping their ability to handle protection manually. As AI agents become involved in a larger share of pull requests, secret protection must take on more of the preventive and response work.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIエージェントが関わるプルリクエストが、1年前の10件に1件未満から今は3件に1件？ これって大きいこと？",
+          "en": "AI agents went from touching fewer than one in 10 pull requests a year ago to one in three now? Is that a big shift?"
+        },
+        {
+          "s": "b",
+          "ja": "大きな変化として扱っているよ。コードを作る速さに保護が追いつかず、人が十分に読めない可能性も挙げているんだ。",
+          "en": "The essay treats it as a major shift. Code creation may outrun protection, and much of that code may never be fully read by a person."
+        },
+        {
+          "s": "a",
+          "ja": "シークレットって、秘密のコードってこと？",
+          "en": "Does “secret” mean secret code?"
+        },
+        {
+          "s": "b",
+          "ja": "ここでいうシークレットは、パスワードやAPIキーのような、外に漏らしたくない認証情報のことだよ。",
+          "en": "Here, “secrets” means credentials you don’t want exposed, such as passwords or API keys."
+        },
+        {
+          "s": "a",
+          "ja": "ぼくならAIエージェントと作るとき、シークレット漏れを自動で止めてもらえたら安心かも。",
+          "en": "If I were building with an AI agent, I’d want automated protection to stop secret leaks. That might feel safer."
+        },
+        {
+          "s": "b",
+          "ja": "その使い方に近いね。ただ、漏洩をゼロにするとはしておらず、残った露出への対応も人手への依存を減らす考えなんだ。",
+          "en": "That matches the goal. It doesn’t promise zero leaks; it also calls for handling remaining exposures with less manual effort."
+        }
+      ],
+      "model": "gpt-5.6-sol",
+      "generatedAt": "2026-10-07T20:07:43.460Z"
     }
   }
 }

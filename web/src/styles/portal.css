@@ -4768,9 +4768,24 @@ body {
 }
 
 .layout.entry-layout:has(> aside.right:not(:empty)) > aside.left,
-.layout.entry-layout:has(> aside.right:not(:empty)) > aside.right,
-.layout.entry-layout .toc-card {
+.layout.entry-layout:has(> aside.right:not(:empty)) > aside.right {
   top: var(--entry-rail-top);
+}
+
+/* The article's right rail sticks as one unit and scrolls inside the viewport
+   at every height; its selector also outranks the shared short-viewport rule
+   that makes rails static. It ends above the fixed back-to-top button: the
+   button's bottom offset (kept in sync by the article script), its 52px
+   height, and a 12px gap. */
+@media (min-width: 1181px) {
+  .layout.entry-layout:has(> aside.right:not(:empty)) > aside.right {
+    position: sticky;
+    top: var(--entry-rail-top);
+    max-height: calc(100dvh - var(--entry-rail-top) - var(--entry-fab-bottom, 24px) - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
 }
 
 .layout.entry-layout .toc-list a {
@@ -5999,6 +6014,26 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   background: var(--surface);
   color: var(--text);
 }
+/* Article page actions (read original, share, like) share one shape; each
+   keeps its own colours. */
+.ed-header-cta,
+.article-share[data-share-variant="detail"]:not([hidden]),
+.reaction-control.variant-detail .reaction-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-block-size: 46px;
+  padding: 0 16px;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
 #article-share-toast {
   position: fixed;
   inset-inline-start: 50%;
@@ -6067,9 +6102,10 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   outline-offset: 2px;
 }
 @media (max-width: 720px) {
-  .article-share[data-share-variant="detail"] {
+  .ed-header-cta,
+  .article-share[data-share-variant="detail"]:not([hidden]) {
     inline-size: 100%;
-    min-block-size: 48px;
+    min-block-size: 52px;
   }
   #article-share-toast {
     bottom: calc(82px + env(safe-area-inset-bottom));

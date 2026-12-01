@@ -3024,7 +3024,7 @@ test.describe("TECH Dashboard smoke", () => {
       expect(requiredGeometry.sourceRight).toBeLessThanOrEqual(requiredGeometry.viewportWidth - 12);
       expect(requiredGeometry.sourceRadius).toBeGreaterThanOrEqual(6);
       expect(requiredGeometry.sourceHeight).toBeGreaterThanOrEqual(52);
-      expect(requiredGeometry.copyHeight).toBeGreaterThanOrEqual(44);
+      expect(requiredGeometry.copyHeight).toBeGreaterThanOrEqual(52);
       expect(requiredGeometry.overflow).toBeLessThanOrEqual(0);
       await expect(page.locator(".ed-freshness, .rail-freshness")).toHaveCount(0);
 
@@ -3690,7 +3690,7 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${fallbackEntry.id}/`);
     await page.locator('.lang-btn[data-lang="en"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-    await expect(page.locator(".ed-tldr-title.i18n-en")).toHaveText("Summary highlight");
+    await expect(page.locator(".ed-tldr-title.i18n-en")).toHaveText("AI summary");
     const fallbackBody = page.locator(".ed-tldr-body.i18n-en");
     await expect(fallbackBody).toBeVisible();
     await expect(fallbackBody).toHaveAttribute("lang", "ja");
@@ -3716,7 +3716,7 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     await page.goto(`/e/${fallbackEntry.id}/`);
-    await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("要点サマリ");
+    await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
     const fallbackBody = page.locator(".ed-tldr-body.i18n-ja");
     await expect(fallbackBody).toBeVisible();
     await expect(fallbackBody).toHaveAttribute("lang", "en");
@@ -4073,7 +4073,12 @@ test.describe("TECH Dashboard smoke", () => {
 
     const metadataLanguage = page.locator("[data-entry-language]");
     await expect(metadataLanguage).toHaveAttribute("data-entry-language", expectedLanguage);
-    await expect(metadataLanguage.locator(".v")).toHaveText(expectedLanguage.toUpperCase());
+    await expect(metadataLanguage.locator(".v > .i18n-ja")).toHaveText(
+      expectedLanguage === "ja" ? "日本語" : "英語",
+    );
+    await expect(metadataLanguage.locator(".v > .i18n-en")).toHaveText(
+      expectedLanguage === "ja" ? "Japanese" : "English",
+    );
     await expect(page.locator("[data-reading-language]")).toHaveAttribute(
       "data-reading-language",
       expectedLanguage,

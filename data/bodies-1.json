@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-02T00:30:54.399Z",
-  "count": 423,
+  "generatedAt": "2026-12-02T01:30:50.323Z",
+  "count": 424,
   "bodies": {
     "7b752c9b3e3af2c6": {
       "bodyJa": "AIエージェントが高度化するにつれ、誤動作や悪用が発生した際の影響範囲（ブラスト半径）も拡大する。本記事はAnthropicのエンジニアリングブログに掲載され、その上限をどう設計するかという実践的な問いに答えている。\n\n対象製品はclaude.ai・Claude Code・Coworkの3つ。それぞれ異なるユースケースと権限モデルを持つ中で、共通の封じ込め原則をどう適用したかが論点と推察される。具体的な実装詳細は原文で確認することを推奨する。\n\nエージェントの安全設計に携わる開発者や、Claudeを自社プロダクトに組み込む実務者にとって参考になる内容と見られる。",
@@ -16038,43 +16038,81 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-01T20:38:42.909Z"
     },
-    "7666f7fc153125c7": {
-      "bodyJa": "## 10月は8件のインシデント\n\nGitHubは2026年10月の可用性レポートで、同月にGitHubの各サービスで性能低下を招くインシデントが8件あったと報告した。同社は可用性と信頼性に関する取り組みを毎月共有しており、今回はその10月分にあたる。\n\n10月の総括として、独立してスケールできるAzureの容量を大幅に追加したこと、障害が拡大しうる経路をいくつか取り除いたことが挙げられている。容量の増強と、障害の波及を抑える対策の両方が進んだ月だったと説明されている。\n\n## Azure Central USへの移行状況\n\n11月9日時点で、本番サービス151のうち140、MySQLのプライマリ50のうち32がAzureのCentral USで稼働している。差し引きすると、サービスでは11、MySQLプライマリでは18が、この数字には含まれていない。\n\n読み取りトラフィックについては、移行済みサービスの読み取りの63%、モノリスの読み取りの66%、Gitの読み取りの52%をAzureが処理している。移行の進み具合は、サービスの配置だけでなく、実際の読み取り負荷の分担にも表れている。\n\n## 9クラスタで容量が2倍超に\n\nCentral USにある9つのKubernetesクラスタすべてで、コンピュートの拡張が完了した。これにより容量は2倍を超えたとされる。一部のクラスタに限らず、9クラスタ全体での拡張である点が特徴だ。\n\n## 残った課題は運用と復旧\n\n一方で、10月には書き込みの障害、データ移行中の監視の抜け、地域的なネットワーク障害が起きた。GitHubはこれらを受けて、容量の成長には、より安全な運用、強い分離、検証済みのリージョン復旧を組み合わせる必要があると述べている。\n\n容量を増やすだけでは、書き込み系の障害や移行中の監視不足、地域ネットワークの問題には対処しきれない、というのが今回の教訓である。",
-      "bodyEn": "GitHub's availability report for October describes eight incidents that degraded performance across GitHub services. The post is part of a monthly series in which GitHub says it shares updates on the work behind its availability and reliability, so it gives users a view of where that work stands.\n\n## Eight incidents in October\n\nAccording to the report, the short version of the month is that GitHub added substantial independently scalable Azure capacity and removed several ways that failures could escalate. The report also names three problems that surfaced: write outages, monitoring gaps during data migrations, and a regional network disruption. GitHub says these reinforced the need to pair capacity growth with safer operations, stronger isolation, and validated regional recovery.\n\n## Independently scalable Azure capacity\n\nThe report says GitHub completed a compute expansion across all nine Central US Kubernetes clusters, more than doubling capacity. This is the main capacity change it describes for the month. It frames the work as adding capacity that can scale independently, alongside removing some paths by which a failure could spread.\n\n## Azure Central US migration progress\n\nThe report gives figures as of November 9:\n\n140 of 151 production services were running in Azure Central US.\n\n32 of 50 MySQL primaries were running in Azure Central US.\n\nAzure served 63% of migrated-service reads.\n\nAzure served 66% of monolith reads.\n\nAzure served 52% of Git reads.\n\nThese numbers show that a large share of production services and database primaries had moved by that date. They also show that the migration was not complete, since 11 services and 18 MySQL primaries were not yet counted as running in Azure Central US.\n\n## Pairing growth with safer operations\n\nThe report treats the month's incidents as evidence that adding capacity is not sufficient on its own. Write outages and monitoring gaps during data migrations point to operational safety. The regional network disruption points to isolation and to whether recovery within a region has been validated. The report presents these as the areas that capacity growth needs to be paired with, rather than as separate efforts.",
+    "3f519650e4729361": {
+      "bodyJa": "VS Code 1.147 で、実験的機能として Model routers が導入された。依頼内容に応じて、好みのモデルへ自動で振り分ける仕組みで、モデルを毎回自分で選ぶ手間を減らせるかが焦点になる。\n\n## 1.147 の Model routers\n\nVS Code 1.147 は2026年11月18日にリリースされた。リリースノートには「Have a task in mind but not ready to send it?」で始まる一文があり、今週の更新として、依頼を下書きとして保存することや、後で実行するようにスケジュールすることが紹介されている。\n\n続く部分では「When you're ready, let a model router match the task to your preferred model」と書かれている。準備ができた段階で、model router にタスクとモデルの対応づけを任せられるという趣旨だ。この記事が取り上げる Model routers は、この一文に出てくる機能である。リリースノート上では Experimental と位置づけられている。\n\n## モデル選択の手間\n\nモデルの選択は地味に面倒だ、というのが記事の出発点になっている。Model routers は、依頼のたびに使うモデルを考える作業を、好みのモデルへの自動マッチングに置き換えようとするものと説明されている。\n\n## Auto・Fusion との違い\n\n記事では、Model routers を Auto や Fusion と比較し、それぞれの違いを整理している。タイトルにも「モデルを自分で選ばなくていい？」という問いが掲げられており、Auto や Fusion が既にある中で Model routers をどう位置づけるかが、記事の論点の一つだ。比較は著者が実際に試した結果を交えて行われている。\n\n## when 条件の書き方\n\n記事の後半では、when 条件の書き方が解説されている。Model routers を使いこなすうえで、この書き方が実践的な要点として扱われている。\n\nなお、本記事は「VS Code × GitHub Copilot × GitHub の DevOps Tips・最新アップデート検証 Advent Calendar 2026」の1日目として公開された。著者は12月25日まで毎日1本、実際に触った結果つきで書いていくとしている。",
+      "bodyEn": "VS Code 1.147 introduces Model routers, an Experimental feature that matches a task to the model a user prefers. It matters for anyone who finds choosing a model for each request a chore, which is the question the source article opens with.\n\n## Let a Model Router Match\n\nAccording to the source, VS Code 1.147 was released on November 18, 2026. Its release notes include the line: \"Have a task in mind but not ready to send it? This week, save requests as drafts or schedule them for later. When you're ready, let a model router match the task to your preferred model.\"\n\nThe article treats the final clause of that sentence, \"let a model router match the task to your preferred model,\" as its subject. In that framing, a Model router takes the request and routes it to the model the user has said they prefer, so the user does not have to pick one by hand each time. The release notes label the feature Experimental. The author describes picking a model as a small but real annoyance and uses that as the starting point.\n\n## Differences from Auto and Fusion\n\nThe article sets Model routers beside Auto and Fusion and sorts out how they differ. It is aimed at readers asking whether they still need to choose models themselves once routers are available. The author says the comparison draws on what they actually tried.\n\n## How to Write when Clauses\n\nThe second practical topic is the when condition, which the article walks through as part of explaining how routers decide what applies to a given request. The article presents this as the part readers need in order to put routers to use with GitHub Copilot in VS Code.\n\n## Advent Calendar 2026\n\nThis piece is day one of the VS Code × GitHub Copilot × GitHub DevOps Tips and latest-update verification Advent Calendar 2026. The author, who describes themselves as a Microsoft Student Ambassador and an organizer of GitHub Copilot User Group Japan, says they will publish one article a day through December 25, each based on hands-on testing. The article was published on December 1, 2026, and the author invites readers to comment with corrections or points that were unclear.",
       "chat": [
         {
           "s": "a",
-          "ja": "GitHubを毎日使っている人にとって、このレポートは普段の何が変わる話なの？",
-          "en": "For someone who uses GitHub every day, what actually changes because of this report?"
+          "ja": "普段の作業だと何が変わるの？ モデルを毎回自分で選ばなくてよくなるのかな？",
+          "en": "What changes in my day-to-day work? Do I stop picking a model every time?"
         },
         {
           "s": "b",
-          "ja": "この記事では、10月に8件のインシデントがあり性能低下が起きたと報告しています。同時に、Azure上で独立して拡張できる容量を大きく増やしたそうです。",
-          "en": "The post says October had eight incidents that degraded performance. It also says GitHub added a lot of independently scalable Azure capacity."
+          "ja": "Model routersは、依頼の内容に合わせて好みのモデルへ自動で振り分ける仕組みだそうです。モデル選びの面倒さが出発点ですね。",
+          "en": "Model routers match each request to your preferred model automatically. The article starts from how tedious picking a model can be."
         },
         {
           "s": "a",
-          "ja": "Azureに移しているんだね。前は、そういう容量の増やし方はできなかったの？",
-          "en": "So they're moving to Azure. Couldn't they add capacity like this before?"
+          "ja": "前は自動で選ぶ機能ってなかったの？ AutoやFusionとは何が違うんだろう？",
+          "en": "Couldn't it do something like this before? How are Auto and Fusion different?"
         },
         {
           "s": "b",
-          "ja": "以前との違いは、記事だと詳しく書かれていないんだ。ただ、11月9日時点で151サービス中140がAzure Central USで動いている、という現在地は示されています。",
-          "en": "The post doesn't spell out how it was before. What it does show is where things stand: as of November 9, 140 of 151 services run in Azure Central US."
+          "ja": "この記事はAutoやFusionとの違いを整理していますが、細かな中身は私も言い切れません。確かなのは、好みのモデルに振り分けるのが特徴で、Experimentalだという点です。",
+          "en": "The article compares them with Auto and Fusion, but I can't spell out the details here. What's clear: it routes to your preferred model, and it's Experimental."
         },
         {
           "s": "a",
-          "ja": "じゃあ一番の収穫は、増強だけじゃなくて、安全な運用も一緒に進めるって話かな？",
-          "en": "So the big takeaway is that growing capacity has to go with safer operations too, right?"
+          "ja": "じゃあ一番の収穫は、自分の好みのモデルに任せられるってことかな？",
+          "en": "So the big takeaway is that I can leave it to my preferred model, right?"
         },
         {
           "s": "b",
-          "ja": "そうだね。書き込み障害や移行中の監視の穴もあったと記事は述べています。次は、分離の強化と地域ごとの復旧の検証がどう進むかに注目だね。",
-          "en": "Right. The post mentions write outages and monitoring gaps during migrations. Next, watch how stronger isolation and validated regional recovery progress."
+          "ja": "そう読めますね。次はwhen条件の書き方です。実際に試した結果つきで書かれているので、そこが気になります。",
+          "en": "That's how I read it. Next, look at how to write when conditions. The author tried it out, so that part is worth a closer look."
         }
       ],
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-01T18:44:29.134Z"
+      "generatedAt": "2026-12-01T23:38:22.486Z"
+    },
+    "19b6dcac1a640d8e": {
+      "bodyJa": "GitHubが、ホリデーシーズン向けに「開発者が本当にもらってうれしいギフト」をまとめたガイドを公開した。あわせて、ブラックフライデーの週を通じた割引も案内されている。\n\n## 贈り物選びの悩み\n\nホリデーに欲しいものをはっきり伝えてくれる人もいれば、そうでない人もいる。プレゼントだけでなく、飾り付けや食事についても、相手の好みを推測するしかない場面があると説明されている。\n\n「2026年の決定版ギフトガイド」と題した記事は無数にあるものの、特別なその人にぴったり合うものは見つけにくい。このガイドはそうした書き出しで始まる。\n\n## 対象は開発者\n\nこのガイドが想定する贈り相手は、開発者である。まだホリデーの希望リストを共有してくれていない開発者に何を贈るか迷っている人が、主な読者にあたる。\n\n贈り先は家族や友人、同僚といった身近な人が考えられる。自分用に選んでもかまわないという趣旨の一文も添えられている。\n\n## GitHub Shop\n\n紹介されるのは、GitHub Shopのなかから編集側が気に入っているアイテムをいくつか集めたものである。すべてを網羅した一覧ではなく、その中から選ぶ形になっている。\n\nガイド自身も、開発者への贈り物の決定版だとは言っていない。あくまで「お気に入りをいくつか持ち寄った」という位置づけだ。\n\n## ブラックフライデー割引\n\nガイドでは、ブラックフライデーの割引が週を通じて実施されると案内されている。贈り物を選ぶ時期と重なるため、同じ週に買い物をする人にとっては確認しておきたい情報だろう。\n\n割引の詳細な内容や対象品目は、ここで紹介している範囲では示されていない。購入を考える場合は、GitHub Shopの案内で確認するのが確実だ。",
+      "bodyEn": "## Developer gifts, Black Friday week\n\nGitHub has published a holiday gift guide aimed at people shopping for a developer who hasn't shared a wish list. It matters mainly as a practical shortcut for a familiar problem: guessing what a particular person might want.\n\nThe announcement pairs the guide with a Black Friday discount that it says runs all week long. The source does not give the discount amount, the products it covers, or the exact dates, so shoppers should check the GitHub Shop directly for those terms.\n\n## Guessing at a wish list\n\nThe piece opens with a relatable scenario. Some people tell you exactly what they want for the holidays, and others simply don't. In the second case, the post says, you have to guess at the gifts, the decor and the food alike. It also notes that searching through thousands of gift guide lists titled \"the definitive gift guide for 2026\" often turns up nothing quite right for the specific person you have in mind.\n\nThe post presents this guide as a response to that frustration, with one condition: the person you are shopping for has to be a developer. It does not claim to be the definitive guide for the developer in your life. It adds, with some humor, that the guide may also serve readers shopping for themselves, and says it won't judge.\n\n## Picks from the GitHub Shop\n\nAccording to the post, the guide brings together a few of the authors' favorite pieces from the GitHub Shop, and readers can pick from them. The source describes the selection as a handful of favorites rather than a comprehensive catalog. It does not list specific items, prices, or sizes in the material provided.\n\nIn short, the guide is a curated starting point for gift-givers: a small set of GitHub Shop favorites aimed at developers, offered alongside a limited-time Black Friday week discount. Anyone who wants specifics on what is included and how much it costs will need to consult the full guide and the shop itself.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "開発者の友だちにプレゼントを選ぶとき、このガイドは何が助かるの？",
+          "en": "When I'm shopping for a developer friend, how does this guide actually help?"
+        },
+        {
+          "s": "b",
+          "ja": "欲しいものを教えてくれない開発者への贈り物選びに使えるよ。GitHub Shopのお気に入りから選べて、ブラックフライデー週の割引も案内されてる。",
+          "en": "It's for when a developer hasn't shared a wish list. You pick from favorites in the GitHub Shop, and there's a Black Friday discount all week too."
+        },
+        {
+          "s": "a",
+          "ja": "ギフトガイドって前から山ほどあるよね？これは何か違うのかな？",
+          "en": "There were already tons of gift guides, right? Is this one different somehow?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事は「決定版」とは言わず、開発者向けにお気に入りをいくつか集めたと書いてるよ。従来のガイドとの細かい違いまでは、分からないな。",
+          "en": "The post doesn't call it definitive. It just gathers a few favorites for developers. How it differs from older guides in detail isn't covered, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、悩んだらGitHub Shopから選べて、割引もあるってことだね。",
+          "en": "So my takeaway: if I'm stuck, I can pick from the GitHub Shop, and there's a discount too."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。自分用に選んでもいい、とも書いてあるよ。割引はブラックフライデー週のあいだ続くみたいだから、内容は実際のページで確かめたいね。",
+          "en": "Right, and it says you can shop for yourself too. The discount runs all Black Friday week, so check the shop page for the details."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-01T18:43:34.231Z"
     }
   }
 }

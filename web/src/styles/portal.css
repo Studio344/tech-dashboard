@@ -26,9 +26,18 @@
   --tutorial-bg: #4d2d0a;
   --layer-verification: 140;
   --layer-toast: 150;
-  --content-max: 1680px;
+  /* 1360px keeps the single-column timeline card near the 640px prose measure
+     (main ≈ 770–800px between both rails) instead of stretching it. */
+  --content-max: 1360px;
   --page-gutter: 24px;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
+}
+
+/* Article pages need room for the 640px prose plus 32px gutters and both
+   rails at their caps (252px + 360px): 1480px keeps the article column at
+   ≥750px on wide screens. Header, crumb and footer follow the same canvas. */
+:root:has(.layout.entry-layout) {
+  --content-max: 1480px;
 }
 
 * {
@@ -6000,6 +6009,48 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
 .article-share:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* Timeline card share: a 28px ghost pill drawn by ::before inside a
+   transparent 44px hit area, so the control reads as quiet card metadata next
+   to the tag chips and source pill while keeping the touch-target contract.
+   Negative block margins stop the hit area from growing the footer row. */
+.article-share[data-share-variant="card"] {
+  position: relative;
+  gap: 4px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  margin-block: -8px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  isolation: isolate;
+  transition: color 0.12s;
+}
+.article-share[data-share-variant="card"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  inset-block: 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-2) 44%, transparent);
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.article-share[data-share-variant="card"] svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+.article-share[data-share-variant="card"]:hover {
+  color: var(--accent);
+}
+.article-share[data-share-variant="card"]:hover::before {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 .article-share[data-share-variant="featured"],
 .article-share[data-share-variant="knowledge"] {

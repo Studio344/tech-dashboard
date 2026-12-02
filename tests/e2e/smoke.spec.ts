@@ -1246,9 +1246,10 @@ test.describe("TECH Dashboard smoke", () => {
       };
     });
     expect(desktop.cols).toBe(3);
-    expect(desktop.layoutW, "wide canvas should use the expanded 1680px limit").toBeGreaterThanOrEqual(1670);
+    expect(desktop.layoutW, "wide canvas should stop at the 1360px limit").toBeGreaterThanOrEqual(1350);
+    expect(desktop.layoutW, "wide canvas should not stretch past the 1360px limit").toBeLessThanOrEqual(1360);
     expect(desktop.railW).toBeGreaterThanOrEqual(200);
-    expect(desktop.mainW, "expanded canvas should keep the article column useful").toBeGreaterThan(1000);
+    expect(desktop.mainW, "capped canvas should keep the article column useful").toBeGreaterThan(740);
     expect(desktop.noScroll).toBe(true);
     expect(desktop.alignedSurfaces.every(Boolean), "all wide-canvas surfaces should exist").toBe(true);
     const [headerSurface, ...alignedSurfaces] = desktop.alignedSurfaces;
@@ -1256,7 +1257,7 @@ test.describe("TECH Dashboard smoke", () => {
       headerSurface,
       "wide header geometry is unavailable",
     );
-    expect(requiredHeaderSurface.width, "wide header should use the shared content width").toBeGreaterThanOrEqual(1670);
+    expect(requiredHeaderSurface.width, "wide header should use the shared content width").toBeGreaterThanOrEqual(1350);
     for (const surface of alignedSurfaces) {
       const requiredSurface = requirePresent(surface, "wide canvas surface geometry is unavailable");
       expect(

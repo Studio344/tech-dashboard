@@ -186,6 +186,7 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         header: box("body > header .header-inner"),
         crumb: box(".crumb-inner"),
         categoriesShortcut: box('header .nav-shortcut[href="/categories"]'),
+        hero: box(".ed-hero"),
         heroCategory: box(".ed-cat-pill"),
         headerControls: [
           ".header-inner .logo", ".header-inner .header-switcher",
@@ -243,8 +244,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       }
     }
     expect(article.width, `${scope}: article fills its own grid track`).toBeCloseTo(main.width, 0);
-    expect(chat.width, `${scope}: dialogue belongs to the article panel`)
-      .toBeGreaterThan(main.width - 4);
+    expect(Math.abs(chat.left - prose.left), `${scope}: dialogue starts at the JA prose edge`)
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(chat.right - prose.right), `${scope}: dialogue ends at the JA prose edge`)
+      .toBeLessThanOrEqual(1);
     expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(641);
     expect(Math.abs((main.left + main.right - prose.left - prose.right) / 2),
       `${scope}: prose centered inside its article track`).toBeLessThanOrEqual(2);
@@ -253,6 +256,8 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(layout.chatHead.background, scope).toBe("rgba(0, 0, 0, 0)");
     expect(layout.chatHead.blur, scope).toBe("none");
     expect(layout.chatHead.border, scope).toBe("0px");
+    expect(layout.hero!.height, `${scope}: hero keeps its established height`)
+      .toBeCloseTo(width <= 820 ? 190 : 320, 0);
     if (width <= 1180) {
       expect(layout.columns, scope).toBe(1);
       expect(layout.left, scope).toBeNull();
@@ -317,6 +322,7 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     const en = await page.evaluate(() => {
       const main = document.querySelector(".entry-main")!.getBoundingClientRect();
       const prose = document.querySelector(".ed-body-prose.i18n-en")!.getBoundingClientRect();
+      const chat = document.querySelector(".ed-chat")!.getBoundingClientRect();
       const controls = [
         ".header-inner .logo", ".header-inner .header-switcher",
         ".header-inner > .search", ".header-inner .lang-toggle",
@@ -331,6 +337,8 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         proseLeft: prose.left,
         proseRight: prose.right,
         proseWidth: prose.width,
+        chatLeft: chat.left,
+        chatRight: chat.right,
         leftRailWidth: document.querySelector(".layout.entry-layout > aside.left")!
           .getBoundingClientRect().width,
         rightRailWidth: document.querySelector(".layout.entry-layout > aside.right")!
@@ -344,6 +352,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(en.proseWidth, `${width}px EN prose is visible`).toBeGreaterThan(195);
     expect(en.proseWidth, `${width}px EN line measure`).toBeLessThanOrEqual(650);
     expect(Math.abs(en.mainCenter - en.proseCenter), `${width}px EN centered`).toBeLessThan(2);
+    expect(Math.abs(en.chatLeft - en.proseLeft), `${width}px dialogue starts at the EN prose edge`)
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(en.chatRight - en.proseRight), `${width}px dialogue ends at the EN prose edge`)
+      .toBeLessThanOrEqual(1);
     if (width <= 1180) {
       expect(Math.abs(en.proseLeft - (en.clientWidth - en.proseRight)),
         `${width}px EN viewport gutters`).toBeLessThanOrEqual(8);
@@ -355,6 +367,212 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(en.headerOverlap, `${width}px EN header controls`).toBe(false);
     expect(en.chatTurns, `${width}px preserves all dialogue turns`).toBe(6);
     expect(en.overflow, `${width}px EN page overflow`).toBeLessThanOrEqual(0);
+  }
+});
+
+test("article shows only the selected language and pairs each reading metric with its label", async ({
+  page,
+}) => {
+  expect(layoutEntry, "an addressable article with bilingual prose and dialogue").toBeTruthy();
+  const summaryOnly = entries.find((entry) =>
+    isAddressableDetailEntry(entry) && !bodies[entry.id],
+  );
+  expect(summaryOnly, "an addressable summary-only article").toBeTruthy();
+  for (const id of [layoutEntry!.id, summaryOnly!.id]) {
+    for (const width of [390, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/e/${id}/`);
+      for (const lang of ["ja", "en"] as const) {
+        await page.locator(`.lang-btn[data-lang="${lang}"]`).click();
+        const scope = `${id} ${width}px ${lang}`;
+        const state = await page.evaluate((active) => {
+          const other = active === "ja" ? "en" : "ja";
+          const visible = (node: Element) => node.getClientRects().length > 0;
+          const layout = document.querySelector(".entry-layout")!;
+          return {
+            selected: [...layout.querySelectorAll(`.i18n-${active}`)].filter(visible).length,
+            leaked: [...layout.querySelectorAll(`.i18n-${other}`)].filter(visible)
+              .map((node) => node.textContent?.trim().slice(0, 60)),
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        }, lang);
+        expect(state.selected, `${scope}: selected language is rendered`).toBeGreaterThan(10);
+        expect(state.leaked, `${scope}: the other language stays hidden`).toEqual([]);
+        expect(state.overflow, scope).toBeLessThanOrEqual(0);
+
+        await expect(page.locator(".ed-disclaim"), `${scope}: one disclosure`).toHaveCount(1);
+        await expect(page.locator(`.ed-disclaim > .i18n-${lang}`)).toContainText(
+          lang === "ja"
+            ? /AI 生成.*転載・翻訳ではありません.*正確性は元記事/
+            : /AI-generated.*not a copy or translation.*Verify accuracy/,
+        );
+        if (width < 1181) continue;
+
+        await expect(page.locator(`.reading-card dt > .i18n-${lang}`)).toHaveText(
+          lang === "ja"
+            ? ["読書時間", "重要度", "原文言語"]
+            : ["Reading time", "Importance", "Source language"],
+        );
+        await expect(
+          page.getByText(lang === "ja" ? "注目のタグ" : "Trending tags", { exact: true }),
+        ).toBeVisible();
+        const rows = await page.locator(".reading-card [data-reading-metric]").evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const value = node.querySelector<HTMLElement>("dd")!;
+            const labelBox = node.querySelector("dt")!.getBoundingClientRect();
+            const valueBox = value.getBoundingClientRect();
+            return {
+              text: value.innerText.trim(),
+              sameRow: labelBox.top < valueBox.bottom && valueBox.top < labelBox.bottom,
+              ordered: labelBox.right <= valueBox.left,
+              top: labelBox.top,
+            };
+          }));
+        expect(rows, scope).toHaveLength(3);
+        for (const [index, row] of rows.entries()) {
+          expect(row.text, scope).not.toBe("");
+          expect(row.sameRow, `${scope}: label and value share a row`).toBe(true);
+          expect(row.ordered, `${scope}: label precedes its value`).toBe(true);
+          if (index > 0) expect(row.top, scope).toBeGreaterThan(rows[index - 1].top);
+        }
+      }
+    }
+  }
+});
+
+test("article right rail stays inside the viewport, scrolls as one unit, and clears the fixed button", async ({
+  page,
+}) => {
+  expect(layoutEntry, "an addressable article with a right rail").toBeTruthy();
+  for (const width of [1180, 1181]) {
+    for (const height of [789, 820, 821, 900]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/e/${layoutEntry!.id}/`);
+      const rail = page.locator(".layout.entry-layout > aside.right");
+      if (width === 1180) {
+        await expect(rail, `${width}x${height}: the rail is hidden`).toBeHidden();
+        await expect(page.locator(".ed-byline-signals")).toBeVisible();
+        continue;
+      }
+      await expect(page.locator(".ed-byline-signals")).toBeHidden();
+      const maxScroll = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const railEnd of [false, true]) {
+          await page.evaluate((top) => scrollTo({ top, behavior: "instant" }),
+            Math.round(maxScroll * fraction));
+          await rail.evaluate((node, end) => { node.scrollTop = end ? node.scrollHeight : 0; }, railEnd);
+          await page.evaluate(() => new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }));
+          const state = await rail.evaluate((node) => {
+            const box = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            const inside = [...node.querySelectorAll<HTMLElement>("*")];
+            const cards = [...node.querySelectorAll<HTMLElement>(":scope > .side-card")]
+              .map((card) => card.getBoundingClientRect());
+            return {
+              position: style.position,
+              overflowY: style.overflowY,
+              scrolls: node.scrollHeight > node.clientHeight,
+              bottom: box.bottom,
+              top: box.top,
+              headerBottom: document.querySelector(".crumb-inner")!.getBoundingClientRect().bottom,
+              fabTop: document.querySelector("#ed-fab")!.getBoundingClientRect().top,
+              nestedSticky: inside.filter((child) =>
+                ["sticky", "fixed"].includes(getComputedStyle(child).position)).length,
+              nestedScrollers: inside.filter((child) =>
+                ["auto", "scroll"].includes(getComputedStyle(child).overflowY)).length,
+              cardOverlaps: cards.slice(1)
+                .filter((card, index) => card.top < cards[index].bottom - 0.5).length,
+              overflow: document.documentElement.scrollWidth - innerWidth,
+            };
+          });
+          const scope = `${width}x${height} scroll ${fraction} rail ${railEnd ? "end" : "start"}`;
+          expect(state.position, scope).toBe("sticky");
+          expect(state.overflowY, scope).toBe("auto");
+          expect(state.scrolls, `${scope}: rail content scrolls inside the rail`).toBe(true);
+          expect(state.bottom, `${scope}: rail fits the viewport`).toBeLessThanOrEqual(height);
+          expect(state.bottom, `${scope}: rail ends above the fixed button`)
+            .toBeLessThanOrEqual(state.fabTop);
+          if (fraction > 0 && fraction < 1) {
+            expect(state.top, `${scope}: rail clears the sticky header`)
+              .toBeGreaterThanOrEqual(state.headerBottom);
+          }
+          expect(state.nestedSticky, `${scope}: no card sticks on its own`).toBe(0);
+          expect(state.nestedScrollers, `${scope}: no nested scroller`).toBe(0);
+          expect(state.cardOverlaps, `${scope}: cards do not overlap`).toBe(0);
+          expect(state.overflow, scope).toBeLessThanOrEqual(0);
+        }
+      }
+    }
+  }
+});
+
+test("article supporting links, actions, and reactions follow one reading order", async ({ page }) => {
+  expect(layoutEntry, "an addressable article with dialogue and topics").toBeTruthy();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/e/${layoutEntry!.id}/`);
+  const state = await page.evaluate(() => {
+    const hrefs = (selector: string) => [...document.querySelectorAll<HTMLAnchorElement>(selector)]
+      .map((link) => link.href);
+    const follows = (before: string, after: string) => Boolean(
+      document.querySelector(before)!.compareDocumentPosition(document.querySelector(after)!)
+        & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    const color = (selector: string) => getComputedStyle(document.querySelector(selector)!)
+      .getPropertyValue("--cat-color").trim();
+    return {
+      main: hrefs(".ed-pn-card, .ed-rel-card"),
+      rail: hrefs(".rail-list a"),
+      reactionAfterChat: follows("[data-article-chat]", ".ed-reaction-panel"),
+      reactionBeforeTopics: follows(".ed-reaction-panel", ".ed-topics"),
+      colors: [".ed-pn", ".toc-card"].map(color),
+      expectedColor: color(".reading-card"),
+      clamps: [...document.querySelectorAll(".ed-pn-title, .ed-rel-title")]
+        .map((node) => getComputedStyle(node).webkitLineClamp),
+      arrow: [...document.querySelectorAll(".ed-pn-arrow")].map((node) => {
+        const style = getComputedStyle(node);
+        return [style.width, style.height, style.borderRadius];
+      }),
+    };
+  });
+  expect(new Set(state.rail).size, "the rail never repeats an article").toBe(state.rail.length);
+  expect(state.rail.filter((href) => state.main.includes(href)), "the main column wins").toEqual([]);
+  expect(state.reactionAfterChat).toBe(true);
+  expect(state.reactionBeforeTopics).toBe(true);
+  expect(state.expectedColor).not.toBe("");
+  expect(state.colors).toEqual([state.expectedColor, state.expectedColor]);
+  expect(state.clamps.length).toBeGreaterThan(0);
+  expect(new Set(state.clamps)).toEqual(new Set(["3"]));
+  for (const arrow of state.arrow) expect(arrow).toEqual(["38px", "38px", "8px"]);
+  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
+  await expect(page.locator(".ed-tldr-label .ai-badge")).toHaveCount(0);
+  await expect(page.locator(".ed-byline .ed-host, .rail-published")).toHaveCount(0);
+  await expect(page.locator(".ed-published")).toHaveText(
+    /^\s*\d{4}\/\d{2}\/\d{2} \d{2}:\d{2} JST\s*\S.*$/,
+  );
+
+  for (const [width, minHeight] of [[1440, 46], [721, 46], [720, 52], [320, 52]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    const shapes = await page.locator(
+      '.ed-header-cta, .article-share[data-share-variant="detail"], .reaction-control.variant-detail .reaction-button',
+    ).evaluateAll((nodes) => nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return {
+        like: node.classList.contains("reaction-button"),
+        minHeight: style.minBlockSize,
+        shape: [style.paddingLeft, style.paddingRight, style.fontSize, style.fontWeight,
+          style.borderTopWidth, style.borderTopLeftRadius, style.columnGap],
+      };
+    }));
+    expect(shapes, `${width}px: source, share, and like`).toHaveLength(3);
+    for (const { like, minHeight: actual, shape } of shapes) {
+      expect(actual, `${width}px`).toBe(like ? "46px" : `${minHeight}px`);
+      expect(shape, `${width}px`).toEqual(["16px", "16px", "13px", "700", "1px", "8px", "8px"]);
+    }
+    expect(new Set(await page.locator(".ed-pn-title, .ed-rel-title").evaluateAll((nodes) =>
+      nodes.map((node) => getComputedStyle(node).webkitLineClamp))), `${width}px`)
+      .toEqual(new Set(["3"]));
   }
 });
 
@@ -1158,10 +1376,14 @@ test("canonical source provenance and summary-only details retain their honest s
       "href",
       canonicalSourceUrl(redirected.url),
     );
-    await page.locator(".ed-meta-details > summary").click();
-    await expect(page.locator("[data-collection-source]")).toContainText(
-      sourceLabel(redirected.source),
-    );
+    const collection = page.locator("[data-collection-source]");
+    await expect(collection).toHaveCount(1);
+    if (sourceLabel(redirected.source) === sourceLabel(redirected.source, redirected.url)) {
+      await expect(collection, "same source stays in the disclosure").toBeHidden();
+      await page.locator(".ed-meta-details > summary").click();
+    }
+    await expect(collection).toBeVisible();
+    await expect(collection).toContainText(sourceLabel(redirected.source));
   }
 
   const withoutBody = entries.find((entry) =>

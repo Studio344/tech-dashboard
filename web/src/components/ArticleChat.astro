@@ -12,6 +12,12 @@ interface Props {
 const { chat } = Astro.props;
 const poko = ARTICLE_CHAT_PERSONAS.a;
 const guide = ARTICLE_CHAT_PERSONAS.b;
+// Avatars are small, so they frame each head. <use> keeps the full symbol size
+// and the outer viewBox does the cropping.
+const portraits = {
+  poko: { href: "#ed-chat-poko-art", viewBox: "8 2 128 128", width: 144, height: 206 },
+  "tech-guide": { href: "#ed-chat-guide-art", viewBox: "0 0 120 120", width: 120, height: 120 },
+} as const;
 ---
 
 <section class="ed-chat" aria-labelledby="ed-chat-heading" data-article-chat data-cast-art="original-provisional">
@@ -91,8 +97,8 @@ const guide = ARTICLE_CHAT_PERSONAS.b;
   </svg>
   <header class="ed-chat-head">
     <span class="ed-chat-duo" aria-hidden="true">
-      <span class="ed-chat-face a" data-chat-character="poko"><svg viewBox="0 0 144 206" focusable="false"><use href="#ed-chat-poko-art" /></svg></span>
-      <span class="ed-chat-face b" data-chat-character="tech-guide"><svg viewBox="0 0 120 120" focusable="false"><use href="#ed-chat-guide-art" /></svg></span>
+      <span class="ed-chat-face a" data-chat-character="poko"><svg viewBox={portraits.poko.viewBox} focusable="false"><use href={portraits.poko.href} width={portraits.poko.width} height={portraits.poko.height} /></svg></span>
+      <span class="ed-chat-face b" data-chat-character="tech-guide"><svg viewBox={portraits["tech-guide"].viewBox} focusable="false"><use href={portraits["tech-guide"].href} width={portraits["tech-guide"].width} height={portraits["tech-guide"].height} /></svg></span>
     </span>
     <h2 class="ed-chat-h" id="ed-chat-heading">
       <span class="i18n-ja">{poko.nameJa}と<span class="ed-chat-cast-name">{guide.nameJa}</span></span>
@@ -112,16 +118,16 @@ const guide = ARTICLE_CHAT_PERSONAS.b;
       const persona = ARTICLE_CHAT_PERSONAS[turn.s];
       const text = presentArticleChatTurn(turn);
       const art = persona.artKey;
-      const symbolId = art === "poko" ? "ed-chat-poko-art" : "ed-chat-guide-art";
+      const portrait = portraits[art];
       return (
         <li class={`ed-chat-turn ed-chat-${turn.s}`} data-speaker={turn.s} data-turn={index + 1}>
           <span class={`ed-chat-face ed-chat-face-outside ${turn.s}`} data-chat-character={art} aria-hidden="true">
-            <svg viewBox={art === "poko" ? "0 0 144 206" : "0 0 120 120"} focusable="false"><use href={`#${symbolId}`} /></svg>
+            <svg viewBox={portrait.viewBox} focusable="false"><use href={portrait.href} width={portrait.width} height={portrait.height} /></svg>
           </span>
           <div class="ed-chat-bubble">
             <span class="ed-chat-name">
               <span class={`ed-chat-face ed-chat-face-inline ${turn.s}`} data-chat-character={art} aria-hidden="true">
-                <svg viewBox={art === "poko" ? "0 0 144 206" : "0 0 120 120"} focusable="false"><use href={`#${symbolId}`} /></svg>
+                <svg viewBox={portrait.viewBox} focusable="false"><use href={portrait.href} width={portrait.width} height={portrait.height} /></svg>
               </span>
               <span class="i18n-ja">{persona.nameJa}</span>
               <span class="i18n-en" lang="en">{persona.nameEn}</span>

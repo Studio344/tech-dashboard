@@ -2716,7 +2716,7 @@ test.describe("TECH Dashboard smoke", () => {
       await expect(disclaimer).toHaveCount(0);
     } else {
       await expect(disclaimer).toBeVisible();
-      await expect(disclaimer.locator(".i18n-ja")).toContainText("AI による自動生成");
+      await expect(disclaimer.locator(".i18n-ja")).toContainText("AI 生成");
       await expect(disclaimer.locator(".i18n-en")).toContainText("AI-generated");
     }
   });
@@ -2790,7 +2790,7 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/e/${bodyEntryId}/`);
 
-    const bodyOrigin = page.locator(".ed-body-origin");
+    const bodyOrigin = page.locator(".ed-disclaim");
     await expect(bodyOrigin).toBeVisible();
     await expect(bodyOrigin).toHaveAttribute(
       "data-body-source",
@@ -2848,7 +2848,7 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(bodyOrigin).toBeVisible();
     const mobileGeometry = await page.evaluate(() => {
-      const rect = document.querySelector(".ed-body-origin")?.getBoundingClientRect();
+      const rect = document.querySelector(".ed-disclaim")?.getBoundingClientRect();
       return {
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -3024,7 +3024,7 @@ test.describe("TECH Dashboard smoke", () => {
       expect(requiredGeometry.sourceRight).toBeLessThanOrEqual(requiredGeometry.viewportWidth - 12);
       expect(requiredGeometry.sourceRadius).toBeGreaterThanOrEqual(6);
       expect(requiredGeometry.sourceHeight).toBeGreaterThanOrEqual(52);
-      expect(requiredGeometry.copyHeight).toBeGreaterThanOrEqual(44);
+      expect(requiredGeometry.copyHeight).toBeGreaterThanOrEqual(52);
       expect(requiredGeometry.overflow).toBeLessThanOrEqual(0);
       await expect(page.locator(".ed-freshness, .rail-freshness")).toHaveCount(0);
 
@@ -3690,7 +3690,7 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${fallbackEntry.id}/`);
     await page.locator('.lang-btn[data-lang="en"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-    await expect(page.locator(".ed-tldr-title.i18n-en")).toHaveText("Summary highlight");
+    await expect(page.locator(".ed-tldr-title.i18n-en")).toHaveText("AI summary");
     const fallbackBody = page.locator(".ed-tldr-body.i18n-en");
     await expect(fallbackBody).toBeVisible();
     await expect(fallbackBody).toHaveAttribute("lang", "ja");
@@ -3716,7 +3716,7 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     await page.goto(`/e/${fallbackEntry.id}/`);
-    await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("要点サマリ");
+    await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
     const fallbackBody = page.locator(".ed-tldr-body.i18n-ja");
     await expect(fallbackBody).toBeVisible();
     await expect(fallbackBody).toHaveAttribute("lang", "en");
@@ -4073,7 +4073,12 @@ test.describe("TECH Dashboard smoke", () => {
 
     const metadataLanguage = page.locator("[data-entry-language]");
     await expect(metadataLanguage).toHaveAttribute("data-entry-language", expectedLanguage);
-    await expect(metadataLanguage.locator(".v")).toHaveText(expectedLanguage.toUpperCase());
+    await expect(metadataLanguage.locator(".v > .i18n-ja")).toHaveText(
+      expectedLanguage === "ja" ? "日本語" : "英語",
+    );
+    await expect(metadataLanguage.locator(".v > .i18n-en")).toHaveText(
+      expectedLanguage === "ja" ? "Japanese" : "English",
+    );
     await expect(page.locator("[data-reading-language]")).toHaveAttribute(
       "data-reading-language",
       expectedLanguage,
@@ -13231,6 +13236,61 @@ test.describe("TECH Dashboard smoke", () => {
       [...new Set(nodes.map((node) => Math.round(node.getBoundingClientRect().left)))],
     );
     expect(desktopLefts.length, "desktop alternates the bubble sides").toBeGreaterThan(1);
+
+    const readStyles = () => chat.evaluate((node) => {
+      const panel = getComputedStyle(node);
+      const unique = (values: string[]) => [...new Set(values)];
+      const fills = (speaker: string) => unique(
+        [...node.querySelectorAll(`[data-speaker="${speaker}"] .ed-chat-bubble`)]
+          .map((bubble) => getComputedStyle(bubble).backgroundColor),
+      );
+      return {
+        panel: {
+          background: panel.backgroundColor,
+          borders: [
+            panel.borderTopWidth, panel.borderRightWidth,
+            panel.borderBottomWidth, panel.borderLeftWidth,
+          ],
+        },
+        pokoFills: fills("a"),
+        guideFills: fills("b"),
+        outlines: unique([...node.querySelectorAll(".ed-chat-bubble")]
+          .map((bubble) => getComputedStyle(bubble).borderTopColor)),
+        textSizes: unique([...node.querySelectorAll(".ed-chat-text")]
+          .map((text) => getComputedStyle(text).fontSize)),
+        avatarSizes: unique([...node.querySelectorAll(".ed-chat-turn .ed-chat-face")]
+          .filter((face) => getComputedStyle(face).display !== "none")
+          .map((face) => {
+            const rect = face.getBoundingClientRect();
+            return `${Math.round(rect.width)}x${Math.round(rect.height)}`;
+          })),
+        pokoViewBoxes: unique([...node.querySelectorAll("[data-chat-character='poko'] svg")]
+          .map((svg) => svg.getAttribute("viewBox") ?? "")),
+      };
+    });
+    const chosenStyles = {
+      panel: { background: "rgba(0, 0, 0, 0)", borders: ["1px", "0px", "0px", "0px"] },
+      pokoFills: ["rgb(44, 58, 54)"],
+      guideFills: ["rgb(37, 48, 63)"],
+      outlines: ["rgba(0, 0, 0, 0)"],
+      textSizes: ["15px"],
+      avatarSizes: ["32x32"],
+      pokoViewBoxes: ["8 2 128 128"],
+    };
+    expect(await readStyles(), "hairline only, one fixed fill per speaker, no bubble outline")
+      .toEqual(chosenStyles);
+    // The fills must not follow the article's category colour.
+    await page.evaluate(() => {
+      for (const node of document.querySelectorAll<HTMLElement>("*")) {
+        if (node.style.getPropertyValue("--cat-color")) node.style.setProperty("--cat-color", "#ff0000");
+      }
+      document.documentElement.style.setProperty("--cat-color", "#ff0000");
+    });
+    expect(await readStyles(), "the category colour does not change the dialogue").toEqual(chosenStyles);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await readStyles(), "phones keep the same dialogue style").toEqual(chosenStyles);
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     expect(await chat.evaluate((node) =>
       [...node.querySelectorAll("*")].filter((element) => getComputedStyle(element).position === "fixed").length,
     ), "article chat container has no fixed descendants").toBe(0);
@@ -13275,12 +13335,6 @@ test.describe("TECH Dashboard smoke", () => {
             height: use.getBBox().height,
           }));
         const chatRect = node.getBoundingClientRect();
-        const chatStyle = getComputedStyle(node);
-        const chatContentWidth = chatRect.width
-          - Number.parseFloat(chatStyle.paddingLeft)
-          - Number.parseFloat(chatStyle.paddingRight)
-          - Number.parseFloat(chatStyle.borderLeftWidth)
-          - Number.parseFloat(chatStyle.borderRightWidth);
         const pokoRect = node.querySelector<HTMLElement>(".ed-chat-duo [data-chat-character='poko']")!.getBoundingClientRect();
         const guideRect = node.querySelector<HTMLElement>(".ed-chat-duo [data-chat-character='tech-guide']")!.getBoundingClientRect();
         return {
@@ -13300,14 +13354,12 @@ test.describe("TECH Dashboard smoke", () => {
             chatRight: chatRect.right,
           },
           originLayout: {
-            containerWidth: chatContentWidth,
             headLeft: headRect.left,
             headWidth: headRect.width,
             notesLeft: notesRect.left,
             notesWidth: notesRect.width,
             notesTop: notesRect.top,
             duoBottom: duoRect.bottom,
-            duoRight: duoRect.right,
             badgeGap: originRect.left - badgeRect.right,
             badgeTop: badgeRect.top,
             badgeClipped: badge.scrollWidth > badge.clientWidth + 1,
@@ -13332,16 +13384,12 @@ test.describe("TECH Dashboard smoke", () => {
         expect(phrase.fragments, `${width}px ${phrase.value} has one painted fragment`).toBe(1);
         expect(phrase.width, `${width}px ${phrase.value} fits inside the disclosure text`).toBeLessThan(layout.originLayout.textWidth);
       }
-      if (layout.originLayout.containerWidth <= 930) {
-        expect(Math.abs(layout.originLayout.notesLeft - layout.originLayout.headLeft)).toBeLessThanOrEqual(1);
-        expect(Math.abs(layout.originLayout.notesWidth - layout.originLayout.headWidth)).toBeLessThanOrEqual(1);
-        expect(layout.originLayout.notesTop - layout.originLayout.duoBottom).toBeGreaterThanOrEqual(7);
-      } else {
-        expect(layout.originLayout.notesLeft).toBeGreaterThan(layout.originLayout.duoRight);
-      }
+      expect(Math.abs(layout.originLayout.notesLeft - layout.originLayout.headLeft)).toBeLessThanOrEqual(1);
+      expect(Math.abs(layout.originLayout.notesWidth - layout.originLayout.headWidth)).toBeLessThanOrEqual(1);
+      expect(layout.originLayout.notesTop - layout.originLayout.duoBottom).toBeGreaterThanOrEqual(7);
       expect(layout.headerPortraits.poko.height, `${width}px Poko is larger than Guide`).toBeGreaterThan(layout.headerPortraits.guide.height);
       expect(layout.headerPortraits.guide.left, `${width}px both portraits are visible`).toBeGreaterThan(layout.headerPortraits.poko.left);
-      expect(layout.headerPortraits.guide.right, `${width}px duo stays within the panel`).toBeLessThanOrEqual(layout.headerPortraits.chatRight);
+      expect(layout.headerPortraits.guide.right, `${width}px duo stays within the dialogue`).toBeLessThanOrEqual(layout.headerPortraits.chatRight);
       expect(layout.figures.length, `${width}px has painted Poko + TECH Guide`).toBeGreaterThanOrEqual(2);
       for (const figure of layout.figures) {
         expect(["#ed-chat-poko-art", "#ed-chat-guide-art"]).toContain(figure.href);
@@ -13359,16 +13407,22 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     await page.setViewportSize({ width: 2000, height: 900 });
-    await chat.evaluate((node) => { (node as HTMLElement).style.maxWidth = "948px"; });
-    const screenshotWidth = await chat.evaluate((node) => {
+    const wide = await chat.evaluate((node) => {
+      const prose = document.querySelector(".ed-body-prose.i18n-ja")?.getBoundingClientRect();
       const header = node.querySelector(".ed-chat-head")!.getBoundingClientRect();
       const notes = node.querySelector(".ed-chat-notes")!.getBoundingClientRect();
-      return { chat: node.getBoundingClientRect().width, header: header.width, notes: notes.width, leftGap: notes.left - header.left };
+      return {
+        chat: node.getBoundingClientRect().width,
+        prose: prose?.width ?? null,
+        header: header.width,
+        notes: notes.width,
+        leftGap: notes.left - header.left,
+      };
     });
-    expect(Math.abs(screenshotWidth.chat - 948)).toBeLessThanOrEqual(1);
-    expect(Math.abs(screenshotWidth.notes - screenshotWidth.header)).toBeLessThanOrEqual(1);
-    expect(Math.abs(screenshotWidth.leftGap)).toBeLessThanOrEqual(1);
-    await chat.evaluate((node) => { (node as HTMLElement).style.removeProperty("max-width"); });
+    expect(wide.chat, "a wide page does not stretch the dialogue past 40em").toBeCloseTo(640, 0);
+    if (wide.prose !== null) expect(Math.abs(wide.chat - wide.prose)).toBeLessThanOrEqual(1);
+    expect(Math.abs(wide.notes - wide.header)).toBeLessThanOrEqual(1);
+    expect(Math.abs(wide.leftGap)).toBeLessThanOrEqual(1);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.locator('.lang-btn[data-lang="en"]').click();
@@ -13392,30 +13446,19 @@ test.describe("TECH Dashboard smoke", () => {
         const duo = node.querySelector(".ed-chat-duo")!.getBoundingClientRect();
         const badge = node.querySelector<HTMLElement>(".ed-chat-origin .ai-badge")!;
         const en = node.querySelector<HTMLElement>(".ed-chat-origin .i18n-en")!;
-        const chatRect = node.getBoundingClientRect();
-        const chatStyle = getComputedStyle(node);
         return {
-          containerWidth: chatRect.width
-            - Number.parseFloat(chatStyle.paddingLeft)
-            - Number.parseFloat(chatStyle.paddingRight)
-            - Number.parseFloat(chatStyle.borderLeftWidth)
-            - Number.parseFloat(chatStyle.borderRightWidth),
           leftGap: notes.left - head.left,
           widthGap: notes.width - head.width,
-          notesLeft: notes.left,
-          duoRight: duo.right,
+          topGap: notes.top - duo.bottom,
           badgeGap: en.getBoundingClientRect().left - badge.getBoundingClientRect().right,
           badgeClipped: badge.scrollWidth > badge.clientWidth + 1,
           textOverflow: en.scrollWidth > en.clientWidth + 1,
           pageOverflow: document.documentElement.scrollWidth > innerWidth,
         };
       });
-      if (englishNote.containerWidth <= 930) {
-        expect(Math.abs(englishNote.leftGap), `${width}px EN note starts below art`).toBeLessThanOrEqual(1);
-        expect(Math.abs(englishNote.widthGap), `${width}px EN note uses the full header`).toBeLessThanOrEqual(1);
-      } else {
-        expect(englishNote.notesLeft, `${width}px EN wide layout keeps the side note`).toBeGreaterThan(englishNote.duoRight);
-      }
+      expect(Math.abs(englishNote.leftGap), `${width}px EN note starts at the header edge`).toBeLessThanOrEqual(1);
+      expect(Math.abs(englishNote.widthGap), `${width}px EN note uses the full header`).toBeLessThanOrEqual(1);
+      expect(englishNote.topGap, `${width}px EN note sits below the art`).toBeGreaterThanOrEqual(7);
       expect(englishNote.badgeGap).toBeGreaterThanOrEqual(7);
       expect(englishNote.badgeClipped).toBe(false);
       expect(englishNote.textOverflow).toBe(false);

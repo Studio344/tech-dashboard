@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T09:30:50.246Z",
+  "generatedAt": "2026-12-06T10:20:01.033Z",
   "count": 432,
   "bodies": {
     "7b752c9b3e3af2c6": {
@@ -9122,44 +9122,6 @@
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-08-30T16:04:57.593Z"
     },
-    "df8e9e34466f9023": {
-      "bodyJa": "Metaのエンジニアリングチームが、ソーシャルグラフの最新スナップショットを維持するために用いるデータインジェスチョン（取り込み）システムを大規模に刷新したことを、同社の公式エンジニアリングブログで明らかにした。この移行によって、巨大なスケール環境における信頼性とスケーラビリティが大幅に向上したとされる。\n\nソーシャルグラフとは、ユーザーや投稿、ページ、グループといった「ノード」と、それらをつなぐ「いいね」「フォロー」「友達関係」などの「エッジ」で構成されるデータ構造を指す。FacebookやInstagramといったMetaの各サービスは、このグラフを基盤に表示内容やレコメンデーションを生成している。数十億人規模の利用者が日々生み出す膨大な更新を、検索やランキング、機械学習などの下流システムが利用できる形へ反映させる役割を担うのが、今回刷新の対象となったデータインジェスチョンシステムである。\n\nこうした基盤の難しさは、データの鮮度と一貫性、そして処理量の三つを同時に満たす必要がある点にある。グラフは常時更新され続けるため、各種サービスが参照するスナップショットを遅延なく最新に保ちつつ、トラフィックの急増や障害時にも安定して稼働しなければならない。古いアーキテクチャでは、規模の拡大に伴ってボトルネックや運用上の負荷が顕在化していた可能性があり、今回の刷新はそれらの課題に対応する狙いがあると見られる。\n\nブログ記事は移行の具体的な設計を詳述しているとみられるが、一般にこの種の大規模移行では、稼働中のシステムを止めずに新基盤へ段階的に切り替える手法が取られる。新旧システムを並行稼働させて出力を突き合わせ、整合性を検証しながらトラフィックを移すアプローチは、データ基盤の刷新で広く採用されている。\n\nデータインジェスチョンや分散処理の分野では、Apache KafkaやFlink、各社が公開する独自の分散ストレージ基盤など、さまざまな技術が活発に開発されている。GoogleやAmazon、Microsoftといった大手も、それぞれのスケール課題に応じた内製基盤を継続的に改良しており、Metaの今回の取り組みもその潮流の一環と位置づけられる。\n\n巨大プラットフォームを支えるデータ基盤の改善は、利用者から直接見えにくい領域でありながら、アプリの応答性やレコメンドの精度に間接的な影響を及ぼす。インフラの内側で進むこうした地道な刷新が、サービス全体の体験を下支えしている点は注目に値する。",
-      "bodyEn": "Meta's engineering organization has detailed a large-scale migration of the data ingestion system that keeps fresh snapshots of its social graph available to internal teams, a change the company says meaningfully improves reliability and scalability. The work matters because the social graph sits at the center of nearly every Meta product experience, and the pipelines that capture and propagate changes to it must keep pace with constant updates across billions of users and trillions of connections.\n\nA data ingestion system, in this context, is the set of services responsible for collecting changes from production databases and delivering them to downstream consumers in a consistent, queryable form. At Meta's scale, this means continuously absorbing writes that represent new friendships, follows, posts, likes, group memberships, and the countless other entities and associations that make up the social graph. Many internal workloads, including analytics, recommendation models, integrity systems, and offline data processing, depend on having an accurate and reasonably current view of that graph rather than querying live production stores directly.\n\nAccording to the post, the previous architecture had become difficult to operate as data volumes and the number of dependent workloads grew. Systems of this kind commonly face pressure on several fronts at once: ingestion latency, the freshness gap between when data changes and when it becomes visible to consumers, the cost of recomputing or backfilling large datasets, and the operational burden of recovering cleanly from failures. The revamp appears aimed at addressing these constraints together rather than tuning any single dimension in isolation.\n\nWhile the specifics of Meta's internal components are proprietary, the company's broader data infrastructure provides useful context for understanding where such a system fits. Meta has long described TAO, its distributed cache for the social graph, as the primary serving layer for online reads, while underlying data is sharded across a MySQL-based storage tier. Separately, the company relies on log and stream transport systems and on a large data warehouse ecosystem for offline analysis. An ingestion system bridges these worlds, taking the authoritative state held in online stores and materializing snapshots that batch and streaming consumers can use without overloading the systems that serve live traffic.\n\nMigrations of this nature are inherently delicate because they typically must happen without downtime and without producing inconsistent results for the teams that rely on the data. A common approach in the industry is to run old and new pipelines in parallel, compare their outputs to validate correctness, and shift consumers gradually once confidence is established. Meta's account is consistent with that pattern, emphasizing reliability improvements at scale, which suggests careful attention to data integrity, validation, and the ability to detect and roll back regressions during the transition. The emphasis on scalability also points to architectural choices intended to let the system grow with future data volume rather than requiring another overhaul in the near term.\n\nThe broader industry has been moving in a similar direction. Change data capture, in which updates are streamed from databases as an ordered log rather than periodically copied in bulk, has become a standard technique for keeping derived datasets fresh, and open-source tools and managed services built around this idea have proliferated. Companies operating at large scale increasingly favor incremental, streaming-oriented pipelines over monolithic batch jobs because they reduce latency and spread computational load more evenly over time. Meta's revamp appears to reflect these prevailing trends, adapted to the particular demands of maintaining an up-to-date social graph.\n\nFor Meta, the practical payoff is likely measured in fresher data for the products and models that depend on it, fewer operational incidents, and lower overhead for the teams that maintain the pipelines. The company frames the project primarily as an infrastructure investment, the kind of foundational work that is rarely visible to end users but underpins the responsiveness and accuracy of features they interact with daily. As with many engineering blog posts of this type, the published account is intended both to share lessons with the wider engineering community and to document patterns that other organizations facing comparable scaling challenges may find applicable, even if the exact implementation remains specific to Meta's environment.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-06-28T02:04:36.319Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "古い仕組みから新アーキテクチャへ、データ取り込み全体を移したの？ これってかなり大きいこと？",
-          "en": "They moved the entire data ingestion system from the legacy setup to a new architecture? Is that as big a change as it sounds?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、Meta規模での全体移行だよ。最新のソーシャルグラフを保つ仕組みを刷新し、信頼性と拡張性を大きく高めたとしている。",
-          "en": "Yes, it was a system-wide migration at Meta’s scale. The revamp was designed to keep social-graph snapshots current while markedly improving reliability and scalability."
-        },
-        {
-          "s": "a",
-          "ja": "そもそも「データインジェスチョン」って、データを入れるだけ？",
-          "en": "What does “data ingestion” mean here? Is it just putting data into a system?"
-        },
-        {
-          "s": "b",
-          "ja": "データを取り込み、使えるように流す仕組み、くらいの意味だよ。ここでは最新のソーシャルグラフのスナップショット維持に使われる。",
-          "en": "It means bringing data into a system and moving it along for use. Here, it helps maintain up-to-date snapshots of the social graph."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくが運用するなら、最新スナップショットを保つ仕組みに取り入れてみたいな。すぐ使えるのかな？",
-          "en": "If I ran a system, I’d want this for keeping snapshots current. Could I use it right away?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、移行を成功させた解決策や戦略、設計判断の要因が共有されているよ。まずはMetaの大規模移行事例として受け止めるのが現実的だね。",
-          "en": "The piece shares migration solutions, strategies, and factors behind the architecture choices. For now, it’s best treated as a case study of Meta’s large-scale migration."
-        }
-      ]
-    },
     "a0604039f4c7c99f": {
       "bodyJa": "OpenHands v1.20.0が2026年9月17日にリリースされた。プロファイル別のシークレット指定、オートメーションでの保存済みプロファイル選択、Dockerへの会話ランタイム設定の引き継ぎに対応し、構成管理を柔軟にする更新となっている。\n\n## プロファイル\n\nagent-profilesでは、プロファイルごとに利用可能なシークレットを選択できるようになった。シークレットの利用範囲をプロファイル単位で指定できる機能であり、プロファイルと利用可能なシークレットの組み合わせを明示的に設定できる。\n\n## オートメーション\n\nオートメーションでは、保存済みのエージェントプロファイルを選択できる。あらかじめ保存されたプロファイルをオートメーションから指定する仕組みで、プロファイルに設定した内容をオートメーションでも利用できる。シークレットの選択はプロファイル側、保存済みプロファイルの選択はオートメーション側で行う構成となる。\n\n## Docker設定\n\n会話ランタイムの設定をDockerへ引き継ぐ機能も追加された。会話ランタイムに指定された設定をDockerへ転送することで、ランタイム設定をDocker側へ反映できる。プロファイルやオートメーションに関する変更と合わせ、設定を扱う範囲が拡張されている。\n\n## Maintenance\n\n保守面では、Mock-LLMプロファイルを周囲のシークレットから分離するテストが追加されたほか、リリース対象のエージェントランタイム依存関係が更新された。完全な変更履歴はv1.19.0からv1.20.0までが対象で、リリース用PRはRelease Pleaseによって生成されている。",
       "bodyEn": "## What's Changed\n\nOpenHands v1.20.0 was released on September 17, 2026, with changes focused on more flexible configuration management. The release adds per-profile secret selection, saved agent profiles for automations, and forwarding of conversation runtime settings to Docker.\n\nThese features provide finer control over which settings and secrets are associated with profiles and how those configurations are used in automated workflows and Docker conversation runtimes.\n\n## Agent Profiles\n\nAgent profiles can now select the secrets available to a particular profile. This makes secret availability configurable on a per-profile basis rather than treating every profile as having the same selection.\n\nThe release also allows automations to select saved agent profiles. A previously saved profile can therefore be chosen for an automation, supporting reuse of profile configurations within automated tasks. Together, the two profile-related additions let automations use saved profiles while retaining profile-specific secret selections.\n\n## Conversation Runtime Settings\n\nOpenHands v1.20.0 forwards Docker conversation runtime settings. The release describes this as passing conversation runtime options to Docker, providing finer configuration control for that runtime.\n\nThis change complements the profile and automation features by carrying the relevant conversation runtime configuration into Docker rather than limiting the release’s configuration changes to agent profiles alone.\n\n## Maintenance\n\nThe maintenance work includes a test that isolates Mock-LLM profiles from ambient secrets. This test accompanies the new profile-level handling of secrets by checking isolation from secrets present in the surrounding environment.\n\nThe release also bumps released agent runtime dependencies. Its full changelog covers the changes from v1.19.0 to v1.20.0. The release pull request was generated with Release Please, and the release entry also points readers to documentation.",
@@ -16417,6 +16379,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:38:01.735Z"
+    },
+    "746e93ec6c23b9d9": {
+      "bodyJa": "VS Code から画像を生成するには、MCP サーバーへの接続と、チャットでのツール実行を順に確認します。ここでは Medux をワークスペースに追加し、テキストから画像を1枚生成するところまでを扱います。既存画像のアップロードが不要なため、最初の接続確認に使いやすい例とされています。\n\n## mcp.json の編集\n\nVS Code で対象のフォルダーを開き、直下の .vscode/mcp.json を編集します。ファイルを作る前に、Medux の VS Code 向け MCP 設定ガイドで接続先と認証の設定を確認します。すでにファイルがある場合は、inputs と servers に必要な項目を追加します。\n\n接続先の url には https://medux.io/mcp を指定します。Authorization は inputs の id を参照する形で書きます。設定ファイルに置くのはこの参照式だけで、実際のキーは VS Code から求められたときに入力します。\n\n## サーバーの起動と確認\n\n設定を保存したら、medux の上に表示される Start を選びます。表示されない場合は、コマンドパレットから MCP: List Servers を開き、medux の Start Server を選びます。キーの入力や承認を求められたときは、表示された接続先を確認してから進めます。\n\n次に Copilot Chat を開いてエージェントモードに切り替え、ツールの選択画面で medux_text_to_image が使えることを確認します。ここまでで確かめられるのは、サーバーに接続でき、チャットからツールを選べることです。画像が生成できるかどうかは、次の手順で試します。\n\n## 最初のプロンプト\n\n最初は、出力を見れば指示どおりか判断できる短いプロンプトを使います。画像生成にはアカウントのクレジットを使う場合があるため、実行前にツール名と引数を確認します。\n\n例として挙げられているのは次の指示です。\n\nmedux_text_to_image を使って、zimage-turbo で 1024 × 1024 の画像を1枚作ってください。白い台の中央に青いガラスの立方体を1つ置き、右側に柔らかい影を落としてください。ツールを実行する前に、ツール名と引数を表示し、私の確認を待ってください。\n\nモデル、サイズ、枚数、被写体の配置まで具体的に指定しているので、結果が指示どおりかを見て判断しやすくなります。末尾で実行前の確認を求めているため、ツール名と引数をチェックしてから生成に進めます。",
+      "bodyEn": "## Connecting Medux in VS Code\n\nThis walkthrough shows how to generate an image from VS Code by connecting an MCP server and running a tool from chat. It matters as a first connection check: the example uses Medux and produces one image from text, with no existing image to upload.\n\nThe setup starts by opening the target folder in VS Code and editing .vscode/mcp.json in its root. According to the article, the reader should first consult Medux's MCP setup guide for VS Code to confirm the connection target and authentication settings. If the file already exists, the needed entries are added to inputs and servers. The server URL given is https://medux.io/mcp.\n\n## Authorization and Starting the Server\n\nThe Authorization value refers to an id defined in inputs. The configuration file holds only that reference expression, and the actual key is entered when VS Code asks for it, so the key is not written into the file.\n\nAfter saving, the reader selects Start, which appears above medux. If it does not appear, the article says to open MCP: List Servers from the command palette and choose Start Server for medux. When prompted for a key or approval, the reader should check the displayed connection target before continuing.\n\n## Checking the Tool in Copilot Chat\n\nNext, open Copilot Chat and switch to agent mode. In the tool selection screen, confirm that medux_text_to_image is available. The article is explicit about what this proves: the server connects and the tool can be chosen from chat. It does not yet show that an image has been generated.\n\n## Running the First Prompt\n\nFor the first run, the article recommends a short prompt whose output makes it easy to judge whether the instruction was followed. It notes that image generation may use account credits, so the tool name and arguments should be reviewed before execution.\n\nThe sample prompt asks the agent to use medux_text_to_image with zimage-turbo to create one 1024 × 1024 image. The scene is a single blue glass cube at the center of a white platform, with a soft shadow falling on the right. The prompt also tells the agent to display the tool name and arguments before running the tool and to wait for the user's confirmation. That confirmation step lets the reader check what will be sent, and what may consume credits, before anything runs.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "VS Codeでこれを試すと、普段の作業で何ができるようになるの？",
+          "en": "If I try this in VS Code, what can I actually do in my usual work?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、チャットからテキストだけで画像を1枚生成するところまで進めます。既存画像のアップロードは不要なので、接続確認の最初の一歩に使いやすい例です。",
+          "en": "The article walks you through generating one image from text in chat. No existing image is needed, so it works well as a first connection check."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういうことはできなかったのかな？設定もむずかしそう…。",
+          "en": "Couldn't you do this before? And the setup sounds tricky..."
+        },
+        {
+          "s": "b",
+          "ja": "以前との違いは、この記事からは分かりません。手順は .vscode/mcp.json に登録して Start し、エージェントモードでツールを確認する流れです。キーは求められたときに入力します。",
+          "en": "The article doesn't say how this differs from before. The steps: register in .vscode/mcp.json, Start the server, check the tool in agent mode. You enter the key when prompted."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、まず接続できてツールが選べるか確かめることなんだね。",
+          "en": "So the big takeaway is checking that it connects and the tool shows up. Right?"
+        },
+        {
+          "s": "b",
+          "ja": "そのとおりです。次は、短いプロンプトで実行前にツール名と引数を表示して確認を待つ点に注目です。クレジットを使う場合もあるので。",
+          "en": "Yes. Next, notice the short prompt that shows the tool name and arguments and waits for your OK. It may use credits, after all."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-06T05:37:31.454Z"
     }
   }
 }

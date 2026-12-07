@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T21:30:54.898Z",
-  "count": 448,
+  "generatedAt": "2026-12-07T22:30:46.918Z",
+  "count": 450,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -17025,6 +17025,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:37:31.637Z"
+    },
+    "977dd1489f7ced8b": {
+      "bodyJa": "langchain-openai の 1.8.8 がリリースされました。Responses API のツールで strict が未指定の場合に、strict: false を明示的に送信するよう修正された点が今回の中心です。\n\n## Responsesツール\n\n今回の修正は、langchain-openai から Responses API へツールを渡す場面に関わるものです。対象は、ツールに strict が設定されていないケースです。このとき strict: false が送信されるようになりました。\n\nstrict を設定せずにツールを定義している場合が、この変更の関係する場面になります。\n\n## strict未指定の扱い\n\n変更の要点は、値が指定されていないときに strict: false を明示的に送る、という一点です。\n\nこの対応により、Responses API を使う開発者にとってツール呼び出しの挙動がより予測しやすくなる、と説明されています。\n\n## 1.8.7からの差分\n\n1.8.7 のリリース以降に加わった変更は、リリース記録上は二件です。一つは release(openai): 1.8.8 というバージョン更新で、#42313 として記録されています。もう一つは fix(openai) として扱われる修正で、Responses のツールで strict が未指定のときに strict: false を送るもので、#42311 にあたります。\n\n公開日は2026年12月7日です。この版の実質的な変更内容は、strict の扱いに関する上記の修正です。",
+      "bodyEn": "langchain-openai 1.8.8 has been published, with a single fix aimed at how tools are sent through the Responses API. The change matters to developers who define tools for that API, because it affects what the library transmits when the strict setting is left unspecified.\n\n## Changes since 1.8.7\n\nThe release notes list the changes since langchain-openai 1.8.7. There are two entries. The first is the release commit itself, titled \"release(openai): 1.8.8\" and tracked as #42313. The second is the functional change, a fix tracked as #42311. Nothing else is listed for this version, so it reads as a narrow patch-level update rather than a feature release.\n\n## strict: false on Responses tools\n\nThe fix is titled \"send strict: false on Responses tools when strict is unset.\" In practical terms, when a developer defines a tool for the Responses API and does not set a value for strict, the library now explicitly sends strict: false with that tool. The fix is scoped to the case where strict is unset, as the title describes it.\n\nAccording to the summary of the release, the aim is to make tool-calling behavior more predictable for developers using the Responses API. Rather than leaving the value out when it is unset, the package states it explicitly in the request.\n\n## Release details\n\nThe release was published on 7 December 2026. The notes say the release commit was created on GitHub.com and signed with GitHub's verified signature. The package concerned is the OpenAI integration, versioned 1.8.8, and the fix is labeled under the openai scope in its commit title.\n\nDevelopers who rely on Responses API tools and leave strict unset are the group this change speaks to most directly. The notes do not describe any other behavior changes, migration steps, or configuration requirements for this version. Anyone who already sets strict explicitly on their tools is not described as affected by the fix, since it applies only when the value is unset.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "strict: false を明示的に送るって、何が変わるの？ これまでは何も送っていなかったのかな？",
+          "en": "What changes when strict: false is sent explicitly? Was nothing being sent before?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Responses API のツールで strict が未指定のとき、strict: false を送るよう直したと書かれているよ。以前の細かい挙動までは載っていないね。",
+          "en": "The article says that for Responses API tools, strict: false is now sent when strict is left unset. It doesn't go into exactly what happened before."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、Responses API でツール呼び出しを使う開発者さんが、動きを予想しやすくなるってこと？",
+          "en": "So developers using tool calling with the Responses API can predict what will happen more easily?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。記事だと、ツール呼び出しの挙動がより予測しやすくなるのがねらいとされているよ。strict を自分で書かない場合に効く修正だね。",
+          "en": "Right. The article frames it as making tool-calling behavior more predictable. The fix applies when you don't set strict yourself."
+        },
+        {
+          "s": "a",
+          "ja": "未指定でも strict: false がちゃんと送られるから、挙動が安定する。そんな理解で合ってる？",
+          "en": "So even if strict is unset, strict: false gets sent, and that steadies the behavior. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、大筋はそれでいいと思うよ。ただ、どのくらい安定するかまでは記事に書かれていないから、そこは断定しないでおこうね。",
+          "en": "Yes, that's the gist. Just note the article doesn't say how much steadier it gets, so let's not claim more than that."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-07T21:38:12.392Z"
+    },
+    "fbca8fc5681fc11d": {
+      "bodyJa": "## 50言語から103言語へ\n\nAzure LLM Speech の最新版「LLM Speech 11-2026」は、対応言語を 09-2026 版の50言語から、166ロケールにまたがる103言語へと広げた。単一のモデルで100を超える言語の文字起こしに対応する点が、今回のリリースの中心である。\n\n対応言語の拡大幅は2倍を超える。新たに加わった50以上の言語は、アフリカ、中央アジアおよび南アジア、太平洋地域、ヨーロッパにまたがるとされる。対応する言語とロケールの一覧は、公式に公開されている。\n\n## 精度面の改善点\n\n言語の追加に加え、今回のリリースでは次の3つの音声条件で精度が向上したと説明されている。\n\n1. 複数の言語が混在する音声\n2. 雑音を含む音声\n3. 固有表現(エンティティ)\n\n具体的な改善幅を示す数値は、ここでは示されていない。\n\n## 単一エンドポイントでの運用\n\nもう一つの特徴は、開発・運用の負担を減らせる点である。どの言語でも同じエンドポイントと同じリクエスト形式で処理でき、言語ごとに個別の仕組みを用意する必要がない。新しい市場に対応するたびに新しい連携を作り込む必要はなくなる、というのが提供側の説明だ。\n\nさらにこのモデルは、文の途中で言語が切り替わる会話も、1回のリクエストの中で処理できるとされる。複数言語が入り交じる会話を扱う場面で、言語ごとに音声を分けて送る手間を省けることになる。\n\n## 利用方法\n\nAzure LLM Speech は、高速文字起こしAPI(fast transcription API)の拡張モード(enhanced mode)から利用できる。",
+      "bodyEn": "## Language Coverage More Than Doubles\n\nAzure LLM Speech 11-2026 expands multilingual transcription so that a single model covers more than 100 languages. For teams building speech features for international audiences, the update changes how many languages one service can handle.\n\nAccording to the announcement, the new release raises Azure LLM Speech coverage from 50 languages in the 09-2026 version to 103 languages across 166 locales. The source describes this as more than doubling the previous coverage.\n\n## New Regions and Accuracy Gains\n\nThe announcement says the release adds more than 50 languages across Africa, Central and South Asia, the Pacific, and Europe. A full language and locale support list is linked from the original post for readers who need to check specific languages or locales.\n\nAlongside the wider coverage, the source says accuracy has improved in three areas: mixed-language audio, noisy audio, and entities. No benchmark figures or measurements are given for these improvements, so the size of the gains is not stated.\n\n## One Endpoint, One Request Format\n\nThe source stresses that a single model means less to build and maintain. Every language goes through the same endpoint and request format. The model also handles conversations that switch languages mid-sentence within a single request.\n\nThe practical claim made in the announcement is that supporting a new market no longer requires building a new integration. Instead of adding separate paths for each language, developers can send audio through the same interface.\n\n## How to Access It\n\nAzure LLM Speech is available through enhanced mode on the fast transcription API. The source does not describe other access routes, pricing, or regional availability, so those details should be confirmed through the original announcement and the linked language and locale list.\n\nIn summary, the 11-2026 release of Azure LLM Speech takes the service from 50 to 103 languages across 166 locales, adds languages from Africa, Central and South Asia, the Pacific, and Europe, reports better handling of mixed-language audio, noisy audio, and entities, and keeps a unified endpoint and request format for multilingual transcription.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "50言語から103言語、166ロケールって、すごい増え方だね。これってどのくらい大きいこと？",
+          "en": "50 languages to 103, across 166 locales? That's a big jump. How big a deal is it?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では「2倍以上」とされていて、アフリカや中央・南アジア、太平洋、欧州の50以上の言語が加わったそうです。幅広い地域をカバーできる、という変化ですね。",
+          "en": "The post says it more than doubles coverage, adding over 50 languages across Africa, Central and South Asia, the Pacific, and Europe. So it reaches a lot more regions."
+        },
+        {
+          "s": "a",
+          "ja": "ロケールって、言語とどう違うの？ 103と166で数が違うのが気になって。",
+          "en": "What's a locale, and how is it different from a language? I noticed 103 and 166 don't match."
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、言語に地域などの違いを組み合わせた区分のことです。同じ言語でも地域ごとに分かれるので、ロケールの数のほうが多くなる、という感じですね。",
+          "en": "Generally, it's a language plus a regional variant. One language can have several locales, which is why the locale count runs higher than the language count."
+        },
+        {
+          "s": "a",
+          "ja": "たとえば会話の途中で言語が切り替わる音声でも、ひとつの仕組みで文字起こしできるのかな？",
+          "en": "So if people switch languages mid-conversation, could one setup transcribe that?"
+        },
+        {
+          "s": "b",
+          "ja": "記事ではそう書かれていて、言語の切り替わりも1回のリクエストで扱えるそうです。ただ、使えるのは高速文字起こしAPIの拡張モードを通した場合です。",
+          "en": "The post says yes, in a single request. One condition: it's available through enhanced mode on the fast transcription API."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-07T21:38:29.339Z"
     }
   }
 }

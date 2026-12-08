@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-08T03:30:58.986Z",
-  "count": 444,
+  "generatedAt": "2026-12-08T04:30:49.942Z",
+  "count": 445,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -16873,6 +16873,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-08T02:35:36.306Z"
+    },
+    "139d9073c2aea77a": {
+      "bodyJa": "Foundry Agent Serviceのホステッドエージェントが、自社で運用するAKSクラスターにデプロイできるようになりました。パブリックプレビューとして提供され、自社が運用していないインフラでエージェントを動かせないチームにとって、新たな選択肢になります。\n\n## 自社AKSでの実行\n\nこの機能では、エージェントの管理と呼び出しをFoundryが担い、コンピュートは利用者が運用するクラスター上で動きます。管理の仕組みはFoundry側にあり、実際の処理の置き場所だけを自社のAKS環境にできる構成です。\n\n## 二択だった選択肢\n\nこれまで、自社で運用していないインフラでエージェントを動かせないチームは、マネージドホスティングを使うか、自前でエージェント基盤を構築するかの二択を迫られていたと説明されています。今回の対応は、その間を埋める形で、管理はFoundryに任せつつ、コンピュートを自社のクラスターに置けるようにするものです。\n\n## 同じAPIとazdフロー\n\nこの機能は別製品ではありません。ホステッドエージェントのデプロイ方法をひとつ増やすもので、「bring your own AKS」と位置づけられています。APIもazdのフローもエンドポイントも、既存のホステッドエージェントと同じものを使います。\n\nなお、エージェントを自社のAKS環境内に留める必要がない場合は、フルマネージドホスティングを選べばクラスターを運用せずに済むとされています。\n\n## 配置先の選択と呼び出し\n\n配置先は、Foundryリソースを作成する際に選びます。選択肢は、フルマネージドホスティングか、接続したAKSクラスターのいずれかです。\n\nAKSクラスターを選んだ場合、FoundryはそのクラスターにFoundryのコンポーネントをインストールします。エージェントへの各呼び出しは、Foundryがそのクラスター上の該当エージェントへ振り分けます。",
+      "bodyEn": "## Hosted agents on your own AKS\n\nFoundry Agent Service now lets teams deploy hosted agents to an AKS cluster they operate, in public preview. This matters for teams that cannot run agents on infrastructure they do not operate. According to the announcement, those teams previously had to choose between managed hosting and building their own agent platform.\n\n## Foundry manages, you run compute\n\nUnder this option, Foundry manages and invokes the agents, while the compute runs on the cluster the customer operates. The announcement describes it as one more way to deploy hosted agents, namely bring your own AKS, and not a separate product. The same APIs, the same azd flow and the same endpoint apply, so the deployment target changes while the way agents are created and called does not.\n\n## Choosing where compute runs\n\nThe choice is made when you create a Foundry resource. At that point you pick where hosted-agent compute runs: fully managed hosting or a connected AKS cluster. If you choose the connected cluster, Foundry installs its components on that cluster and routes each call to your agent.\n\nThe announcement also notes the alternative. If your agents do not have to stay in your own AKS environment, fully managed hosting means there is no cluster to run. The new option is therefore aimed at teams with a requirement to keep agent compute inside infrastructure they control, rather than being a replacement for managed hosting.\n\n## What stays the same\n\nThe practical point of the preview is continuity. Teams that need their own AKS environment are not asked to adopt a different product or a new set of interfaces. Because the APIs, azd flow and endpoint are described as unchanged, the difference lies in where the compute is placed and who operates it. Foundry continues to handle management and invocation of the agents, and the customer operates the cluster that provides the compute.\n\nThe feature is in public preview, as the announcement states.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "自社のインフラの外にエージェントを置けない会社だと、今回の発表で何が変わるの？",
+          "en": "If a company can't run agents outside its own infrastructure, what changes with this?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、ホステッドエージェントを自社運用のAKSクラスターにデプロイできるようになりました。Foundryが管理と呼び出しを担い、計算処理は自社のクラスターで動きます。",
+          "en": "The article says hosted agents can now be deployed to your own AKS cluster. Foundry manages and invokes them, while the compute runs on a cluster you operate."
+        },
+        {
+          "s": "a",
+          "ja": "前はそういう会社、使えなかったの？やり方も全部変わっちゃう？",
+          "en": "So before, those teams were stuck? And does the whole workflow change?"
+        },
+        {
+          "s": "b",
+          "ja": "これまでは、マネージドのホスティングか、自前でエージェント基盤を作るかの二択だったそうです。今回は別製品ではなく、APIもazdの手順もエンドポイントも従来どおりです。",
+          "en": "Until now, it was managed hosting or building your own agent platform. This isn't a separate product: the APIs, azd flow, and endpoint stay the same."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、自社のクラスターで動かしつつ、使い方は今までどおりでいいってことだね。",
+          "en": "So the big win is running on our own cluster while using it the same way as before."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ、まだパブリックプレビューです。クラスターを持たなくてよいなら、フルマネージドのほうが運用は楽だとも書かれています。",
+          "en": "Right. It's still public preview, though. The article also notes that if you don't need your own AKS, fully managed hosting means no cluster to run."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-08T03:37:55.600Z"
     }
   }
 }

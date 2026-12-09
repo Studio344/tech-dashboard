@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-09T21:01:01.106Z",
-  "count": 454,
+  "generatedAt": "2026-12-09T22:00:56.287Z",
+  "count": 452,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -11326,44 +11326,6 @@
         }
       ]
     },
-    "63ac2975fcbd2d12": {
-      "bodyJa": "devcontainerでClaude Codeを使う際、コンテナのリビルドによって認証情報と会話履歴が消える問題を取り上げ、マウント設定が実際に有効かを検証している。さらに、新しいプロジェクトでコンテナをreopenした時点から、同じ設定を自動適用する方法が示されている。\n\n## devcontainer\n\n検証環境は、WSL2上のDockerとVS Code Dev Containers拡張の組み合わせだ。devcontainer.jsonでは、イメージとして「mcr.microsoft.com/devcontainers/dotnet:1-10.0-noble」を指定し、workspaceMountによってローカルのワークスペースをコンテナ内の「/code/blzrapp」へbindしている。consistencyにはcachedが設定されている。\n\n## Claude Code設定\n\nClaude Codeには「ghcr.io/anthropics/devcontainer-features/claude-code:1.0」を使用する。あわせて、ローカル環境の「${localEnv:HOME}/.claude」をコンテナ内の「/home/vscode/.claude」へ、「${localEnv:HOME}/.claude.json」を「/home/vscode/.claude.json」へ、それぞれbindする構成だ。認証情報と会話履歴に関係するこれらの場所を、コンテナ内だけに閉じない設定となっている。\n\n## コンテナ内確認\n\n設定ファイルへ記述しただけではなく、コンテナ内部からマウント状態も確認している。確認結果では、「/home/vscode/.claude」と「/home/vscode/.claude.json」の双方に対し、「/dev/sdd」がext4としてマウントされ、rwで認識されていることが表示された。これにより、指定した2つのパスにマウント設定が反映されていることを確かめている。\n\n## 全プロジェクト適用\n\n検証では、個別のプロジェクトだけでなく、新しいプロジェクトをコンテナでreopenした時点から設定を自動適用できるかも対象としている。会話履歴の継続性を確保するため、devcontainer.jsonの記述と、コンテナ内での実際のマウント確認を分けて扱う点が重要となる。",
-      "bodyEn": "## Claude Code conversation history\n\nUsing Claude Code in a devcontainer can cause authentication information and conversation history to disappear whenever the container is rebuilt. The article tests whether bind-mount settings prevent that loss and examines whether the same setup can be applied automatically when reopening a container for a new project.\n\nThe goal is to distinguish between merely adding the configuration and confirming that it is active inside the container.\n\n## devcontainer.json settings\n\nThe configuration is added to devcontainer.json. It uses the image mcr.microsoft.com/devcontainers/dotnet:1-10.0-noble and bind-mounts the local workspace to /code/blzrapp with cached consistency.\n\nClaude Code is included through ghcr.io/anthropics/devcontainer-features/claude-code:1.0. Two additional bind mounts connect Claude Code data on the host with locations inside the container. ${localEnv:HOME}/.claude is mounted at /home/vscode/.claude, while ${localEnv:HOME}/.claude.json is mounted at /home/vscode/.claude.json. Both use cached consistency.\n\nThese mounts cover the directory and JSON file used for the authentication information and conversation history addressed by the test.\n\n## Docker and VS Code\n\nThe test environment consists of Docker running on WSL2 together with the VS Code Dev Containers extension. Rather than assuming the settings work because they appear in devcontainer.json, the verification is performed from within the running container.\n\nThe reported mount information shows /dev/sdd mounted on both /home/vscode/.claude and /home/vscode/.claude.json. In each case, the filesystem is identified as ext4 and the mount options include rw, indicating read-write access.\n\n## Automatically apply the setup\n\nThe article also addresses applying this configuration automatically when a container is reopened for a new project. Its practical focus is continuity across projects: the mount setup is intended to preserve Claude Code authentication information and conversation history through container rebuilds while making the same arrangement available when working with newly opened project containers.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "リビルドするたびに認証情報と会話履歴が消えるの？ これって大きいこと？",
-          "en": "Authentication and chat history can disappear after every rebuild? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、それを困りごととして扱い、マウント設定が実際に効いているかコンテナ内から確認しているよ。",
-          "en": "The article treats that as a real problem and checks from inside the container whether the mount settings are actually working."
-        },
-        {
-          "s": "a",
-          "ja": "その「bind mount」って、どういう仕組み？",
-          "en": "What exactly is a bind mount?"
-        },
-        {
-          "s": "b",
-          "ja": "ホスト側のファイルやフォルダを、コンテナ内の場所につないで使う仕組みだよ。今回は.claudeなどをつないでいるね。",
-          "en": "It connects host files or folders to locations inside the container. Here, it links items such as .claude."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら全プロジェクトに自動で設定して、前の会話を引き継げるようにしたいな。",
-          "en": "I’d want to apply it automatically to every project so my previous conversations can carry over."
-        },
-        {
-          "s": "b",
-          "ja": "試した環境はWSL2上のDockerとVS Code Dev Containers拡張だよ。別の環境でも同じとは、この記事だけでは断定できないね。",
-          "en": "The tested setup uses Docker on WSL2 with the VS Code Dev Containers extension. The article doesn’t establish that every other environment behaves the same way."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T20:11:06.189Z"
-    },
     "ed20d359e5c667ee": {
       "bodyJa": "Copilot Coworkが世界で一般提供となった。Microsoft 365向けのAIチーム共同作業支援機能が正式にGAへ移行し、幅広いユーザーが業務で活用できるようになった。\n\n## 一般提供開始\n\nCopilot Coworkは、Frontierで3カ月間にわたってプレビュー提供された。一般提供の開始により、Microsoft 365の利用者がAIを活用したチーム共同作業機能へ広くアクセスできる形となる。\n\nプレビュー期間中には、Fortune 500企業の半数を超える組織がCopilot Coworkを利用した。利用企業として、Accenture、Avanade、Advance Local、Capital Group、Koch、LTM、Ooredoo Qatar、Zurich Insuranceが挙げられている。\n\n## 表計算の編集\n\nあるエンジニアリングチームは、バッチジョブの表計算ファイルを安全に編集し、変更のたびに依存関係のフローチャートを生成できるようCoworkに教えた。これにより、従来は慎重な手作業を必要としていた業務が自動化されたと説明されている。\n\n単に表計算ファイルへ変更を加えるだけでなく、その変更後に依存関係を示す図を生成するところまでを一連の作業として扱った事例だ。\n\n## ファイル比較\n\n別のチームは、2つの製品バージョンにまたがる約4,000件のファイルを比較した。この作業は、従来であれば数週間を要するものだったとされる。\n\nCopilot Coworkの活用例には、表計算ファイルの編集と依存関係の可視化、製品バージョン間にある多数のファイルの比較が含まれる。いずれも、チームが実際の業務に合わせて構築した事例として示されている。",
       "bodyEn": "## General availability worldwide\n\nCopilot Cowork is now generally available worldwide, making its AI-powered team collaboration capabilities broadly accessible to Microsoft 365 subscribers. The move matters because the service has progressed from a limited preview in Frontier to general availability for wider use in day-to-day work.\n\nThe announcement presents Copilot Cowork as a team collaboration capability for Microsoft 365. Its stated focus is helping users apply AI to collaborative business tasks rather than introducing a separate new product or platform.\n\n## Three months of preview\n\nGeneral availability follows three months of preview in Frontier. According to Microsoft, more than half of the Fortune 500 is already using Copilot Cowork.\n\nThe announcement also names Accenture, Avanade, Advance Local, Capital Group, Koch, LTM, Ooredoo Qatar, and Zurich Insurance among the companies using it. Microsoft says users have built a range of workflows with Copilot Cowork during the preview period.\n\n## Batch-job spreadsheets\n\nOne engineering team taught Copilot Cowork to safely edit batch-job spreadsheets. After every change, it also generated dependency flow charts.\n\nThis workflow automated work that had previously required careful manual intervention. The example shows Copilot Cowork being applied to a sequence of connected tasks: changing spreadsheet content while also producing an updated view of dependencies after each modification.\n\n## Nearly four thousand files\n\nAnother team used Copilot Cowork to compare nearly four thousand files across two product versions. Microsoft says that work would otherwise have taken weeks.\n\nTogether, the examples describe practical uses involving spreadsheet editing, dependency-flow generation, and large-scale file comparison. With the end of the Frontier preview and the start of worldwide general availability, these AI-powered collaboration capabilities are now broadly accessible to Microsoft 365 subscribers.",
@@ -17215,44 +17177,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:37:31.637Z"
-    },
-    "12a21a63977ca880": {
-      "bodyJa": "VS Code 1.150 が2026年12月9日にリリースされた。中心となるのは、Agents ウィンドウの1つのセッションで複数のローカルフォルダーや Git リポジトリを扱えるようになった点だ。あわせて、スマホやブラウザからの続き作業と、デバッグ中の状態をエージェントに渡す機能も加わった。\n\n## マルチルート Agents\n\n公式のリリースノートは、今回の更新を「フォルダーやリポジトリをまたぐ作業で、セッションを分けなくてよくなった」という趣旨で書き出している。これまでは作業対象ごとにセッションを分ける必要があったが、1.150 では Agents ウィンドウの1つのセッションに、複数のローカルフォルダーと Git リポジトリをまとめて入れられる。\n\n## 動く場所の違い\n\n注意したいのは、機能ごとに動作する場所が異なることだ。たとえばマルチルートが使えるのはローカルのセッションだけで、リモートホスト、Dev Container、Cloud セッションは対象外とされている。どの機能がどの環境で動くのかを先に押さえておくと、リリースノートを読み解きやすくなる。\n\n## 続きとデバッグ文脈\n\n1.150 では、スマホやブラウザから作業の続きを行えるようになった。リモートホストで自分のモデルを使う機能も追加されている。さらに、デバッグ中の状態をエージェントに渡せるようになり、実行中の状況を踏まえた作業を任せやすくなるとされる。\n\n## Experimental に注意\n\n1.150 の目玉機能の多くは Experimental / Preview の位置づけで、設定名や画面の文言は今後変わる可能性がある。対象は VS Code 1.150（Stable）で、Agents ウィンドウと Copilot を使っている人が主な読者になる。有効化の際は、設定項目の名称が変更される場合があることを念頭に置いておきたい。",
-      "bodyEn": "VS Code 1.150 reached Stable on December 9, 2026, and a Japanese roundup has summarized what changed, where each feature runs, and what to watch for. It matters mainly for people who use the Agents window and Copilot, since the headline changes affect how sessions are organized.\n\n## Multi-Root Agents\n\nAccording to the roundup, a single session in the Agents window can now include multiple local folders and Git repositories. The official release notes, as the article describes them, open by saying that work spanning folders or repositories no longer requires splitting it into separate sessions.\n\n## Continuing on Mobile and Debug Context\n\nThe release notes also list several additions. Sessions can be continued from a phone or a browser. Users can run their own model on a remote host. And state from an in-progress debugging session can be handed to the agent. The summary offers no further detail on how these work, and the author says hands-on testing will come later in separate per-feature articles.\n\n## Where Each Feature Runs\n\nThe author says the most confusing part of the release notes is that features work in different places. The clearest example is multi-root support: it applies only to local sessions. Remote hosts, Dev Containers, and Cloud sessions are not covered. The author suggests keeping this map in mind before reading the rest of the notes.\n\n## Experimental and Preview Status\n\nMany of the main 1.150 features are labeled Experimental or Preview. The article warns that setting names and on-screen wording may change in future releases, so Copilot users should expect adjustments. The roundup is based on the official release notes, related documentation, and overseas commentary rather than on the author's own testing. It includes checks of the relevant settings and how to enable them, with screenshots, but it does not report verified behavior.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「セッションを分けなくていい」って、具体的には何ができるようになったの？",
-          "en": "What does \"no need to split sessions\" actually mean here? What can I do now?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、Agentsウィンドウの1つのセッションに、複数のローカルフォルダーとGitリポジトリを入れられるようになった、という話だよ。",
-          "en": "Here, one session in the Agents window can now hold multiple local folders and Git repositories together."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、フォルダーやリポジトリをまたいで作業する人が楽になるのかな？",
-          "en": "So people who work across several folders or repos would have an easier time, right?"
-        },
-        {
-          "s": "b",
-          "ja": "そういう場面に合いそうだね。ほかに、スマホやブラウザからの続き作業と、デバッグ中の状態をエージェントに渡す機能も加わったと書かれているよ。",
-          "en": "That seems like the fit. The article also mentions continuing from mobile or a browser, and passing debug state to agents."
-        },
-        {
-          "s": "a",
-          "ja": "複数の場所をまたぐ作業、どこからでも続き、デバッグ連携が増えたんだね。全部すぐ使えるのかな？",
-          "en": "So: work across places, continue from anywhere, and debug handoff. Can I use all of it right away?"
-        },
-        {
-          "s": "b",
-          "ja": "目玉機能の多くはExperimental／Preview扱いで、設定名や画面の文言が変わるかもしれないよ。マルチルートもローカルのセッションだけが対象なんだ。",
-          "en": "Most headline features are Experimental or Preview, so setting names and wording may change. Multi-root also only works in local sessions."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-09T20:08:43.020Z"
     }
   }
 }

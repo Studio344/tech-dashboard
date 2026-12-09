@@ -51,6 +51,30 @@ function canonical(path: string): string {
   return new URL(path, `${SITE_URL}/`).href;
 }
 
+/**
+ * The two live entries the per-entry policy tests derive their cases from: one
+ * that meets the index criteria (so it has a real body) and one addressable,
+ * released entry without a body. They may come from any tier or lane; tests
+ * copy them into the tier, lane or hold state under test instead of requiring
+ * that combination to exist in the data being published. The only thing still
+ * asked of the corpus is that it holds at least one of each at all, which
+ * fails only when every body is gone or every entry has one.
+ */
+function policyProbes() {
+  const details = [...ALL_ENTRIES, ...ARCHIVE_WARM_ENTRIES];
+  const bodied = details.find((entry) => meetsDetailIndexCriteria(entry));
+  const bodyless = details.find(
+    (entry) =>
+      isAddressableDetailEntry(entry)
+      && entry.publicationHold !== true
+      && !NON_INDEXABLE_SOURCE_TYPES.has(String(entry.sourceType))
+      && !hasRealBody(entry),
+  );
+  expect(bodied, "corpus holds an entry that meets the index criteria").toBeTruthy();
+  expect(bodyless, "corpus holds an addressable entry without a real body").toBeTruthy();
+  return { bodied: bodied!, bodyless: bodyless! };
+}
+
 describe("sitemap", () => {
   it("shares a JSON-free detail addressability policy", () => {
     const entries = collectAddressableDetailEntries(
@@ -256,40 +280,28 @@ describe("sitemap", () => {
   });
 
   it("per-entry criteria still exclude cold and body-less details and keep bodied hot and warm ones", () => {
-    const liveIds = new Set(ALL_ENTRIES.map((entry) => entry.id));
-    const coldEntries = ALL_ENTRIES.filter((entry) => entry.archiveTier === "cold");
-    const qualifyingHot = ALL_ENTRIES.find(
-      (entry) => entry.archiveTier === "hot" && meetsDetailIndexCriteria(entry),
-    );
-    const bodylessHot = ALL_ENTRIES.find(
-      (entry) =>
-        entry.archiveTier === "hot"
-        && isAddressableDetailEntry(entry)
-        && !hasRealBody(entry),
-    );
-    const qualifyingWarm = ARCHIVE_WARM_ENTRIES.find((entry) =>
-      meetsDetailIndexCriteria(entry),
-    );
-    const bodylessArchiveOnlyWarm = ARCHIVE_WARM_ENTRIES.find(
-      (entry) =>
-        !liveIds.has(entry.id)
-        && isAddressableDetailEntry(entry)
-        && !meetsDetailIndexCriteria(entry),
-    );
+    // This suite also runs inside every Publisher full reconcile, against the
+    // data that run is about to publish (.github/workflows/publisher.yml). How
+    // many entries sit in each tier with or without a body moves hour to hour:
+    // only 0-1 hot entries qualified from late November 2026 on, and requiring
+    // one stopped publishing for about ten hours on 2026-11-30. The policy is
+    // per entry, so the tier cases are re-tiered copies of the two
+    // policyProbes() entries; nothing here depends on the live tier mix.
+    const { bodied, bodyless } = policyProbes();
 
-    expect(coldEntries.length).toBeGreaterThan(0);
-    expect(qualifyingHot, "fixture includes a bodied hot entry").toBeTruthy();
-    expect(bodylessHot, "fixture includes a body-less hot entry").toBeTruthy();
-    expect(qualifyingWarm, "fixture includes a bodied warm entry").toBeTruthy();
-    expect(
-      bodylessArchiveOnlyWarm,
-      "fixture includes a body-less archive-only warm entry",
-    ).toBeTruthy();
+    expect(meetsDetailIndexCriteria({ ...bodied, archiveTier: "hot" })).toBe(true);
+    expect(meetsDetailIndexCriteria({ ...bodied, archiveTier: "warm" })).toBe(true);
+    expect(meetsDetailIndexCriteria({ ...bodied, archiveTier: "cold" })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodied, archiveTier: "dropped" })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodied, publicationHold: true })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodyless, archiveTier: "hot" })).toBe(false);
+    expect(meetsDetailIndexCriteria({ ...bodyless, archiveTier: "warm" })).toBe(false);
 
-    for (const entry of coldEntries) {
+    // Universal over whatever the corpus holds; an empty cold tier is fine.
+    for (const entry of ALL_ENTRIES) {
+      if (entry.archiveTier !== "cold") continue;
       expect(meetsDetailIndexCriteria(entry)).toBe(false);
     }
-    expect(meetsDetailIndexCriteria(bodylessHot!)).toBe(false);
   });
 
   it("per-entry criteria require a real body and allow only the declared exclusion reasons", () => {
@@ -330,22 +342,24 @@ describe("sitemap", () => {
       NON_INDEXABLE_SOURCE_TYPES.has(String(entry.sourceType)),
     );
 
-    expect(releaseLane.length, "corpus still carries release/changelog details")
-      .toBeGreaterThan(0);
-    const bodiedReleaseLane = releaseLane.filter((entry) => hasRealBody(entry));
-    expect(
-      bodiedReleaseLane.length,
-      "exclusion is load-bearing: some release entries do have a real body",
-    ).toBeGreaterThan(0);
+    // Load-bearing check on a re-laned copy of an entry that does qualify, so
+    // it holds whether or not the corpus currently carries a bodied release
+    // entry (that count is a property of the data, not of the rule).
+    const { bodied } = policyProbes();
+    expect(NON_INDEXABLE_SOURCE_TYPES.size).toBeGreaterThan(0);
+    for (const sourceType of NON_INDEXABLE_SOURCE_TYPES) {
+      const reLaned = { ...bodied, sourceType };
+      expect(hasRealBody(reLaned), `${sourceType} copy keeps its real body`).toBe(true);
+      expect(meetsDetailIndexCriteria(reLaned), `${sourceType} lane is excluded`).toBe(false);
+      // The route itself must stay reachable -- de-indexing must never 404.
+      expect(isAddressableDetailEntry(reLaned)).toBe(true);
+    }
 
     for (const entry of releaseLane) {
+      expect(meetsDetailIndexCriteria(entry)).toBe(false);
       expect(isIndexableDetailEntry(entry)).toBe(false);
       expect(detailRobotsContent(entry)).toBe(DETAIL_ROBOTS_NOINDEX);
       expect(urls.has(canonical(detailPath(entry.id)))).toBe(false);
-    }
-
-    // The route itself must stay reachable -- de-indexing must never 404.
-    for (const entry of bodiedReleaseLane) {
       expect(isAddressableDetailEntry(entry)).toBe(true);
     }
   });
@@ -354,16 +368,9 @@ describe("sitemap", () => {
     // Fail-open on the descriptive field is deliberate (see the module doc):
     // a caller forgetting to thread sourceType must not silently de-index the
     // whole site. The corpus-level tests above are what catch a real gap.
-    const bodied = collectAddressableDetailEntries(ALL_ENTRIES, ARCHIVE_WARM_ENTRIES)
-      .find(
-        (entry) =>
-          hasRealBody(entry)
-          && !NON_INDEXABLE_SOURCE_TYPES.has(String(entry.sourceType))
-          // A held entry is legitimately non-indexable, so it cannot probe the
-          // missing-sourceType fail-open path.
-          && entry.publicationHold !== true,
-      );
-    expect(bodied, "fixture has a bodied non-release released entry").toBeTruthy();
+    // The probe qualifies, so it is bodied, released and outside the excluded
+    // lane: exactly what the missing-sourceType fail-open path needs.
+    const { bodied } = policyProbes();
     const { sourceType: _dropped, ...withoutSourceType } = bodied as Record<string, unknown>;
     expect(meetsDetailIndexCriteria(withoutSourceType as never)).toBe(true);
   });

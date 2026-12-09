@@ -1179,17 +1179,21 @@ test.describe("Publisher generated artifact", () => {
     ).bodies;
     // Detail routes require both a hot/warm tier and a usable summary
     // (detail-addressability.ts): summary-pending shells are no longer built.
-    const hot = index.entries.find(
-      (entry) =>
-        entry.archiveTier === "hot"
-        && isAddressableDetailEntry(entry)
-        && isRealBodyRecord(bodies[entry.id])
-        // Must also clear the lane policy and the publication gate, or the
-        // sitemap assertion below would be checking a page that is correctly
-        // excluded (noindex).
-        && !isNonIndexableLane(entry)
-        && SITE_GATE.isReleased(entry.id),
+    // A hot entry clears the index criteria only when it also has a real body,
+    // sits outside the release/changelog lane and is released by the
+    // publication gate. The live corpus holds 0-1 of those at a time, and this
+    // spec gates every Publisher full reconcile, so requiring one would stop
+    // publishing whenever the count is 0 (as the unit suite did on
+    // 2026-11-30). Reachability is checked on any addressable hot entry; the
+    // sitemap expectation follows whether the chosen entry qualifies.
+    const hotQualifies = (entry: DetailAddressableEntry): boolean =>
+      isRealBodyRecord(bodies[entry.id])
+      && !isNonIndexableLane(entry)
+      && SITE_GATE.isReleased(entry.id);
+    const addressableHot = index.entries.filter(
+      (entry) => entry.archiveTier === "hot" && isAddressableDetailEntry(entry),
     );
+    const hot = addressableHot.find(hotQualifies) ?? addressableHot[0];
     // A summarized cold row keeps a reachable noindex route (card titles land
     // in-site); its decayed content still stays out of the sitemap.
     const cold = index.entries.find(
@@ -1240,7 +1244,7 @@ test.describe("Publisher generated artifact", () => {
     expect(await coldResponse.text()).toMatch(
       /<meta\s+name="robots"\s+content="noindex,\s*follow"\s*\/?>/,
     );
-    if (DETAIL_PAGES_INDEXABLE) {
+    if (DETAIL_PAGES_INDEXABLE && hotQualifies(hot!)) {
       expect(sitemap).toContain(`<loc>${SITE_URL}/e/${hot!.id}/</loc>`);
     } else {
       expect(sitemap).not.toContain(`<loc>${SITE_URL}/e/${hot!.id}/</loc>`);

@@ -241,8 +241,40 @@ export function validateIndexFreshness(body, nowMs = Date.now()) {
       health.sourcesAttempted === 0 || health.sourcesOk > 0,
       `data/index.json health reports all ${health.sourcesAttempted} sources failed`,
     );
+    const stall = summaryQueueStall(health);
+    if (stall?.severity === "error") errors.push(stall.message);
+    else if (stall) warnings.push(stall.message);
   }
   return { errors, warnings, ageMinutes };
+}
+
+/**
+ * The summary Queue backlog is the number of entries still waiting for a
+ * summary (summary-queue.ts eligibleCount), and each Publisher run sends at
+ * most `queueCap` of them. While the consumer drains the Queue the backlog
+ * stays at a few entries; on 2026-11-27 both Queues were Paused in Cloudflare
+ * and the backlog climbed to 66-87 with no error anywhere. A backlog above
+ * one run's cap is a warning; at twice the cap the consumer is not draining.
+ * Older snapshots without the telemetry are skipped rather than failed.
+ */
+export function summaryQueueStall(health) {
+  const backlog = health?.summaryQueueBacklog;
+  const cap = health?.queueCap;
+  if (health?.queueMode !== "enabled") return null;
+  if (!Number.isInteger(backlog) || !Number.isInteger(cap) || cap <= 0) return null;
+  if (backlog >= cap * 2) {
+    return {
+      severity: "error",
+      message: `summary Queue backlog is ${backlog}, at least twice the per-run cap of ${cap}: the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused)`,
+    };
+  }
+  if (backlog > cap) {
+    return {
+      severity: "warning",
+      message: `summary Queue backlog is ${backlog}, above the per-run cap of ${cap}`,
+    };
+  }
+  return null;
 }
 
 export function validatePublicDeployment(indexBody, metricsBody) {

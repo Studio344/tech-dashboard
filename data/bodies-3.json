@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-09T09:30:58.204Z",
-  "count": 453,
+  "generatedAt": "2026-12-09T10:31:00.068Z",
+  "count": 454,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -17215,6 +17215,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:37:31.637Z"
+    },
+    "fcf91cc87c2b87dd": {
+      "bodyJa": "langchain 1.5.3 は、1.5.2 からの変更をまとめたリリースです。langgraph 1.3 を許容する対応に加え、止まった MCP 呼び出しの扱いとストリーム異常終了の検出が改善されています。\n\n## MCP呼び出しの停止\n\nlangchain では、応答が止まった MCP 呼び出しをタイムアウトさせ、その失敗をモデルへ返すようになりました（#42249）。呼び出しが停止したままになるのではなく、失敗した事実がモデルに伝わる形になります。\n\nあわせて、依存関係の範囲を調整する変更（#42353）により、langgraph 1.3 が許容されるようになっています。\n\n## ストリームの異常終了\n\ncore には、ストリームが終了シグナルなしに終わった場合に IncompleteStreamError を送出する変更が入りました（#42321）。終了シグナルを伴わずに途切れたストリームは、例外として検出されることになります。\n\n## BaseMessage\n\ncore では、すべての BaseMessage にデフォルトで id が付与されるようになりました（#42073）。メッセージを作成する際に id を明示しなくても、各メッセージが id を持つ挙動になります。\n\n## Responsesツール\n\nopenai 関連では、Responses のツールで strict が未設定の場合に strict: false を送信する修正が入っています（#42311）。\n\nそのほか、Python 3.10 の削除後に生じた整理（#41860）や、/libs/langchain_v1 における filelock の 4.2.5 から 4.3.0 への更新（#42295）が含まれます。テスト面では、モデルのダンプに anthropic_auth_token が含まれる前提への変更（#42251）と、設定可能なモデルのテストをトークンのデフォルト値から切り離す変更（#42227）が入りました。バージョン 1.5.3 自体の更新は #42354 として記録されています。\n\n変更一覧の末尾は途中で切れていますが、確認できる範囲では、エージェントの実行中に起こりうる停止やストリームの途切れを扱いやすくする修正が中心です。",
+      "bodyEn": "langchain 1.5.3 has been released, with changes listed relative to the 1.5.2 release. For developers building agents, the notable items concern how failures are handled and which dependency versions are accepted.\n\n## langchain 1.5.3 release\n\nThe release entry is tracked as pull request #42354. It includes a chore to allow langgraph 1.3 (#42353), so the package is now permitted to work alongside that version of langgraph. The release notes also list a dependency bump of filelock from 4.2.5 to 4.3.0 in the libs/langchain_v1 directory (#42295).\n\n## Stalled MCP calls\n\nA new feature in langchain (#42249) times out stalled MCP calls and returns the failures to the model. The practical effect, as the change is titled, is that a call that stops responding no longer simply hangs. The failure is passed back to the model instead.\n\n## Stream and message changes\n\nTwo changes touch core behavior. The first (#42321) raises IncompleteStreamError when a stream ends without a finish signal, so an abnormally terminated stream is reported as an error. The second (#42073) gives every BaseMessage an id by default.\n\nThere is also an OpenAI fix (#42311). It sends strict: false on Responses tools when strict is unset.\n\n## Cleanups and test updates\n\nThe release includes a refactor of cleanups after Python 3.10 removal (#41860). Two test changes are listed as well. One updates tests in langchain and langchain-classic to expect anthropic_auth_token in model dumps (#42251). The other decouples configurable model tests in langchain from token defaults (#42227).\n\nThe release list also names a further fix touching core, langchain, langchain-classic and anthropic, but its details are not given here.\n\nAccording to the release summary, the combined effect of the langgraph 1.3 support, the MCP timeout handling and the stream error is to make agents more robust. The source was published on 2026-12-09.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "止まったMCP呼び出しをタイムアウトさせて、失敗をモデルに返すんだって。これって大きいこと？",
+          "en": "Stalled MCP calls now time out, and the failure goes back to the model? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "エージェントの堅牢性を上げる変更として挙げられてるよ。止まった呼び出しをそのままにせず、失敗をモデルに伝える形になったんだ。",
+          "en": "It's listed as a robustness boost for agents. Instead of leaving a stalled call hanging, the failure gets passed back to the model."
+        },
+        {
+          "s": "a",
+          "ja": "ストリームが終了シグナルなしで終わると、IncompleteStreamError が出るの？ ストリームってなんだっけ？",
+          "en": "And a stream ending without a finish signal raises IncompleteStreamError? Wait, what's a stream again?"
+        },
+        {
+          "s": "b",
+          "ja": "ストリームは、応答が少しずつ流れて届く形のことだよ。終了シグナルがないまま終わったら、黙らずにエラーで知らせる変更なんだ。",
+          "en": "A stream is a response that arrives bit by bit. If it ends without a finish signal, you now get an error instead of silence."
+        },
+        {
+          "s": "a",
+          "ja": "自分でエージェントを作るなら、ツールが止まっても失敗をモデルが知ってくれるのは安心かも。",
+          "en": "If I built an agent, it'd be reassuring that the model learns about a failure even when a tool stalls."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。今回は1.5.2からの更新で、langgraph 1.3を許可する変更も入ってる。組み合わせて使うなら、環境は確認してね。",
+          "en": "Right. This update is on top of 1.5.2 and also allows langgraph 1.3. If you combine them, check your environment first."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-09T09:38:04.213Z"
     }
   }
 }

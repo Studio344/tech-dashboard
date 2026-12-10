@@ -1352,8 +1352,8 @@ test.describe("TECH Dashboard smoke", () => {
   });
 
   // Page-type canvas split: the timeline and list pages stop at 1360px, while
-  // article pages (/e/<id>/) keep the wider 1680px canvas for prose plus rails.
-  test("article pages keep the 1680px canvas while the timeline stops at 1360px", async ({ page }) => {
+  // article pages (/e/<id>/) use the wider 1480px canvas for prose plus rails.
+  test("article pages use the 1480px canvas while the timeline stops at 1360px", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: { id: string }[];
     };
@@ -1378,11 +1378,11 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${articleEntry!.id}/`);
     await expect(page.locator(".layout.entry-layout")).toBeVisible();
     const article = await measureCanvas(".layout.entry-layout");
-    expect(article.contentMax, "article pages override the shared canvas").toBe("1680px");
+    expect(article.contentMax, "article pages override the shared canvas").toBe("1480px");
     const articleLayout = requirePresent(article.layout, "article canvas geometry is unavailable");
     const articleHeader = requirePresent(article.header, "article header geometry is unavailable");
-    expect(articleLayout.width, "article canvas uses the 1680px limit").toBeGreaterThanOrEqual(1670);
-    expect(articleLayout.width, "article canvas does not stretch past 1680px").toBeLessThanOrEqual(1680);
+    expect(articleLayout.width, "article canvas uses the 1480px limit").toBeGreaterThanOrEqual(1470);
+    expect(articleLayout.width, "article canvas does not stretch past 1480px").toBeLessThanOrEqual(1480);
     expect(Math.abs(articleHeader.left - articleLayout.left), "article header follows the article canvas")
       .toBeLessThanOrEqual(1);
     expect(article.noScroll).toBe(true);

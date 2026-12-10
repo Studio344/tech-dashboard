@@ -199,6 +199,9 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         right: rightRect,
         readingCard: box(".layout.entry-layout > aside.right .reading-card"),
         prose: box(".ed-body-prose.i18n-ja"),
+        columnBlocks: [
+          ".ed-title", ".ed-tldr", ".ed-reaction-panel", ".ed-topics", ".ed-meta-details",
+        ].map((selector) => ({ selector, rect: box(selector) })),
         chat: box(".ed-chat"),
         tabbar: box(".mobile-tabbar"),
         footer: {
@@ -249,6 +252,23 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(Math.abs(chat.right - prose.right), `${scope}: dialogue ends at the JA prose edge`)
       .toBeLessThanOrEqual(1);
     expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(641);
+    for (const required of [".ed-title", ".ed-meta-details"]) {
+      expect(layout.columnBlocks.find((block) => block.selector === required)?.rect,
+        `${scope}: ${required} is rendered`).not.toBeNull();
+    }
+    for (const { selector, rect } of layout.columnBlocks) {
+      if (!rect) continue;
+      if (width >= 821) {
+        // One reading column: card blocks share the prose edges from 821px.
+        expect(Math.abs(rect.left - prose.left), `${scope}: ${selector} starts at the JA prose edge`)
+          .toBeLessThanOrEqual(1);
+        expect(Math.abs(rect.right - prose.right), `${scope}: ${selector} ends at the JA prose edge`)
+          .toBeLessThanOrEqual(1);
+      } else {
+        expect(Math.abs(rect.left - (article.left + 18)), `${scope}: ${selector} keeps the mobile inset`)
+          .toBeLessThanOrEqual(2);
+      }
+    }
     expect(Math.abs((main.left + main.right - prose.left - prose.right) / 2),
       `${scope}: prose centered inside its article track`).toBeLessThanOrEqual(2);
     expect(layout.chatHead.position, `${scope}: dialogue header must not stick over prose`)

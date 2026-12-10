@@ -10,7 +10,7 @@ import {
 import { deriveQueueDisplay } from "../lib/queue-health.ts";
 import { deriveWorkerRunStatus, WORKER_RUN_STATE_COPY } from "../lib/run-health.ts";
 import { OPML_HREF, OPML_MEDIA_TYPE, OPML_TITLE } from "../lib/feed-catalog.ts";
-import { ADSENSE_CLIENT_ID, SITE_URL } from "../lib/site.ts";
+import { ADSENSE_CLIENT_ID, GA_MEASUREMENT_ID, SITE_URL } from "../lib/site.ts";
 import type { LocalizedPageMetadata } from "../lib/social-metadata.ts";
 import ArxivIcon from "../components/icons/ArxivIcon.astro";
 
@@ -175,6 +175,23 @@ const footerLastRunRelative = footerLastRunAt
       never clicks "allow" would otherwise find no AdSense code on the page.
     */}
     <meta name="google-adsense-account" content={ADSENSE_CLIENT_ID} />
+    {/*
+      Google Analytics 4 (standard gtag.js snippet). Loaded only on the
+      production host so pages.dev, local preview, and E2E never send hits.
+      Disclosed on /privacy (Google Analytics entry).
+    */}
+    <script is:inline define:vars={{ gaMeasurementId: GA_MEASUREMENT_ID, gaProductionHostname: new URL(SITE_URL).hostname }}>
+      if (window.location.hostname === gaProductionHostname) {
+        var gaLoader = document.createElement("script");
+        gaLoader.async = true;
+        gaLoader.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(gaMeasurementId);
+        document.head.appendChild(gaLoader);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function gtag() { window.dataLayer.push(arguments); };
+        window.gtag("js", new Date());
+        window.gtag("config", gaMeasurementId);
+      }
+    </script>
     {metadata && (
       <>
         <meta property="og:type" content={metadata.type} />

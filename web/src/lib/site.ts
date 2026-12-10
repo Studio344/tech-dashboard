@@ -1,8 +1,14 @@
 export const SITE_URL = "https://techdb.studio344.net";
 export const ADSENSE_CLIENT_ID = "ca-pub-3044810068333301";
+/**
+ * Google Analytics 4 measurement ID. Portal.astro loads gtag.js with it only
+ * on the production host (hostname of SITE_URL), so pages.dev, local preview,
+ * and E2E runs never send hits.
+ */
+export const GA_MEASUREMENT_ID = "G-2340PJKDVF";
 export const PUBLIC_OPERATOR_NAME = "Studio344";
 export const PRIVACY_JURISDICTION = "Japan";
-export const PRIVACY_LAST_UPDATED = "2026-08-27";
+export const PRIVACY_LAST_UPDATED = "2026-12-10";
 /** Public health endpoint of the harness worker — no secrets, safe for browser fetch. */
 export const WORKER_HEALTH_URL = "https://tech-dashboard-harness.himiyosh.workers.dev/health";
 /** Public source repository — used for the "report an issue" path on About/Status. */

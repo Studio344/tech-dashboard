@@ -88,9 +88,11 @@ test("share controls preserve card content and stay clear of neighboring links",
       if (!action || !articleLink) return null;
       const overlaps = action.left < articleLink.right && action.right > articleLink.left
         && action.top < articleLink.bottom && action.bottom > articleLink.top;
+      const shareNode = node.querySelector("[data-article-share]")!;
       return {
         actionWidth: action.width,
         actionHeight: action.height,
+        pillHeight: Number.parseFloat(getComputedStyle(shareNode, "::before").height),
         overlaps,
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
@@ -98,6 +100,9 @@ test("share controls preserve card content and stay clear of neighboring links",
     expect(geometry, `card controls at ${width}px`).not.toBeNull();
     expect(geometry!.actionWidth).toBeGreaterThanOrEqual(44);
     expect(geometry!.actionHeight).toBeGreaterThanOrEqual(44);
+    // The visible pill stays compact; the 44px box is an invisible hit area.
+    expect(geometry!.pillHeight, `card share pill at ${width}px`).toBeGreaterThanOrEqual(26);
+    expect(geometry!.pillHeight, `card share pill at ${width}px`).toBeLessThanOrEqual(32);
     expect(geometry!.overlaps).toBe(false);
     expect(geometry!.overflow).toBeLessThanOrEqual(0);
   }

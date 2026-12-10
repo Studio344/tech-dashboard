@@ -26,9 +26,19 @@
   --tutorial-bg: #4d2d0a;
   --layer-verification: 140;
   --layer-toast: 150;
-  --content-max: 1680px;
+  /* 1360px keeps the single-column timeline card near the 640px prose measure
+     (main ≈ 770–800px between both rails) instead of stretching it. */
+  --content-max: 1360px;
   --page-gutter: 24px;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
+}
+
+/* Article pages (/e/<id>/) keep the wider 1680px canvas: the 640px prose,
+   its gutters and both rails at their caps fit with room for the source
+   context rail. Only the timeline and list pages use the 1360px canvas above.
+   Header, crumb and footer follow the same canvas on each page type. */
+:root:has(.layout.entry-layout) {
+  --content-max: 1680px;
 }
 
 * {
@@ -3156,9 +3166,14 @@ main {
      squeeze it: 「元記事」/「記事詳細」 ellipsized to 「元…」 on 375px viewports. */
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  /* The card share button's 44px hit area bleeds 8px above and below its 28px
+     row (negative block margins). A 10px row gap keeps that bleed clear of
+     the 「元記事」 pill or tag chips on a wrapped neighbouring row, and 3px top
+     padding plus the 5px .card-body gap absorbs it above, so the hit area
+     never covers the summary. */
+  gap: 10px 6px;
   min-width: 0;
-  padding-top: 1px;
+  padding-top: 3px;
 }
 
 .card .tag-chip:hover {
@@ -6000,6 +6015,51 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
 .article-share:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* Timeline card share: a 28px pill with a thin teal fill (--accent-bg-2),
+   drawn by ::before inside a transparent 44px hit area, so the control reads
+   as quiet card metadata next to the tag chips and source pill while keeping
+   the touch-target contract. Only the icon carries the accent colour; the
+   label stays in body text colour. Negative block margins stop the hit area
+   from growing the footer row. */
+.article-share[data-share-variant="card"] {
+  position: relative;
+  gap: 4px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  margin-block: -8px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  isolation: isolate;
+  transition: color 0.12s;
+}
+.article-share[data-share-variant="card"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  inset-block: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 999px;
+  background: var(--accent-bg-2);
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.article-share[data-share-variant="card"] svg {
+  inline-size: 13px;
+  block-size: 13px;
+  color: var(--accent);
+}
+.article-share[data-share-variant="card"]:hover {
+  color: var(--text);
+}
+.article-share[data-share-variant="card"]:hover::before {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-bg);
 }
 .article-share[data-share-variant="featured"],
 .article-share[data-share-variant="knowledge"] {

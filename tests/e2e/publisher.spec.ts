@@ -34,6 +34,7 @@ import {
   publicRssFeeds,
 } from "../../web/src/lib/feed-catalog.ts";
 import { isArxivEntry } from "../../web/src/lib/research-lane.ts";
+import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { isRealBodyRecord } from "../../web/src/lib/body-quality.ts";
 import {
   DETAIL_PAGES_INDEXABLE,
@@ -638,19 +639,23 @@ test.describe("Publisher generated artifact", () => {
     const addressable = index.entries.filter(
       (entry) => isBuiltDetailEntry(entry),
     );
+    // The web loaders drop placeholder images (image-quality.ts) before
+    // rendering, so judge each entry by the image its page actually shows.
+    const displayedImage = (entry: (typeof addressable)[number]) =>
+      entry.image?.src && isLowQualityImageSrc(entry.image.src) ? undefined : entry.image;
     const imageBacked = addressable.find(
-      (entry) => articleSocialImage(entry.image, "JA", "EN").url !== SOCIAL_IMAGE_URL,
+      (entry) => articleSocialImage(displayedImage(entry), "JA", "EN").url !== SOCIAL_IMAGE_URL,
     );
     const imageLess = addressable.find(
       (entry) =>
         isPublishableEntry(entry)
-        && articleSocialImage(entry.image, "JA", "EN").url === SOCIAL_IMAGE_URL,
+        && articleSocialImage(displayedImage(entry), "JA", "EN").url === SOCIAL_IMAGE_URL,
     );
     expect(imageBacked, "fixture includes an addressable image-backed article").toBeTruthy();
     expect(imageLess, "fixture includes an addressable image-less article").toBeTruthy();
 
     await page.goto(`/e/${imageBacked!.id}/`, { waitUntil: "domcontentloaded" });
-    const backedExpected = articleSocialImage(imageBacked!.image, "JA", "EN");
+    const backedExpected = articleSocialImage(displayedImage(imageBacked!), "JA", "EN");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
       backedExpected.url,

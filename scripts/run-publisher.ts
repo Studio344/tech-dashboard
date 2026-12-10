@@ -697,7 +697,8 @@ export async function runPublisherCli(
     ENABLE_SUMMARY_QUEUE: "1",
     ENQUEUE_MAX_NEW: "35",
     KV_LOOKUP_CAP: "35",
-    OG_BUDGET_PER_RUN: "1",
+    // Rationale: DEFAULT_OG_BUDGET_PER_RUN in worker/src/og-image.ts.
+    OG_BUDGET_PER_RUN: "24",
     BODY_QUEUE: new DeferredQueueBatchBinding("body", effects),
     ENABLE_BODY_QUEUE: "1",
     ENRICHMENT_ENQUEUE_MAX_TOTAL: "35",

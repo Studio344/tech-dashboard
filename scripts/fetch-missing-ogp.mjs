@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+// RETIRED (2026-12-10): this script writes `entry.image` as a bare string,
+// which breaks the stored ImageRef object schema. Its YouTube thumbnail and
+// og:image logic now runs in the Publisher lane (worker/src/og-image.ts) with
+// typed failures and retries. It refuses to run; delete it with
+// `git rm scripts/fetch-missing-ogp.mjs`.
+console.error(
+  "fetch-missing-ogp.mjs is retired: it would corrupt data/index.json (image must be an object). " +
+    "og:image / YouTube thumbnails are filled by the Publisher (worker/src/og-image.ts).",
+);
+process.exit(1);
+
 /**
  * Backfill missing `image` (OGP thumbnail) for data/index.json entries.
  *

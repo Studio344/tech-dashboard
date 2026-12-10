@@ -12,6 +12,7 @@ import {
 } from "../web/src/lib/privacy-consent.ts";
 import { SITEMAP_STATIC_PATHS } from "../web/src/lib/route-inventory.ts";
 import {
+  GA_MEASUREMENT_ID,
   PRIVACY_JURISDICTION,
   PRIVACY_LAST_UPDATED,
   PUBLIC_OPERATOR_NAME,
@@ -93,8 +94,30 @@ describe("privacy consent contract", () => {
   it("publishes the confirmed operator, jurisdiction, and privacy route", () => {
     expect(PUBLIC_OPERATOR_NAME).toBe("Studio344");
     expect(PRIVACY_JURISDICTION).toBe("Japan");
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-08-27");
+    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-10");
     expect(SITEMAP_STATIC_PATHS).toContain("/privacy/");
+  });
+
+  it("loads Google Analytics from the shared layout on the production host only, and discloses it", () => {
+    const portal = readFileSync(
+      new URL("../web/src/layouts/Portal.astro", import.meta.url),
+      "utf8",
+    );
+    const page = readFileSync(
+      new URL("../web/src/pages/privacy.astro", import.meta.url),
+      "utf8",
+    );
+    expect(GA_MEASUREMENT_ID).toBe("G-2340PJKDVF");
+    const head = portal.slice(portal.indexOf("<head>"), portal.indexOf("</head>"));
+    expect(head).toContain("gaMeasurementId: GA_MEASUREMENT_ID");
+    expect(head).toContain("gaProductionHostname: new URL(SITE_URL).hostname");
+    expect(head).toContain("if (window.location.hostname === gaProductionHostname)");
+    expect(head).toContain('"https://www.googletagmanager.com/gtag/js?id="');
+    expect(head).toContain('window.gtag("config", gaMeasurementId)');
+    expect(page).toContain("このサイトでは、利用状況の把握のために Google Analytics を使用しています。");
+    expect(page).toContain("This site uses Google Analytics to understand how it is used.");
+    expect(page).toContain("<strong>Google Analytics</strong>");
+    expect(page).not.toContain("これ以外のアクセス解析サービスを追加していません");
   });
 
   it("keeps consent progressive, non-modal, and stable before client initialization", () => {

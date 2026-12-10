@@ -39,6 +39,10 @@ const REACTION_VOTER_COOKIE_NAME = "__Host-techdb_reaction_voter";
 const MOBILE_FIRST_DECISION_MAX_Y = 340;
 const LAYOUT_SUBPIXEL_EPSILON_PX = 0.01;
 const PRODUCTION_ORIGIN = "https://techdb.studio344.net";
+// Tests that emulate PRODUCTION_ORIGIN would otherwise load the real gtag.js and
+// send hits to the live GA4 property from CI; abort those requests instead.
+const GOOGLE_ANALYTICS_REQUEST =
+  /^https:\/\/(?:www\.googletagmanager\.com|(?:[a-z0-9-]+\.)*google-analytics\.com)\//;
 
 function requirePresent<T>(
   value: T | null | undefined,
@@ -60,6 +64,7 @@ async function routeProductionHostToPreview(
   page: Page,
   baseURL: string,
 ): Promise<void> {
+  await page.route(GOOGLE_ANALYTICS_REQUEST, (route) => route.abort("blockedbyclient"));
   await page.route(`${PRODUCTION_ORIGIN}/**`, async (route) => {
     const source = new URL(route.request().url());
     const target = new URL(`${source.pathname}${source.search}`, baseURL);
@@ -485,6 +490,10 @@ function reactionConfigCard(page: Page) {
 }
 
 test.describe("TECH Dashboard smoke", () => {
+  test.beforeEach(async ({ context }) => {
+    await context.route(GOOGLE_ANALYTICS_REQUEST, (route) => route.abort("blockedbyclient"));
+  });
+
   test("unknown routes return a branded 404 with recovery paths", async ({ page }) => {
     const unknownRoutes = [
       "/e/0000000000000000/",
@@ -697,6 +706,9 @@ test.describe("TECH Dashboard smoke", () => {
     // The old 2-column home-layout class must be gone (single canvas width source).
     await expect(page.locator(".home-layout")).toHaveCount(0);
     await expect(page.locator('script[src*="googlesyndication"]')).toHaveCount(0);
+    // GA4 is gated to the production host; local preview must not load gtag.js or send hits.
+    await expect(page.locator('script[src*="googletagmanager.com/gtag/js"]')).toHaveCount(0);
+    expect(await page.evaluate(() => "gtag" in window)).toBe(false);
     await expect(page.locator("article.featured")).not.toContainText(/AI \u8981\u7d04\u672a\u751f\u6210|Summary pending|\u5f8c\u7d9a\u306e Worker run/);
     await expect(page.locator(".top-rank")).not.toContainText(/AI \u8981\u7d04\u672a\u751f\u6210|Summary pending|\u5f8c\u7d9a\u306e Worker run/);
     await expect(page.locator("article.featured [data-featured-importance]")).toBeVisible();

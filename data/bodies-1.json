@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-10T21:01:03.380Z",
-  "count": 434,
+  "generatedAt": "2026-12-10T22:00:59.259Z",
+  "count": 435,
   "bodies": {
     "7b752c9b3e3af2c6": {
       "bodyJa": "AIエージェントが高度化するにつれ、誤動作や悪用が発生した際の影響範囲（ブラスト半径）も拡大する。本記事はAnthropicのエンジニアリングブログに掲載され、その上限をどう設計するかという実践的な問いに答えている。\n\n対象製品はclaude.ai・Claude Code・Coworkの3つ。それぞれ異なるユースケースと権限モデルを持つ中で、共通の封じ込め原則をどう適用したかが論点と推察される。具体的な実装詳細は原文で確認することを推奨する。\n\nエージェントの安全設計に携わる開発者や、Claudeを自社プロダクトに組み込む実務者にとって参考になる内容と見られる。",
@@ -16493,6 +16493,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-10T20:06:02.948Z"
+    },
+    "0ad8a6081a722403": {
+      "bodyJa": "VS Code 1.150 では、Agents ウィンドウの1つのセッションに複数のローカルフォルダーを入れられるようになった。別々の Git リポジトリも含められるため、バックエンドとフロントエンドにまたがる変更を、セッションを分けずにエージェントへ任せやすくなる。\n\n## 分けたセッションの悩み\n\n「API のレスポンスに項目を1つ足したい」という変更が、バックエンドとフロントエンドの2リポジトリにまたがることがある。エージェントに任せたくても、片方ずつセッションを分けると、一方の変更をもう一方へコピペで伝えることになる。\n\n2026年12月9日にリリースされた VS Code 1.150 のリリースノートは、この悩みへの答えを先頭に掲げている。「This week, working across folders and repositories no longer requires separate sessions.」という一文だ。\n\n## 1セッションで扱える範囲\n\n今回の変更で、Agents ウィンドウの1つのセッションが複数のローカルフォルダーと Git リポジトリを扱えるようになった。フォルダーやリポジトリをまたぐ作業のために、セッションを別々に用意する必要はなくなったと説明されている。\n\n## 指示ファイルの注意点\n\n運用上の落とし穴として挙げられているのが、AGENTS.md などの指示ファイルの扱いだ。これらは既定フォルダーからしか読まれない。複数のフォルダーを1セッションに入れても、既定フォルダー以外に置いた指示ファイルが読まれるわけではない。複数リポジトリで作業を任せる際は、この点を踏まえて指示ファイルの置き場所を考える必要がある。\n\n## Experimental\n\nマルチルートのワークスペース機能は Experimental の位置づけで、有効化には sessions.workspaces.enabled を使う。設定名や画面の文言は今後変わる可能性があるとされている。\n\n筆者は公式のリリースノートとドキュメント、microsoft/vscode の Issue（テスト計画を含む）、海外の記事を読んだうえで、手元の Windows のデモ環境でも動作を試している。",
+      "bodyEn": "## Separate sessions no longer required\n\nChanges that span a backend and a frontend repository are a common problem for agent-assisted work. According to the article, splitting the work into one session per repository forces the developer to copy changes from one session to the other by hand. VS Code 1.150 targets this pain point directly.\n\nThe release notes, published on December 9, 2026, open with this line: \"This week, working across folders and repositories no longer requires separate sessions.\" In VS Code 1.150, a single session in the Agents window can now hold multiple local folders, including separate Git repositories.\n\n## Multi-root workspaces are Experimental\n\nThe multi-root workspace capability is marked Experimental and is controlled by the setting sessions.workspaces.enabled. The author warns that setting names and on-screen wording may change in the future, so anyone trying it should treat the current behavior as provisional.\n\nThe article is a Japanese-language piece written for an Advent Calendar 2026 entry. The author says it draws on the official release notes and documentation, issues in the microsoft/vscode repository (including a test plan), and overseas articles. The author also tried the feature in a Windows demo environment.\n\n## Instruction files and the default folder\n\nOne caveat the article highlights concerns instruction files such as AGENTS.md. These files are read only from the default folder. In a session that spans several repositories, instruction files kept in the other folders are therefore not picked up automatically. Anyone relying on per-repository instructions should keep this in mind when combining repositories in one session.\n\n## What the article covers\n\nThe article says it organizes four points around multi-root agent sessions, with the instruction-file limitation as the first pitfall it names. Its title also points to notes on workspaces and worktrees. Beyond what is described here, the details of those points are left to the full text.\n\nThe practical takeaway is that a single Agents session can now cover a change that touches both a backend and a frontend repository, such as adding one field to an API response. The experimental status and the default-folder rule for instruction files are the main points to check before depending on it.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "バックエンドとフロントの両方にまたがる変更をエージェントに頼むとき、普段の作業は何が変わるの？",
+          "en": "When a change touches both backend and frontend, what actually changes in my day-to-day work with the agent?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、1つのセッションに複数のフォルダーやGitリポジトリを入れられます。片方の変更をもう片方へコピペで伝える手間が減る、という話です。",
+          "en": "The article says one session can now hold several folders and Git repos. So you'd no longer copy changes from one session into the other."
+        },
+        {
+          "s": "a",
+          "ja": "前は、リポジトリごとにセッションを分けるしかなかったのかな？",
+          "en": "So before this, you had to split sessions per repository?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、これまでは片方ずつセッションを分けてコピペで伝えることになる、と書かれています。リリースノートも「別セッションが不要になった」と言っていますね。",
+          "en": "The article describes splitting sessions and copy-pasting between them. The release note quoted also says separate sessions are no longer required."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、複数リポジトリを1つの場所でまとめて任せられることだね。でも気をつけることもある？",
+          "en": "So the big win is handing off multiple repos in one place. Is there anything to watch out for?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。AGENTS.mdなどの指示ファイルは既定フォルダーからしか読まれません。またこの機能はExperimentalなので、設定名や画面の文言は変わるかもしれません。",
+          "en": "Yes. Instruction files like AGENTS.md load only from the default folder. And the feature is Experimental, so setting names and wording may change."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T16:57:04.575Z"
     }
   }
 }

@@ -41,6 +41,7 @@ import {
 import { isKnowledgeEligibleEntry } from "./knowledge-eligibility.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "./release-signal.ts";
 import { isOffTopicForHero } from "./hero-relevance.ts";
+import { withoutLowQualityImage } from "./image-quality.ts";
 import { isDefaultMutedCategory } from "./category-visibility.ts";
 import { sourceAuthority } from "./source-meta.ts";
 import { normalizeTagKey } from "./tag-normalize.ts";
@@ -175,8 +176,10 @@ function sameTitleValue(left: string, right: string): boolean {
     right.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase();
 }
 
+// Known placeholder thumbnails (GitHub avatars, arXiv logo, generic banners)
+// render as "no image" even before the Publisher rewrites stored entries.
 export const RAW_ENTRIES: readonly NormalizedEntry[] = applyPublicationGate(
-  data.entries,
+  data.entries.map(withoutLowQualityImage),
   SITE_PUBLICATION_GATE,
 );
 /** Entries with a real, generated AI summary (decision-critical slots, feeds). */

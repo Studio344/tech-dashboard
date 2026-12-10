@@ -126,7 +126,7 @@ describe("Cloudflare Worker deploy config", () => {
     expect(runner).toContain('ENABLE_SUMMARY_QUEUE: "1"');
     expect(runner).toContain('ENQUEUE_MAX_NEW: "35"');
     expect(runner).toContain('KV_LOOKUP_CAP: "35"');
-    expect(runner).toContain('OG_BUDGET_PER_RUN: "1"');
+    expect(runner).toContain('OG_BUDGET_PER_RUN: "24"');
     expect(registry).toContain("maxArticleDateFetches: 4");
     expect(registry).toContain("maxEntriesPerRun: 4");
     expect(harnessConfig).toContain('binding = "SUMMARY_QUEUE"');

@@ -72,7 +72,7 @@
 | 実行頻度 | **毎時 / 24 run×日** |
 | ソースローテーション | Publisher対象ソース ÷ 6 batch (`hour % 6`)、個別ソースはおおむね6時間ごと |
 | 1 実行あたり Queue 投入上限 | `ENQUEUE_MAX_NEW = 35` |
-| 1 実行あたり og:image fetch 上限 | `OG_BUDGET_PER_RUN = 1` |
+| 1 実行あたり og:image fetch 上限 | `OG_BUDGET_PER_RUN = 24`（同一ホスト 4 件まで、並列 4、5 秒 timeout。失敗は種類別に `og.v1` へ記録し back-off 後に再取得。詳細は `worker/src/og-image.ts`） |
 | ソースあたり取得上限 | `PER_SOURCE_CAP = 15` (arxiv の 400+/日 を抑制) |
 | index エントリ総数上限 | `INDEX_LIMIT = 2000` |
 | Cloudflare bridge request | body size、job count、KV/Queue allowlistで制御 |

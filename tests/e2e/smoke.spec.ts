@@ -20,6 +20,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { isBuiltDetailEntry } from "./detail-route-fixture.ts";
+import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import { hasMeaningfulSourceSnippet } from "../../web/src/lib/source-snippet.ts";
 import { DEFAULT_MUTED_CATEGORIES } from "../../web/src/lib/category-visibility.ts";
@@ -3798,8 +3799,13 @@ test.describe("TECH Dashboard smoke", () => {
       }>;
     };
     // Only addressable (summary-ready) entries have a /e/[id]/ detail route.
+    // Placeholder images (avatars, site logos, generic banners) are dropped at
+    // load time (image-quality.ts), so their pages render no hero image.
     const imageEntry = index.entries.find(
-      (entry) => entry.image?.src?.trim() && isBuiltDetailEntry(entry),
+      (entry) =>
+        entry.image?.src?.trim()
+        && !isLowQualityImageSrc(entry.image.src)
+        && isBuiltDetailEntry(entry),
     );
     expect(imageEntry?.image?.src, "the generated corpus contains a detail hero image").toBeTruthy();
     await page.route(imageEntry!.image!.src!, async (route) => {

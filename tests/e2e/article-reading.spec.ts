@@ -256,8 +256,12 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(layout.chatHead.background, scope).toBe("rgba(0, 0, 0, 0)");
     expect(layout.chatHead.blur, scope).toBe("none");
     expect(layout.chatHead.border, scope).toBe("0px");
-    expect(layout.hero!.height, `${scope}: hero keeps its established height`)
-      .toBeCloseTo(width <= 820 ? 190 : 320, 0);
+    // Hybrid design: the hero is full width above the three-column layout
+    // (21:9 photo or cover; its height follows the design, not a fixed px).
+    expect(layout.hero!.bottom, `${scope}: hero sits above the article column`)
+      .toBeLessThanOrEqual(main.top + 1);
+    expect(layout.hero!.width, `${scope}: hero spans at least the article column`)
+      .toBeGreaterThanOrEqual(main.width - 1);
     if (width <= 1180) {
       expect(layout.columns, scope).toBe(1);
       expect(layout.left, scope).toBeNull();

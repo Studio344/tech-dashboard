@@ -1,0 +1,43 @@
+---
+/**
+ * HybridTimeline — the home timeline in the hybrid design (D3 day groups).
+ *
+ * Each JST day is a `section.hd-day[data-day-group]`: a big day numeral with
+ * its label and count, beside a `.hd-grid` of HybridCard. The category filter
+ * (category-visibility-client.ts) hides a day whose cards are all muted and
+ * rewrites its `.day-count`, the same contract the flat `.day-header` lists
+ * keep on other pages.
+ */
+import HybridCard from "./HybridCard.astro";
+import { groupByDay, jstDayLabelI18n, type NormalizedEntry } from "../lib/data.ts";
+import { dayNumeral } from "../lib/hybrid-design.ts";
+
+export interface Props {
+  entries: readonly NormalizedEntry[];
+  now: Date;
+}
+
+const { entries, now } = Astro.props;
+const groups = groupByDay(entries);
+---
+
+<div class="hd-days">
+  {groups.map(({ key, items }) => {
+    const label = jstDayLabelI18n(key, now);
+    return (
+      <section class="hd-day" data-day-group={key} aria-labelledby={`hd-day-${key}`}>
+        <div class="hd-day-h">
+          <b class="hd-day-num" aria-hidden="true">{dayNumeral(key)}</b>
+          <span class="hd-day-label" id={`hd-day-${key}`}>
+            <span class="i18n-ja">{label.ja}</span>
+            <span class="i18n-en" lang="en">{label.en}</span>
+          </span>
+          <small class="day-count">{items.length} entries</small>
+        </div>
+        <div class="hd-grid">
+          {items.map((entry) => <HybridCard entry={entry} now={now} />)}
+        </div>
+      </section>
+    );
+  })}
+</div>

@@ -2198,15 +2198,18 @@ test.describe("TECH Dashboard smoke", () => {
     expect(count, "timeline has cards").toBeGreaterThan(0);
     // Every card carries real summary text OR an explicit pending state — no
     // empty summary area (which the JA view showed before the fallback fix).
+    // Hybrid design: photo cards show image + title only (no summary row), so
+    // the summary contract applies to cover cards; every card still declares
+    // its summary state for the pending styling and the filter.
     for (let i = 0; i < Math.min(count, 30); i++) {
       const card = cards.nth(i);
-      const hasSummary = (await card.locator(".summary-stack .summary .s-text").count()) > 0;
-      const hasPending = (await card.locator(".summary-state").count()) > 0;
-      expect(hasSummary || hasPending, `card ${i} has summary or pending state`).toBe(true);
+      await expect(card).toHaveAttribute("data-summary-state", /^(ready|pending)$/);
+      if ((await card.getAttribute("data-card-kind")) !== "cover") continue;
+      const hasSummary = (await card.locator(".hd-sum:not(.hd-sum-pending)").count()) > 0;
+      const hasPending = (await card.locator(".hd-sum-pending").count()) > 0;
+      expect(hasSummary || hasPending, `cover card ${i} has summary or pending state`).toBe(true);
       if (hasPending) {
         await expect(card).toHaveAttribute("data-summary-state", "pending");
-        await expect(card).not.toHaveClass(/\bimportant\b/);
-        await expect(card.locator(".badge.hot, .badge.new, .card-insight")).toHaveCount(0);
       }
     }
   });
@@ -3821,9 +3824,16 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/e/${imageEntry!.id}/`);
 
-    const hero = page.locator(".ed-hero");
+    // Hybrid design: the photo hero is a full-width .hd-ahero section whose
+    // 21:9 (16:9 on mobile) figure is the reserved media box; on failure the
+    // section gets .is-img-failed and the cover fill takes the same box.
+    const heroSection = page.locator(".ed-hero");
+    await expect(heroSection).toHaveAttribute("data-hero", "photo");
+    const hero = heroSection.locator(".hd-ahero-figure");
     const heroImage = hero.locator(".ed-hero-img");
-    await expect(hero).toHaveClass(/ed-hero-loaded/);
+    await expect
+      .poll(() => heroImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
     const loadedGeometry = await hero.evaluate((element) => {
       const heroRect = element.getBoundingClientRect();
       const imageRect = element.querySelector("img")?.getBoundingClientRect();
@@ -3838,11 +3848,11 @@ test.describe("TECH Dashboard smoke", () => {
     expect(loadedGeometry.image?.width).toBeGreaterThan(300);
 
     await heroImage.dispatchEvent("error");
-    await expect(hero).toHaveClass(/ed-hero-failed/);
+    await expect(heroSection).toHaveClass(/is-img-failed/);
     const failedGeometry = await hero.evaluate((element) => {
       const heroRect = element.getBoundingClientRect();
       const imageRect = element.querySelector("img")?.getBoundingClientRect();
-      const fallbackRect = element.querySelector(".ed-hero-fallback")?.getBoundingClientRect();
+      const fallbackRect = element.querySelector(".hd-fallback")?.getBoundingClientRect();
       return {
         hero: { width: heroRect.width, height: heroRect.height },
         image: imageRect ? { width: imageRect.width, height: imageRect.height } : null,
@@ -8626,7 +8636,9 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     // Exclude default-muted (hidden) category lanes: spacing is only
     // measurable on cards the reader can actually see.
-    const cards = page.locator('article.card.has-thumb:not([data-catvis="muted"])');
+    // Hybrid home timeline (HybridCard): one column on a phone, each card is
+    // media / text / foot. Gaps come from the foot padding.
+    const cards = page.locator('article.card.hd-card:not([data-catvis="muted"])');
     await expect(cards.first()).toBeVisible();
     expect(await cards.count(), "mobile timeline provides cards for spacing checks").toBeGreaterThanOrEqual(2);
     const cardMetrics = await cards.evaluateAll((nodes) => {
@@ -8637,68 +8649,40 @@ test.describe("TECH Dashboard smoke", () => {
       };
       return nodes.slice(0, 2).map((node) => ({
         panel: rect(node),
-        thumb: rect(node.querySelector(".card-thumb")),
-        body: rect(node.querySelector(".card-body")),
+        media: rect(node.querySelector(".hd-media")),
+        text: rect(node.querySelector(".hd-text")),
+        foot: rect(node.querySelector(".hd-foot b")),
       }));
     });
     expect(cardMetrics.length, "mobile timeline provides two cards for spacing checks").toBeGreaterThanOrEqual(2);
-    const firstCardBox = cardMetrics[0]!.panel;
-    const secondCardBox = cardMetrics[1]!.panel;
-    const firstThumbBox = cardMetrics[0]!.thumb;
-    const firstBodyBox = cardMetrics[0]!.body;
-    expect(firstCardBox, "first mobile timeline card has a visible panel box").not.toBeNull();
-    expect(secondCardBox, "second mobile timeline card has a visible panel box").not.toBeNull();
-    expect(firstBodyBox, "mobile card body has a box").not.toBeNull();
-    expect(firstThumbBox, "regular mobile card thumbnail is hidden to keep text readable").toBeNull();
-    expect(firstBodyBox!.width, "mobile card text keeps near-full card width to avoid awkward wrapping").toBeGreaterThanOrEqual(firstCardBox!.width - 28);
-    expect(secondCardBox!.y - (firstCardBox!.y + firstCardBox!.height), "mobile cards have a visible gap between panels").toBeGreaterThanOrEqual(12);
-
-    const pendingCard = cards.filter({ has: page.locator(".summary-state") }).first();
-    const pendingCount = await cards.filter({ has: page.locator(".summary-state") }).count();
-    if (pendingCount > 0) {
-      await expect(pendingCard, "pending card is a valid state in mobile timeline").toBeVisible();
-      await expect(pendingCard.locator(".summary .s-text")).toHaveCount(0);
-    }
-
-    const summaryCard = cards.filter({ has: page.locator(".summary .s-text") }).first();
-    const summaryCount = await cards.filter({ has: page.locator(".summary .s-text") }).count();
-    expect(summaryCount + pendingCount, "mobile timeline should expose at least one honest card state").toBeGreaterThan(0);
-    if (summaryCount > 0) {
-      await expect(summaryCard, "summary layout checks target a card that actually has summary text").toBeVisible();
-      const { summaryBodyBox, summaryTextBox } = await summaryCard.evaluate((node) => {
-        const rect = (element: Element | null) => {
-          if (!element || element.getClientRects().length === 0) return null;
-          const box = element.getBoundingClientRect();
-          return { x: box.x, y: box.y, width: box.width, height: box.height };
-        };
-        return {
-          summaryBodyBox: rect(node.querySelector(".card-body")),
-          summaryTextBox: rect(node.querySelector(".summary .s-text")),
-        };
-      });
-      expect(summaryBodyBox, "summary card body has a box").not.toBeNull();
-      expect(summaryTextBox, "summary text has a readable box").not.toBeNull();
-      expect(summaryTextBox!.x, "mobile summary text starts at card body edge, not after the AI badge").toBeLessThanOrEqual(
-        summaryBodyBox!.x + 2 + LAYOUT_SUBPIXEL_EPSILON_PX,
-      );
-      expect(
-        summaryBodyBox!.width - summaryTextBox!.width,
-        "mobile summary text keeps full readable width",
-      ).toBeLessThanOrEqual(2 + LAYOUT_SUBPIXEL_EPSILON_PX);
-    }
+    const [firstCard, secondCard] = cardMetrics;
+    expect(firstCard!.panel, "first mobile timeline card has a visible box").not.toBeNull();
+    expect(secondCard!.panel, "second mobile timeline card has a visible box").not.toBeNull();
+    expect(firstCard!.media, "mobile card media has a box").not.toBeNull();
+    expect(firstCard!.text, "mobile card text has a box").not.toBeNull();
+    expect(firstCard!.media!.width, "mobile card media spans the card").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
+    expect(firstCard!.text!.width, "mobile card text keeps the full card width").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
+    expect(firstCard!.foot!.y, "source line sits below the media").toBeGreaterThanOrEqual(firstCard!.media!.y + firstCard!.media!.height);
+    expect(
+      secondCard!.media!.y - (firstCard!.foot!.y + firstCard!.foot!.height),
+      "mobile cards have a visible gap between cards",
+    ).toBeGreaterThanOrEqual(12);
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.reload();
-    const desktopCardThumb = page.locator('article.card:not([data-catvis="muted"]) .card-thumb.has-image').first();
-    if ((await desktopCardThumb.count()) > 0) {
-      await expect(desktopCardThumb).toBeVisible();
-      const cardImage = desktopCardThumb.locator("img").first();
+    const desktopPhotoCard = page.locator('article.card.hd-photo:not([data-catvis="muted"])').first();
+    if ((await desktopPhotoCard.count()) > 0) {
+      await expect(desktopPhotoCard).toBeVisible();
+      const media = desktopPhotoCard.locator(".hd-media");
+      const before = await media.boundingBox();
+      const cardImage = media.locator("img").first();
       await cardImage.evaluate((img) => img.dispatchEvent(new Event("error")));
-      await expect(desktopCardThumb).toHaveClass(/failed/);
+      await expect(desktopPhotoCard).toHaveClass(/is-img-failed/);
       await expect(cardImage).toBeHidden();
-      await expect(desktopCardThumb.locator("svg")).toBeVisible();
-      await expect(desktopCardThumb.locator(".fallback-src-mark")).toHaveCount(0);
-      await expect(desktopCardThumb).not.toContainText("NO PREVIEW");
+      await expect(media.locator(".hd-fallback")).toBeVisible();
+      const after = await media.boundingBox();
+      expect(Math.abs(after!.height - before!.height), "image failure keeps the media height").toBeLessThanOrEqual(1);
+      await expect(media).not.toContainText("NO PREVIEW");
     }
   });
 
@@ -8738,11 +8722,9 @@ test.describe("TECH Dashboard smoke", () => {
 
   test("decision surfaces expose semantic publication times", async ({ page }) => {
     await page.goto("/");
+    // Hybrid cards carry one publication time, in the source line (.hd-foot).
     await expect(
-      page.locator('article.card:not([data-catvis="muted"]) .meta time[datetime]').first(),
-    ).toBeVisible();
-    await expect(
-      page.locator('article.card:not([data-catvis="muted"]) .card-insight time[datetime]').first(),
+      page.locator('article.card:not([data-catvis="muted"]) .hd-foot time[datetime]').first(),
     ).toBeVisible();
     await expect(page.locator("article.featured .featured-meta time[datetime]").first()).toBeVisible();
     await expect(page.locator(".top-rank-item time.rank-time[datetime]").first()).toBeVisible();
@@ -8839,16 +8821,22 @@ test.describe("TECH Dashboard smoke", () => {
     // tagHref() is called without an entry id, so an `entry=` parameter can
     // only come from the singleton lookup. A detail page passes the entry id
     // explicitly and would make the assertion vacuous.
-    const MAX_LISTING_PAGES = 8;
+    // The home timeline (hybrid cards) shows no tag chips, so walk the
+    // category listings, which still render EntryCard with its chips.
+    const listingPaths = [
+      "claude", "copilot", "codex", "gemini", "vscode", "mcp", "tech-news", "research",
+      "opencode", "cursor", "cline", "local-llm", "agent-fw",
+    ].map((slug) => `/c/${slug}/`);
+    const MAX_LISTING_PAGES = listingPaths.length;
     const chipSelector =
       // Held entries link their title to the SOURCE; this recovery journey
       // reads the card's internal /e/{id}/ href, so restrict to those cards.
       'main article.card:not([data-catvis="muted"])[data-detail-destination="internal"] .tag-chip[href^="/search?q="]';
     let tagLinks = page.locator(chipSelector);
     let tagIndex = -1;
-    let listingPath = "/";
+    let listingPath = listingPaths[0]!;
     for (let pageNumber = 1; pageNumber <= MAX_LISTING_PAGES; pageNumber++) {
-      listingPath = pageNumber === 1 ? "/" : `/page/${pageNumber}/`;
+      listingPath = listingPaths[pageNumber - 1]!;
       const response = await page.goto(listingPath);
       if (response !== null && response.status() >= 400) break;
       tagLinks = page.locator(chipSelector);
@@ -11148,9 +11136,11 @@ test.describe("TECH Dashboard smoke", () => {
     };
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    // Tag chips live on EntryCard listings; the hybrid home cards have none.
+    await page.goto("/c/claude/");
     await expectMinTapHeight(".card .tag-chip", "390px card tag chips");
 
+    await page.goto("/");
     const firstDetail = page.locator(TIMELINE_ENTRY_LINK_SELECTOR).first();
     const detailHref = await firstDetail.getAttribute("href");
     expect(detailHref).toBeTruthy();

@@ -84,7 +84,9 @@ test("share controls preserve card content and stay clear of neighboring links",
     await expect(share).toBeVisible();
     const geometry = await card.evaluate((node) => {
       const action = node.querySelector("[data-article-share]")?.getBoundingClientRect();
-      const articleLink = node.querySelector(".card-footer .url")?.getBoundingClientRect();
+      // EntryCard: the footer article link. HybridCard (home): the source
+      // line's time, the share control's neighbour in .hd-foot.
+      const articleLink = node.querySelector(".card-footer .url, .hd-foot time")?.getBoundingClientRect();
       if (!action || !articleLink) return null;
       const overlaps = action.left < articleLink.right && action.right > articleLink.left
         && action.top < articleLink.bottom && action.bottom > articleLink.top;

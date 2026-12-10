@@ -1351,6 +1351,50 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator(".layout aside.lane-rail")).toBeVisible();
   });
 
+  // Page-type canvas split: the timeline and list pages stop at 1360px, while
+  // article pages (/e/<id>/) keep the wider 1680px canvas for prose plus rails.
+  test("article pages keep the 1680px canvas while the timeline stops at 1360px", async ({ page }) => {
+    const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
+      entries: { id: string }[];
+    };
+    const articleEntry = index.entries.find((entry) => isBuiltDetailEntry(entry as never));
+    expect(articleEntry, "an article with a built detail route").toBeTruthy();
+
+    const measureCanvas = (selector: string) =>
+      page.evaluate((layoutSelector) => {
+        const box = (sel: string) => {
+          const rect = document.querySelector<HTMLElement>(sel)?.getBoundingClientRect();
+          return rect ? { left: rect.left, width: rect.width } : null;
+        };
+        return {
+          layout: box(layoutSelector),
+          header: box("body > header .header-inner"),
+          contentMax: getComputedStyle(document.documentElement).getPropertyValue("--content-max").trim(),
+          noScroll: document.documentElement.scrollWidth <= window.innerWidth,
+        };
+      }, selector);
+
+    await page.setViewportSize({ width: 2000, height: 900 });
+    await page.goto(`/e/${articleEntry!.id}/`);
+    await expect(page.locator(".layout.entry-layout")).toBeVisible();
+    const article = await measureCanvas(".layout.entry-layout");
+    expect(article.contentMax, "article pages override the shared canvas").toBe("1680px");
+    const articleLayout = requirePresent(article.layout, "article canvas geometry is unavailable");
+    const articleHeader = requirePresent(article.header, "article header geometry is unavailable");
+    expect(articleLayout.width, "article canvas uses the 1680px limit").toBeGreaterThanOrEqual(1670);
+    expect(articleLayout.width, "article canvas does not stretch past 1680px").toBeLessThanOrEqual(1680);
+    expect(Math.abs(articleHeader.left - articleLayout.left), "article header follows the article canvas")
+      .toBeLessThanOrEqual(1);
+    expect(article.noScroll).toBe(true);
+
+    await page.goto("/");
+    const home = await measureCanvas(".layout");
+    expect(home.contentMax, "the timeline keeps the shared 1360px canvas").toBe("1360px");
+    const homeLayout = requirePresent(home.layout, "timeline canvas geometry is unavailable");
+    expect(homeLayout.width, "timeline canvas stops at 1360px").toBeLessThanOrEqual(1360);
+    expect(homeLayout.width, "timeline canvas uses the 1360px limit").toBeGreaterThanOrEqual(1350);
+  });
+
   test("low desktop height keeps timeline and status rails in normal flow", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
 

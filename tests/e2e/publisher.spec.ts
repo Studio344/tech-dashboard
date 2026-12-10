@@ -1388,8 +1388,11 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(hotLink).not.toHaveAttribute("target");
     await expect(hotLink).not.toHaveAttribute("rel");
-    await expect(hotCard.locator("a.url")).not.toHaveAttribute("target");
-    await expect(hotCard.locator("a.url")).not.toHaveAttribute("rel");
+    // Timeline pages render HybridCard, whose only link is the title (no
+    // secondary `a.url`): no link in an internal card may open a new tab, and
+    // its share action targets the detail page.
+    await expect(hotCard.locator("a[target], a[rel]")).toHaveCount(0);
+    await expect(hotCard.locator("[data-article-share]")).toHaveAttribute("data-share-target", "detail");
     await expect(hotLink.locator("[data-external-link-hint]")).toHaveCount(0);
     await expect(hotLink).not.toHaveAccessibleName(
       /新しいタブで開きます|opens in a new tab/,
@@ -1405,8 +1408,8 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(warmLink).not.toHaveAttribute("target");
     await expect(warmLink).not.toHaveAttribute("rel");
-    await expect(warmCard.locator("a.url")).not.toHaveAttribute("target");
-    await expect(warmCard.locator("a.url")).not.toHaveAttribute("rel");
+    await expect(warmCard.locator("a[target], a[rel]")).toHaveCount(0);
+    await expect(warmCard.locator("[data-article-share]")).toHaveAttribute("data-share-target", "detail");
     await expect(warmLink.locator("[data-external-link-hint]")).toHaveCount(0);
     await expect(warmLink).not.toHaveAccessibleName(
       /新しいタブで開きます|opens in a new tab/,

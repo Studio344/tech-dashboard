@@ -348,6 +348,14 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 /* Share stays clickable above the stretched title link. */
 .hd-foot .article-share { margin-inline-start: auto; z-index: 4; align-self: center; }
 
+/* portal.css clamps `.card .title a` to two lines for the old EntryCard; the
+ * hybrid title's line count is set on `.hd-t` alone. */
+.hd-card .hd-t a {
+  display: inline;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+
 /* Whole card is clickable through the title link (stretched link). */
 .hd-card .hd-t a::after {
   content: "";
@@ -368,10 +376,20 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   .hd-day-num { font-size: 48px; }
   .hd-day-label, .hd-day-h .day-count { margin-top: 0; }
 }
-@container hd-days (max-width: 520px) {
-  .hd-grid { --hd-cols: 2; column-gap: 14px; }
-}
-@container hd-days (max-width: 360px) {
+/* Phones: one column, as in the sample (≤600px viewport). A 360px threshold
+ * left 390px phones on two ~170px columns with clamped titles. In one column
+ * no card shares a row, so titles show in full (the mobile no-clip contract
+ * in smoke.spec.ts) and a cover's media grows with its title instead of
+ * clipping it. */
+@container hd-days (max-width: 560px) {
   .hd-grid { --hd-cols: 1; --hd-media-h: 180px; }
   .hd-card.hd-w2 { grid-column: auto; }
+  .hd-card .hd-t,
+  .hd-cover.hd-w2 .hd-t,
+  .hd-photo.hd-w2 .hd-t {
+    display: block;
+    -webkit-line-clamp: none;
+    overflow: visible;
+  }
+  .hd-card.hd-cover .hd-media { height: auto; min-height: var(--hd-media-h); }
 }

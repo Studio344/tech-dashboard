@@ -3567,11 +3567,22 @@ test.describe("TECH Dashboard smoke", () => {
   test("Spotlight copy describes priority without claiming newest", async ({ page }) => {
     await page.goto("/");
 
+    // Hybrid lead kicker: "Spotlight · <category> · <importance>". It states
+    // the priority level instead of the old "summary-ready priority pick"
+    // phrase; summary readiness is still the section contract
+    // (#today-priority data-decision-eligibility="summary-ready").
     const label = page.locator("article.featured .featured-label");
-    await expect(label.locator(".i18n-ja")).toContainText("要約済みの優先候補");
+    await expect(label.locator(".i18n-ja")).toContainText(/^Spotlight · .+ · 重要度 (High|Medium|Info)$/);
     await expect(label.locator(".i18n-ja")).not.toContainText("最新");
-    await expect(label.locator(".i18n-en")).toContainText("summary-ready priority pick");
-    await expect(label.locator(".i18n-en")).not.toContainText("latest");
+    await expect(label.locator(".i18n-en")).toContainText(
+      /^Spotlight · .+ · (High priority|Medium priority|Informational)$/,
+    );
+    await expect(label.locator(".i18n-en")).not.toContainText(/latest|newest/i);
+    await expect(page.locator("#today-priority")).toHaveAttribute("data-decision-eligibility", "summary-ready");
+    expect(
+      await page.locator("article.featured .featured-summary").count(),
+      "the Spotlight still carries an AI summary",
+    ).toBeGreaterThan(0);
   });
 
   test("language toggle changes html data-lang", async ({ page }) => {
@@ -3989,8 +4000,10 @@ test.describe("TECH Dashboard smoke", () => {
 
   test("detail page exposes one explicit Pagefind title instead of concatenating language variants", async ({ page }) => {
     await page.goto("/");
+    // HybridCard shows a summary only on cover cards; data-summary-state is
+    // the card's summary contract for both kinds.
     const detailHref = await page
-      .locator('main article.card:has(.summary .s-text) h3.title a[href^="/e/"]')
+      .locator('main article.card[data-summary-state="ready"] h3.title a[href^="/e/"]')
       .first()
       .getAttribute("href");
     expect(detailHref, "home should link to at least one detail page").toBeTruthy();
@@ -10840,8 +10853,7 @@ test.describe("TECH Dashboard smoke", () => {
     const summarizedCard = page
       // Held entries link out to the SOURCE; this journey needs an internal
       // detail destination.
-      .locator('main article.card:not([data-catvis="muted"])[data-detail-destination="internal"]')
-      .filter({ has: page.locator(".summary .s-text") })
+      .locator('main article.card:not([data-catvis="muted"])[data-detail-destination="internal"][data-summary-state="ready"]')
       .first();
     const summarizedEntryLink = summarizedCard.locator('h3.title > a[href^="/e/"]');
     await expect(summarizedEntryLink).toBeVisible();
@@ -10866,9 +10878,20 @@ test.describe("TECH Dashboard smoke", () => {
     );
     const bylineAuthorityBox = await bylineAuthority.boundingBox();
     expect(bylineAuthorityBox, "authority badge has visible geometry").not.toBeNull();
+    // The full-width hero now opens the page and the byline follows it, so
+    // the first-viewport authority lives in the hero kicker beside importance.
+    const heroAuthority = page.locator("#ed-hero .hd-kicker [data-hero-source-authority]");
+    await expect(heroAuthority).toHaveCount(1);
+    await expect(heroAuthority).toHaveAttribute(
+      "data-hero-source-authority",
+      (await bylineAuthority.getAttribute("data-source-authority"))!,
+    );
+    await expect(heroAuthority).toContainText(/公式|論文|コミュニティ|報道|集約|出典/);
+    const heroAuthorityBox = await heroAuthority.boundingBox();
+    expect(heroAuthorityBox, "hero authority has visible geometry").not.toBeNull();
     expect(
-      bylineAuthorityBox!.y,
-      "authority is visible in the first viewport beside the source byline",
+      heroAuthorityBox!.y + heroAuthorityBox!.height,
+      "authority is visible in the first viewport in the hero",
     ).toBeLessThan(720);
     const bylineFaviconBox = await page.locator(".ed-byline .ed-favicon").boundingBox();
     expect(bylineFaviconBox, "source favicon has visible geometry").not.toBeNull();
@@ -13588,7 +13611,10 @@ test.describe("TECH Dashboard smoke", () => {
     if (withoutChat) {
       await page.goto(`/e/${withoutChat.id}/`);
       await expect(page.locator("[data-article-chat]")).toHaveCount(0);
-      await expect(page.locator("main h1")).toBeVisible();
+      // The title h1 lives in the full-width hero region above the
+      // three-column layout (outside <main>, beside the sidebar's aside).
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      await expect(page.locator("#ed-hero h1.ed-title")).toBeVisible();
       await expect(page.locator("main .ed-body, main .ed-pending-summary, main .ed-tldr").first()).toBeVisible();
     }
   });

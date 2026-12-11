@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T00:00:53.875Z",
+  "generatedAt": "2026-12-11T01:00:59.722Z",
   "count": 452,
   "bodies": {
     "08a802224f9dfe23": {
@@ -13226,44 +13226,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T01:38:01.525Z"
     },
-    "7f08ea7454c46558": {
-      "bodyJa": "GitHubは2026年12月1日から、username列を含む利用状況レポートにuser_id列を追加する。username列の隣に挿入されるため、それ以降の列はすべて1つ右へずれ、列の位置でファイルを読む処理には修正が必要になる。\n\n## 列が1つ右へずれる\n\n変更後は、username列の直後にuser_id列が入る。usernameより後ろにあった列は、それぞれ位置が1つ後ろに移る。列位置が固定されていることを前提にしたスクリプトやツールは、変更前と同じ番号の列を読むと、想定とは別の列を参照することになる。\n\n## 対象となるレポート\n\n対象は、詳細利用状況レポート、AI利用状況レポート、プレミアムリクエスト利用状況レポートの3種類である。GitHub REST APIで作成するエクスポートも含まれる。一方、集計版の利用状況レポートは変更されない。\n\n適用範囲は、GitHub Enterprise Cloudのすべてのアカウントタイプと、GitHub Teamを利用するスタンドアロンの組織とされている。\n\n## ヘッダー名での参照へ\n\n列位置でレポートを読み取っているスクリプトやツールについては、12月1日より前に、ヘッダー名で列を読む方式へ更新するよう案内されている。\n\n## user_idに入る値\n\nuser_id列には、その利用を発生させたアカウントのIDが入る。ボットアカウントも含まれる。特定のアカウントに紐づかない利用では、この列は空になる。\n\nこの列によって、現在はusernameが空になっている削除済みアカウントの利用を識別できるようになると説明されている。",
-      "bodyEn": "## Usage reports gain user_id\n\nStarting December 1, 2026, GitHub usage reports that include a username column will also include a user_id column next to it. Because every column after username moves one position to the right, any workflow that reads these reports by position could break.\n\n## Which reports and accounts change\n\nAccording to the changelog, the change applies to the detailed usage report, the AI usage report, and the premium request usage report. It also covers exports created with the GitHub REST API. The summarized usage report will not change.\n\nThe change applies to all GitHub Enterprise Cloud account types and to standalone organizations on GitHub Team.\n\n## Update scripts to use header names\n\nThe source warns that scripts or tools which read these reports by column position need attention. It advises updating them to read columns by header name before December 1. Reading by header name means the added column should not disturb how other fields are located, since the shift affects only position.\n\n## What the user_id column holds\n\nThe user_id column contains the ID of the account that generated the usage, and this includes bot accounts. For usage that is not tied to an account, the field is empty.\n\nThe announcement says the new column makes it possible to identify usage from deleted accounts. Those accounts currently show an empty username, so the username column alone does not say who generated the usage. The source text breaks off after that first example, so the full list of what the column enables is not available here.\n\nFor administrators, the practical takeaway is short. Check any automation that parses the detailed, AI, or premium request usage reports, including REST API exports, and make sure it identifies columns by header before the December 1, 2026 change takes effect.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "列が1つ右にずれるって書いてあったけど、これって具体的に何が困るの？",
-          "en": "It says columns shift one to the right. What exactly goes wrong because of that?"
-        },
-        {
-          "s": "b",
-          "ja": "2026年12月1日から username の隣に user_id 列が入るので、その後ろの列がすべて1つずれます。列の位置でCSVを読むスクリプトは、違う列を読んでしまうかもね。",
-          "en": "From December 1, 2026, user_id sits next to username, so every later column moves over by one. Scripts that read the CSV by column position could end up reading the wrong column."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、ヘッダー名で読むようにしておけば安心なのかな？新しい列は誰の役に立つの？",
-          "en": "So reading by header name keeps things safe? And who does the new column help?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではそう案内しています。user_id は利用を生んだアカウントのIDで、いまは username が空になる削除済みアカウントの利用も識別できるようになります。",
-          "en": "That's the advice in the post. user_id is the ID of the account behind the usage, so you can now identify usage from deleted accounts, whose username is currently empty."
-        },
-        {
-          "s": "a",
-          "ja": "つまり詳細・AI・プレミアムリクエストのレポートが変わるから、12月1日までにスクリプトを直しておくってことだね。",
-          "en": "So the detailed, AI, and premium request reports change, and scripts should be fixed before December 1. Got it."
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただ、まとめ版の利用状況レポートは変わらないよ。user_id はアカウントに紐づかない利用では空になる、という点も覚えておこう。",
-          "en": "Right. The summarized usage report doesn't change, though. Also, user_id is empty for usage that isn't tied to an account, so keep that in mind."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T01:38:20.290Z"
-    },
     "3517424a62574db3": {
       "bodyJa": "MetaのEngineering blogが、Tritonの拡張である「Triton Low-Level Extensions(TLX)」の開発経緯を紹介している。TLXは、Tritonの生産性の高いプログラミングモデルを保ったまま、GPU性能の最適化を後押しすることを狙った拡張で、大規模な本番ML向けのハードウェアネイティブなGPUコンパイラとして位置づけられている。\n\n## TLXとは\n\nTLXはTritonに対する拡張という位置づけで、GPU性能を最適化したいエンジニアを支援するものだと説明されている。ここで重視されているのは、Tritonがもともと備えている「書きやすさ」を手放さないことだ。低レベルの制御を足しながらも、Tritonのプログラミングモデルは維持される。\n\n## 明示的な制御\n\nTLXの中核は、ワープグループ単位とクラスタ単位のオーケストレーションを、開発者が明示的に記述できるようにする点にある。これにより、開発者は新しいハードウェアの機能を取り入れつつ、開発の速度(velocity)を犠牲にしないで済むとされる。\n\nつまりTLXは、抽象度の高いTritonの記述と、ハードウェアに寄り添った低レベルの制御との間を埋める手段として設計されている。性能を追い込みたい場面でだけ、より細かな指示を加えられる構図だ。\n\n## 性能向上の対象\n\nTLXは、RecSys(推薦システム)の学習、RecSysの推論、大規模LLMの事前学習といった領域で性能向上を示したと紹介されている。いずれも本番環境で大規模に動かされるワークロードであり、タイトルにある「大規模な本番ML」という文脈と重なる。\n\n投稿は、現代のGPUアーキテクチャに関する議論から説き起こしているが、その詳細や、設計・実装の具体的な内容は元記事本文で語られている。GPU最適化に取り組む開発者にとっては、Tritonの使い勝手を保ちながら新しいGPUの機能に手を伸ばす方法を知る手がかりになるだろう。",
       "bodyEn": "## TLX extends Triton\n\nMeta's engineering blog describes Triton Low-Level Extensions (TLX), an extension to Triton aimed at helping engineers optimize GPU performance while keeping Triton's productive programming model. The topic matters for teams running production machine learning at scale, where GPU efficiency is a central concern and where new hardware capabilities need to be adopted without slowing development.\n\nThe post is titled \"How We Built TLX: A Hardware-Native GPU Compiler for Production ML at Scale,\" and it was published on Engineering at Meta. It presents TLX as a hardware-native approach rather than a replacement for Triton, since the extension is built on top of Triton and retains its programming model.\n\n## Explicit warp-group and cluster control\n\nThe technical point the announcement highlights is that TLX introduces explicit warp-group and cluster-level orchestration. In practice, this means developers can direct how work is organized at those levels instead of leaving every decision to the compiler. According to the source, this lets developers adopt new hardware capabilities without sacrificing velocity.\n\nThe framing is a balance between two goals: access to lower-level hardware features and the speed of development that Triton's model provides. TLX is positioned as a way to get both, with the added control sitting alongside the existing Triton workflow rather than forcing engineers to abandon it.\n\n## Production results\n\nThe source states that TLX has demonstrated performance improvements in three areas: RecSys training, RecSys inference, and large-scale LLM pretraining. These are the workloads named in the announcement as showing gains. The material provided does not give specific benchmark figures, hardware models, or comparison baselines, so the size of the improvements is not something this summary can quantify.\n\nThe post also begins to discuss how modern GPU architectures are evolving, which is the context for adding finer-grained control, though the remainder of that discussion is found in the full article on Engineering at Meta.\n\n## Why it matters\n\nFor developers working on GPU optimization, the main takeaway is that TLX offers a route to use newer GPU features through explicit warp-group and cluster-level programming while staying within Triton. The reported gains across recommendation system and LLM pretraining workloads suggest the approach has been exercised on production-scale machine learning, according to Meta's own account.",
@@ -17064,7 +17026,7 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:37:31.637Z"
     },
-    "f22081b593e6af2d": {
+    "edaa99f467018e1e": {
       "bodyJa": "## 11月の5件のインシデント\n\nGitHubは2026年11月の可用性レポートを公開した。11月には、GitHubのサービス全体にわたって性能低下を招いたインシデントが5件発生したという。同社は可用性と信頼性に関する取り組みを毎月共有しており、今回もその一環として報告された。\n\n## Azure基盤への移行状況\n\nレポートの要点として、github.comは現在、大半が独立してスケールできるAzureの容量上で動いていると説明されている。さらに、第2のAzureリージョンからもトラフィックの配信を始めたとされる。\n\n一方で、11月中旬と12月上旬に起きたインシデントから、新しいインフラに伴う新たな上限を見つけて取り除く作業がまだ必要であることが分かったと述べている。基盤の移行が進んでも、その過程で別の制約が現れうる点を同社自身が認めた形だ。\n\n## 12月5日の6データベース移行\n\n最大のマイルストーンとして挙げられているのが、12月5日(土)の作業である。リポジトリ、Issue、プルリクエスト、サインインを支えるものを含む、密接に結びついた中核の6つのデータベースを、まとめてAzure Central USへ移した。\n\n移行では、トラフィックの少ない週末の時間帯が選ばれた。あわせて、関連するバックグラウンド処理も同時に移したという。これらのデータベースは互いに密接に結びついているため、一括で移す形が取られたと読み取れる。\n\n結果として、移行後に迎えた最初の平日のピーク時間帯は、特に問題なく過ぎたと報告されている。\n\n## 読者が押さえておきたい点\n\n今回の報告で確認できるのは、第一に11月に性能低下を伴う5件のインシデントがあったこと、第二にgithub.comの大半がAzure上のスケーラブルな容量へ移り、第2リージョンでの配信も始まっていること、第三に中核データベースの移行が12月5日に実施され、直後の平日ピークは平穏だったことである。\n\n同時に、新しいインフラ固有の上限をなお洗い出している段階であることも明示されている。移行の進捗と残る課題の双方が示された内容といえる。",
       "bodyEn": "## Five incidents in November\n\nGitHub's monthly availability report for November says the platform experienced five incidents that resulted in degraded performance across GitHub services. The company says it continues to publish monthly updates on the work behind GitHub's availability and reliability, which gives users a regular view of how that work is progressing.\n\n## Independently scalable Azure capacity\n\nAccording to the report, github.com now runs mostly on independently scalable Azure capacity. It has also started serving traffic from a second Azure region. The report presents this as the short version of November's progress.\n\nThe report also acknowledges a cost of this shift. Incidents in mid-November and early December showed, in GitHub's words, that the company still has to find and remove the new limits that come with new infrastructure. In other words, moving to new capacity has not ended the incidents, and part of the ongoing work is locating constraints that only appear on the new footing.\n\n## The December 5 database move\n\nThe report calls the biggest milestone the move on Saturday, December 5. On that date GitHub moved six tightly coupled core databases to Azure Central US together. It says these included the databases behind repositories, issues, pull requests, and sign-in.\n\nGitHub describes two choices in how it handled the migration. First, it picked a low-traffic weekend window. Second, it moved the related background work at the same time as the databases, rather than leaving it behind. The report states that the next weekday peak was uneventful.\n\n## What the report shows\n\nTaken together, the report describes a platform partway through an infrastructure transition. Most of github.com is on the new Azure capacity, a second region is serving traffic, and a group of core databases has been relocated in a single coordinated step. The five November incidents and the mid-November and early-December issues show that the work is not finished. The report frames the remaining task as identifying and removing the limits that come with the new infrastructure, while the uneventful weekday peak after the December 5 move is the latest result it cites.",
       "chat": [
@@ -17102,45 +17064,7 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-10T07:05:44.824Z"
     },
-    "43ff1eb76022ac66": {
-      "bodyJa": "GitHub Security Bug Bounty プログラムが、開始から12年を迎えた。2026年は過去最高額の報奨金や、協力の機会が最も多い研究者を軸にした制度の再編など、変化の大きな一年だったと振り返られている。\n\n## 12年目の節目\n\nGitHubは毎年、このプログラムを祝う場として、印象的な発見、その発見の背後にいる研究者、報奨金、コミュニティイベントなどを紹介してきた。今回もその年次の振り返りの流れに沿った内容である。\n\n今年は開始から12年の節目にあたり、これまででも特に出来事の多い一年だったと位置づけられている。\n\n## 2014年から続く考え方\n\nプログラムの開始は2014年である。その根底にある考え方は、当時から変わっていない。\n\nセキュリティ研究者が協調的開示のプロセスを通じて脆弱性を見つけて報告し、GitHubはその発見に注がれた大きな労力に対して報奨金で報いる、という仕組みだ。報奨金は、そうした労力への対価として位置づけられている。\n\n## 変わった周囲の状況\n\n変わったのは、プログラムそのものの理念ではなく、それを取り巻く状況のほうだと説明されている。\n\n2026年の変化として挙げられているのが、過去最高の報奨金と、日頃から最も多く協力している研究者を中心に据えた制度の再編である。GitHubはこれらを、研究者とともに成し遂げてきたことの振り返りとして紹介している。",
-      "bodyEn": "GitHub has published a look back at its Security Bug Bounty program, which reached its 12th year in 2026. The retrospective matters mainly to security researchers who report vulnerabilities to GitHub, because it describes both the program's largest payout to date and a change in how the program is organized.\n\n## A Year of Change\n\nAccording to the post, 2026 was a year of change for the program. It points to two developments in particular: the highest bounty the program has ever paid, and a restructuring built around the researchers GitHub works with most. The post presents the year as a look back at what GitHub and the researchers accomplished together.\n\nThe announcement does not spell out here how the restructured program works in practice. What it states is that the new shape is centered on the researchers who collaborate with GitHub most frequently.\n\n## Twelve Years of Bounties\n\nThe post says GitHub marks the program every year by highlighting impressive findings, the researchers behind them, rewards, community events, and more. This year's installment covers the 12-year milestone, which the post describes as one of the program's most eventful yet. The program launched in 2014, and the post links that launch to the anniversary it is now celebrating.\n\n## The Idea Hasn't Changed\n\nThe post states that the core idea behind the program is the same as at launch. Security researchers find and report vulnerabilities through GitHub's coordinated disclosure process. In return, GitHub rewards them for the significant effort that goes into uncovering those bugs.\n\n## Landscape Around Us\n\nThe post closes its introduction by drawing a contrast: the program's purpose is unchanged, but the landscape around it has changed. It does not describe that landscape in the opening passage. The restructuring and the record bounty are presented as the visible markers of a year that differed from earlier ones, and the rest of the retrospective is framed as a review of what was achieved over the course of 2026.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "このバグ報奨金の話って、開発者やセキュリティの仕事をしている人には、普段の何が変わるの？",
-          "en": "So what does this bug bounty news change for developers or people working in security day to day?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、過去最高額の報奨金が出て、一緒に働く機会の多い研究者を軸に制度が再編されたそうです。研究者側には、協力の形が変わる話かもね。",
-          "en": "This post says there was a record bounty, and the program was restructured around researchers GitHub works with most. For researchers, that might mean collaboration looks different."
-        },
-        {
-          "s": "a",
-          "ja": "前は、そういう研究者を軸にした形じゃなかったの？ 何が変わったのかな。",
-          "en": "Wasn't it built around those researchers before? What actually changed?"
-        },
-        {
-          "s": "b",
-          "ja": "基本の考え方は2014年の開始時から同じで、研究者が脆弱性を報告し、報奨金を受け取る流れです。変わったのは周りの状況だと書かれていますが、再編の細かい違いまでは分かりません。",
-          "en": "The core idea is the same since 2014: researchers report vulnerabilities and get rewarded. The post says the surrounding landscape changed, but it doesn't spell out how the restructuring differs in detail."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、12年たっても目的は同じで、今は協力の多い研究者を大事にする形になったことかな？",
-          "en": "So the big takeaway is that the goal is the same after 12 years, but now it centers on researchers who collaborate most?"
-        },
-        {
-          "s": "b",
-          "ja": "そう読めます。次は、再編で研究者との協力や報告の流れがどう変わるのか、その具体的な中身に注目したいですね。",
-          "en": "That reads right. Next, I'd watch the specifics: how the restructuring changes collaboration with researchers and the way reports are handled."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-09T19:08:04.376Z"
-    },
-    "066fe6e51154890c": {
+    "990ea2f1539020b8": {
       "bodyJa": "GitHub Security Labが公開した無料のGitHub CLI拡張「gh secure」は、公開リポジトリの基本的なセキュリティ設定を一度の操作でまとめて有効にするためのツールです。タイトルでは「2分でリポジトリを保護する」と紹介されており、設定画面を巡り歩かなくても基本的な保護を始められることが特徴とされています。\n\n## gh secureとは\n\ngh secureはGitHub CLIの拡張機能として提供され、利用に料金はかかりません。開発元はGitHub Security Labです。メンテナーはセキュリティを重視していても、どこから手を付ければよいか分からないことが少なくないと説明されています。基本的な保護を有効にするために、リポジトリ設定の全体を見て回る必要はないはずだ、というのがこのツールの出発点です。\n\n## 確認してから設定する\n\ngh secureはまず、対象のリポジトリで何がすでに有効になっているかを確認します。そのうえで、不足している設定を構成できるよう支援します。すでに有効な項目を把握しつつ、欠けている部分だけを補っていく流れです。複数の設定を個別に開いて確かめる手間を、ひとつのコマンド拡張にまとめる形といえます。\n\n## 対象となる5つの機能\n\ngh secureで構成できるセキュリティ機能は、次の5つです。\n\nひとつ目はブランチ保護、ふたつ目はプライベートな脆弱性報告(private vulnerability reporting)です。3つ目はプッシュ保護を伴うシークレットスキャン、4つ目はDependabotアラートとセキュリティアップデートです。5つ目はCodeQLによるコードスキャンです。\n\nいずれもリポジトリの基本的な保護にあたる設定として挙げられています。\n\n## 利用に必要な権限\n\ngh secureを使うには、対象となる公開リポジトリの管理者(administrator)アクセスが必要です。管理者権限を持つメンテナーであれば、上記5つの機能について、現在の有効状況の確認と不足分の設定をこの拡張から進められます。",
       "bodyEn": "## Meet gh secure\n\ngh secure is a free command line extension for the GitHub CLI that turns on the core security settings for a public repository in one pass. The announcement frames it as a way for maintainers to get basic protections in place without having to tour the repository settings pages first.\n\nThe tool comes from the GitHub Security Lab. According to the announcement, maintainers care about security but often say they are not sure where to get started, and gh secure is meant to answer that.\n\n## Checks what's enabled\n\nRather than simply switching everything on blindly, gh secure first checks what is already enabled in the repository. It then helps configure whatever is missing. That makes it both an audit step and a setup step, so a maintainer can see the current state of a project and close the gaps from the same command line workflow.\n\nThe announcement's stated premise is that you should not need detailed knowledge of where each repository setting lives to enable basic security protections.\n\n## Five security features\n\nThe announcement lists five features that gh secure can configure:\n\nBranch protection.\n\nPrivate vulnerability reporting.\n\nSecret scanning with push protection.\n\nDependabot alerts and security updates.\n\nCode scanning with CodeQL.\n\nTogether these make up what the source describes as the core security settings for a public repository. The tool is presented as covering these five areas in a single run rather than requiring each to be enabled separately.\n\n## Who can use it\n\nTo use gh secure, you need administrator access to a public repository. The announcement ties the tool specifically to public repositories and to people with that level of access, which fits its target audience of project maintainers.\n\nThe extension is free and is delivered as a GitHub CLI extension, so it is used from the command line. The title of the piece highlights speed, saying a repository can be protected in two minutes. The announcement's own description centers on the one-pass approach: check the current state, then configure what is missing across the five listed protections.",
       "chat": [
@@ -17177,6 +17101,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-09T01:07:19.402Z"
+    },
+    "dcec43a1547be9f0": {
+      "bodyJa": "GitHub Copilot Fusionは、エージェント型コーディングタスクの各ターンで、使うモデル、ワークフロー、推論の深さ(reasoning effort)を選び分ける仕組みである。独立した指標であるArtificial Analysis Coding Agent Indexで首位になったと報告されている。\n\n## 数百回の呼び出し\n\n1時間に及ぶコーディングタスクでは、モデル呼び出しが数百回にのぼることがある。その大半は、ファイルを読む、テストを実行する、importを直すといった定型的な作業だ。一方で、ごく一部の呼び出しがタスク全体の成否を左右するとされる。\n\n## ターンごとの判断\n\n呼び出しの性質に差があるため、どのモデルに任せるかで問題が生じる。すべてを最も高性能なモデルに送ると、定型作業に過剰なコストを払うことになる。逆にすべてを効率重視のモデルに任せると、難しい場面で失敗する恐れがある。\n\nそこで課題になるのが、ターンごとに両者を見分けることだ。しかも、その判断自体が節約できる分より高くついては意味がない。Copilot Fusionはこの問題を解くために作られたと説明されている。\n\n## 首位と約3分の1のコスト\n\nArtificial Analysis Coding Agent Indexでは、Copilot Fusion Maxが1位にランクされた。タスク1件あたりのコストは、Claude Code with Claude Opus 5.5(max)の約3分の1だという。\n\n難所には能力の高い構成を使い、定型作業では負担を抑える。この使い分けによって、成果の水準を保ったまま費用を下げることを狙った設計だと読める。",
+      "bodyEn": "## Every turn of an agentic task\n\nGitHub Copilot Fusion is built to decide, for each turn of an agentic coding task, which model, workflow, and reasoning effort to use. According to the source, this matters because cost and quality pull against each other across the many calls a single task makes.\n\nThe source describes the scale of the problem: an hour-long coding task can take hundreds of model calls. Most of them are routine, such as reading a file, running a test, or fixing an import. A few decide whether the task succeeds.\n\n## Routine calls versus hard ones\n\nThe source frames the tradeoff in two directions. If every call goes to the most capable model, the routine calls are overpaid for. If every call goes to an efficient model, the hard calls may fail.\n\nThe engineering problem, as the source puts it, is telling the two kinds of calls apart turn by turn, without the decision itself costing more than it saves. Copilot Fusion is presented as GitHub's answer to that problem. By choosing the model, workflow, and reasoning effort per turn, it aims to reserve heavier resources for the moments that determine success.\n\n## First on the Coding Agent Index\n\nThe source reports that on the independent Artificial Analysis Coding Agent Index, Copilot Fusion Max ranks first. It also states that this result comes at about a third of the cost per task of Claude Code with Claude Opus 5.5 (max).\n\nThose are the two headline claims: a top ranking on an independent index and a cost per task roughly one third of the named comparison. The announcement says it explains how Fusion was built and how it reached that ranking.\n\n## What this means for developers\n\nThe practical takeaway the source points to is that teams can get strong results on agentic coding work at much lower cost, because capable models are used where the task is difficult rather than on every call. The ranking and cost comparison are the source's own account of the result, tied to the Artificial Analysis index and to the specific Claude Code configuration it names.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、普段コードを書いてもらうとき何が変わるの？",
+          "en": "So when I ask it to write code, what actually changes for me?"
+        },
+        {
+          "s": "b",
+          "ja": "1時間のコーディング作業だと、モデル呼び出しが何百回にもなるそうです。Fusionは各ターンで、モデルや進め方、推論の深さを自動で選びます。",
+          "en": "A one-hour coding task can mean hundreds of model calls. Fusion picks the model, workflow, and reasoning effort for each turn automatically."
+        },
+        {
+          "s": "a",
+          "ja": "前は全部いちばん強いモデルに任せるか、軽いモデルに任せるしかなかったの？",
+          "en": "Before this, was it either the strongest model for everything, or a light one for everything?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、全部を最強モデルに送れば日常的な作業で払いすぎ、軽いモデルだと難所で失敗しかねない、という課題が示されています。従来の実際の使われ方までは分かりません。",
+          "en": "The post describes that tradeoff: the top model overpays on routine calls, an efficient one may fail the hard ones. How people actually worked before isn't covered."
+        },
+        {
+          "s": "a",
+          "ja": "ファイルを読むみたいな簡単な作業は軽く、大事な場面だけ本気を出すんだね。それで1位でコストも3分の1なんだ！",
+          "en": "So easy stuff like reading a file stays light, and effort goes to the hard parts. And that's how it got first place at a third of the cost!"
+        },
+        {
+          "s": "b",
+          "ja": "はい。Copilot Fusion Maxが指数で1位で、1タスクあたりのコストはClaude Code with Claude Opus 5.5 (max)の約3分の1とのことです。使い分けの判断自体が節約分を上回らないかが、課題の核心です。",
+          "en": "Yes. Copilot Fusion Max ranks first, at about a third of Claude Code with Claude Opus 5.5 (max) per task. The key is that the choosing itself mustn't cost more than it saves."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-07T19:41:05.554Z"
+    },
+    "c45171d07bab0692": {
+      "bodyJa": "GitHubのプライベート脆弱性報告(PVR)を通じて、今年だけでセキュリティ研究者から8万5千件を超える報告が寄せられた。2025年通年の8倍以上にあたる規模である。非公開の報告窓口を開くリポジトリが増え、研究者による利用も過去最大規模に達している。\n\n## 8万5千件超の報告\n\nPVRは、公開リポジトリの脆弱性について、セキュリティ研究者とメンテナーが非公開の場で開示し、議論し、修正するための仕組みである。報告を公開の場に出す前に、当事者同士で調整できる場を提供する機能と位置づけられている。\n\n今年の報告数は85,000件を超え、2025年全体の合計の8倍以上となった。受け付けを開くリポジトリの増加と、研究者側の利用拡大の両方が、この数字に表れている。\n\n## 増える未トリアージ\n\nメンテナーが完了したトリアージの判断件数も、これまでのどの1年と比べても多かった。ただし報告件数の伸びはそれをさらに上回り、トリアージ待ちの報告の数と割合はいずれも増えている。\n\n処理件数は過去最多でも、増え続ける報告には追いついていない。こうした状況から、メンテナーにはより多くの支援が必要だと整理されている。\n\n## 2022年の公開ベータから\n\nGitHubがPVRを公開ベータとして導入したのは2022年で、2023年に一般提供となった。その後、採用は加速してきたという。\n\n元の記事は、採用状況に加えて、対応にかかる時間、アドバイザリのメタデータ、そして今後取り組むべき課題についても、データをもとに読み解く内容になっている。",
+      "bodyEn": "Private vulnerability reporting on GitHub is being used at record scale, according to a GitHub blog post. The numbers matter because report volume is now growing faster than the triage work that maintainers can complete.\n\n## Private vulnerability reporting\n\nPrivate vulnerability reporting, or PVR, gives security researchers and maintainers a private place to disclose, discuss, and fix vulnerabilities in public repositories. The post describes it as a way to support coordination between the two groups.\n\nGitHub introduced the feature in public beta in 2022 and made it generally available in 2023. The post says adoption has accelerated since then, and that more repositories are now opening a private channel for vulnerability reports.\n\n## Record scale of submissions\n\nThe headline figure is that security researchers submitted over 85,000 private vulnerability reports on GitHub this year. That is more than eight times the total for all of 2025. The post presents this as evidence that researchers are using the channel at record scale, alongside the growing number of repositories that offer it.\n\n## Reports waiting for triage\n\nMaintainers did more triage work than in any previous full year, completing more triage decisions than ever before. Even so, report volume grew faster than that effort. As a result, both the number and the share of reports waiting for triage increased.\n\nIn other words, higher maintainer output was not enough to keep pace with the surge in submissions. The backlog grew in absolute terms and as a proportion of all reports.\n\n## What the data covers\n\nThe post says it uses the data to look at four areas: adoption, response times, advisory metadata, and the work ahead. The central conclusion in the summary is that growing backlogs mean maintainers need more support. The material available here does not give figures for response times or advisory metadata, so this explainer limits itself to the adoption, volume, and triage numbers the post states directly.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "脆弱性を見つけた人が、GitHubで何か変わるってこと？ふだんのメンテナーさんの作業にどう関わるの？",
+          "en": "So when someone finds a vulnerability, what changes on GitHub? How does it touch a maintainer's everyday work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、公開リポジトリに非公開の窓口を置けます。研究者とメンテナーがそこで報告、相談、修正を進められる仕組みです。",
+          "en": "Per the article, public repos can have a private channel. Researchers and maintainers can report, discuss, and fix a vulnerability there, away from public view."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういう連絡はできなかったのかな？なんで今、急に増えてるんだろう。",
+          "en": "Could people not do this before? And why has it suddenly grown so much?"
+        },
+        {
+          "s": "b",
+          "ja": "機能は2022年に公開ベータ、2023年に一般提供でした。その後に採用が加速したとあります。急増の理由や従来の方法との比較は、書かれていないので分かりません。",
+          "en": "It launched in public beta in 2022 and went generally available in 2023, then adoption accelerated. The article doesn't explain the surge or compare older methods, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "今年は8万5千件超で、2025年通年の8倍以上かあ。でも処理待ちも増えてるんだね。",
+          "en": "Over 85,000 this year, eight times all of 2025. But the waiting pile grew too, huh."
+        },
+        {
+          "s": "b",
+          "ja": "そうなんです。判断の件数は過去最多でも、報告の増え方が上回りました。メンテナーへの支援をどう広げるかが次の焦点ですね。",
+          "en": "Yes. Triage decisions hit a record, but reports grew faster. How to give maintainers more support looks like the next thing to watch."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-01T18:42:44.276Z"
     }
   }
 }

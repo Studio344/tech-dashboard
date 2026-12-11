@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T03:01:02.491Z",
-  "count": 447,
+  "generatedAt": "2026-12-11T04:00:59.031Z",
+  "count": 446,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -11098,44 +11098,6 @@
         }
       ]
     },
-    "bc292a6a6e3ce0e4": {
-      "bodyJa": "MCP（Model Context Protocol）サーバーに複数のツールを定義したところ、VS Code の GitHub Copilot がそのうち一方しか呼び出さなくなった——。開発者向けブログで共有されたこの体験談は、MCP を使ってエージェント機能を拡張する際に見落としがちな落とし穴を浮き彫りにしている。\n\nMCP は、Anthropic が提唱した、大規模言語モデル（LLM）と外部ツールやデータソースを接続するためのオープンな規格である。VS Code はエージェントモードでこの MCP に対応しており、ローカルやリモートの MCP サーバーが公開する「ツール」を Copilot が必要に応じて呼び出せる。各ツールには名前と説明（description）、入力スキーマが与えられ、モデルはユーザーの指示とこれらのメタ情報を突き合わせて、どのツールを実行するかを判断する仕組みだ。\n\n今回の問題は、サーバー側に複数のツールを登録したにもかかわらず、Copilot が特定の一つばかりを選び、もう一方を呼ばないというものだった。原因として考えられるのは、ツールの説明文が曖昧だったり、機能の境界が重なっていたりして、モデルが両者を区別できていないケースである。ツール名や説明が似通っていると、LLM が「同じ役割」と解釈し、処理を片方に寄せてしまう可能性がある。\n\n対処としては、各ツールの説明文を具体的にし、いつ・どのような入力で使うべきかを明示することが有効とされる。名前を明確に差別化し、想定するユースケースや出力形式を description に書き込むことで、モデルの選択精度が上がると見られる。ツールの粒度を見直し、役割が重複しないよう再設計するアプローチも考えられるだろう。\n\nこうした挙動は Copilot に限った話ではない。ツール選択は最終的に LLM の判断に委ねられるため、Anthropic の Claude や OpenAI の function calling でも、説明の質がツール呼び出しの成否を左右する。MCP の採用は OpenAI をはじめ各社へ広がりつつあり、サーバー実装のノウハウは今後さらに重要度を増すとみられる。ツールを「増やす」だけでなく、モデルが正しく使い分けられるよう「伝える」設計が問われている。",
-      "bodyEn": "The Model Context Protocol (MCP) has quickly become a common way to connect large language models to external tools and data, and a recent developer report highlights a subtle pitfall: when several tools are registered on a single MCP server, GitHub Copilot in Visual Studio Code may consistently reach for only one of them. For teams building custom MCP servers to extend Copilot's agent capabilities, understanding why this happens matters, because a tool that is never invoked effectively does not exist.\n\nMCP, introduced by Anthropic in late 2024 and since adopted across a range of editors and assistants, defines a standard interface through which a client — such as VS Code's Copilot Chat in agent mode — can discover and call the tools that a server exposes. Each tool typically advertises a name, a natural-language description, and a JSON Schema describing its input parameters. The model does not execute the tools directly; instead, it reads these advertised descriptions and decides, based on the user's request and the surrounding context, which tool to call and with what arguments. That decision is probabilistic and driven by the language model, not by deterministic routing logic.\n\nThis design is precisely where the reported problem appears to originate. According to the author, defining two tools on the same server led Copilot to invoke only one of them, even in situations where the other tool seemed to be the better match. The likely cause is that the tool descriptions and schemas were similar enough that the model could not reliably distinguish between them, or that one description was phrased broadly enough to appear to cover both use cases. When descriptions overlap, the model tends to converge on whichever tool seems most generally applicable, leaving the second tool unused.\n\nThe practical takeaway is that tool metadata is not boilerplate; it is effectively the prompt that steers the model's selection. The workaround discussed centers on making each tool's purpose unambiguous. That includes writing distinct, specific descriptions that state clearly when the tool should and should not be used, choosing tool names that reflect narrow responsibilities, and tightening the input schemas so the required arguments differ in ways the model can key on. Explicitly noting the intended trigger conditions — for example, describing one tool as handling read operations and the other as handling writes — appears to help the model disambiguate. Reducing the number of tools per server, or splitting responsibilities so each tool has a single clear job, is another commonly recommended practice.\n\nThis behavior is not unique to Copilot. Because tool selection is delegated to the underlying model, the same ambiguity can affect other MCP clients and function-calling implementations, including Claude Desktop, Cursor, and applications built directly on the OpenAI or Anthropic function-calling APIs. Vendors have documented that model performance tends to degrade as the number of available tools grows and as their descriptions become less distinct, which is why guidance often suggests keeping tool counts modest and descriptions precise.\n\nFor context, VS Code added support for MCP servers to Copilot's agent mode over the course of 2025, allowing developers to plug in local or remote servers that expose custom capabilities alongside built-in features. GitHub Copilot's agent mode can chain multiple tool calls to accomplish a task, which makes reliable tool selection even more consequential: if the agent never considers a tool, entire branches of intended functionality remain inaccessible. Debugging such issues can be awkward, since the failure is silent — there is no error, just an unused tool.\n\nThe broader lesson from this report is that building an MCP server is as much an exercise in clear communication with a language model as it is in software engineering. Developers are encouraged to test their servers with realistic prompts, inspect which tools the client actually calls, and iterate on descriptions much as one would refine a prompt. As MCP adoption continues to expand across editors and agents, treating tool descriptions as a first-class part of the design — rather than an afterthought — is likely to become a standard part of the workflow.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:28:24.164Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ツールを2つに増やすと、Copilotを使うときに何が困るの？",
-          "en": "What actually goes wrong in daily use when you add a second tool?"
-        },
-        {
-          "s": "b",
-          "ja": "呼びたい hello_mcp がほとんど選ばれず、echo ばかり呼ばれたそうです。hello_mcp が選ばれたのは20回に1回くらいだったとのことです。",
-          "en": "The tool the author wanted, hello_mcp, was rarely picked. Copilot mostly chose echo, and hello_mcp came up only about once in 20 tries."
-        },
-        {
-          "s": "a",
-          "ja": "前は hello_mcp だけなら呼べたんだよね？増やしただけで何が変わったの？",
-          "en": "Before, hello_mcp alone worked, right? What changed just by adding another tool?"
-        },
-        {
-          "s": "b",
-          "ja": "前回は単一の hello_mcp を Copilot Chat から呼べていました。2つにすると、まずツール一覧のキャッシュで呼ばれず、再読み込み後は echo に偏ったそうです。",
-          "en": "Last time, the single hello_mcp tool could be called from Copilot Chat. With two, a cached tool list got in the way first, then echo dominated after a reload."
-        },
-        {
-          "s": "a",
-          "ja": "isRequired のせいじゃなかったんだ。選ばれやすさは、ツールの作りや説明しだいってこと？",
-          "en": "So isRequired wasn't the culprit. Does which tool gets picked depend on how the tool is built and described?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では isRequired は選択の材料ではないと整理し、原因はツール設計だと見ています。hello_mcp の説明をどう具体的にするかが、次に気になる点かもね。",
-          "en": "The article says isRequired isn't a selection factor and points to tool design. How hello_mcp's vague description gets made more specific might be the next thing to watch."
-        }
-      ]
-    },
     "ca43f37681d386e5": {
       "bodyJa": "複数のClaude Codeセッションを相互に通信させ、協調作業を可能にするMCP（Model Context Protocol）サーバーがオープンソースとして公開された。単独で動くコーディング支援エージェントを「つなぐ」ことで、複数エージェントによる分業や情報共有を狙う試みであり、Discord連携も備える点が特徴だ。\n\nMCPは、Anthropicが2024年後半に公開した、AIモデルと外部ツールやデータソースを標準化された方法で接続するためのオープンな規格である。従来は各ツールごとに個別の連携実装が必要だったが、MCPサーバーを介することで、対応するクライアントであれば共通のインターフェースで機能を呼び出せるようになる。すでにファイルシステムやデータベース、各種SaaSと接続するサーバーが数多く登場しており、エコシステムが拡大している。\n\n今回公開されたサーバーは、このMCPの仕組みを応用し、複数のClaude Codeセッション間でメッセージをやり取りできるようにするものと見られる。Claude CodeはAnthropicが提供するコマンドライン型のコーディングエージェントで、通常は各セッションが独立して動作する。そのため、あるセッションで得た文脈や作業結果を別のセッションへ引き継ぐには手作業が必要になりがちだった。セッション間通信を実装することで、たとえば一方が設計や調査を担当し、他方が実装を進めるといった役割分担や、進捗の共有を仲介できる可能性がある。\n\n加えてDiscord連携を備えることで、チャットプラットフォーム上からエージェントの動作を確認したり、メッセージを受け渡したりするワークフローが構築できると考えられる。開発チームが日常的に使うDiscordを介在させることで、人間とエージェント、あるいはエージェント同士の協調を可視化しやすくなる狙いがあるとみられる。\n\nこうした取り組みは、単一のエージェントに複雑なタスクをすべて任せるのではなく、複数のエージェントを連携させて処理を分担する「マルチエージェント」の潮流に沿ったものだ。OpenAIやGoogleなども含め、業界全体でエージェント間の連携や標準化を模索する動きが続いており、MCPをはじめとするプロトコルの整備がその基盤となりつつある。オープンソースとして公開された点は、実際の利用や検証、機能改善への貢献を第三者が行いやすくする意味を持つ。ただし、複数セッションの通信を扱う以上、権限管理や情報の取り扱いには相応の注意が求められるだろう。",
       "bodyEn": "A developer has released an open-source Model Context Protocol (MCP) server that lets multiple Claude Code sessions communicate with one another, and it ships with built-in Discord integration. The project matters because it addresses a practical gap in agentic coding workflows: individual Claude Code sessions normally run in isolation, with no straightforward way to share state, hand off tasks, or coordinate on a larger problem. A tool that bridges those sessions moves the setup closer to a functioning multi-agent system built from otherwise independent instances.\n\nAt a technical level, the server acts as a shared communication layer. Because it is exposed through MCP, each Claude Code session connects to it as a standard MCP server and gains access to a set of tools for sending and receiving messages. In practice this appears to allow one session to post information that other connected sessions can read, enabling patterns such as one agent delegating a subtask to another, or several agents working in parallel while reporting progress to a common channel. The Discord layer extends the same messaging concept outward, so that humans can observe or participate in the exchange from a familiar chat client rather than watching multiple terminal windows.\n\nTo understand why this is notable, it helps to review the underlying pieces. The Model Context Protocol is an open standard introduced by Anthropic in late 2024 to give AI assistants a consistent way to connect with external data sources and tools. Rather than writing bespoke integrations for every service, developers can build an MCP server once and have any MCP-compatible client use it. The protocol has since gained broad adoption, with clients beyond Anthropic's own products adding support, which is part of why a session-linking server can slot into existing setups without much friction.\n\nClaude Code, the target of this integration, is Anthropic's agentic command-line coding tool. It runs in a terminal, reads and edits files in a project, executes commands, and can already consume MCP servers to reach outside resources. What it has lacked is a native notion of collaboration between separate running instances. Developers who wanted several Claude Code agents attacking different parts of a codebase have generally had to orchestrate that manually or through custom scripts. By packaging inter-session messaging as an MCP server, this project offers a reusable component that any Claude Code user can attach.\n\nThe Discord connection is the more immediately visible feature and reflects a wider pattern in the ecosystem. Chat platforms such as Discord and Slack are increasingly used as control surfaces for AI agents because they provide persistent history, notifications, and multi-user access out of the box. Routing agent messages through Discord means a team could, in principle, follow along asynchronously, inject instructions, or review what each session is doing without direct terminal access. It is worth noting that giving an autonomous coding agent an outbound channel to a chat service also raises the usual considerations around credentials, access scope, and reviewing actions before they are executed, so users would likely want to understand the server's permission model before deploying it broadly.\n\nThis release sits within a broader industry trend toward multi-agent architectures, where several specialized AI processes divide work and coordinate rather than relying on a single monolithic agent. Frameworks and experiments in this space have explored supervisor-and-worker arrangements, message passing, and shared memory. Anthropic itself has discussed multi-agent approaches, and comparable orchestration ideas appear in tools associated with other model providers. A lightweight, MCP-native approach is appealing because it leans on an existing standard instead of introducing a separate coordination framework.\n\nAs an open-source project, the server can be inspected, modified, and self-hosted, which is often a prerequisite for teams that want to run agents against private codebases. The practical value will depend on details that a short announcement cannot fully convey, such as reliability under concurrent sessions, how message ordering and history are handled, and how gracefully it degrades when an agent misbehaves. For developers already experimenting with Claude Code and MCP, however, it offers a concrete starting point for connecting sessions and observing them through Discord, and it is a useful illustration of how the MCP standard is being used to compose larger workflows from smaller, interoperable parts.",
@@ -16954,7 +16916,39 @@
       "bodyJa": "GitHub Copilotで、プログラマティックなツール呼び出しがパブリックプレビューとして利用できるようになった。対象はGitHub Copilot CLI、GitHub Copilotアプリ、Visual Studio Code、Copilot SDKで、利用するにはオプトインが必要だ。\n\n## run_programツールの仕組み\n\n従来は、個々のツール呼び出しのたびにモデルへ結果を返す流れだった。新機能では、モデルが短いJavaScriptプログラムを書き、Copilotがそれをrun_programツール経由で実行する。\n\nこのプログラムでは、依存関係のある呼び出しの連鎖、項目に対するループ処理、大きな出力の絞り込みができるとされる。途中の結果をモデルに戻さず、最終的な結果だけを返す点が特徴だ。\n\n## 期待される効果\n\nモデルとのやり取りの往復が減ることで、複数ステップにわたるタスクが速くなると説明されている。あわせて、コンテキストウィンドウに入るノイズが減り、手順が予測しやすいワークフローではトークン消費も抑えられるという。\n\n## ローカルの制限付き実行環境\n\nプログラムはローカルで、Copilotのランタイムに組み込まれた制限付きのJavaScript環境上で動く。この環境からは、Copilotの既存ツールを介する場合を除き、ファイルシステム、ネットワーク、シェルに直接アクセスできない。\n\n## 既存の権限管理は維持\n\nプログラム自体も、そこから呼び出される個々のツール呼び出しも、通常の権限確認プロンプト、フック、サンドボックス設定の対象になる。プログラムにまとめて実行しても、これらの管理の枠組みは変わらない。\n\n現時点ではパブリックプレビューの位置づけで、利用にはオプトインが必要である。",
       "bodyEn": "## Programmatic Tool Calling in Preview\n\nGitHub Copilot now lets users opt in to programmatic tool calling, available in public preview. It is offered in GitHub Copilot CLI, the GitHub Copilot app, Visual Studio Code, and the Copilot SDK. The change targets multi-step tasks that would otherwise require the model to be consulted after each individual tool call.\n\n## Chaining Calls With run_program\n\nAccording to the announcement, the model no longer has to return after every tool call. Instead, it can write a short JavaScript program, which Copilot runs through the run_program tool. Such a program can chain dependent calls, loop over items, filter large outputs, and return only the final result.\n\nThe source says this approach brings several benefits: fewer model round trips, faster multi-step tasks, less noise in the context window, and lower token spend on predictable workflows. The stated gains are tied to workflows where the steps are predictable, rather than being described as a general improvement for every task.\n\n## Restricted Local Execution\n\nThe programs run locally in a restricted JavaScript environment built into the Copilot runtime. According to the announcement, that environment has no direct access to the user's filesystem, network, or shell beyond Copilot's existing tools. In other words, a generated program works through the tools Copilot already provides instead of gaining new reach into the machine.\n\n## Permissions Still Apply\n\nThe announcement stresses that existing controls remain in force. Every program, and every tool call that a program invokes, still goes through the user's normal permission prompts, hooks, and sandbox settings. Running a script through run_program therefore does not bypass the approval and policy mechanisms already configured.\n\nBecause this is an opt-in public preview, users who want to try it need to enable it themselves. The announcement describes the feature as available now across the CLI, the Copilot app, VS Code, and the SDK, and presents run_program as the mechanism that lets the model script chained tool steps in sandboxed JavaScript.",
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-11T02:06:28.680Z"
+      "generatedAt": "2026-12-11T02:06:28.680Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "モデルがJavaScriptを書いてツールをまとめて動かすって、どういうこと？",
+          "en": "The model writes JavaScript to run tools together? What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "これまではツールを1回呼ぶたびにモデルへ戻っていました。今回はrun_programで、連続した呼び出しやループ、大きな出力の絞り込みを1つのプログラムでまとめて処理できます。",
+          "en": "Before, every tool call meant going back to the model. Now run_program lets one short program chain calls, loop over items, and filter big outputs in one go."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、手順が多い作業をする人には助かるのかな？",
+          "en": "So it helps people doing tasks with lots of steps?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。モデルとの往復が減るので、多段タスクが速くなります。コンテキストのノイズやトークン消費も、予測しやすい作業なら減らせると書かれています。",
+          "en": "Yes. Fewer round trips with the model make multi-step tasks faster. The article also says less context noise and lower token spend on predictable workflows."
+        },
+        {
+          "s": "a",
+          "ja": "でも、モデルがプログラムを書いて勝手に動かすのはちょっと怖いかも。大丈夫なの？",
+          "en": "But a model writing and running a program on its own sounds scary. Is it okay?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、制限されたJavaScript環境でローカル実行され、ファイルやネットワークには直接触れません。プログラムも各ツール呼び出しも、通常の許可確認やフックなどを通ります。",
+          "en": "The article says it runs locally in a restricted JavaScript environment, with no direct file or network access. The program and each tool call still go through your usual permission prompts and hooks."
+        }
+      ]
     }
   }
 }

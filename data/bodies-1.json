@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T03:01:02.491Z",
-  "count": 435,
+  "generatedAt": "2026-12-11T04:00:59.031Z",
+  "count": 436,
   "bodies": {
     "7b752c9b3e3af2c6": {
       "bodyJa": "AIエージェントが高度化するにつれ、誤動作や悪用が発生した際の影響範囲（ブラスト半径）も拡大する。本記事はAnthropicのエンジニアリングブログに掲載され、その上限をどう設計するかという実践的な問いに答えている。\n\n対象製品はclaude.ai・Claude Code・Coworkの3つ。それぞれ異なるユースケースと権限モデルを持つ中で、共通の封じ込め原則をどう適用したかが論点と推察される。具体的な実装詳細は原文で確認することを推奨する。\n\nエージェントの安全設計に携わる開発者や、Claudeを自社プロダクトに組み込む実務者にとって参考になる内容と見られる。",
@@ -16531,6 +16531,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:38:01.735Z"
+    },
+    "55d1f42d2e5c174d": {
+      "bodyJa": "langchain 1.6.0 では、ツールを検索して扱うためのクライアント側ミドルウェアが新たに加わりました。あわせて ModelFallbackMiddleware への fallback_on の追加と、jump_to=\"tools\" まわりの修正も含まれており、多数のツールを扱うエージェントの開発に関わるリリースです。\n\n## ツール検索ミドルウェア\n\n中心となるのは、クライアント側のツール検索ミドルウェア(client-side tool search middleware)の追加です。これを土台に、ツール検索に関する複数の機能が段階的に積み上げられています。\n\nひとつは埋め込みを使った retriever で、ツール検索に埋め込みベースの検索手段が加わりました。さらに ToolSearchMiddleware では、ユーザーごとにツールを追加して検索できるようになったと説明されています。\n\n## 検索と読み込みの方式\n\nツール検索には、読み込み方式に関する選択肢も追加されました。search-only loading(検索のみの読み込み)と dispatch loading という二つのモードです。加えて、ネイティブのツール検索モード(native tool search mode)も用意されました。\n\n各モードの具体的な挙動や使い分けの基準は、今回の変更一覧からは読み取れません。利用を検討する場合は、それぞれの変更に対応する個別の pull request(#42208、#42057、#42248)を確認するのが確実です。\n\n## モデルのフォールバック\n\nModelFallbackMiddleware には fallback_on が追加されました。名称からフォールバックの条件に関わるオプションと考えられますが、取りうる値や既定の挙動は今回の情報には示されていません。\n\n## jump_to と依存更新\n\n修正としては、jump_to=\"tools\" を指定した際に、保留中(pending)のツール呼び出しだけを実行するようになりました。\n\nそのほか、core では LangSmith と LangGraph SDK の最低バージョンが引き上げられています。具体的なバージョン番号は示されていないため、環境を更新する際は依存関係の指定を確認しておく必要があります。\n\n今回のリリースは 1.5.3 からの変更をまとめたもので、1.6.0 へのバージョン更新自体も #42378 として含まれています。ツール数が増えるほど扱いが難しくなるエージェント開発に向けた機能追加が中心です。",
+      "bodyEn": "## langchain 1.6.0 Release\n\nThe langchain 1.6.0 release, published on 2026-12-10, centers on tool search for agents. According to the release notes, it adds a client-side tool search middleware, which the source says helps agent builders who manage large sets of tools. The changelog compares against the 1.5.3 release.\n\n## Tool search middleware\n\nThe main addition is a client-side tool search middleware (#42055). Several related changes build on it, each listed as a separate feature entry.\n\nAn embedding retriever for tool search (#42056) provides embedding-based retrieval. Dispatch loading (#42057) and search-only loading (#42208) are added to tool search as loading options. The notes do not describe how each option behaves beyond these names.\n\nA native tool search mode (#42248) is also included. In addition, ToolSearchMiddleware now supports tools added per user (#42213), so searched tools can differ between users according to the changelog entry.\n\n## Fallback and tool-call fixes\n\nSeparately from tool search, ModelFallbackMiddleware gains a fallback_on option (#42349). The release notes list the option but give no further detail on its accepted values or default behavior.\n\nThe release also includes a fix (#41023) so that only pending tool calls run when jump_to=\"tools\" is used. The entry states the scope of the change but not what behavior it replaces.\n\n## Dependency and version changes\n\nOn the maintenance side, the core package bumps its minimum versions of the LangSmith and LangGraph SDKs (#42383). The release itself is tagged through the version bump entry for langchain 1.6.0 (#42378). The notes do not give the specific minimum version numbers.\n\nTaken together, the release is mostly additive: a group of tool search features, one new option on an existing middleware, one tool-call fix, and updated SDK minimums. Teams building agents with many tools are the audience the source points to for the tool search work. Anyone upgrading from 1.5.3 should review the linked pull requests for specifics, since the changelog entries are brief.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "1.5.3から1.6.0で、ツール検索まわりの機能がいくつも入ってるね。これって大きい変化なの？",
+          "en": "Lots of tool search features landed between 1.5.3 and 1.6.0. Is that a big change?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり目立つ追加だよ。クライアント側のツール検索ミドルウェアに、埋め込み検索やネイティブモード、ユーザー別の検索が加わったんだ。ツールが多いエージェント向けだね。",
+          "en": "It's a notable addition. A client-side tool search middleware now comes with embedding retrieval, a native mode, and per-user search. It's aimed at agents with lots of tools."
+        },
+        {
+          "s": "a",
+          "ja": "埋め込み検索って、なんのこと？ツールを探すのに使うの？",
+          "en": "What's embedding retrieval? Is it used to find tools?"
+        },
+        {
+          "s": "b",
+          "ja": "記事ではツール検索のための埋め込みリトリーバーが追加されたと書かれているよ。一般には、言葉の意味の近さで候補を探す方法のことだね。",
+          "en": "The article says an embedding retriever was added for tool search. In general, it means finding candidates by how close their meanings are."
+        },
+        {
+          "s": "a",
+          "ja": "ツールがたくさんある自分のエージェントなら、人ごとに探せるのが便利そうかも。すぐ使えるのかな？",
+          "en": "If my agent had tons of tools, per-user search sounds handy. Can I just use it right away?"
+        },
+        {
+          "s": "b",
+          "ja": "ユーザー別の検索は追加されているよ。ただ、細かい使い方や条件はここからは分からないから、実際に使う前にリリースの詳細を確認してね。",
+          "en": "Per-user search is included. But the details and conditions aren't clear from here, so check the full release notes before using it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T03:07:50.681Z"
     }
   }
 }

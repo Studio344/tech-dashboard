@@ -650,6 +650,7 @@ test.describe("TECH Dashboard smoke", () => {
         banner: box(".banner-inner"),
         main: box(".layout main"),
         topRank: box(".top-rank"),
+        topRankHead: box(".top-rank .top-rank-head"),
         rankMeta: box(".top-rank-item .rank-meta"),
         rankSourceClipped: (() => {
           const label = document.querySelector<HTMLElement>(
@@ -670,13 +671,19 @@ test.describe("TECH Dashboard smoke", () => {
     expect(desktopDensity.topRank?.y, "desktop ranked Top-3 begins within the first viewport").toBeLessThanOrEqual(900);
     expect(desktopDensity.rankMeta?.height, "desktop Top-3 metadata stays on one line").toBeLessThanOrEqual(28);
     expect(desktopDensity.rankSourceClipped, "long Top-3 source uses ellipsis").toBe(true);
-    const desktopTopRank = requirePresent(
-      desktopDensity.topRank,
-      "desktop Top-3 geometry is unavailable",
+    // Contract for PRODUCT.md principle 1 ("put the decision first"), as
+    // revised for the hybrid design on 2026-12-11: the lead keeps its 400px
+    // minimum, so the whole Top-3 no longer has to fit above the fixed footer. The Top-3 heading must still start in the first viewport, fully
+    // readable above the footer, so the next decision is visible without scrolling.
+    await expect(page.locator(".top-rank .top-rank-head")).toBeVisible();
+    const desktopTopRankHead = requirePresent(
+      desktopDensity.topRankHead,
+      "desktop Top-3 heading geometry is unavailable",
     );
+    expect(desktopTopRankHead.y, "desktop Top-3 heading is not above the viewport").toBeGreaterThanOrEqual(0);
     expect(
-      desktopTopRank.y + desktopTopRank.height,
-      "desktop ranked Top-3 stays above the fixed footer in the first viewport",
+      desktopTopRankHead.y + desktopTopRankHead.height,
+      "desktop Top-3 heading starts in the first viewport above the fixed footer",
     ).toBeLessThanOrEqual(desktopDensity.visibleBottom - 8);
     await expect(page.getByRole("link", { name: /今日の重要記事/ })).toBeVisible();
     await expect(
@@ -1925,8 +1932,12 @@ test.describe("TECH Dashboard smoke", () => {
         const featuredBodyRect = featuredBody.getBoundingClientRect();
         const featuredFreshnessRect = featuredFreshness?.getBoundingClientRect();
         const featuredMetaRect = featuredMeta.getBoundingClientRect();
-        const topRankRect = topRank.getBoundingClientRect();
         const topRankStyle = getComputedStyle(topRank);
+        const topRankHead = topRank.querySelector<HTMLElement>(".top-rank-head");
+        if (!topRankHead) {
+          throw new Error("Top-3 heading is unavailable");
+        }
+        const topRankHeadRect = topRankHead.getBoundingClientRect();
         const bannerInnerRect = bannerInner.getBoundingClientRect();
         const footerRect = footer.getBoundingClientRect();
         const footerStack = footer.querySelector<HTMLElement>(".footer-stack");
@@ -2027,7 +2038,11 @@ test.describe("TECH Dashboard smoke", () => {
             : 0,
           rankTimeVisibleCount: rankMetaGeometry.filter((entry) => entry.timeVisible).length,
           rankReasonCount: document.querySelectorAll(".top-rank-item .rank-reason").length,
-          topRankBottom: topRankRect.bottom,
+          topRankHeadTop: topRankHeadRect.top,
+          topRankHeadBottom: topRankHeadRect.bottom,
+          topRankHeadVisible: topRankHeadRect.width > 0
+            && topRankHeadRect.height > 0
+            && getComputedStyle(topRankHead).visibility !== "hidden",
           visibleBottom: Math.min(window.innerHeight, footerRect.top),
           footerHeight: footerRect.height,
           footerStackVisible: !!footerStack && getComputedStyle(footerStack).display !== "none",
@@ -2141,9 +2156,16 @@ test.describe("TECH Dashboard smoke", () => {
             ? 0
             : metrics.rankCount,
         );
-        expect(metrics.topRankBottom, `width ${width}: Top-3 should stay above the fixed footer`).toBeLessThanOrEqual(
-          metrics.visibleBottom - 8,
-        );
+        // Hybrid-design contract (2026-12-11): the 400px lead stays, so
+        // the Top-3 heading -- not the whole list -- must start in the first
+        // viewport, fully readable above the fixed footer.
+        expect(metrics.topRankHeadVisible, `width ${width}: Top-3 heading should render`).toBe(true);
+        expect(metrics.topRankHeadTop, `width ${width}: Top-3 heading should not sit above the viewport`)
+          .toBeGreaterThanOrEqual(0);
+        expect(
+          metrics.topRankHeadBottom,
+          `width ${width}: Top-3 heading should start in the first viewport above the fixed footer`,
+        ).toBeLessThanOrEqual(metrics.visibleBottom - 8);
         expect(metrics.footerHeight, `width ${width}: footer should stay on one line`).toBeLessThanOrEqual(36);
         if (width <= 1239) {
         } else {
@@ -2454,10 +2476,20 @@ test.describe("TECH Dashboard smoke", () => {
         if (!spark || !categories || !bars || !categoryList) {
           throw new Error("Daily Summary overview panels are incomplete");
         }
+        const sparkRect = spark.getBoundingClientRect();
+        const categoryRect = categories.getBoundingClientRect();
+        const unclipped = (panel: HTMLElement) => {
+          const style = getComputedStyle(panel);
+          return style.maxHeight === "none" && panel.scrollHeight <= panel.clientHeight + 1;
+        };
         return {
           digestHeight: element.getBoundingClientRect().height,
-          sparkHeight: spark.getBoundingClientRect().height,
-          categoryHeight: categories.getBoundingClientRect().height,
+          sparkTop: sparkRect.top,
+          sparkHeight: sparkRect.height,
+          categoryTop: categoryRect.top,
+          categoryHeight: categoryRect.height,
+          sparkUnclipped: unclipped(spark),
+          categoryUnclipped: unclipped(categories),
           barsHeight: bars.getBoundingClientRect().height,
           categoryColumns: getComputedStyle(categoryList).gridTemplateColumns
             .split(" ")
@@ -2471,8 +2503,25 @@ test.describe("TECH Dashboard smoke", () => {
         };
       });
 
-      expect(metrics.sparkHeight, `${viewport.width}px chart panel stays compact`).toBeLessThanOrEqual(180);
-      expect(metrics.categoryHeight, `${viewport.width}px category panel stays compact`).toBeLessThanOrEqual(180);
+      // Decided policy: the chart and category panels may grow past ~180px
+      // when labels wrap (which lanes reach the top 8 and their name lengths
+      // are data-dependent), and the product does not clamp them. So there is
+      // no hard panel-height cap; instead the panels must never clip what
+      // wraps, and above 720px they share one row so neither grows alone.
+      // Compactness stays guarded by the bounded bar area below and the
+      // mobile total-height budget.
+      expect(metrics.sparkUnclipped, `${viewport.width}px chart panel grows instead of clipping`).toBe(true);
+      expect(metrics.categoryUnclipped, `${viewport.width}px category panel grows instead of clipping`).toBe(true);
+      if (viewport.width >= 721) {
+        expect(
+          Math.abs(metrics.sparkTop - metrics.categoryTop),
+          `${viewport.width}px chart and category panels sit side by side`,
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(metrics.sparkHeight - metrics.categoryHeight),
+          `${viewport.width}px chart and category panels share one row height`,
+        ).toBeLessThanOrEqual(1);
+      }
       expect(metrics.barsHeight, `${viewport.width}px bar area has a bounded height`).toBeLessThanOrEqual(66);
       expect(metrics.categoryColumns, `${viewport.width}px category overview uses two columns`).toBe(2);
       expect(

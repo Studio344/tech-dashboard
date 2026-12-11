@@ -2,8 +2,7 @@
 import Portal from "../layouts/Portal.astro";
 import Sidebar from "../components/Sidebar.astro";
 import CategoryFilter from "../components/CategoryFilter.astro";
-import EntryCard from "../components/EntryCard.astro";
-import CategoryThumb from "../components/CategoryThumb.astro";
+import HybridTimeline from "../components/HybridTimeline.astro";
 import DailySummary from "../components/DailySummary.astro";
 import TickerBar from "../components/TickerBar.astro";
 import TimelineRightRail from "../components/TimelineRightRail.astro";
@@ -31,12 +30,10 @@ import {
   MAIN_TIMELINE_ENTRIES,
   PAGE_SIZE,
   CATEGORY_META,
-  featured,
+  leadEntry,
   importanceLabel,
   latestListedCollectedAtForEntry,
   relativeTime,
-  groupByDay,
-  jstDayLabel, jstDayLabelI18n,
   summaryForLangWithFallback,
   titleForLangWithFallback,
   isPublishableEntry,
@@ -48,6 +45,7 @@ import { entryDestination } from "../lib/entry-destination.ts";
 import { sourceFreshnessStatus } from "../lib/freshness.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "../lib/release-signal.ts";
 import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
+import { coverPattern, isLeadPhoto } from "../lib/hybrid-design.ts";
 import { serializeJsonLd } from "../lib/json-ld.ts";
 import { SITE_ORGANIZATION } from "../lib/structured-data.ts";
 import { deriveWorkerRunStatus, runCadenceLead } from "../lib/run-health.ts";
@@ -74,11 +72,10 @@ const primaryEntries = MAIN_TIMELINE_ENTRIES;
 const arxivEntries = ARXIV_ENTRIES;
 const totalPages = Math.max(1, Math.ceil(primaryEntries.length / PAGE_SIZE));
 const pageEntries = primaryEntries.slice(0, PAGE_SIZE);
-// Flat entry offsets used to exist only to position the Daily Summary inside
-// the list; it now renders once above the list, so the groups are enough.
-const dayGroups = groupByDay(pageEntries);
 
-const feat = featured();
+// The hybrid lead replaces the Spotlight pick: it prefers a lead-worthy photo
+// within the same eligibility rules and falls back to featured() (data.ts).
+const feat = leadEntry();
 const featuredId = feat?.id ?? null;
 const featuredDestination = feat ? entryDestination(feat) : null;
 const featuredTopic = feat ? decisionTopicKey(feat) : null;
@@ -370,18 +367,34 @@ const homeJsonLd = {
         const featAuthority = sourceAuthority(feat.source, feat.sourceType);
         const featAuthorityBadgeClass = ["badge", "authority", featAuthority.kind].join(" ");
         const featFavicon = sourceFaviconUrl(canonicalSourceUrl(feat.url));
-        const featImg = feat.image?.src ?? "";
+        // Hybrid lead: a large photo + colour panel only when the photo can
+        // carry the lead (B1 pass, not a title-baked card); otherwise the
+        // panel alone is the lead (wide typographic cover).
+        const featPhoto = isLeadPhoto(feat);
+        const featImg = featPhoto ? feat.image!.src : "";
+        const featPattern = coverPattern(feat.id);
+        const featInitial = featCat?.initial ?? feat.category.slice(0, 2);
+        const featCatLabel = featCat?.shortLabel ?? feat.category;
+        const share = (
+          <ArticleShare
+            entry={feat}
+            href={featuredDestination?.href}
+            external={featuredDestination?.external}
+            variant="featured"
+          />
+        );
         return (
         <article
-          class="featured"
+          class:list={["featured", "hd-lead", featPhoto ? "hd-lead-photo" : "hd-lead-text"]}
           data-pagefind-body
           data-reveal="featured"
           data-source={feat.source}
           data-decision-topic={featuredTopic ?? `entry:${feat.id}`}
-          style={`--cat-color:${featCatColor}`}
+          data-lead-kind={featPhoto ? "photo" : "cover"}
+          style={`--cat-color:${featCatColor};--c:${featCatColor}`}
         >
-          <div class:list={["featured-thumb", { "has-image": !!featImg }]} style={featImg ? `--thumb-src:url("${featImg.replace(/"/g, "%22")}")` : undefined}>
-            {featImg && (
+          {featPhoto && (
+            <div class="featured-thumb has-image hd-lead-media">
               <img
                 src={featImg}
                 alt={feat.image?.alt || feat.title}
@@ -390,22 +403,25 @@ const homeJsonLd = {
                 decoding="async"
                 onerror="this.closest('.featured-thumb')?.classList.add('failed')"
               />
-            )}
-            <div class="featured-thumb-fallback" aria-hidden="true">
-              <CategoryThumb category={feat.category} seed={feat.id} height="100%" />
+              {/* Same box as the photo, so a load failure keeps the lead's height. */}
+              <div class="featured-thumb-fallback hd-cover-art" data-p={featPattern} aria-hidden="true">
+                <span class="hd-init">{featInitial}</span>
+              </div>
+              {share}
             </div>
-            <ArticleShare
-              entry={feat}
-              href={featuredDestination?.href}
-              external={featuredDestination?.external}
-              variant="featured"
-            />
-          </div>
-          <div class="featured-body">
-            <div class="featured-label">
-              <span class="i18n-ja">Spotlight · 要約済みの優先候補</span>
-              <span class="i18n-en" lang="en">Spotlight · summary-ready priority pick</span>
+          )}
+          <div
+            class:list={["featured-body", "hd-cover-art", { "hd-hi": effectiveImportance(feat) === 3 }]}
+            data-p={featPattern}
+          >
+            <span class="hd-init" aria-hidden="true">{featInitial}</span>
+            <div class="featured-label hd-kicker">
+              <span>
+                <span class="i18n-ja">Spotlight · {featCatLabel} · {featImportance.ja}</span>
+                <span class="i18n-en" lang="en">Spotlight · {featCatLabel} · {featImportance.en}</span>
+              </span>
             </div>
+            {!featPhoto && share}
             <h2 class="featured-title">
               <a
                 href={featuredDestination?.href}
@@ -645,17 +661,7 @@ const homeJsonLd = {
             <a href="/status">Status</a>
           </div>
         ) : (
-          dayGroups.map(({ key, items }) => (
-            <>
-              <div class="day-header">
-                <span><span class="i18n-ja">{jstDayLabelI18n(key, now).ja}</span><span class="i18n-en" lang="en">{jstDayLabelI18n(key, now).en}</span></span>
-                <span class="day-count">{items.length} entries</span>
-              </div>
-              {items.map((entry) => (
-                <EntryCard entry={entry} />
-              ))}
-            </>
-          ))
+          <HybridTimeline entries={pageEntries} now={now} />
         )}
 
         <Pager currentPage={currentPage} totalPages={totalPages} baseHref="" />

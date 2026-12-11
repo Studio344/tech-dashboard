@@ -42,6 +42,7 @@ import { isKnowledgeEligibleEntry } from "./knowledge-eligibility.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "./release-signal.ts";
 import { isOffTopicForHero } from "./hero-relevance.ts";
 import { withoutLowQualityImage } from "./image-quality.ts";
+import { isLeadPhoto } from "./hybrid-design.ts";
 import { isDefaultMutedCategory } from "./category-visibility.ts";
 import { sourceAuthority } from "./source-meta.ts";
 import { normalizeTagKey } from "./tag-normalize.ts";
@@ -403,17 +404,20 @@ export function latest(n: number): NormalizedEntry[] {
  * releases. Low-signal builds (nightly/pre/rc/beta/staging) are never eligible,
  * so a fast-releasing source cannot dominate the hero (see isLowSignalRelease).
  */
+// The Spotlight is a curated "what matters" slot, so lanes muted by default
+// (routine per-build release noise) never claim it. Unlike the timeline this
+// is decided at build time and not re-opened by the reader's filter: opting
+// a lane back in restores it in the article list and the top-stories board,
+// which is where its entries belong.
+function isSpotlightEligible(e: NormalizedEntry): boolean {
+  return isPublishableEntry(e) && !isLowSignalRelease(e) && !isOffTopicForHero(e) &&
+    !isRoutineReleaseEntry(e) && !isDefaultMutedCategory(e.category);
+}
+
 export function featured(): NormalizedEntry | undefined {
   const isRoutineRelease = (e: NormalizedEntry) =>
     e.sourceType === "release" || e.sourceType === "changelog";
-  // The Spotlight is a curated "what matters" slot, so lanes muted by default
-  // (routine per-build release noise) never claim it. Unlike the timeline this
-  // is decided at build time and not re-opened by the reader's filter: opting
-  // a lane back in restores it in the article list and the top-stories board,
-  // which is where its entries belong.
-  const eligible = (e: NormalizedEntry) =>
-    isPublishableEntry(e) && !isLowSignalRelease(e) && !isOffTopicForHero(e) &&
-    !isRoutineReleaseEntry(e) && !isDefaultMutedCategory(e.category);
+  const eligible = isSpotlightEligible;
   // Reviewer-first-impression fix (2026-08-29 audit): the Spotlight linked
   // summary-only pages while bodied articles sat lower in the same tier. Each
   // tier now prefers an entry with a real AI explainer; the body-less
@@ -433,6 +437,20 @@ export function featured(): NormalizedEntry | undefined {
     if (any) return any;
   }
   return undefined;
+}
+
+/**
+ * Home lead of the hybrid design (it replaces the Spotlight pick on the home
+ * page). The newest Spotlight-eligible importance-3 entry that has a real AI
+ * explainer and a photo that can carry the lead (B1 pass, not a title-baked
+ * card; see isLeadPhoto) is shown as a large photo. Without one, the regular
+ * Spotlight pick is used and renders as a wide typographic cover.
+ */
+export function leadEntry(): NormalizedEntry | undefined {
+  const withPhoto = MAIN_TIMELINE_ENTRIES.find(
+    (e) => e.importance === 3 && isSpotlightEligible(e) && hasRealBody(e) && isLeadPhoto(e),
+  );
+  return withPhoto ?? featured();
 }
 
 /** Top tags from the most recent 200 entries. */

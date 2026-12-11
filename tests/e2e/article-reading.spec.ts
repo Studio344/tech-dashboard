@@ -256,8 +256,12 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(layout.chatHead.background, scope).toBe("rgba(0, 0, 0, 0)");
     expect(layout.chatHead.blur, scope).toBe("none");
     expect(layout.chatHead.border, scope).toBe("0px");
-    expect(layout.hero!.height, `${scope}: hero keeps its established height`)
-      .toBeCloseTo(width <= 820 ? 190 : 320, 0);
+    // Hybrid design: the hero is full width above the three-column layout
+    // (21:9 photo or cover; its height follows the design, not a fixed px).
+    expect(layout.hero!.bottom, `${scope}: hero sits above the article column`)
+      .toBeLessThanOrEqual(main.top + 1);
+    expect(layout.hero!.width, `${scope}: hero spans at least the article column`)
+      .toBeGreaterThanOrEqual(main.width - 1);
     if (width <= 1180) {
       expect(layout.columns, scope).toBe(1);
       expect(layout.left, scope).toBeNull();
@@ -491,9 +495,14 @@ test("article right rail stays inside the viewport, scrolls as one unit, and cle
           expect(state.position, scope).toBe("sticky");
           expect(state.overflowY, scope).toBe("auto");
           expect(state.scrolls, `${scope}: rail content scrolls inside the rail`).toBe(true);
-          expect(state.bottom, `${scope}: rail fits the viewport`).toBeLessThanOrEqual(height);
+          // The full-width hero sits above the layout, so before the rail
+          // sticks it can start below the fold or under the fixed button. It
+          // must then add no height past either line (it grows as it scrolls
+          // up), instead of running its sticky-height scroller off screen.
+          expect(state.bottom, `${scope}: rail fits the viewport`)
+            .toBeLessThanOrEqual(Math.max(height, state.top));
           expect(state.bottom, `${scope}: rail ends above the fixed button`)
-            .toBeLessThanOrEqual(state.fabTop);
+            .toBeLessThanOrEqual(Math.max(state.fabTop, state.top));
           if (fraction > 0 && fraction < 1) {
             expect(state.top, `${scope}: rail clears the sticky header`)
               .toBeGreaterThanOrEqual(state.headerBottom);

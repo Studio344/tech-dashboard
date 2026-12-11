@@ -1,0 +1,202 @@
+---
+/**
+ * HybridCard — home timeline card of the hybrid design.
+ *
+ * Two kinds, decided only by the B1 image rule (hasUsablePhoto):
+ *   - photo card: the stored image, then kicker + title below it
+ *   - cover card: category-colour typographic cover carrying the title
+ *
+ * Alignment contract (measured by the coordinator): every card spans three
+ * rows of its day grid through `grid-template-rows: subgrid`, as
+ *   row 1 `.hd-media`  fixed height (same for photo and cover, w1 and w2)
+ *   row 2 `.hd-text`   photo: kicker + title / cover: summary
+ *   row 3 `.hd-foot`   source + time + share
+ * so media, text and foot rows start at the same y for every card in a grid
+ * row, and card bottoms line up.
+ *
+ * Kept from the old timeline card for the filter and tests: `article.card`,
+ * data-category, data-catvis, data-entry-id, data-summary-state,
+ * data-detail-destination and `h3.title > a`.
+ */
+import {
+  CATEGORY_META,
+  relativeTime,
+  summaryForLangWithFallback,
+  titleForLangWithFallback,
+  type NormalizedEntry,
+} from "../lib/data.ts";
+import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
+import { effectiveImportance } from "../lib/release-signal.ts";
+import { entryDestination, EXTERNAL_ENTRY_REL } from "../lib/entry-destination.ts";
+import { sourceLabel } from "../lib/source-meta.ts";
+import { SOURCE_TYPE_LABEL, cardSpan, coverPattern, hasUsablePhoto } from "../lib/hybrid-design.ts";
+import LanguageFallbackBadge from "./LanguageFallbackBadge.astro";
+import ExternalLinkHint from "./ExternalLinkHint.astro";
+import ArticleShare from "./ArticleShare.astro";
+
+export interface Props {
+  entry: NormalizedEntry;
+  now?: Date;
+}
+
+const { entry, now = new Date() } = Astro.props;
+const destination = entryDestination(entry);
+const external = destination.external;
+const importance = effectiveImportance(entry);
+const hi = importance === 3;
+const wide = cardSpan(importance) === 2;
+const photo = hasUsablePhoto(entry);
+const pattern = coverPattern(entry.id);
+
+const catMeta = CATEGORY_META.find((c) => c.slug === entry.category);
+const catColor = catMeta?.color ?? "#8a847e";
+const catLabel = catMeta?.shortLabel ?? entry.category;
+const catInitial = catMeta?.initial ?? entry.category.slice(0, 2);
+
+const titleJa = titleForLangWithFallback(entry, "ja");
+const titleEn = titleForLangWithFallback(entry, "en");
+const summaryJa = summaryForLangWithFallback(entry, "ja");
+const summaryEn = summaryForLangWithFallback(entry, "en");
+const hasSummary = Boolean(summaryJa.text || summaryEn.text);
+const typeLabel = SOURCE_TYPE_LABEL[entry.sourceType];
+const rel = relativeTime(entry.publishedAt, now);
+const imageSrc = photo ? entry.image!.src : "";
+---
+
+<article
+  class:list={["card", "hd-card", photo ? "hd-photo" : "hd-cover", { "hd-w2": wide, "hd-hi": hi }]}
+  data-entry-id={entry.id}
+  data-category={entry.category}
+  data-catvis={isDefaultMutedCategory(entry.category) ? "muted" : "visible"}
+  data-summary-state={hasSummary ? "ready" : "pending"}
+  data-detail-destination={external ? "source" : "internal"}
+  data-archive-tier={entry.archiveTier}
+  data-card-kind={photo ? "photo" : "cover"}
+  data-importance-level={String(importance)}
+  data-pagefind-body
+  style={`--c:${catColor}`}
+>
+  {/*
+    No legacy `card-thumb` class here: portal.css sizes that EntryCard thumb
+    (118px wide on desktop) and hides it on phones (`display: none` at
+    ≤720px), which collapsed hybrid media and removed photos on mobile.
+  */}
+  <div
+    class:list={["hd-media", { "has-image": photo, "hd-cover-art": !photo, "hd-hi": hi && !photo }]}
+    data-p={pattern}
+  >
+    {photo ? (
+      <>
+        <img
+          src={imageSrc}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onerror="this.closest('.hd-card')?.classList.add('is-img-failed')"
+        />
+        {/* Shown in place of the photo when it fails to load (same box, same height). */}
+        <div class="hd-fallback hd-cover-art" data-p={pattern} aria-hidden="true">
+          <span class="hd-init">{catInitial}</span>
+        </div>
+        {hi && (
+          <span class="hd-flag">
+            <span class="i18n-ja">重要度 高</span>
+            <span class="i18n-en" lang="en">High priority</span>
+          </span>
+        )}
+      </>
+    ) : (
+      <>
+        <span class="hd-init" aria-hidden="true">{catInitial}</span>
+        <span class="hd-kicker">
+          <span>{catLabel}</span>
+          <span>
+            {hi ? (
+              <>
+                <span class="i18n-ja">重要度 高</span>
+                <span class="i18n-en" lang="en">High priority</span>
+              </>
+            ) : (
+              <>
+                <span class="i18n-ja">{typeLabel.ja}</span>
+                <span class="i18n-en" lang="en">{typeLabel.en}</span>
+              </>
+            )}
+          </span>
+        </span>
+      </>
+    )}
+    {!photo && (
+      <h3 class="title hd-t">
+        <a href={destination.href} target={destination.target} rel={destination.rel}>
+          <span class="i18n-ja" lang={titleJa.fallbackLang === "en" ? "en" : "ja"}>
+            {titleJa.isFallback && titleJa.fallbackLang && (
+              <LanguageFallbackBadge fallbackLang={titleJa.fallbackLang} variant="title" />
+            )}
+            {titleJa.text}
+            {external && <ExternalLinkHint lang="ja" />}
+          </span>
+          <span class="i18n-en" lang={titleEn.fallbackLang === "ja" ? "ja" : "en"}>
+            {titleEn.isFallback && titleEn.fallbackLang && (
+              <LanguageFallbackBadge fallbackLang={titleEn.fallbackLang} variant="title" />
+            )}
+            {titleEn.text}
+            {external && <ExternalLinkHint lang="en" />}
+          </span>
+        </a>
+      </h3>
+    )}
+  </div>
+
+  <div class="hd-text">
+    {photo ? (
+      <>
+        <span class="hd-kicker">
+          <span>{catLabel}</span>
+          <span>
+            <span class="i18n-ja">{typeLabel.ja}</span>
+            <span class="i18n-en" lang="en">{typeLabel.en}</span>
+          </span>
+        </span>
+        <h3 class="title hd-t">
+          <a href={destination.href} target={destination.target} rel={destination.rel}>
+            <span class="i18n-ja" lang={titleJa.fallbackLang === "en" ? "en" : "ja"}>
+              {titleJa.isFallback && titleJa.fallbackLang && (
+                <LanguageFallbackBadge fallbackLang={titleJa.fallbackLang} variant="title" />
+              )}
+              {titleJa.text}
+              {external && <ExternalLinkHint lang="ja" />}
+            </span>
+            <span class="i18n-en" lang={titleEn.fallbackLang === "ja" ? "ja" : "en"}>
+              {titleEn.isFallback && titleEn.fallbackLang && (
+                <LanguageFallbackBadge fallbackLang={titleEn.fallbackLang} variant="title" />
+              )}
+              {titleEn.text}
+              {external && <ExternalLinkHint lang="en" />}
+            </span>
+          </a>
+        </h3>
+      </>
+    ) : hasSummary ? (
+      <>
+        {summaryJa.text && (
+          <p class="hd-sum i18n-ja" lang={summaryJa.fallbackLang === "en" ? "en" : "ja"}>{summaryJa.text}</p>
+        )}
+        {summaryEn.text && (
+          <p class="hd-sum i18n-en" lang={summaryEn.fallbackLang === "ja" ? "ja" : "en"}>{summaryEn.text}</p>
+        )}
+      </>
+    ) : (
+      <p class="hd-sum hd-sum-pending">
+        <span class="i18n-ja">AI 要約 準備中</span>
+        <span class="i18n-en" lang="en">Summary pending</span>
+      </p>
+    )}
+  </div>
+
+  <div class="hd-foot">
+    <b>{sourceLabel(entry.source, entry.url)}</b>
+    <time datetime={entry.publishedAt} data-relative-time>{rel}</time>
+    <ArticleShare entry={entry} href={destination.href} external={external} />
+  </div>
+</article>

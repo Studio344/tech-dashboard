@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-09T07:30:55.378Z",
-  "count": 435,
+  "generatedAt": "2026-12-11T02:01:01.262Z",
+  "count": 434,
   "bodies": {
     "7b752c9b3e3af2c6": {
       "bodyJa": "AIエージェントが高度化するにつれ、誤動作や悪用が発生した際の影響範囲（ブラスト半径）も拡大する。本記事はAnthropicのエンジニアリングブログに掲載され、その上限をどう設計するかという実践的な問いに答えている。\n\n対象製品はclaude.ai・Claude Code・Coworkの3つ。それぞれ異なるユースケースと権限モデルを持つ中で、共通の封じ込め原則をどう適用したかが論点と推察される。具体的な実装詳細は原文で確認することを推奨する。\n\nエージェントの安全設計に携わる開発者や、Claudeを自社プロダクトに組み込む実務者にとって参考になる内容と見られる。",
@@ -227,44 +227,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。Agent Optimizerはまだプライベートプレビューなので、各機能の公開段階の違いが見どころじゃな。",
           "en": "Exactly. Agent Optimizer is still in private preview, so it’s worth watching how the availability stage differs across these features."
-        }
-      ]
-    },
-    "05c720d1ba2fe82b": {
-      "bodyJa": "GitHub は公式ブログで、ターミナル向けの AI エージェント「GitHub Copilot CLI」に Language Server Protocol（LSP）サーバーを組み合わせ、IDE 並みの正確なコード解析能力を付与する手法を解説した。これまで AI がコードベースを把握する際に頼っていた grep などのテキスト検索や逆コンパイルといったブルートフォース的な手法を、構造化されたコードインテリジェンスで置き換える試みだ。\n\nLSP は Microsoft が VS Code 向けに策定し、その後業界標準として広く普及した通信プロトコルである。エディタと言語サーバーの間で型情報やシンボルの定義・参照箇所、補完候補などをやり取りする仕組みで、多くのエディタが採用している。プログラマーが「定義へジャンプ」や「すべての参照を検索」といった機能を使えるのは、この LSP サーバーが裏側でコードを意味的に解析しているからだ。\n\n従来、AI コーディングツールの多くはファイルをテキストとして読み込み、キーワード検索でそれらしい箇所を推測していた。この方法では、同名の変数を取り違えたり、型の不一致を見落としたりといった誤りが生じやすい。LSP を介せば、AI は変数の正確な型や関数の呼び出し元、シンボルの実体を、コンパイラと同等の精度で参照できるようになる。\n\n設定の流れはシンプルで、対象言語の LSP サーバー（TypeScript なら typescript-language-server、Python なら Pyright など）をインストールし、Copilot CLI から接続するよう構成する。これにより、Copilot は型情報やシンボル情報を踏まえた高精度な回答を返せるようになるという。\n\nこの動きは、AI エージェントに外部ツールやデータソースを接続する潮流の一例とも言える。近年は Anthropic が提唱した Model Context Protocol（MCP）など、AI と開発環境をつなぐ標準化が活発化している。LSP の活用は、既存の開発者向けインフラを AI に再利用する現実的なアプローチであり、今後ほかのツールにも広がる可能性がある。",
-      "bodyEn": "GitHub has published guidance on connecting GitHub Copilot CLI to Language Server Protocol (LSP) servers, a configuration that aims to replace the brute-force code exploration AI agents typically rely on with the same structured analysis that powers modern editors. The change matters because command-line AI assistants often understand a codebase only through text search and pattern matching, which can miss the relationships between symbols, types, and definitions that human developers take for granted in an IDE.\n\nThe core problem the post addresses is how an AI agent gathers context about unfamiliar code. Without deeper tooling, an agent tends to lean on commands like grep to find string matches, read files line by line, or in some cases attempt to reconstruct logic from compiled artifacts. These approaches are imprecise: a text search for a function name can return unrelated matches, miss overloaded or re-exported symbols, and provide no information about types, signatures, or where a symbol is actually defined and used. The result is answers that appear plausible but may rest on an incomplete or incorrect picture of the project.\n\nLanguage Server Protocol offers a more reliable foundation. Originally developed by Microsoft for Visual Studio Code, LSP is an open standard that decouples language-specific intelligence from the editor itself. A language server runs as a separate process and exposes capabilities such as go-to-definition, find-all-references, hover information with type details, symbol search across a workspace, and diagnostics. Editors and other clients communicate with the server over a common protocol, which is why a single language server can serve many different tools. By treating Copilot CLI as another LSP client, the agent gains access to this same semantically accurate view of the code rather than guessing from raw text.\n\nIn practice, the workflow described involves installing the appropriate language server for the languages in a project and configuring Copilot CLI to launch and query it. The ecosystem of servers is mature: examples include gopls for Go, rust-analyzer for Rust, the TypeScript language server for JavaScript and TypeScript, pyright or Pylance-related servers for Python, and clangd for C and C++. Once a server is connected, the agent can ask precise questions, such as where a type is declared, what a function returns, or every place a symbol is referenced, and receive responses grounded in the language's actual semantics rather than approximate string matching. For large or heavily abstracted codebases, this is likely to reduce hallucinated references and improve the accuracy of refactoring or navigation tasks.\n\nThe move fits a broader industry pattern of giving AI agents better-structured access to external context instead of relying on a single large prompt. The most prominent example is the Model Context Protocol (MCP), an open standard for connecting AI assistants to tools, data sources, and services through a consistent interface. LSP integration is conceptually adjacent: both reflect the idea that an agent performs better when it can call specialized tools that return authoritative information. Where MCP generalizes tool access, LSP specifically supplies the deep, language-aware understanding that compilers and editors already compute.\n\nSome context and caveats are worth noting. Running a language server adds setup and resource overhead, and each language requires its own server with its own installation and indexing behavior, which can be slow to start on very large repositories. Coverage and feature richness vary by language and server maturity. The benefit also depends on how effectively Copilot CLI translates the agent's intent into the right LSP queries, an area where behavior may continue to evolve. As with any AI-assisted tooling, accurate inputs improve but do not guarantee correct output, so generated code and explanations still warrant review.\n\nFor developers already working in the terminal, the practical takeaway is that Copilot CLI can be made meaningfully more reliable on real projects by wiring up the language servers they likely already use elsewhere. The approach reuses existing, well-supported open-source infrastructure rather than introducing a proprietary indexing layer, which lowers the barrier to adoption. As command-line agents take on more substantial coding tasks, grounding them in protocols like LSP appears to be a pragmatic step toward closing the gap between an AI assistant's confidence and its actual understanding of the code it is asked to change.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-06-28T10:05:36.427Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "LSPサーバーをCopilot CLIにつなぐって、それって何をするの？",
-          "en": "What does it mean to connect an LSP server to Copilot CLI?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、LSPは型やシンボルなどのコード情報をツールへ伝える仕組みじゃ。記事では、その接続方法を解説しておるよ。",
-          "en": "Simply put, LSP gives tools code information such as types and symbols. The article explains how to connect those servers to Copilot CLI."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、それって何が嬉しいの？ grepや逆コンパイルとはどう違うの？",
-          "en": "Oh, nice! But what’s the benefit? How is that different from using grep or decompilation?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、力ずくで探す方法に頼らず、型やシンボルを基にAIがコードを正確に解析しやすくなるんじゃ。IDE並みを目指せるという話じゃよ。",
-          "en": "According to the article, the AI can analyze code more accurately from types and symbols instead of brute-force searching. The goal is IDE-grade code intelligence."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、Copilot CLIがコードの意味をもっと正確につかめるように、LSPから情報を渡すんだね！",
-          "en": "So LSP gives Copilot CLI better information, helping it understand the code more accurately!"
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事で解説された設定によって、grepや逆コンパイル頼みから本格的なコード解析へ移れるかが見どころじゃな。",
-          "en": "Exactly. The key point is whether the article’s setup can move Copilot CLI beyond grep and decompilation toward genuine code intelligence."
         }
       ]
     },
@@ -1218,44 +1180,6 @@
         }
       ]
     },
-    "81298130161aa396": {
-      "bodyJa": "GitHubは、コマンドライン向けのAIコーディング支援ツール「GitHub Copilot CLI」について、作業を別のエージェントへ委譲(デリゲーション)するかどうかの判断をより選択的に改善したと公式ブログで明らかにした。新しい設定項目を一つも増やすことなく、不要なハンドオフを削減し、作業の進行を高速化した点が特徴だ。\n\n近年のAIエージェントは、利用者の指示を受け取る「オーケストレーター」が、コード検索やテスト実行といった個別の作業を専門のサブエージェントに振り分ける構成を採ることが多い。この委譲によって複雑なタスクを分担できる一方、引き継ぎ(ハンドオフ)のたびにコンテキストの受け渡しやモデル呼び出しが発生し、応答の遅延やトークン消費の増加、文脈の取りこぼしといったコストも生じる。\n\nGitHubによれば、Copilot CLIでは本来オーケストレーター自身が直接処理できる軽量な作業まで委譲してしまう傾向があり、これが無駄なやり取りを生んでいたという。今回の改善では、どのような場面で委譲が有効かをエージェントが見極められるよう振る舞いを調整し、単純な作業は手元で完結させ、真に分業が必要な場合に限ってサブエージェントを呼び出すようにしたとされる。\n\n特筆すべきは、利用者側に新たなパラメーター(knob)の設定を求めない点だ。挙動の最適化をモデルやプロンプト設計の側で吸収することで、既存の使い方を変えずに精度と速度の向上を享受できるとみられる。過剰な分割を避ける設計判断は、エージェントの自律性と効率のバランスを取るうえで重要になる。開発者にとっては、ターミナル上での対話がより無駄なく進むことが期待される。\n\nこうした「マルチエージェント・オーケストレーション」は、Anthropicが提供するサブエージェント機能や、各種オープンソースの自律エージェント基盤など、業界全体で試行錯誤が進む領域だ。委譲の乱用がかえって性能を損なうという課題は各所で指摘されており、今回のGitHubの取り組みは、エージェント設計における「いつ任せ、いつ任せないか」という見極めの重要性を改めて示すものと言えそうだ。",
-      "bodyEn": "GitHub has detailed how it tuned the orchestration logic inside GitHub Copilot CLI so the tool delegates work to subagents more selectively, an adjustment aimed at cutting unnecessary handoffs while keeping the same user-facing controls. The change matters because agentic command-line tools increasingly rely on splitting work across multiple AI processes, and the decision of when to hand a task off is one of the most consequential factors in how fast and reliably those tools complete a job.\n\nCopilot CLI is GitHub's terminal-based agent that can read a repository, run commands, edit files, and carry out multi-step tasks through natural-language instructions. Like several comparable tools, it can act as an orchestrator that spawns specialized subagents to handle discrete pieces of a larger request. In principle, delegation lets a system parallelize work, isolate context, and assign focused subtasks to a dedicated worker. In practice, every handoff carries overhead: the orchestrator must summarize context, spin up a new agent, wait for it to reason through the problem, and then reconcile the result. When delegation happens too often, that overhead can outweigh the benefit, slowing progress and introducing opportunities for miscommunication between agents.\n\nAccording to GitHub, the team's goal was to make the model more discerning about which tasks genuinely warrant a subagent and which are better handled directly by the primary agent. The framing in the announcement, summarized as better orchestration and fewer handoffs without a single new knob, indicates that the improvement was achieved through changes to the system's internal decision-making rather than through new configuration options exposed to users. That distinction is important: it means existing users appear to benefit automatically, without needing to learn new flags, edit settings files, or adjust their workflows.\n\nThe core problem GitHub describes is a familiar one in multi-agent systems. An orchestrator that delegates aggressively can end up in a pattern where it offloads even trivial steps, such as a quick file read or a single command, to a fresh subagent. Each of those handoffs consumes tokens and time, and because the subagent starts with only the context it is handed, it can lack the broader awareness the main agent already holds. By making the delegation decision more selective, the system is likely to retain more work in the primary agent's context when that is more efficient, reserving subagent spawning for tasks that are genuinely independent, parallelizable, or large enough to justify the setup cost.\n\nThis kind of tuning reflects a broader trend across the agentic tooling landscape. Tools such as Anthropic's Claude Code, the open-source Aider, OpenAI's Codex CLI, and Google's Gemini-based command-line agents all grapple with how to balance single-agent simplicity against multi-agent orchestration. The industry has explored patterns including planner-executor architectures, supervisor agents that coordinate workers, and hierarchical task decomposition. Each approach trades off latency, cost, and reliability differently. GitHub's adjustment fits the recurring lesson that more delegation is not always better, and that the quality of orchestration often depends less on how many agents a system can spawn than on how judiciously it decides to do so.\n\nFor context, delegation behavior is closely tied to token economics and latency. Large language models process a finite context window, and every additional agent invocation adds prompt overhead and round-trip time. Reducing superfluous handoffs can therefore improve both perceived speed and underlying efficiency, which aligns with GitHub's stated outcomes of faster progress and improved accuracy. It can also reduce the surface area for compounding errors, since fewer agent-to-agent transitions mean fewer points where context might be dropped or misinterpreted.\n\nGitHub has not published, at least in this summary, detailed benchmarks quantifying the speed or accuracy gains, so the practical magnitude of the improvement is difficult to assess independently. Readers evaluating the change should treat the described benefits as the vendor's own characterization until corroborated by broader usage. Still, the underlying engineering direction is consistent with how mature agent frameworks are evolving: refining the heuristics and model prompting that govern coordination, rather than adding more knobs for users to tune. For developers already using Copilot CLI in their terminals, the most notable aspect may simply be that the tool grows more capable without any new configuration to manage, an approach that lowers the cognitive cost of adopting agentic tooling in everyday workflows.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-06-28T10:05:04.172Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「タスク委譲」って何？ Copilot CLIが仕事を誰かに渡すってこと？",
-          "en": "What does “task delegation” mean? Is Copilot CLI handing work off to someone else?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、処理を別の担当へ引き渡すことじゃな。記事によれば、その判断をより選択的にして不要な引き渡しを減らしたそうじゃ。",
-          "en": "Simply put, it means passing work to another handler. According to the article, Copilot CLI now makes that choice more selectively, reducing unnecessary handoffs."
-        },
-        {
-          "s": "a",
-          "ja": "それって何がうれしいの？ 引き渡しが減ると、そんなに変わるのかな。",
-          "en": "Why is that useful? Does reducing handoffs really make much difference?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、連携の精度が上がり、処理も速く進むとしておる。しかも新しい設定項目を増やさずに改善したのがポイントじゃよ。",
-          "en": "The article says it improves orchestration and speeds up progress. The key point is that this was achieved without adding any new configuration options."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 必要なときだけ委譲するようになって、設定をいじらなくても流れがスムーズになったんだね。",
-          "en": "Got it! It delegates only when needed, making the workflow smoother without requiring users to tweak settings."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事の見どころは、余計な仕組みを足さずに委譲判断を選択的にした手法じゃな。",
-          "en": "Exactly. The noteworthy part is how the team made delegation more selective without adding extra controls."
-        }
-      ]
-    },
     "e9fab85a495c79ca": {
       "bodyJa": "モデルと外部ツールをつなぐ標準仕様として広がりつつあるMCP（Model Context Protocol）。その入門として、TypeScriptでMCPサーバーをゼロから実装し、開発支援ツールのMCP Inspectorで動作を確認する手順を解説した記事が公開された。v2ベータ仕様を対象にしており、初学者がつまずきやすいセットアップや検証の流れを具体的に追える内容となっている。\n\nMCPは、AIアシスタントがファイルやデータベース、APIといった外部リソースに安全にアクセスするための共通インターフェースを定める仕様で、Anthropicが2024年に公開した。従来はモデルごと・ツールごとに個別の連携を書く必要があったが、MCPを介することで「ツールを提供する側（サーバー）」と「利用する側（クライアント）」を疎結合に保てる点が特徴とされる。\n\n記事では、公式のTypeScript向けSDKを用いてサーバーを構築する流れを紹介している。プロジェクトの初期化から依存パッケージの導入、ツール（関数）の定義、標準入出力などのトランスポートを介したクライアントとの接続まで、手を動かしながら理解できる構成だ。TypeScriptを採用することで、ツールの入力スキーマや戻り値に型を付けやすく、実装時の誤りを早期に発見できる利点があると見られる。\n\n動作確認に使うMCP Inspectorは、サーバーが公開するツールやリソースをブラウザ上のUIから対話的に呼び出せる公式のデバッグツールだ。実際にAIクライアントへ組み込む前に、リクエストとレスポンスの挙動を単体で検証できるため、開発初期の問題の切り分けに役立つ。\n\nMCPをめぐっては、Anthropicの「Claude」だけでなく、各種エディタやAI開発ツールが対応を進めているとされ、対応クライアントは着実に増えている。一方、v2ベータは現時点で仕様が固まりきっていない可能性があり、正式版に向けて挙動やAPIが変わることも考えられる。実装にあたっては、こうしたチュートリアルと併せて最新の公式ドキュメントを確認しておくことが望ましいだろう。",
       "bodyEn": "The Model Context Protocol (MCP) has quickly become a common way to connect large language models to external tools, data sources, and services, and this tutorial walks through building a working MCP server in TypeScript before validating it with the MCP Inspector. For developers new to the ecosystem, the appeal is practical: rather than wiring bespoke integrations into each AI client, an MCP server exposes capabilities through a standardized interface that any compatible host can consume. The article targets the v2 beta specification, which makes it a useful reference point for those tracking how the protocol is evolving.\n\nAt a high level, MCP defines a client-server relationship in which a host application, such as an AI assistant or an IDE plugin, launches or connects to one or more servers. Each server can advertise tools that the model may call, resources it can read, and prompts it can reuse. The protocol was originally introduced by Anthropic and has since attracted a broader set of implementations and SDKs. TypeScript is a natural starting point because the official SDK is well maintained and the Node.js toolchain is familiar to many web developers, lowering the barrier to a first working prototype.\n\nThe tutorial appears to follow a conventional setup path. That typically means initializing a Node project, adding the MCP TypeScript SDK as a dependency, and configuring the project for modern module resolution and TypeScript compilation. Beginners often stumble at exactly this stage, and the piece emphasizes those pitfalls: mismatches between CommonJS and ES modules, incorrect \"type\" fields in package.json, TypeScript target and module settings that do not align with the SDK, and path or build output issues that prevent the server from starting cleanly. Getting the build and run commands right is a prerequisite before any protocol-level behavior can be tested.\n\nOnce the scaffolding is in place, the core work is defining the server and registering at least one tool. A tool in MCP is essentially a named function with a described input schema and a handler that returns structured results. Input validation is commonly handled with a schema library, and the SDK exposes the tool metadata so that clients can discover what is available and how to call it. The v2 beta spec may introduce changes to how capabilities are declared, how content is structured, or how transports are negotiated, so readers following along should verify details against the current specification and SDK version, since beta interfaces are likely to shift before a stable release.\n\nTransport is another key decision. MCP servers frequently communicate over standard input and output, which is convenient for locally launched processes, while HTTP-based transports suit remote or networked deployments. The choice affects how the server is started and how a client connects to it. For a first project, the stdio transport is usually the simplest, because the Inspector or a host can spawn the process directly and exchange JSON-RPC messages without additional network configuration.\n\nThe verification step is where the MCP Inspector earns its place. The Inspector is an interactive tool for exercising a server without needing a full AI client in the loop. It lets a developer connect to the server, list the advertised tools, inspect their schemas, and invoke them with sample arguments to confirm the responses. This tight feedback loop is valuable for debugging, since it isolates server behavior from the complexity of a model deciding when and how to call a tool. Confirming that a tool call returns the expected payload in the Inspector is a strong signal that integration with a real host will behave predictably.\n\nFor context, MCP sits alongside a growing set of related efforts to standardize how AI systems reach external capabilities, and it is already supported by desktop assistants and several coding tools. Building a server by hand, as this guide does, clarifies what those integrations are doing under the hood. Readers should treat v2 beta specifics as provisional and pin their SDK and Inspector versions, but the end-to-end workflow described here, from project setup through tool definition to Inspector-based validation, reflects the typical path for anyone starting to build on MCP today.",
@@ -2013,44 +1937,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。記事によれば、プロジェクトが大きくなるほど効果が高まるので、役割で品質と文脈を保てるかが見どころじゃよ。",
           "en": "Exactly. The article says the benefits grow with larger projects, so the key is whether dedicated roles can keep output quality and context steady."
-        }
-      ]
-    },
-    "c52242178c2e667c": {
-      "bodyJa": "プロトタイプでは見事に動作したAIアプリが、本番環境に投入した途端に品質やコストの問題で行き詰まる——。Google Cloudのブログは、こうした「本番化の壁」がなぜ生じるのかを分析し、Geminiを軸にした設計指針で信頼性とスケーラビリティをどう高めるかを解説している。実運用での安定稼働を目指す開発者にとって、示唆に富む内容だ。\n\n記事が指摘する失敗の典型は、デモ段階の成功をそのまま本番の成功と取り違えてしまう点にある。少数の入力では正しく応答していたモデルが、多様で予測しにくい実ユーザーの入力にさらされると、ハルシネーション（もっともらしい誤答）や応答のばらつきが表面化する。加えて、大規模言語モデルの推論はトークン数に応じてコストとレイテンシが増大するため、アクセスが増えるほど費用と遅延が跳ね上がり、当初の見積もりが崩れやすい。プロンプトのみに依存した実装は、こうした変動に対して脆いと見られる。\n\nこうした課題への対処として挙げられているのが、アーキテクチャ上の工夫だ。ひとつは、外部の知識源を検索して回答の根拠を補強するRAG（検索拡張生成）で、モデルが持たない最新情報や社内データを参照させ、誤答を抑える狙いがある。もうひとつは、入力の複雑さに応じて軽量モデルと高性能モデルを使い分けるルーティングや、応答をキャッシュしてコストを抑える手法である。GeminiはFlashやProといった複数のモデル階層を備えており、用途ごとに性能とコストのバランスを取りやすい点が強みとされる。評価（Eval）の自動化や、出力を監視・記録するオブザーバビリティの整備も、品質を継続的に保つうえで重要だと位置づけられている。\n\n背景には、生成AIを「作る」段階から「運用する」段階へと関心が移りつつある業界全体の潮流がある。OpenAIやAnthropicも同様に、エージェント構築や評価のためのツール群を拡充しており、モデル単体の性能競争だけでなく、本番運用を支える周辺基盤の充実が競争の焦点になりつつある。Google側もVertex AIやAgent Builderなどを通じて、開発から評価、監視までを一貫して扱える環境の整備を進めている。\n\nもっとも、こうした設計指針は万能ではなく、扱うデータの性質や要件によって最適な構成は変わる。記事が示すパターンはあくまで出発点であり、実際の導入では自社のユースケースに即した検証を重ねる必要があるだろう。",
-      "bodyEn": "Moving an AI application from a compelling demo to a dependable production service remains one of the hardest transitions in modern software engineering, and a recent Google Cloud blog post sets out to explain why so many projects stall at exactly that point. The piece argues that these failures are rarely about raw model quality. Instead, they tend to stem from architectural assumptions carried over from traditional software, which do not map cleanly onto systems built around large language models such as Gemini.\n\nThe central issue the article highlights is non-determinism. Conventional applications are largely predictable, returning the same output for the same input, which makes them straightforward to test and monitor. Generative models behave differently. The same prompt can yield varying responses, outputs are sensitive to small changes in context, and edge cases surface in ways that unit tests were never designed to catch. Teams that treat a model endpoint like a standard API often discover that behavior which looked reliable during a controlled demo becomes inconsistent once real users, unexpected inputs, and higher volumes enter the picture.\n\nOn the reliability side, the article points to hallucination and weak grounding as recurring causes of production breakdowns. A model may generate fluent but factually incorrect answers, or drift away from an organization's actual data and policies. The recommended countermeasure is grounding, typically through retrieval-augmented generation, where the system fetches relevant documents from a trusted source and supplies them to the model as context before it answers. This pattern keeps responses anchored to verifiable information and reduces the risk of confidently wrong output, though it introduces its own complexity around data freshness, retrieval quality, and indexing.\n\nScalability is presented as the second major fault line. Language models are computationally heavy, so latency, throughput, and cost behave very differently from typical web workloads. An application that feels responsive for a handful of internal testers can degrade sharply under concurrent traffic, and token-based pricing means that inefficient prompts or unnecessarily large context windows translate directly into higher operating expenses. The article suggests that teams plan for these constraints early, using techniques such as caching, prompt optimization, model selection based on task difficulty, and routing simpler requests to smaller, faster models.\n\nTo address these gaps, the post outlines a set of architectural patterns and Gemini-based solutions that Google recommends. These appear to center on treating the model as one component within a larger, well-instrumented system rather than as the entire application. That includes adding guardrails and safety filters, building structured evaluation pipelines that measure output quality against defined criteria, and implementing observability so that teams can trace, log, and inspect model behavior in production. The emphasis on evaluation is notable, since measuring the quality of generative output is considerably harder than checking a deterministic result, and it is likely to become a standard part of AI development workflows.\n\nFor readers unfamiliar with the surrounding ecosystem, this guidance fits into Google's broader Vertex AI platform, which provides managed access to Gemini models alongside tools for tuning, grounding, and deployment. Adjacent offerings such as grounding with Google Search, agent-building frameworks, and model evaluation services are designed to support the same production concerns the article describes. The approach aligns with a wider industry shift toward what is often called LLMOps, an extension of established MLOps and DevOps practices that adapts continuous integration, monitoring, and evaluation to the peculiarities of generative systems.\n\nThe broader context is that most enterprises have moved past initial experimentation and are now trying to operationalize AI at scale, a stage where reliability, cost control, and governance matter more than novelty. Competing platforms from other major cloud and model providers are converging on similar patterns, including retrieval, guardrails, and structured evaluation, which suggests these are becoming baseline expectations rather than optional refinements.\n\nAs a vendor blog, the post naturally frames Google's tooling favorably, and readers should weigh its recommendations against their own requirements and alternatives. Even so, its underlying diagnosis is consistent with widely reported industry experience: the difficulty of production AI lies less in the model itself and more in the engineering discipline, grounding, and observability required to make it dependable over time.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-25T15:03:08.595Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ローカルでは数時間で動くのに、本番で失敗するってどういうこと？「本番環境」もよく分からない！",
-          "en": "How can an AI app work locally in hours but fail in production? And what does “production” even mean?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、本番環境は実際の利用者が使う場じゃ。記事は、そこで信頼性と拡張性が課題になると述べておる。",
-          "en": "Simply put, production is where real users use the app. According to the article, that’s where reliability and scalability become major challenges."
-        },
-        {
-          "s": "a",
-          "ja": "ちゃんと動き続けて、利用が増えても対応できるかが問題なんだね。それを解決すると何がうれしいの？",
-          "en": "So the issue is whether it keeps working and can handle growing usage. What do developers gain by solving that?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、実運用で安定稼働を目指しやすくなる点じゃよ。Googleは設計パターンとGeminiベースの解決策を勧めておる。",
-          "en": "According to the article, it helps developers aim for stable real-world operation. Google recommends architectural patterns and Gemini-based solutions to address those issues."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、ローカルですぐ動いても、本番では安定性や規模への備えが別に必要なんだ。そこが大事なんだね！",
-          "en": "Got it—even if an app works locally right away, production needs extra planning for stability and scale. That’s the key!"
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。見どころは、Googleが示す設計パターンとGeminiの活用が、その二つの課題にどう対応するかじゃな。",
-          "en": "Exactly. The key takeaway is how Google’s recommended architecture patterns and use of Gemini address those two production challenges."
         }
       ]
     },
@@ -8970,44 +8856,6 @@
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-08-30T19:48:15.535Z"
     },
-    "8aab29525fd0d087": {
-      "bodyJa": "## AI利用制限\n\nApple CEOのTim Cookは決算説明会で、Apple IntelligenceのAI利用制限を有料で拡張できる可能性を示した。AIを多く使う利用者に向けたiCloud Plusの新プランを示唆する発言として伝えられている。\n\n## Siriの利用拡大\n\nCookは、Apple Intelligenceと今後登場するSiri AIについて、人々が「たくさん」使いたいと考えるとの見方を述べ、「何らかのアップグレードの選択肢」を用意すると説明した。現時点で示されているのは利用上限を増やす有料アップグレードの方向性で、具体的な料金や提供時期、上限の内容は明らかにされていない。",
-      "bodyEn": "## AI usage limits\n\nApple may let users pay to increase their AI usage limits, potentially through a new iCloud Plus plan aimed at AI power users. The possibility matters because it indicates that heavier use of Apple Intelligence and the upcoming Siri AI could require a paid upgrade.\n\nDuring an earnings call, Apple CEO Tim Cook said he believes people will want to use Apple Intelligence and the upcoming Siri AI “a lot.” He added that Apple will have “some kind of upgrade possibilities,” according to the source excerpt.\n\n## Upgrade possibilities\n\nThe announcement does not provide specific prices, usage limits, or details about how any upgraded plan would work. It also does not state when such options could become available.\n\nCook’s comments therefore signal a possible paid structure rather than a fully detailed subscription offering. The existing summary describes the approach as paid upgrade tiers for AI usage limits, with Apple Intelligence and Siri eventually gaining a monetized subscription component.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIの利用制限を有料で拡張って、それって何？ Apple Intelligenceをもっと使えるプランなの？",
-          "en": "What does paying to expand AI usage limits mean? Would it be a plan that lets people use Apple Intelligence more?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、AIを使える上限を課金で増やす仕組みじゃよ。記事によれば、Tim Cookが拡張手段を検討していると示唆したんじゃ。",
-          "en": "Simply put, it would let users pay for higher AI usage limits. According to the article, Tim Cook indicated that Apple is considering some kind of upgrade option."
-        },
-        {
-          "s": "a",
-          "ja": "それって何がうれしいの？ AIやSiriをたくさん使いたい人ほど便利になるかも、ってこと？",
-          "en": "What’s the benefit? Would it mainly help people who want to use AI and Siri a lot?"
-        },
-        {
-          "s": "b",
-          "ja": "そういうことじゃな。記事ではAIや今後のSiriを多く使いたい人がいると見込み、その需要に有料の拡張で応える可能性が示されておる。",
-          "en": "That’s the idea. The article suggests Apple expects heavy demand for its AI and upcoming Siri, and paid upgrades could serve users who want more access."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど、AI機能そのものだけじゃなく、使える量を増やすこともサービスになるかもしれないんだね。",
-          "en": "Got it. So the service might not just be the AI features themselves, but also the option to increase how much you can use them."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。まだ示唆の段階なので、Siri強化と合わせて、どんな有料プランになるのかが今後の注目点じゃな。",
-          "en": "Exactly. It’s still only a signal, so the key thing to watch is what kind of paid plan emerges alongside the planned Siri improvements."
-        }
-      ],
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T19:53:43.790Z"
-    },
     "6806ff2e266bb049": {
       "bodyJa": "## スタックセッション\n\nGitHub Copilot アプリで、古いコードベースをモダナイズする実践的な手法が紹介された。スタックセッションとプルリクエストを組み合わせ、複雑で複数段階にわたるリファクタリングを管理するワークフローが主題だ。\n\n## プルリクエスト\n\nスタックセッションでは、複数の作業セッションを積み重ねて進める。記事では、筆者自身の古いコードベースを対象に、積み重ねたセッションとプルリクエストを活用した過程を解説。大規模なリファクタリングを効率化できるとされている。",
       "bodyEn": "## Stacked sessions and pull requests\n\nA practical walkthrough explains how stacked sessions and pull requests in the GitHub Copilot app were used to modernize an old codebase. The approach matters because it provides a way to manage complex, multi-step refactoring work more efficiently.\n\n## Refactoring workflow\n\nThe walkthrough presents a workflow built around stacking multiple work sessions and using pull requests. According to the existing summary, this combination can improve the efficiency of large-scale refactoring by organizing the modernization effort across multiple sessions.\n\nThe post focuses on applying these capabilities within the GitHub Copilot app. Its example covers the modernization of the author’s own old codebase, with stacked sessions and pull requests providing the structure for the work.",
@@ -11820,82 +11668,6 @@
         }
       ]
     },
-    "3537c73defb12e6f": {
-      "bodyJa": "## 共有キャンバス\n\nCursorに、キャンバスをチームで共有できる機能が追加された。複数メンバーによる協調作業を、エディター内で進めやすくする更新とされる。\n\n共有の対象はCursorのキャンバスで、チームに対して直接共有できる。共同作業にキャンバスを利用できる点が、この変更の中心となる。\n\n## /loopスキル\n\nあわせて、新しいスキル「/loop」も導入された。具体的な動作や利用方法は示されていないが、共有可能なキャンバスとともに、協調的なワークフローをエディター内で可能にする追加として説明されている。",
-      "bodyEn": "## Shared canvases\n\nCursor now lets users share canvases with their team. This matters because the existing summary says the feature enables collaborative workflows directly within the editor and makes work involving multiple members easier.\n\nThe changelog excerpt specifically states that canvases can be shared from Cursor with a team. It provides no further details about sharing controls or other canvas behavior.\n\n## /loop skill\n\nCursor also adds a new /loop skill alongside team-shareable canvases. The existing summary connects both additions with collaboration and productivity, but the supplied excerpt does not explain how the /loop skill works.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-05T15:27:28.980Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "キャンバスを共有できるようになったんだね。そもそもキャンバスって何？共有するとき、チャットとはどう違うの？",
-          "en": "So canvases can be shared now. What's a canvas, exactly? And how is sharing one different from sharing a chat?"
-        },
-        {
-          "s": "b",
-          "ja": "キャンバスは、エージェントが作るレポートやダッシュボードのような対話型の成果物です。チャット全体ではなく、ライブスナップショットのリンクを渡して、相手はブラウザで開けます。",
-          "en": "A canvas is an interactive output the agent makes, like a report or dashboard. Instead of the whole chat, you share a link to a live snapshot, and teammates open it in the browser."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、やりとりを全部見せなくても、結果だけチームに見てもらえるってこと？相手は編集もできるのかな？",
-          "en": "So I can show the team just the result, not the whole conversation? Can they edit it too?"
-        },
-        {
-          "s": "b",
-          "ja": "リンクから開く側は読み取り専用だと書かれています。Cursorダッシュボードの「共有キャンバス」ページで、自分が公開したものを一覧で管理できます。",
-          "en": "The article says people opening the link get read-only access. You can also manage what you've published from the Shared Canvases page in the Cursor dashboard."
-        },
-        {
-          "s": "a",
-          "ja": "なるほどね。あと /loop は、決めた間隔や結果が出るまで、同じ頼みごとを繰り返してくれるんだね。",
-          "en": "Got it. And /loop keeps running the same prompt on a schedule, or until it gets a result. Is that right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。/loopはローカルで長く動くエージェント向けです。共有キャンバスはPro、Teams、Enterpriseプランで使える、という点も覚えておくといいですよ。",
-          "en": "Right. /loop is for long-running local agents. Also worth remembering: shared canvases are available on the Pro, Teams, and Enterprise plans."
-        }
-      ]
-    },
-    "ae6a860cd28c045b": {
-      "bodyJa": "GoogleのAI研究部門であるDeepMindが手がける「Project Genie」が、Google Street Viewのデータと連携し、現実世界の場所をインタラクティブにシミュレートできるようになった。実在する街並みや建物をフォトリアルな仮想空間として再現し、その中でAIエージェントを訓練する用途が想定されている点が注目される。\n\nProject Genieは、いわゆる「ワールドモデル(世界モデル)」と呼ばれる技術の系譜に位置づけられる。ワールドモデルとは、環境の見た目だけでなく物理的な振る舞いや因果関係を内部に学習し、次に起こる状態を予測・生成できるAIを指す。DeepMindはこれまでにも、単一の画像やテキストから操作可能な2D・3D環境を生成するGenieシリーズを公開しており、今回のStreet View連携はその発想を現実世界の地理データへと拡張したものと位置づけられる。\n\n従来、AIエージェントの学習にはゲームエンジンや手作業で構築した仮想環境が使われることが多かった。しかしこうした環境は制作コストが高く、現実との差異(いわゆるシミュレーションと現実のギャップ)が課題とされてきた。Street Viewが蓄積してきた膨大な実写データを土台にすることで、より現実に近い状況でエージェントの行動やナビゲーション能力を試せる可能性がある。ロボティクスや自動運転、屋内外を移動するエージェントの研究などへの応用が期待される。\n\n同種の取り組みは業界全体で活発化している。NVIDIAは物理シミュレーション基盤「Omniverse」やロボット学習向けのプラットフォームを展開し、各社が生成AIとシミュレーション技術の融合を進めている。ワールドモデルは、単なる映像生成にとどまらず、エージェントが試行錯誤しながら学ぶ「訓練場」としての価値が高まっているとみられる。\n\n一方で、実世界を模した空間の生成には留意すべき点もある。生成結果が現実を完全に再現するとは限らず、プライバシーや肖像・建物の扱い、生成された環境の正確性をどう検証するかといった論点は残る。また、こうしたシステムがどこまで一般提供されるのか、研究用途に限定されるのかといった展開は現時点で明確ではない。今後、公開される技術詳細や利用範囲によって、その実用性と影響の輪郭がはっきりしていくと考えられる。",
-      "bodyEn": "Google DeepMind has connected Project Genie, its family of generative world models, to Google Street View, allowing the system to turn real locations into interactive, navigable simulations. The move matters because it points toward a practical pipeline for training and testing AI agents in environments that resemble actual streets, buildings, and landmarks rather than purely synthetic or hand-built scenes.\n\nAt its core, Project Genie belongs to a research area known as world models: systems that learn to predict how an environment will change in response to actions. Instead of rendering a scene with a traditional game engine, a world model generates each successive frame based on what it has learned about physics, geometry, and appearance. When paired with Street View, the model appears to use panoramic imagery as a starting point and then extrapolates a continuous, controllable space that a user or an agent can move through. The result is described as a photorealistic, interactive representation of a real place, where turning, walking forward, or looking around produces plausible new views generated on the fly.\n\nThe significance for AI agents is the main draw. Reinforcement learning and other agent-training methods typically require large numbers of trials in an environment, which is expensive and slow to do in the physical world and often limited in simulation. A Street View-grounded world model could provide agents with a much wider variety of realistic settings than bespoke simulators, potentially helping with tasks such as navigation, spatial reasoning, and embodied decision-making. Because the environments are derived from imagery of genuine locations, they may capture visual and structural details that are hard to author by hand, from signage and road layouts to the clutter of everyday scenes.\n\nThis integration builds on a clear lineage of work. DeepMind introduced the original Genie in 2024 as a foundation model that could generate playable two-dimensional environments from a single image or text prompt. Later iterations, reported as Genie 2 and Genie 3, extended the concept toward richer, more consistent three-dimensional worlds and longer interactive sessions, with growing emphasis on maintaining coherence as a user explores. Linking such a model to Street View is a logical next step, moving from imagined or game-like environments toward grounding in real geography.\n\nIt also fits a broader industry pattern. Nvidia has promoted world models and simulation platforms such as Omniverse and Cosmos for training robots and autonomous systems, and several startups, including efforts associated with former DeepMind and OpenAI researchers, have pursued generative world models as a route to more capable agents. World models are increasingly framed as complementary to large language models: where language models reason over text, world models aim to represent and predict physical and spatial dynamics. Google's advantage here is data. Street View has accumulated imagery across many countries and years, giving DeepMind an unusually broad source of real-world scenes to draw on.\n\nSeveral caveats are worth keeping in mind. Generated environments are approximations, and current world models can still exhibit visual artifacts, drift, or physical inconsistencies over extended interaction, so the extent to which agents trained in them transfer to the real world remains an open research question. The fidelity of any given simulation is likely to depend on how much and how recent the underlying imagery is, meaning coverage may be uneven across locations. Using Street View data also raises familiar considerations around privacy and consent, areas where Google already applies measures such as blurring faces and license plates, and it is reasonable to expect similar safeguards to apply to derived simulations.\n\nFor now, the announcement is best read as a research direction rather than a finished consumer product, and DeepMind has historically released such capabilities gradually and with restrictions. Even so, the combination is notable. It suggests a future in which agents can rehearse in convincing digital replicas of real places before acting in the world, and in which the boundary between mapping data and interactive simulation continues to blur. Whether this translates into robust, deployable systems will depend on further work on consistency, evaluation, and safe transfer from simulation to reality.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-05T15:29:50.916Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Genieが Street Viewとつながったって、何が変わったの？ 現実の場所が出てくるってこと？",
-          "en": "Genie's now connected to Street View, right? What actually changes? Do real places show up in it?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、Genieの生成する力とStreet Viewの現実の画像を結びつけて、モデルが現実に根ざせるようになったと説明しています。",
-          "en": "The post says Genie's generative power is now linked with real Street View imagery, so the model can anchor itself in reality."
-        },
-        {
-          "s": "a",
-          "ja": "現実に根ざすと、誰が助かるの？ AIエージェントやロボットのためなのかな？",
-          "en": "So who does that help? Is it mainly for AI agents or robots?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、AIエージェントやロボットが現実世界の複雑さの中を動き回り、やり取りできる仮想環境として使えるとされています。Waymoの道路シミュレーションにも触れていますね。",
-          "en": "The post says it can be a virtual space where agents or robots navigate and interact with real-world complexity. It also mentions Waymo's road simulations."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、本物そっくりの場所でAIが練習できるようになるんだね。あと、Ultraの人は世界中で使えるの？",
-          "en": "So AI can practice in places that look like the real thing. And Ultra subscribers can use it worldwide?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、Google AI Ultraの契約者に世界で提供を広げるとあります。ただ、生成AIは実験的な段階とも書かれているので、その点は頭に置いておきたいですね。",
-          "en": "Yes, access is expanding globally to Google AI Ultra subscribers. The post also notes generative AI is experimental, so that's worth keeping in mind."
-        }
-      ]
-    },
     "489cb6f55088e384": {
       "bodyJa": "Googleは、英国のDIY・建材小売大手Screwfixと提携し、電気工事士や配管工、大工といった現場の職人向けにAIを活用した業務支援ツールを提供する取り組みを始めた。見積もりや請求書の作成といった事務作業を効率化し、職人が本来の技能や事業拡大に集中できるようにする狙いがあるとみられる。\n\n英国では、こうした職人は「トレードピープル（tradespeople）」と呼ばれ、その多くが一人親方や小規模事業者として働いている。彼らは日々の施工に加えて、顧客への見積もり提示、資材の発注、請求や入金管理、問い合わせ対応などの管理業務を自力でこなす必要があり、こうした間接業務が負担になりやすいとされる。今回の提携は、GoogleのAI技術と、職人にとって身近な資材調達先であるScrewfixの顧客基盤を組み合わせることで、この課題に応えようとするものだ。\n\n具体的な機能の詳細は公表情報に基づく範囲にとどまるが、GoogleはAIモデル「Gemini」を軸に、文章生成や要約、定型作業の自動化といった機能を各種サービスに広げてきた。見積もり文面の下書き作成や、顧客とのメールのやり取りの効率化、書類作成の補助などにAIが活用される可能性がある。専門知識を持ちながらも事務処理に時間を割かれてきた小規模事業者にとって、こうしたツールは実務的な効果をもたらすと期待される。\n\n背景には、GoogleがAIを中小企業（SMB）向けの成長支援策として位置づけている動きがある。大企業向けの高度なシステムだけでなく、限られた人員で運営される小規模事業者が手軽にAIを取り入れられる環境づくりは、各社が力を入れる領域だ。MicrosoftがCopilotを業務ツールに統合し、生成AIを手掛けるスタートアップも中小企業向けサービスを拡充するなど、競争は世界的に激しさを増している。特定業界や地域の事業者と組み、現場のニーズに即した形でAIを届ける手法は、今後さらに広がるとみられる。\n\n一方で、AIによる自動生成には誤りや不正確な情報が含まれる可能性があり、見積もりや請求といった金銭にかかわる業務では最終的な人間の確認が欠かせない。導入効果は職人の業務内容やデジタルへの習熟度によっても左右されると考えられる。それでも、日々の負担軽減とビジネス成長の両立を掲げる今回の取り組みは、AIが専門職の実務にどこまで浸透するかを占う一例として注目される。",
       "bodyEn": "Google has announced a partnership with Screwfix, one of the United Kingdom's largest suppliers of trade tools and building materials, to bring AI-powered software to the country's tradespeople. The collaboration targets the electricians, plumbers, carpenters and other skilled workers who make up a substantial portion of Britain's small-business economy, and it reflects a broader push by technology companies to embed generative AI into the day-to-day operations of sole traders and micro-enterprises.\n\nThe stated aim of the tie-up is to reduce the administrative burden that often falls on tradespeople outside of billable working hours. According to the announcement, the tools are designed to help with routine but time-consuming tasks such as preparing quotes, generating invoices, drafting customer messages and managing paperwork. By automating or accelerating this so-called \"back office\" work, the companies suggest that tradespeople can spend more time on paid jobs and on efforts to grow their businesses, rather than on evening and weekend admin.\n\nThe technology underpinning the effort appears to draw on Google's Gemini family of AI models, which the company has been steadily integrating across its consumer and business products. Gemini powers features in Google Workspace applications such as Gmail and Docs, as well as standalone assistant experiences, and Google has increasingly positioned it as a productivity layer for small organisations that lack dedicated IT or administrative staff. The Screwfix partnership represents an attempt to reach these users through a trusted, sector-specific retail brand rather than solely through Google's own channels.\n\nScrewfix is a significant player in the UK trade supply market, operating a large network of stores alongside a substantial online and click-and-collect business. It is owned by Kingfisher plc, the home-improvement group that also owns the B&Q chain in Britain and Castorama and Brico Dépôt elsewhere in Europe. That retail footprint gives the partnership a direct route to a large base of professional customers, many of whom already interact with Screwfix regularly for materials and equipment. Distributing AI tools through a familiar supplier could help address one of the persistent challenges in small-business technology adoption, namely awareness and trust.\n\nThe move fits a wider industry pattern. Technology firms have been racing to demonstrate practical, revenue-relevant uses for generative AI beyond chat assistants and content creation, and small businesses are frequently cited as a promising market. Established software providers that serve trades and field-service workers, including invoicing, job-scheduling and accounting platforms, have been adding AI features of their own, while accounting tools such as those from Intuit and Xero have introduced automation aimed at reducing manual bookkeeping. Google's approach of partnering with a category-leading retailer is a notable variation on that theme, blending consumer-grade AI with an industry-specific distribution partner.\n\nFor context, tradespeople represent a large and fragmented segment. Many operate as sole traders or run very small teams, meaning that tasks such as chasing payments, responding to enquiries and keeping records typically fall to the same person doing the physical work. Studies of small-business owners have repeatedly highlighted administrative overhead as a drag on both earnings and wellbeing, which helps explain why quoting and invoicing are being singled out as early use cases. Whether AI tools deliver meaningful time savings in practice is likely to depend on how well they integrate with existing workflows and how accurately they handle pricing, tax and customer data.\n\nSeveral important details were not immediately clear from the announcement, including pricing, the exact scope of the tools, data-handling arrangements and the timeline for availability. As with other generative AI products, questions around accuracy, oversight and the security of customer information are likely to be relevant, particularly for tasks involving financial figures and contractual quotes, where errors can carry direct commercial consequences. Users will generally need to review AI-generated documents before sending them.\n\nThe partnership underscores how AI is moving from headline demonstrations toward targeted, sector-specific deployments, and how large platform companies are increasingly working through established industry partners to reach smaller customers. Its ultimate impact will depend on adoption rates among tradespeople and on whether the tools prove reliable enough for the practical, money-sensitive tasks they are designed to support.",
@@ -14556,120 +14328,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T11:26:17.549Z"
     },
-    "a2f63817e1330682": {
-      "bodyJa": "GoogleはAIエージェントを開発・実行するためのオープンソースフレームワーク「Agent Development Kit(ADK)」のKotlin版と、Android向けの特化ライブラリ「ADK for Android」を発表した。ADK for Kotlinはバージョン0.1.0として公開され、エージェント開発の対象がバックエンドからモバイルまで広がる。\n\n## Kotlin版ADK 0.1.0\n\nADKは、AIエージェントを開発し実行するための柔軟なオープンソースのフレームワークと説明されている。今回、新たにKotlinでも利用できるようになった。ADK for Kotlinは、バックエンドのプロジェクトにエージェント的なワークフローを持ち込むものとされる。\n\n直近ではADK for JavaとGoが1.0.0に到達し、ADK for Python 2.0もベータ版が公開されている。今回のKotlin版は、これらに続く発表である。\n\n## ADK for Androidの特徴\n\nADK for Androidは、Kotlin版とは別に用意された特化ライブラリで、オンデバイス向けの最適化を提供すると説明されている。Kotlin版が主にバックエンドを対象とするのに対し、Android版はアプリ内での動作に焦点を当てている。端末上のローカルLLMを使い、アプリの中で直接動作するAIエージェントを作成できる。\n\n## ローカルとクラウドの橋渡し\n\n端末上のローカルLLMを使うことは、プライバシーの向上につながるとされる。一方で、クラウドベースのモデルとの間を橋渡しする柔軟性も備えており、オンデバイスだけに閉じず、クラウド側のモデルともつなげられる点が特徴だ。\n\nバックエンド向けのKotlin版と、アプリ内で動作するAndroid版という二つの選択肢がそろった形である。",
-      "bodyEn": "## ADK for Kotlin 0.1.0\n\nGoogle has announced version 0.1.0 of Agent Development Kit (ADK) for Kotlin, extending its agent framework to Kotlin developers. According to the announcement, it brings agentic workflows to backend projects, which widens the range of environments where AI agents can be built with ADK.\n\nThe announcement describes ADK as a flexible, open-source framework for developing and running AI agents. Kotlin is now one of the languages in which it is available.\n\n## Following Earlier ADK Releases\n\nThe Kotlin launch comes after other recent ADK milestones. The announcement notes the 1.0.0 releases of ADK for Java and Go, as well as the beta of ADK for Python 2.0. Kotlin's 0.1.0 version number marks it as an early release by comparison with the 1.0.0 versions of the Java and Go editions.\n\n## ADK for Android\n\nAlongside the Kotlin library, Google is launching a second, specialized library called ADK for Android. The announcement says it provides specialized on-device optimizations. With it, developers can create AI agents that operate on-device directly within their apps, using local on-device large language models.\n\nThe announcement presents privacy as a benefit of this on-device approach. It also says developers retain the flexibility to bridge the gap with cloud-based models, so an agent is not limited to local models alone.\n\n## What the Release Covers\n\nIn summary, the announcement covers two launches at version 0.1.0. ADK for Kotlin targets backend projects, and ADK for Android targets native Android applications. Together they extend agentic AI workflows from the backend to mobile, as the announcement frames it.\n\nThe source gives no further detail on the 0.1.0 releases beyond this description. Readers who want specifics on APIs, supported models or setup should consult the original announcement from Google's developer blog.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ADK for KotlinとADK for Androidって、何がちがうの？どっちも0.1.0で出たんだよね？",
-          "en": "What's the difference between ADK for Kotlin and ADK for Android? Both launched as 0.1.0, right?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、Kotlin版はバックエンドのプロジェクト向けで、Android版はオンデバイス向けの最適化を備えた別ライブラリとされています。",
-          "en": "The post says Kotlin is for backend projects, while Android is a separate, specialized library with on-device optimizations."
-        },
-        {
-          "s": "a",
-          "ja": "オンデバイスって、スマホの中でAIが動くってこと？それだと誰が助かるの？",
-          "en": "On-device means the AI runs inside the phone? Who does that help?"
-        },
-        {
-          "s": "b",
-          "ja": "そうです。アプリ内でローカルのLLMを使ってエージェントを動かせて、プライバシーの強化につながると書かれています。Androidアプリを作る開発者向けですね。",
-          "en": "Right. Agents can run inside the app using local LLMs, which the post says enhances privacy. So it's aimed at Android app developers."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、バックエンドはKotlin版、アプリはAndroid版で、必要ならクラウドのモデルともつなげるんだね。",
-          "en": "So Kotlin for backend, Android for apps, and you can still connect to cloud models when needed?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、クラウドのモデルとつなぐ柔軟さもあるそうです。ただ、どちらもまだバージョン0.1.0という点は覚えておきたいですね。",
-          "en": "Yes, the post mentions that flexibility. Just keep in mind both are still at version 0.1.0."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T11:28:18.861Z"
-    },
-    "16643d0d9d98ffdb": {
-      "bodyJa": "AIコードエディタのCursorが、Jira上から直接利用できるようになった。Jiraの作業項目を起点にクラウドエージェントを呼び出せるのが特徴だ。\n\n## @Cursorで起動\n\nエージェントを起動する方法は2つある。1つは作業項目をCursorに割り当てること、もう1つはコメント欄で@Cursorにメンションすることだ。どちらの場合も起動するのはクラウドエージェントである。開発者はプロジェクト管理のワークフローから離れずに、Cursorの機能へアクセスできるとされる。\n\n## スコープの決め方\n\nCursorは、作業項目のタイトル、説明、コメント、そしてチームのリポジトリ設定をもとに、タスクのスコープを決定する。チケットに記載された内容について、バグ修正、機能追加、テストの更新、調査のいずれかを依頼できる。チケットの記載内容とリポジトリ設定が、エージェントの作業範囲を決める材料になる。\n\n## 完了通知とPR\n\nエージェントの作業が完了すると、Jiraに完了状況の更新が表示される。この更新にはPRへのリンクも含まれるため、作業結果のPRへはJira上の表示からたどれる。\n\n## 導入に必要なもの\n\n統合はCursor integrationsからインストールできる。利用にはCursorの管理者アクセスと、Rovoが有効になっているJira Commercial Cloudが必要だ。Cursorの管理者権限とJiraの対応環境の両方がそろっていることが前提となる。詳しい手順や設定は、ドキュメントで案内されている。",
-      "bodyEn": "## Cursor Now Available in Jira\n\nCursor has been made available in Jira, letting teams hand work items to Cursor without leaving their project management workflow. According to the changelog entry, this lets a ticket in Jira become the starting point for work done by a cloud agent.\n\n## Assign or Mention @Cursor\n\nA cloud agent can be launched in two ways: by assigning a work item to Cursor, or by mentioning @Cursor in a comment. Once started, Cursor determines the scope of the task from the work item's title, description, and comments, along with the team's repository settings.\n\nThe changelog says that, based on what is written in the ticket, Cursor can be asked to fix a bug, add a feature, update tests, or carry out an investigation. This means the ticket's own content, rather than a separate prompt, shapes what the agent takes on.\n\n## Status Updates and PR Links\n\nWhen the agent finishes its work, a completion status update appears in Jira. According to the announcement, that update includes a link to the pull request, so the result of the work can be reached from the same ticket that triggered it.\n\n## Installation Requirements\n\nThe integration can be installed from Cursor integrations. Two requirements are stated: administrator access in Cursor, and Jira Commercial Cloud with Rovo enabled. Teams that lack either of these conditions would not meet the stated prerequisites for setting up the integration.\n\nThe changelog points readers to the documentation for further details. The entry is dated May 19, 2026, and describes the capability as available now, rather than announcing a future rollout.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Jiraのチケットから、どうやってCursorを動かすの？",
-          "en": "How do you actually get Cursor going from a Jira ticket?"
-        },
-        {
-          "s": "b",
-          "ja": "作業項目をCursorに割り当てるか、コメントで@Cursorにメンションすると、クラウドエージェントが起動します。タイトルや説明、コメントを見てスコープを決めるそうです。",
-          "en": "Assign the work item to Cursor, or mention @Cursor in a comment, and a cloud agent starts. It scopes the task from the title, description, and comments."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあJiraで書いた内容を、そのままCursorに頼めるってこと？どんな作業？",
-          "en": "So whatever's written in the ticket can go straight to Cursor? What kind of work?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、チケットの内容にそって、バグ修正、機能追加、テストの更新、調査を頼めます。終わるとJiraに完了状況が出て、PRへのリンクも付きます。",
-          "en": "Yes. Based on the ticket, you can ask for bug fixes, new features, test updates, or investigation. When it's done, Jira shows the status with a link to the PR."
-        },
-        {
-          "s": "a",
-          "ja": "チケットを書くだけで、PRまでの流れがつながるんだね。使うのに何かいるの？",
-          "en": "So the ticket connects all the way to a PR. Do I need anything to use it?"
-        },
-        {
-          "s": "b",
-          "ja": "Cursorの管理者アクセスと、Rovoが有効なJira Commercial Cloudが必要です。Cursor integrationsからインストールするので、まず条件を確認したいですね。",
-          "en": "You need Cursor admin access and Jira Commercial Cloud with Rovo enabled. It's installed from Cursor integrations, so check those requirements first."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T11:28:53.171Z"
-    },
-    "8a3d6ef11723b1aa": {
-      "bodyJa": "## Composer 2.5\n\nCursor で Composer 2.5 が利用可能になりました。Composer 2 と比べて、知能面と挙動が大幅に向上していると説明されています。\n\n提供開始に合わせて、作業の続けやすさ、指示への従いやすさ、共同作業の快適さという三つの点が改善点として挙げられています。\n\n## 長時間タスクの継続\n\n改善点の一つは、長時間にわたるタスクでも継続して作業しやすくなったことです。作業が長引く場面でも、途切れにくく進められることが意図されていると読み取れます。\n\nもう一つは、複雑な指示にもより確実に従えるようになったことです。指示が込み入っていても、意図に沿った結果を得やすくなるとされています。あわせて、より快適に共同作業できるようになったとも説明されています。\n\n## Fastがデフォルト\n\n料金は二つのプランが示されています。Standard は入力が 0.50/M、出力が 2.50/M トークンです。Fast は入力が 3.00/M、出力が 15.00/M トークンで、こちらがデフォルトとして設定されています。\n\nFast は Standard よりも入力、出力ともに単価が高い設定です。ただし両者の違いが何に由来するのかは、ここでは示されていません。デフォルトが Fast である点は、利用時にあらかじめ把握しておきたいところです。\n\n## 最初の1週間は2倍\n\nComposer 2.5 では、最初の1週間、使用量が2倍になります。提供開始直後の期間に限った措置です。\n\nこの措置の細かな条件や、各プランでの扱いについては、モデルのドキュメントで確認するよう案内されています。",
-      "bodyEn": "Composer 2.5 is now available in Cursor, according to the changelog entry dated May 18, 2026. The release matters to Cursor users because it replaces Composer 2 as the newer version, and the entry attaches specific pricing and a short-term usage offer.\n\n## Composer 2.5 Is Now Available\n\nThe announcement presents Composer 2.5 as a new version of the Composer model inside Cursor. It says the model can be used in Cursor now. The entry points readers to the model documentation for further details.\n\n## Gains Over Composer 2\n\nThe announcement says that, compared with Composer 2, Composer 2.5 is substantially improved in both intelligence and behavior. It names three practical effects. The model is easier to keep working with on long-running tasks. It follows complex instructions more reliably. It is also described as more comfortable to collaborate with. These are the source's own characterizations, and the entry gives no benchmark figures to quantify them.\n\n## Standard and Fast Pricing\n\nTwo pricing tiers are listed, with rates quoted per million tokens (M).\n\nThe Standard tier costs 0.50 per M input tokens and 2.50 per M output tokens.\n\nThe Fast tier costs 3.00 per M input tokens and 15.00 per M output tokens. The announcement marks Fast as the default, so it applies unless a different option is chosen.\n\nThe entry does not name a currency alongside these figures.\n\n## Doubled Usage in Week One\n\nThe announcement states that usage for Composer 2.5 is doubled during the first week. It does not explain how the doubling is applied. It directs readers to the model documentation for the specifics of this offer.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "最初の1週間は使用量が2倍になるって書いてあったね。これって大きいこと？",
-          "en": "It says usage is doubled for the first week. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "お試しにはうれしい話だね。ただ、2倍になるのは最初の1週間だけ。詳しくはモデルのドキュメントを見てほしい、とあるよ。",
-          "en": "Nice for trying it out. But it's only the first week, and the article points to the model documentation for details."
-        },
-        {
-          "s": "a",
-          "ja": "価格に出てくる「トークン」って何？入力と出力で値段も違うんだね。",
-          "en": "What's a \"token\"? And the price differs for input and output, right?"
-        },
-        {
-          "s": "b",
-          "ja": "トークンは、AIが読み書きする文章の小さな区切り、くらいの意味だよ。この記事では入力と出力に別々の価格が書かれているね。",
-          "en": "A token is roughly a small chunk of text the AI reads or writes. The article lists separate prices for input and output."
-        },
-        {
-          "s": "a",
-          "ja": "長い作業を任せてみたいな。Fastがデフォルトらしいけど、そのままでいいのかな？",
-          "en": "I'd love to hand it a long task. Fast is the default, but should I just stick with it?"
-        },
-        {
-          "s": "b",
-          "ja": "Fastは入力3.00・出力15.00、Standardは入力0.50・出力2.50で、Fastのほうが高い設定だよ。使い分けの目安までは書かれていないね。",
-          "en": "Fast is 3.00 input and 15.00 output; Standard is 0.50 and 2.50, so Fast costs more. The article doesn't say how to choose between them."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T11:29:19.471Z"
-    },
     "5c4f24fd6d91db2b": {
       "bodyJa": "エンタープライズ領域のJavaアプリケーションは、長い運用期間を経るうちにフレームワークが古くなり、新しいバージョンや別のフレームワークへの移行を迫られることが多い。IBM Researchが公開した「ScarfBench」は、こうしたフレームワーク移行タスクをAIエージェントがどれだけ自律的にこなせるかを測るためのベンチマークだ。実務に近い課題を通じて、大規模言語モデルやコード生成エージェントの実力を標準化した形で評価できる点に特徴がある。\n\nレガシーシステムの近代化は、多くの企業にとって負担の大きい作業だ。単なる構文の置き換えではなく、依存関係の解決、設定ファイルの書き換え、API差異への対応、テストの通過など、複数の工程を横断的に理解する必要がある。ScarfBenchは、こうした現実的な移行作業を題材にすることで、従来の単発的なコード生成ベンチマークでは捉えきれなかった、複雑で文脈依存の強いタスクへの対応力を測ろうとしていると見られる。\n\n近年、コード生成分野ではHumanEvalやSWE-benchといったベンチマークが広く使われてきたが、これらは比較的短いタスクや単一リポジトリ内のバグ修正に焦点を当てるものが多い。これに対しScarfBenchは、エンタープライズ特有のフレームワーク移行という、より規模が大きく実務的な課題を対象とする点で位置づけが異なる。エージェントが自律的に複数ファイルを横断し、変更を積み重ねながらゴールへ到達できるかを問う設計は、実際の開発現場での活用可能性を見極める材料になり得る。\n\nコード移行やモダナイゼーションの自動化は、各社が注力する領域でもある。IBM自身も生成AI基盤「watsonx」でコード関連の支援機能を提供しており、他社でもレガシー資産の変換を支援するツールやサービスが登場している。ScarfBenchのような標準化された評価基盤が整うことで、モデルやエージェントごとの得意・不得意を客観的に比較しやすくなり、実務導入の判断材料としても役立つ可能性がある。\n\nタグにopen-modelが含まれることから、オープンなモデルを含めた幅広い評価が想定されているとみられる。移行作業の自動化が進めば、開発者がより創造的な業務に集中できるようになるとの期待もある一方、生成された変更の正確性や安全性の検証は引き続き重要な課題として残るだろう。",
       "bodyEn": "Enterprise software modernization remains one of the most expensive and error-prone tasks in corporate IT, and a new benchmark from IBM Research aims to measure how well AI agents can shoulder part of that burden. ScarfBench, published through Hugging Face, evaluates how effectively AI agents can carry out real-world enterprise Java framework migration tasks, offering a standardized way to gauge a problem that has historically resisted reliable automation.\n\nFramework migration is a specific and demanding category of software maintenance. Rather than writing new features from scratch, developers must move an existing application from one framework or framework version to another. Typical examples include upgrading across major Spring Boot releases, migrating from Java EE to Jakarta EE, or replacing a deprecated library with a supported alternative. Such changes ripple across a codebase: import statements, configuration files, build descriptors such as Maven or Gradle files, annotations, and API calls may all require coordinated edits. A single overlooked dependency can break compilation or introduce subtle runtime failures, which is why migrations frequently consume months of skilled engineering effort.\n\nScarfBench appears designed to capture this complexity in a form that AI systems can be tested against consistently. Benchmarks of this kind generally present an agent with a source repository and a defined migration goal, then let the model plan and execute the multi-step changes needed to reach a target state. Success is typically verified through objective signals such as whether the project still compiles and whether its existing test suite passes, rather than through subjective judgments about code style. This grounding in executable outcomes is important, because it distinguishes genuine functional migration from plausible-looking edits that do not actually work.\n\nThe focus on enterprise Java is significant. Java underpins a large share of the world's banking, insurance, government, and telecommunications systems, and many of those applications are years or decades old. Modernizing them is a recurring cost, and organizations are keen to understand whether AI agents can accelerate the work without introducing regressions. By narrowing the scope to a well-defined, high-value domain, ScarfBench targets a task where measurable improvements would translate directly into business value, in contrast to broader, more general coding benchmarks.\n\nScarfBench sits within a growing ecosystem of tools for evaluating AI coding agents. The best-known example is SWE-bench, which draws tasks from real GitHub issues and pull requests to test whether models can resolve bugs and implement changes across full repositories. ScarfBench can be seen as a more specialized counterpart, concentrating on migration and legacy modernization rather than general issue resolution. The two reflect a wider shift in how the field measures progress: away from isolated function-completion puzzles and toward agentic workflows in which a model must navigate an entire project, reason about dependencies, and make coordinated multi-file changes.\n\nThe involvement of IBM Research is consistent with the company's broader investment in enterprise code modernization. IBM has developed its Granite family of open models and offers watsonx Code Assistant products aimed at application modernization, including tooling focused on Java and mainframe workloads. A benchmark oriented toward open models, as ScarfBench's tags suggest, also aligns with interest in running capable systems locally or within controlled environments, which matters to enterprises that cannot send proprietary source code to external services for regulatory or security reasons. In that setting, a benchmark that helps compare open and self-hostable models on realistic migration tasks is likely to be practically useful.\n\nFor teams evaluating whether to adopt AI agents in their modernization pipelines, a benchmark like this provides a shared reference point rather than relying on vendor claims or one-off demonstrations. It is worth noting, however, that benchmark performance does not guarantee production readiness. Real migrations often involve undocumented business logic, incomplete test coverage, and integration constraints that a curated benchmark may not fully represent, so strong scores should be read as an indicator of capability rather than a promise of turnkey automation.\n\nAs AI agents move from experimental assistants toward tools entrusted with substantive engineering work, standardized and executable evaluations like ScarfBench help clarify where current models genuinely help and where human oversight remains essential. Its long-term impact will depend on how widely it is adopted, how representative its task set proves to be, and how the results hold up as models and agent frameworks continue to evolve.",
@@ -16038,310 +15696,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-08T19:37:40.392Z"
     },
-    "7873e00dd904f32f": {
-      "bodyJa": "## 支援から実行へ\n\nOpenAIの調査は、企業のAI活用が単純な支援から自律的な実行へ移りつつあることを示した。ChatGPTとCodexを通じ、AIをアシスタントとして使う段階から、実行エージェントとして活用する動きが明らかになった。\n\n## 先進企業の先行\n\n調査では、企業間の採用状況にも差があるとされる。特に先進企業は、AIを自律的な実行エージェントへ移行させる採用で他の企業より大きく先行しており、支援中心の利用との違いが示されている。",
-      "bodyEn": "## From simple assistance\n\nOpenAI research examines how enterprises are adopting agentic AI through ChatGPT and Codex. The shift matters because the research describes companies moving beyond simple assistance toward AI that can perform autonomous execution.\n\n## Frontier adopters pulling ahead\n\nAccording to the research, this transition is taking place through the use of ChatGPT and Codex, with AI moving from an assistant role to an execution agent. The findings also indicate a gap in adoption: frontier firms are pulling significantly ahead of their peers as enterprises put agentic AI into use.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIが「支援」から「実行」に移るって、ChatGPTやCodexが何をするようになるの？",
-          "en": "When AI shifts from “assistance” to “execution,” what do ChatGPT and Codex actually start doing?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、人を支えるだけでなく、仕事を自律的に実行するエージェントとして使う流れを示しているよ。",
-          "en": "The research describes companies using them not just to assist people, but as agents that execute work autonomously."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ企業は、AIに助けてもらうだけじゃなく、仕事の実行も任せ始めているんだね？",
-          "en": "So companies are starting to let AI carry out work, rather than only asking it for help?"
-        },
-        {
-          "s": "b",
-          "ja": "うん。ChatGPTやCodexを支援の道具から実行を担う仕組みへ広げ、先進企業ほど採用で先行しているんだ。",
-          "en": "Yes. They’re expanding ChatGPT and Codex from support tools into execution systems, with frontier firms further ahead in adoption."
-        },
-        {
-          "s": "a",
-          "ja": "AI活用が、相談相手を置く段階から、実際に動いてもらう段階へ進んでいるんだね。",
-          "en": "Got it—AI use is moving from having a helper to having something that actually carries out the work."
-        },
-        {
-          "s": "b",
-          "ja": "ただ、先進企業とほかの企業には採用の差があるから、すべての企業が同じ段階とは限らないよ。",
-          "en": "One caution: adoption differs between frontier firms and their peers, so not every company is at the same stage."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T18:10:07.705Z"
-    },
-    "f67c88ba872d8347": {
-      "bodyJa": "## AI時代のスコアカード\n\nOpenAIは、AI時代の社会・経済・安全面における進捗を評価するスコアカードの枠組みを公開した。AIの影響を可視化し、継続的に追跡する基準を設けることで、説明責任と透明性の向上を目指す取り組みだ。\n\n## ROIの測定基準\n\nOpenAIのCFOであるSarah Friarは、実用的なAIスコアカードを紹介した。ROIは、有用な仕事、成功したタスク当たりのコスト、信頼性、コンピュートに対するリターンという観点から測定する。AIの成果を単一の指標ではなく、実際の仕事や費用、安定性を含めて捉える枠組みとなっている。",
-      "bodyEn": "## Practical AI scorecard\n\nOpenAI introduced a framework for measuring and tracking AI progress across social, economic, and safety dimensions. The scorecard matters because it is intended to improve accountability and transparency around how AI development affects the world.\n\n## Measuring useful work\n\nSarah Friar, OpenAI’s CFO, presents the scorecard as a practical way to measure return on investment. Its measures include useful work, the cost per successful task, dependability, and return on compute.\n\nBy establishing criteria for tracking these areas, the framework is designed to make AI’s effects more visible and support evaluation of social, economic, and safety progress.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ROIを4つの項目で測るんだね。これって大きい変化なの？",
-          "en": "They’re measuring ROI across four areas. Is that a big shift?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、AIの成果を複数の軸で追い、社会・経済・安全への影響と説明責任を見えやすくする試みなんだ。",
-          "en": "Here, the idea is to track AI outcomes across several dimensions, making its social, economic, and safety impact—and accountability—more visible."
-        },
-        {
-          "s": "a",
-          "ja": "「リターン・オン・コンピュート」って、どういう意味？",
-          "en": "What does “return on compute” mean?"
-        },
-        {
-          "s": "b",
-          "ja": "計算資源を使った分に対して、どれだけ役立つ成果が得られたかを見る考え方だよ。",
-          "en": "It means looking at how much useful output you get for the computing resources you use."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら、よくする作業で、成功した回数や費用を記録してみたいな。",
-          "en": "I’d try tracking successful runs and costs for a task I do often."
-        },
-        {
-          "s": "b",
-          "ja": "いいね。成功したタスク当たりの費用だけでなく、役立つ仕事か、安定して動くかも一緒に見る枠組みだよ。",
-          "en": "That fits. The framework also considers whether the work is useful and dependable, not just the cost per successful task."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T20:10:32.501Z"
-    },
-    "0d3409e022389698": {
-      "bodyJa": "## GPT-5.6の位置づけ\n\nOpenAIがフロンティアモデル「GPT-5.6」を発表した。さまざまなユースケースに合わせて知能をスケールさせることを狙ったモデルとされ、開発者や企業が複雑なタスクを効率よく処理できる点が注目される。\n\n## 示された3つの訴求点\n\n発表では、「トークンごとにより多くの知能」「ドル当たりの性能の向上」「最も難しい作業に向けた、必要なときに使える能力の拡充」が掲げられている。\n\n推論能力とタスク処理能力が強化されたと説明されている。一方、具体的な性能値や価格、提供方法などは示されていない。",
-      "bodyEn": "## GPT-5.6 Frontier Intelligence\n\nOpenAI has announced GPT-5.6, described as a new frontier model. It matters because it is positioned to bring advanced reasoning to developers and enterprises handling complex tasks more efficiently.\n\n## More Intelligence Per Token\n\nAccording to the announcement, the model delivers \"more intelligence from every token, stronger performance per dollar, and more capability on demand for your hardest work.\" OpenAI says it is designed to scale intelligence across diverse use cases, with enhanced reasoning and task-handling capabilities.\n\nThe announcement was published on July 9, 2026, under the title \"GPT-5.6: Frontier Intelligence for Your Ambitions\" in its Japanese rendering. Further details on pricing, availability, or benchmarks are not given here.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これって、普段の仕事だと何が変わるの？",
-          "en": "What would this actually change in my everyday work?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、トークンあたりの知能が増えて、ドルあたりの性能も上がると言っているよ。難しい仕事には必要な時に力を出せる、という方向だね。",
-          "en": "The post says you get more intelligence per token and better performance per dollar, plus more capability on demand for your hardest work."
-        },
-        {
-          "s": "a",
-          "ja": "前のモデルだと、それはできなかったの？",
-          "en": "So couldn't the earlier models do that?"
-        },
-        {
-          "s": "b",
-          "ja": "前のモデルとの細かい比較は、この記事からは分からないんだ。ただ、コスパと必要な時の能力を前面に出している点が特徴だね。",
-          "en": "The post doesn't give a detailed comparison, so I can't say. What it does stress is value for money and capability when you need it."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、同じお金でもっと賢く使えるようになるのが一番の収穫かな？",
-          "en": "So the big takeaway is getting more smarts for the same money, maybe?"
-        },
-        {
-          "s": "b",
-          "ja": "そう読めるね。トークンは文字のかたまりくらいの意味だよ。次は、そのコスパの良さがどう示されるかに注目したいな。",
-          "en": "That's a fair reading. A token is roughly a chunk of text. Next, I'd watch how the post shows that better value in practice."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T05:40:23.716Z"
-    },
-    "1a34175cf3f911cf": {
-      "bodyJa": "OpenAIは新たな「OpenAI Signals」のデータをもとに、ChatGPTの普及が世界的に拡大している様子を示した。利用の広がりを具体的に追う内容とされる。\n\n## 世界で広がる利用\n\nデータでは、利用者が使う頻度を増やし、より多くの機能を試すようになっていると説明されている。成長は特定の地域に限らず、複数の地域や言語にまたがって進んでいるという。\n\n## 個人から機関まで\n\nOpenAIは、ChatGPTの採用が個人にとどまらず、企業や教育機関にも広がってきた経緯を振り返っている。活用シーンの幅も広がっており、世界規模での到達範囲の大きさが強調されている。",
-      "bodyEn": "## Adoption Is Growing Globally\n\nOpenAI has published new Signals data on how ChatGPT adoption is expanding worldwide. The release matters because it describes how people are actually using the product and how widely it has spread.\n\nAccording to the announcement, users are increasing their usage and exploring more of ChatGPT's capabilities. Growth is also being driven across regions and languages.\n\n## Individuals, Businesses, Institutions\n\nOpenAI's review frames this growth as spanning individuals, businesses, and institutions. It highlights an expanding range of use cases alongside the scale of ChatGPT's global reach.\n\nThe source presents these findings as a look back at how adoption broadened over time, rather than as a new product or feature.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ふだんの生活や仕事で、ChatGPTの使われ方って何が変わってきたの？",
-          "en": "In everyday life or work, what's actually changing in how people use ChatGPT?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、利用を増やしながらいろんな機能も試す人が増えているそうだよ。個人だけでなく、企業や教育機関にも広がっているとのこと。",
-          "en": "This piece says users are using it more and trying more capabilities. It also describes adoption spreading from individuals to businesses and educational institutions."
-        },
-        {
-          "s": "a",
-          "ja": "前は、使われる地域や言語も今ほど広くなかったの？",
-          "en": "Before this, was it not used across as many regions and languages?"
-        },
-        {
-          "s": "b",
-          "ja": "以前との比較は書かれていないから、そこは分からないな。記事で言えるのは、地域や言語をまたいで成長が進んでいる、というところまでだよ。",
-          "en": "The piece doesn't compare with earlier times, so I can't say. What it does say is that growth is happening across regions and languages."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、人が増えただけじゃなくて、使い方もどんどん広がってることだね。",
-          "en": "So the takeaway is that it's not just more people. The ways they use it are widening too."
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。次は、OpenAIのSignalsデータで、地域や言語ごとの伸びがどう示されていくかに注目したいな。",
-          "en": "Right. Next, I'd watch how OpenAI's Signals data shows growth across regions and languages."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T12:38:27.298Z"
-    },
-    "bc4d287bb5ae08d5": {
-      "bodyJa": "## Frontier提携\n\nHP Inc.がOpenAIと「Frontier」戦略的パートナーシップを結んだ。HPはこの提携の規模を拡大し、AIをさまざまな領域に展開するとされる。\n\n狙いは企業ユーザーの生産性向上だと説明されている。HP製品・サービスにAI機能を深く統合する形で進める。\n\n## AIを展開する領域\n\n展開先として挙げられているのは、顧客体験、ソフトウェア開発、企業の業務運営の3分野だ。\n\nまた、高度なAI機能をHPのハードウェアとサービスに組み込むことで、企業向けの生産性を高めるとされる。",
-      "bodyEn": "## HP Inc. and OpenAI Frontier\n\nHP Inc. has announced a strategic partnership with OpenAI called Frontier. According to the announcement, the aim is to scale AI across the company and raise productivity for enterprise users.\n\nThe source describes the partnership as covering customer experiences, software development, and enterprise operations.\n\n## Integration into HP products\n\nThe announcement says HP will integrate advanced AI capabilities into its hardware and services. The stated goal of this deeper integration is to boost enterprise productivity.\n\nThe source does not describe specific products, rollout timing, pricing, or regional availability, so the partnership's concrete scope remains defined only by those three areas of deployment and the productivity objective.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "HPがOpenAIと組むと、会社で働く私たちの毎日って何か変わるのかな？",
-          "en": "If HP teams up with OpenAI, does anything change in our daily work?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、AIを顧客体験、ソフトウェア開発、企業の業務運営に展開するそうです。狙いは企業ユーザーの生産性向上ですね。",
-          "en": "The article says AI will be deployed across customer experiences, software development, and enterprise operations. The goal is boosting productivity for business users."
-        },
-        {
-          "s": "a",
-          "ja": "前はHPでAIを使えなかったの？今回は何が新しいんだろう。",
-          "en": "So HP couldn't use AI before? What's actually new here?"
-        },
-        {
-          "s": "b",
-          "ja": "記事には「パートナーシップを拡大する」とあります。ただ、以前との具体的な違いは書かれていないので、そこは分かりません。",
-          "en": "The article says the partnership is being scaled up. But it doesn't spell out how things differed before, so I can't say what's changed in detail."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、AIが製品だけじゃなくて仕事の進め方にも入っていくってことかな？",
-          "en": "So the big takeaway is that AI goes beyond products and into how the work gets done?"
-        },
-        {
-          "s": "b",
-          "ja": "記事の範囲ならそう読めます。次は、HPのどの製品やサービスにAIが入るのか、具体的な説明が出るかに注目ですね。",
-          "en": "That's a fair reading of the article. Next, I'd watch for specifics on which HP products and services get the AI features."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T12:39:35.343Z"
-    },
-    "367290208939518b": {
-      "bodyJa": "## Daybreakの発表\n\nOpenAIは、あらゆる規模の組織が高度な脅威から自組織を守れるよう、AIを活用したツール群を提供するサイバーセキュリティ向けプラットフォーム「Daybreak」を発表した。\n\n## Codex SecurityとGPT-5.5-Cyber\n\nDaybreakには、Codex SecurityとGPT-5.5-Cyberが含まれると説明されている。これらは、組織が脆弱性を大規模に見つけ、検証し、修正(パッチ適用)するのを支援するためのツールとされる。\n\n発見から検証、修正までの流れを対象にしている点が特徴で、規模を問わず組織の防御を支えることが狙いだと位置づけられている。",
-      "bodyEn": "## Daybreak security tools\n\nOpenAI has introduced Daybreak, a cybersecurity initiative that offers AI-powered tools. According to the announcement, it is meant to help organizations of all sizes detect and defend against sophisticated threats.\n\n## Find, validate, and patch\n\nThe announcement says the new Daybreak tools include Codex Security and GPT-5.5-Cyber. Their stated purpose is to help organizations find, validate, and patch vulnerabilities at scale. The source describes Daybreak as a platform for protecting organizations around the world, with the aim of making advanced defensive capabilities available regardless of an organization's size. No pricing, availability, or platform details are given.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "GPT-5.5-Cyberっていう名前が出てきたね。サイバー向けのモデルってこと？これって大きいことなのかな？",
-          "en": "There's something called GPT-5.5-Cyber here. Is that a model made for cybersecurity? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではCodex Securityと並んで紹介されていて、脆弱性を見つけて確かめ、直す作業を大規模に支える道具の一つという位置づけだよ。",
-          "en": "The article lists it alongside Codex Security as part of Daybreak, tools to find, validate, and patch vulnerabilities at scale. That's the role it describes."
-        },
-        {
-          "s": "a",
-          "ja": "ねえ、そもそも「脆弱性」ってなに？ 悪い人に狙われる穴みたいなもの？",
-          "en": "Wait, what's a \"vulnerability\" exactly? Is it like a hole that bad actors can go after?"
-        },
-        {
-          "s": "b",
-          "ja": "だいたいそんなイメージ。ソフトの弱点やすきまのことで、記事は「見つける、確かめる、直す」の流れで語っているよ。",
-          "en": "Pretty much. It's a weak spot in software. The article frames the work as three steps: find it, check it's real, then fix it."
-        },
-        {
-          "s": "a",
-          "ja": "小さなチームでも、まず自分たちの弱点探しをお願いできたら心強いなあ。使えるのかな？",
-          "en": "If I were on a small team, I'd love help finding our weak spots first. Could we actually use it?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではあらゆる規模の組織が対象とされているよ。ただ、使える条件や範囲の細かい話は触れられていないから、そこは公式の案内で確かめたいね。",
-          "en": "The article says it's meant for organizations of all sizes. But it doesn't spell out access terms or limits, so those are worth checking in the official details."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T13:39:09.299Z"
-    },
-    "079aa43e738d5a86": {
-      "bodyJa": "OpenAIは、Daybreakイニシアチブの一環として「Patch the Planet」を発表した。オープンソースのメンテナーが脆弱性に対処する作業を支える取り組みとされる。\n\n## 脆弱性の発見から修正まで\n\nPatch the Planetは、メンテナーが脆弱性を見つけ、検証し、修正するまでの工程を、AIと専門家によるレビューで支援すると説明されている。\n\n## 資金とリソースの支援\n\nこの取り組みでは、メンテナーに対して資金面とリソース面の支援を行うとされる。目的は、重要なソフトウェアインフラの持続可能性を高めることにあると位置づけられている。",
-      "bodyEn": "## Patch the Planet\n\nOpenAI has introduced Patch the Planet, an initiative under its Daybreak effort aimed at supporting open-source maintainers. The program matters because, according to the announcement, it targets the sustainability of critical software infrastructure.\n\nThe announcement says the program helps maintainers find, validate, and fix vulnerabilities, combining AI with expert review.\n\n## Support for Maintainers\n\nAccording to the source, Patch the Planet provides financial and resource support to open-source maintainers. The stated aim is to strengthen the long-term health of the software that critical infrastructure depends on.\n\nThe announcement was published on June 22, 2026, and is categorized under Codex. No further details about eligibility, funding amounts, or participation are provided.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T13:39:17.824Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "メンテナーを支援するって、具体的には何を手伝ってくれるの？",
-          "en": "When it says it supports maintainers, what does it actually help with?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、脆弱性を見つけて、確かめて、直すところをAIと専門家のレビューで助けるとされているよ。資金やリソースの支援にも触れているよ。",
-          "en": "The article says it helps maintainers find, validate, and fix vulnerabilities, using AI plus expert review. It also mentions financial and resource support."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、オープンソースを支えている人たちが、修正の作業を手伝ってもらえるってこと？",
-          "en": "So people who look after open source can get help with the fixing work?"
-        },
-        {
-          "s": "b",
-          "ja": "そういう狙いだね。重要なソフトウェア基盤を長く支えられるようにすることが目的だと説明されているよ。",
-          "en": "That's the aim. The goal is described as strengthening the sustainability of critical software infrastructure."
-        },
-        {
-          "s": "a",
-          "ja": "AIが見つけて直すだけじゃなくて、専門家も見るんだね。メンテナーを支える取り組み、って覚えていいかな？",
-          "en": "So it's not just AI finding and fixing things; experts review too. Can I remember it as support for maintainers?"
-        },
-        {
-          "s": "b",
-          "ja": "大づかみにはそれでいいと思うよ。ただ、AIだけに任せず専門家のレビューが入る点は、いっしょに押さえておきたいね。",
-          "en": "That works as a rough summary. Just keep in mind that experts review the work too, rather than leaving everything to AI."
-        }
-      ]
-    },
-    "ab6933b8b4b64dd8": {
-      "bodyJa": "## パートナーネットワーク始動\n\nOpenAIが公式の「パートナーネットワーク」を立ち上げた。世界各地のパートナーを通じて、企業によるAIの導入、展開、変革を加速させる取り組みで、1億5,000万ドルを投じるとされている。\n\n## 企業導入を支える体制\n\nこのネットワークは、企業がOpenAIの技術を使ったソリューションを構築し、提供するためのエコシステムとして整備された。認定されたパートナーによる体系的な枠組みを備えているとされ、企業のAI導入を後押しする狙いが示されている。\n\n導入の加速や支援体制の強化につながることが期待されている。",
-      "bodyEn": "## Partner Network launch\n\nOpenAI has launched the Partner Network, a formal program meant to help businesses build and deploy AI solutions using its technology. It matters because it sets up a structured way for enterprises to get support with adoption.\n\nAccording to the announcement, OpenAI is investing $150M to help global partners accelerate enterprise AI adoption, deployment, and transformation.\n\n## Ecosystem of certified partners\n\nThe source describes the network as a structured ecosystem of certified partners. Its stated aim is to speed enterprise adoption by giving companies a defined route to build and deliver solutions on OpenAI's technology.\n\nThe material also points to a stronger support framework for organizations adopting AI. It does not provide further detail on program requirements, partner tiers, or participating companies.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "会社でAIを入れたいとき、このパートナーネットワークだと何が変わるの？",
-          "en": "If my company wants to adopt AI, what changes with this Partner Network?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、OpenAIの技術でソリューションを作って届ける企業を支える公式の仕組みだよ。AIの導入や展開を進めやすくするのがねらいみたい。",
-          "en": "The article describes an official setup for businesses building and deploying solutions with OpenAI's technology. The aim is to make AI adoption and rollout move faster."
-        },
-        {
-          "s": "a",
-          "ja": "前は、こういう公式のパートナーの仕組みはなかったのかな？",
-          "en": "Was there no official partner setup like this before?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では「公式ネットワークを立ち上げた」と書かれていて、認定パートナーの枠組みが整った点が新しいよ。以前の支援の中身までは、記事からは分からないな。",
-          "en": "The article says a formal network was launched, with a structured ecosystem of certified partners. What support existed before isn't covered, so I can't say how it differs."
-        },
-        {
-          "s": "a",
-          "ja": "1億5,000万ドルを投じて、世界のパートナーと企業のAI導入を後押しする。そこが一番の収穫かな？",
-          "en": "So the big takeaway is $150M to help global partners speed up enterprise AI adoption, right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。次は、どんなパートナーが加わって、導入や変革の支援がどう広がるかに注目したいな。",
-          "en": "Right. Next, I'd watch which partners join and how support for deployment and transformation grows."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T15:38:01.735Z"
-    },
     "4f4283686cc91731": {
       "bodyJa": "GitHubは、セルフホストランナー上でDockerを使ってDependabotの更新を実行する場合、2027年2月1日からDocker Engine 23.0.0以上が必須になると案内している。要件を満たさない環境ではジョブが失敗するため、ランナーの管理者は期限前にバージョンを確認しておく必要がある。\n\n## 2027年2月1日から必須\n\n対象は、セルフホストランナー上でDockerを使ってDependabotの更新を動かす構成である。求められるDocker Engine 23.0.0は2023年2月にリリースされたバージョンで、この日以降はそれ以上のバージョンが前提になる。\n\n要件が有効になった後も古いDockerのまま運用していると、Dependabotのセルフホストジョブは失敗するとされている。つまり、更新の実行そのものが止まることになる。\n\n## エアギャップ環境の注意点\n\nDependabotのイメージを手動でpullし、エアギャップ環境のインスタンスに持ち込んでいる場合も対象になる。この場合、イメージを取得するマシンもDocker 23.0.0以上で動かす必要があると説明されている。\n\nランナー本体だけでなく、イメージを手動で取得する作業用のマシンも確認範囲に入る点に注意したい。\n\n## ARCのdindモードを使う場合\n\nActions Runner Controllerをdindモードで利用している場合は、docker:dindイメージのバージョンを確認するよう案内されている。チャートのデフォルトである、バージョンを固定していないタグは、すでにこの要件を満たしているという。\n\n一方で、タグを固定して運用している場合は、そのバージョンが23.0.0以上かどうかを自分で確かめる必要がある。\n\n## 対応の進め方\n\nやるべきことは、各ランナーのDocker Engineのバージョンを確認し、必要に応じてアップグレードすることである。詳細は、GitHubが公開しているセルフホストランナーの要件と、GitHub Enterprise Serverのランナー要件のドキュメントで確認できる。",
       "bodyEn": "## Docker Engine 23.0.0 requirement\n\nDependabot updates on self-hosted runners that use Docker will require Docker Engine 23.0.0 or higher starting February 1, 2027. Because jobs on older versions will fail once the requirement takes effect, administrators of self-hosted setups have a clear deadline to plan around.\n\nAccording to the announcement, Docker Engine 23.0.0 was released in February 2023. The change applies to self-hosted runners running Dependabot updates through Docker, so teams in that situation need to know which Docker version their runners currently use.\n\n## Air-gapped instances and image pulls\n\nThe requirement also reaches setups where Dependabot images are pulled by hand. The announcement says that if you manually pull Dependabot images for an air-gapped instance, the machine doing so must also run Docker 23.0.0 or higher. In other words, the version check is not limited to the runner itself; it extends to the machine used to fetch the images for an isolated environment.\n\n## Actions Runner Controller in dind mode\n\nFor teams using Actions Runner Controller in dind mode, the announcement advises checking the version of the docker:dind image. It notes that the chart's default, unpinned tag already meets the requirement. The practical implication, based on the source's wording, is that the version deserves attention mainly where the image tag has been pinned, since the unpinned default is already compliant.\n\n## What to do before the deadline\n\nThe guidance is straightforward: check the Docker Engine version on your runners and upgrade if needed. Failing to do so means Dependabot self-hosted jobs will fail after the requirement takes effect on February 1, 2027.\n\nFor further detail, the announcement points readers to the self-hosted runner requirements and the GitHub Enterprise Server runner requirements documentation.\n\nThe same changelog page also carries a separate note that Dependabot now supports Python 3.15, though the source gives no further detail on that item here.",
@@ -16418,43 +15772,81 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-09T02:09:01.186Z"
     },
-    "7a12d43165a8928d": {
-      "bodyJa": "## Cisco IQ で件数確認\n\nGitHub Copilot から Cisco IQ MCP と RADKit MCP を呼び出し、日本語の問いかけだけでネットワーク作業を進める試みが紹介されている。資産の件数確認から、ラボ機器の調査や設定作業の依頼まで扱っており、手作業を減らす使い方の一例といえる。\n\n最初に試されたのは Cisco IQ の資産件数の確認だ。Copilot に「Cisco IQ で、自分に見えているハードウェア資産は何件ある？」と日本語で尋ねている。件数を聞くところまでは、あっという間だったという。\n\n## 集計は IQ 側で行う\n\nMCP(Model Context Protocol)は、Copilot のような AI クライアントが外部ツールを呼び出すための規格である。今回の総件数のクエリは Cisco IQ 側で集計され、Copilot に返る個別明細は 0 行だと説明されている。\n\n一方で、接続の設定にはかなり手こずったという。最終的には、総件数に加えて、90日以内に製品サポートが終わる資産の件数まで取得できた。\n\n## ラボでの依頼例\n\n著者は RADKit MCP と周辺ツールを自分好みに調整するうちに、ラボで Copilot へ次のような依頼をするようになったと書いている。\n\n1つ目は、WLC から条件に合う AP だけを拾い、つながっているスイッチポートを突き合わせて、指定どおりに直してもらう依頼である。\n\n2つ目は、ラボ内の離れた2か所を急ぎでつなぐ依頼である。仮想ルーターは作成して RADKit に登録済みで、ルーティングを任せている。詰まったらまずコアスイッチから確認すること、L2 でつながって見えても実際に疎通するかを見ること、終わったら音を鳴らすことを条件に添えた。\n\n## 隣で別作業を進める\n\nこうして作業を任せている間、著者自身は別の WLC にパッチを当てるなど、並行して別の作業に取りかかっている。著者は、Copilot がラボで一緒に手を動かす相棒のようになってきたと述べている。\n\n背景には、顧客のエスカレーション対応で納期が短く、作業を短期間で回す必要があったという事情がある。この記事も、実機を触ってスクリーンショットを撮りながら書かれたものだという。",
-      "bodyEn": "The source is a hands-on write-up of driving Cisco IQ MCP and RADKit MCP from GitHub Copilot, using plain Japanese prompts. It matters for network engineers who want to hand repetitive lab and inventory work to an assistant. The author says they were short on time during a tough customer escalation in December.\n\n## Tough escalation, short deadline\n\nThe author describes being in the middle of a demanding escalation for an important customer, with a short deadline and a lot to do. They say they needed a way to get this kind of work done in less time. The article itself was written for an Advent calendar entry dated December 9, with real hardware and screenshots, while the author adjusted RADKit MCP and surrounding tools to their own preferences.\n\n## Copilot as a lab partner\n\nThe author gives two examples of what they now ask Copilot to do in the lab. In the first, Copilot picks only the access points that meet certain conditions from a WLC, matches them against the switch ports they connect to, and corrects the configuration as specified.\n\nIn the second, the author wants two parts of the lab connected quickly. A virtual router has been created and registered in RADKit, and Copilot is asked to handle routing. If it gets stuck, it should start with the core switch. It should also check whether traffic actually passes, since Layer 2 can look connected without being so. Copilot is asked to play a sound when finished, while the author patches a different WLC. The author says Copilot gradually became a partner working alongside them in the lab.\n\n## Counting hardware assets in Cisco IQ\n\nThe first thing the author tried was an asset count in Cisco IQ. They asked Copilot in Japanese how many hardware assets were visible to them. The article explains that MCP (Model Context Protocol) is a standard that lets an AI client such as Copilot call external tools.\n\nAccording to the author, the total-count query is aggregated on the Cisco IQ side, so the number of individual detail rows returned to Copilot is 0. Asking for the count was quick, but the connection setup took considerable effort. In the end the author retrieved both the total count and the number of assets whose product support ends within 90 days.",
+    "4258d2060753b4c5": {
+      "bodyJa": "Google DeepMindは、エージェント型の新しい枠組み「AlphaProof Code」を発表した。この枠組みを使い、Signalプロトコルの実際のコードが持つ主要なセキュリティ特性を数学的に証明したとされ、複雑なソフトウェアを深く検証する成果として紹介されている。\n\n## Signalプロトコルのコードを証明\n\nGoogle DeepMindの研究者は、AIエージェントを導くことで、Signalプロトコルの基盤となる実際のコードについて、主要なセキュリティ特性を数学的に証明した。証明の対象が実際のコードである点が、この成果の要となる。\n\nSignalプロトコルは、SignalやGoogle Messagesといったアプリで、数十億人の非公開の会話を守る技術と説明されている。Signalの暗号プロトコルのコードを形式的に検証することは、ソフトウェアセキュリティにおける長年の大きな課題と考えられてきたという。\n\n## AlphaProof Codeの特徴\n\nAlphaProof Codeは、前例のない深さで形式検証を行うための新しいエージェント型フレームワークと位置づけられている。特徴として挙げられているのは、人間の専門知識とAIエージェントを組み合わせている点だ。\n\n今回の証明も、研究者がAIエージェントを導く形で進められた。AIだけで完結させる方式ではなく、人とエージェントが協働する設計として紹介されている。\n\n## 数十億人の通信への意味\n\n数十億人が使う暗号通信の基盤コードで、主要な安全性が数学的に証明されたことは、メッセージング技術への信頼性を高める成果とされている。Google DeepMindはこれを、ソフトウェアセキュリティにおけるマイルストーンであり、複雑なソフトウェアを深く検証するうえでの大きな前進として示している。",
+      "bodyEn": "## Introducing AlphaProof Code\n\nGoogle DeepMind has announced AlphaProof Code, an agentic framework for formal verification of complex software. The announcement frames the work as a milestone in software security, an area it describes as long considered a grand challenge. It matters because the code involved sits underneath private messaging used at very large scale.\n\nAccording to the source, DeepMind researchers guided AI agents to mathematically prove key security properties of the actual code underlying the Signal protocol. The announcement describes this as a breakthrough achieved with a framework that combines human expertise with AI agents, and it characterizes the framework as performing formal verification at unprecedented depth.\n\n## The Signal Protocol Result\n\nThe Signal protocol is described in the announcement as the technology that protects billions of private conversations in apps such as Signal and Google Messages. The source calls the verification of its cryptographic protocol a long-standing grand security challenge.\n\nA notable detail is that the proofs were made about the real code, not a simplified model of it. The announcement states that the researchers proved key security properties of the code that underlies the protocol. In the source's framing, the outcome strengthens trust in messaging that billions of people rely on.\n\n## An Agentic Framework\n\nAlphaProof Code is presented as a novel agentic framework. The announcement says DeepMind researchers built it and then guided AI agents through the verification work. The role of people is stated explicitly: the framework combines human expertise with AI agents, rather than leaving the task to the agents alone.\n\nThe phrase \"formal verification\" in the announcement refers to mathematically proving security properties, as opposed to checking them through other means. The source presents the Signal work as the demonstration of what the framework can do on complex software at depth.\n\n## What the Announcement Covers\n\nThe material shared here is a headline-level description of the milestone. It names the framework, the organization behind it, the target of the verification, and the type of result: mathematical proofs of key security properties of Signal's actual protocol code. It also states the significance the authors attach to the work, calling it a breakthrough in verifying complex software at depth.\n\nBeyond that, the announcement as summarized here does not spell out which specific properties were proved, how the agents were structured, or how much human input was required, so those points are best left to the full publication from Google DeepMind.",
       "chat": [
         {
           "s": "a",
-          "ja": "仕事の場面だと、Copilotに何を頼めるようになるの？",
-          "en": "In day-to-day work, what can I actually hand over to Copilot?"
+          "ja": "これって、私たちが普段メッセージアプリを使うとき、何か変わるの？",
+          "en": "So when I'm just chatting in a messaging app, does anything change for me?"
         },
         {
           "s": "b",
-          "ja": "ラボでは、WLCから条件に合うAPを拾い、つながるスイッチポートと突き合わせて直すところまで頼んでいます。頼んだ後は隣で別の作業ができるそうです。",
-          "en": "In the lab, the author has it pick matching APs from a WLC, cross-check the switch ports, and fix them. Meanwhile, they work on something else alongside."
+          "ja": "画面は変わらないけど、土台への信頼が増すんだ。この記事では、Signalプロトコルの実際のコードの重要な安全性が、数学的に証明されたと書かれているよ。",
+          "en": "Nothing on screen, but trust in the foundation grows. This article says key security properties of the actual Signal protocol code were mathematically proven."
         },
         {
           "s": "a",
-          "ja": "件数を聞くのは、前はできなかったの？ 明細が0行っていうのも気になる。",
-          "en": "Couldn't you check counts like this before? And what does \"zero detail rows\" mean?"
+          "ja": "前は、そういう証明ってできなかったの？",
+          "en": "Couldn't people prove this kind of thing before?"
         },
         {
           "s": "b",
-          "ja": "以前との比較は、この記事では書かれていないので分かりません。書かれているのは、総件数はCisco IQ側で集計され、Copilotに返る個別明細は0行ということです。",
-          "en": "The article doesn't compare it with before, so I can't say. It does say the total is aggregated on the Cisco IQ side, and Copilot gets zero detail rows back."
+          "ja": "記事では、長年の大きな課題だったと書かれているよ。今回は人の専門知識とAIエージェントを組み合わせ、前例のない深さで検証したそうだけど、従来手法との細かな違いまでは分からないな。",
+          "en": "The article calls it a long-standing grand challenge. This time, human expertise plus AI agents verified at unprecedented depth, but it doesn't spell out how older methods differ."
         },
         {
           "s": "a",
-          "ja": "日本語で聞くだけで件数が返ってきて、90日以内にサポートが終わる資産の数まで取れたのが収穫だね。",
-          "en": "My takeaway: a plain Japanese question got me the count, plus the assets whose support ends within 90 days."
+          "ja": "じゃあ一番の収穫は、AIが人と一緒に、本物のコードの安全性を数学で証明したことなのかな？",
+          "en": "So the big win is that AI and humans together proved real code's security with math?"
         },
         {
           "s": "b",
-          "ja": "そうですね。ただ接続の設定にはけっこう手こずったと書かれているので、そこをどう乗り越えたのかも気になりますね。",
-          "en": "Right. The article also says connection setup was a real struggle, so how that gets sorted out is worth watching."
+          "ja": "そう読めるね。注目したいのは、AlphaProof Codeがこの深い検証を、ほかの複雑なソフトにも広げられるかどうかかも。",
+          "en": "That's how I read it. What to watch is whether AlphaProof Code's deep verification could extend to other complex software, too."
         }
       ],
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-09T05:07:36.808Z"
+      "generatedAt": "2026-12-09T11:37:54.849Z"
+    },
+    "8e5e50812d2bd03f": {
+      "bodyJa": "Gemini Omni 1.2 Flashが公開された。15秒の動画をネイティブに生成できるようになり、参照への忠実度や会話形式での編集も改善されたと説明されている。あわせて生成コストが30%下がったとされ、業務向けの動画制作を大規模に進める用途が想定されている。\n\n## 15秒クリップに対応\n\n今回の更新の中心は、15秒のクリップをネイティブに作成できる点だ。タイトルにも「より長いクリップ」とあるとおり、従来より長い尺の生成が打ち出されている。ネイティブという表現からは、15秒分をそのまま一度に生成する方式であることがうかがえる。ただし、内部の仕組みの詳細までは示されていない。\n\n## 参照への忠実度と会話編集\n\nもう一つの改善点が、参照への忠実度(reference adherence)である。与えた参照に対して、生成結果がより近いものになるとされる。あわせて、より強い一貫性が得られると説明されており、複数の動画を扱う業務用途で効果が見込まれている。\n\n編集面では、マルチターンの会話形式での編集に対応した。一度の指示で完結させるのではなく、やり取りを重ねながら動画を修正していく使い方を想定した機能とみられる。\n\n## 30%のコスト低減\n\nGemini Omni 1.2 Flashは、高速かつ低コストでの生成を特徴としている。コストは30%下がったとされ、この点が大量制作を後押しする要素として挙げられている。ただし、速度の具体的な数値や比較の基準は示されていない。\n\n## 利用できる場所\n\nこれらの機能は、Gemini API、Google Vids、Gemini for businessで今日から使える。開発者向けのAPIに加え、動画作成のツールや企業向けの提供経路にも展開されている形だ。\n\nなお、このコンテンツはGoogle AIによって生成されたものであり、生成AIは実験的な技術であるとの注記が添えられている。",
+      "bodyEn": "Gemini Omni 1.2 Flash is a video generation update from Google DeepMind that extends clip length while aiming to keep generation fast and affordable. According to the announcement, it is intended to help teams produce professional video content at scale.\n\n## Fast and Cost-Effective\n\nThe announcement describes Gemini Omni 1.2 Flash as faster and more cost-effective than before. The specific figure it gives is a 30% reduction in costs. It does not break down how that saving is calculated, and the source does not state which earlier version the comparison refers to.\n\n## Longer Clips, Stronger Consistency\n\nThe headline capability is native 15-second video creation. The source says the update also improves reference adherence, meaning the output follows supplied references more closely. Together with what it calls better consistency, these changes are presented as benefits for professional projects, where output needs to stay aligned with the intended material from one result to the next.\n\nThe release also supports multi-turn conversational editing. Rather than treating each generation as a one-off request, users can refine a video through a series of conversational exchanges. The source does not explain how this works in practice or what kinds of edits are possible.\n\n## Where You Can Use It\n\nGoogle says the capabilities are available starting today across three places: the Gemini API, Google Vids, and Gemini for business. The announcement does not describe regional availability, pricing tiers, or differences between these three surfaces, so those details remain unspecified.\n\n## What the Announcement Emphasizes\n\nThe overall framing is practical. Google positions the update around producing high-quality video content at scale, with the longer clip length, tighter reference following, conversational editing, and lower cost working together toward that goal. The page carries a note that the content was generated by Google AI and that generative AI is experimental, and it says the summaries on the page were also produced by Google AI.\n\nIn short, Gemini Omni 1.2 Flash offers native 15-second videos, improved reference adherence, multi-turn editing, and a 30% cost reduction, all available now through the Gemini API, Google Vids, and Gemini for business.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "15秒の動画がそのまま作れて、コストも30%下がるんだね。これって大きいことなのかな？",
+          "en": "It makes 15-second videos natively, and costs drop 30%? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、長めのクリップを速く、安く作れる点が打ち出されているよ。業務向け動画を大量に作るチーム向け、という位置づけだね。",
+          "en": "The article pitches longer clips made faster and cheaper, aimed at teams producing professional video at scale. So the cost cut matters for volume."
+        },
+        {
+          "s": "a",
+          "ja": "「参照への忠実度」ってなに？ 参照って、元になる画像とかのこと？",
+          "en": "What does \"reference adherence\" mean? Is a reference something like a source image?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、与えた参照に生成結果がどれだけ沿うか、という意味だよ。記事では、それが向上して一貫性も高まったと書かれているね。",
+          "en": "Generally, it means how closely the output follows the reference you give it. The article says that improved, along with better consistency."
+        },
+        {
+          "s": "a",
+          "ja": "マルチターンの編集ができるなら、話しかけながら動画を直していけるのかな？ 使ってみたいな。",
+          "en": "With multi-turn editing, could I fix a video just by chatting? I'd love to try it."
+        },
+        {
+          "s": "b",
+          "ja": "記事ではチャット形式の編集に対応と書かれているよ。使える場所はGemini API、Google Vids、Gemini for businessで、今日から始められるそうだよ。",
+          "en": "The article says it supports conversational editing. You can use it in the Gemini API, Google Vids, and Gemini for business, starting today."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-09T17:08:15.598Z"
     },
     "19b6dcac1a640d8e": {
       "bodyJa": "GitHubが、ホリデーシーズン向けに「開発者が本当にもらってうれしいギフト」をまとめたガイドを公開した。あわせて、ブラックフライデーの週を通じた割引も案内されている。\n\n## 贈り物選びの悩み\n\nホリデーに欲しいものをはっきり伝えてくれる人もいれば、そうでない人もいる。プレゼントだけでなく、飾り付けや食事についても、相手の好みを推測するしかない場面があると説明されている。\n\n「2026年の決定版ギフトガイド」と題した記事は無数にあるものの、特別なその人にぴったり合うものは見つけにくい。このガイドはそうした書き出しで始まる。\n\n## 対象は開発者\n\nこのガイドが想定する贈り相手は、開発者である。まだホリデーの希望リストを共有してくれていない開発者に何を贈るか迷っている人が、主な読者にあたる。\n\n贈り先は家族や友人、同僚といった身近な人が考えられる。自分用に選んでもかまわないという趣旨の一文も添えられている。\n\n## GitHub Shop\n\n紹介されるのは、GitHub Shopのなかから編集側が気に入っているアイテムをいくつか集めたものである。すべてを網羅した一覧ではなく、その中から選ぶ形になっている。\n\nガイド自身も、開発者への贈り物の決定版だとは言っていない。あくまで「お気に入りをいくつか持ち寄った」という位置づけだ。\n\n## ブラックフライデー割引\n\nガイドでは、ブラックフライデーの割引が週を通じて実施されると案内されている。贈り物を選ぶ時期と重なるため、同じ週に買い物をする人にとっては確認しておきたい情報だろう。\n\n割引の詳細な内容や対象品目は、ここで紹介している範囲では示されていない。購入を考える場合は、GitHub Shopの案内で確認するのが確実だ。",
@@ -16494,43 +15886,613 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-01T18:43:34.231Z"
     },
-    "ec6d858b42043208": {
-      "bodyJa": "DORAの「2025 State of AI-assisted Software Development」レポートは、AIがソフトウェア開発ライフサイクル(SDLC)に及ぼす影響を、単純な改善ではなく一連のトレードオフとして捉えている。導入が広がった今、問われるのは導入率ではなく活用の質だという視点が示されている。\n\n## 9割が使うAI\n\n同レポートによれば、技術者の90%が現在、仕事でAIを使っている。80%を超える人は、AIによって生産性が上がったと考えているという。\n\n数字だけを見れば、導入は進み、効果も実感されているように読める。ただし企業のソフトウェアエンジニアを対象にした大規模な定性分析では、AIの影響は単純な直線的改善ではないことが示されたとされる。\n\n## 時間は検証へ移る\n\n分析によると、AIは最初のコード生成を確かに速め、新しいタスクに取りかかる際の心理的・作業的な摩擦も減らしている。\n\n一方で、コードを作る段階で節約できた時間は、多くの場合、監査と検証の作業に振り向けられる。作る時間が減っても、確認に必要な時間が増えるため、時間の節約がそのまま全体の短縮にはつながりにくい。これが、トレードオフと呼ばれるものの中身である。\n\n## 速さと不安定さ\n\nこの緊張関係は、DORA自身の調査結果の一部を説明する可能性があるとされる。AIの導入率が高いほど、ソフトウェアデリバリーのスループットが増える傾向があり、同時にデリバリーの不安定性も増える傾向があるという。\n\nスループットと不安定性はいずれも導入率の高さと関連している。ここで示されているのは相関であり、因果関係の詳細までは述べられていない。\n\n## AIは増幅器\n\nレポートはAIがソフトウェア開発で果たす主な役割を「増幅器(amplifier)」と位置づけている。\n\n生成の加速も、検証の負担も、不安定性の増加も、この見方の中で理解できる。導入の有無や利用者の割合だけでなく、開発ライフサイクル全体でどんな影響が生じているかを見る必要がある、というのが読み取れる示唆だ。\n\nなお、元の記事には「ROI of AI-assisted Software Development」レポートのダウンロード案内も添えられている。",
-      "bodyEn": "## Balancing AI Tradeoffs\n\nDORA's research on AI-assisted software development looks at what happens once AI use becomes routine across the software development lifecycle (SDLC). It matters because the findings suggest that wide adoption does not translate into a simple, steady improvement.\n\nAccording to the 2025 DORA State of AI-assisted Software Development report, 90% of technology professionals now use AI at work, and over 80% believe it has increased their productivity. The source presents these figures as the starting point for a closer look at what AI changes in day-to-day engineering.\n\n## A Series of Profound Tradeoffs\n\nThe analysis draws on extensive qualitative work with enterprise software engineers. It concludes that AI's impact on the SDLC is not a simple linear improvement. Instead, the source describes a series of profound tradeoffs.\n\nOn one side, AI successfully accelerates initial code generation and reduces the friction of starting new tasks. On the other, the time saved in creation is frequently re-allocated to auditing and verification. In other words, effort moves from writing to checking rather than disappearing.\n\n## Throughput and Instability\n\nThe source says this tension may explain some of DORA's own findings: higher AI adoption is associated with an increase in both software delivery throughput and software delivery instability. The two measures rise together, which fits the picture of faster output that also demands more scrutiny.\n\nThe wording is cautious. The tension \"may explain\" the pattern, and the relationship is described as an association rather than a proven cause.\n\n## AI as an Amplifier\n\nThe source states that AI's primary role in software development is that of an amplifier. Taken together with the tradeoffs above, this framing points away from treating adoption rates as the main measure of success. The accompanying key points say the research is useful for development organizations that want to look beyond how many people use AI and examine how it is used.\n\nThe page also promotes a download of the ROI of AI-assisted Software Development report, which sits alongside the 2025 findings discussed here.",
+    "f15088fdf1edc216": {
+      "bodyJa": "Zed Editor v1.32.0 がリリースされました。テーマピッカーで候補を眺めながら現在のテーマと手早く比べられるようになり、単一ファイルのGit差分ではステージ済みと未ステージの変更を切り替えられるようになりました。アプリ全体の性能改善も含まれます。\n\n## テーマピッカーでの比較\n\n今回のリリースでは、テーマピッカーを閲覧している間に、新しいテーマを現在使っているテーマと素早く比較できる手段が加わったと説明されています。テーマを選ぶとき、今の見た目との違いを確かめながら候補を見ていける機能です。\n\n## 単一ファイルのGit差分\n\nGitパネルから開く単一ファイルの差分が改善されました。選択しているセクションに応じて、ステージ済みの変更か未ステージの変更かを表示するようになっています。\n\nさらに差分のツールバーにピッカーが追加され、未コミット、未ステージ、ステージ済みの3種類の変更を切り替えられます。切り替えのために新しいタブを開く必要はありません。この変更は ApplY3D 氏の貢献によるものとされています。\n\n## 性能面の改善\n\n性能面では、編集の応答性や描画の改善、大規模プロジェクトでのメモリ使用量の低減など、アプリ全体にわたる改善が行われたと説明されています。\n\n個別の項目としては、Git blame のガターを表示している状態でのスクロール性能が向上しました。こちらは ptweezy 氏の貢献です。また、コラボレーション機能では、macOS で画面共有を表示しているときのパフォーマンスが改善されています。",
+      "bodyEn": "## Zed v1.32.0 Release\n\nZed Editor v1.32.0 adds a quicker way to evaluate themes and more flexible Git diffs, alongside performance work across the app. According to the release notes, the update covers more responsive editing and rendering as well as lower memory use in large projects.\n\n## Theme Picker Comparison\n\nThe release includes a quick way to compare new themes with your current one while you browse the theme picker. The source describes this as a way to judge candidates against the theme already in use as you move through the list, rather than switching to each one blindly.\n\n## Staged and Unstaged Diffs\n\nThe Git changes focus on single-file diffs. Diffs opened from the Git Panel now show staged or unstaged changes depending on which section was selected. The diff toolbar also gains a picker for switching between uncommitted, unstaged, and staged changes without opening a new tab. The notes credit these changes to pull requests #61507 and #67661, with thanks to ApplY3D.\n\nA separate Git improvement targets scrolling performance when the Git blame gutter is visible, referenced as #67574 with thanks to ptweezy.\n\n## Performance Improvements\n\nBeyond Git, the release is described as bringing performance improvements across the app. These range from more responsive editing and rendering to lower memory use in large projects.\n\nIn the Collaboration section, the notes list improved performance when viewing a screen share on macOS, referenced as #67568.\n\nTaken together, the release combines two workflow additions, the theme comparison and the staged/unstaged diff switching, with a set of responsiveness and memory improvements. The source material attributes individual changes to specific pull requests and contributors, which indicates that part of the work came from community contributions.",
       "chat": [
         {
           "s": "a",
-          "ja": "技術者の9割がAIを使っていて、8割以上が生産性が上がったと思っているんだね。これって大きいこと？",
-          "en": "90% of tech professionals use AI, and over 80% say it boosts their productivity? Is that a big deal?"
+          "ja": "テーマピッカーで、今使っているテーマと比べられるようになったんだって。どういうこと？",
+          "en": "The theme picker can compare themes with the one I'm using now? How does that work?"
         },
         {
           "s": "b",
-          "ja": "普及はかなり進んでいる、と読めるね。ただ記事は、効果は単純な右肩上がりではなく、いくつものトレードオフがあると続けているよ。",
-          "en": "It points to wide adoption, yes. But the article adds that the impact isn't a simple straight-line gain. It comes with a series of tradeoffs."
+          "ja": "記事だと、新しいテーマを見て回っている最中に、現在のテーマとすぐ見比べられる機能です。選ぶ前に違いを確かめやすくなりそうですね。",
+          "en": "Per the post, while you browse new themes you can quickly compare them with your current one. Sounds like it makes choosing easier."
         },
         {
           "s": "a",
-          "ja": "トレードオフって、コードを書く時間が減った分、別の何かが増えるってこと？",
-          "en": "So a tradeoff means time saved writing code gets paid back somewhere else?"
+          "ja": "Gitの差分のほうは、どんな人が助かるのかな？ステージ済みと未ステージを切り替えられるんだよね。",
+          "en": "What about the Git diff part? Who does that help? You can switch between staged and unstaged, right?"
         },
         {
           "s": "b",
-          "ja": "そう読めるよ。最初のコード生成は速くなるけど、浮いた時間が監査や検証に回されることが多い、と書かれているんだ。",
-          "en": "That's how the article reads. Starting code gets faster, but the saved time often shifts to auditing and verification."
+          "ja": "単一ファイルの差分で、ツールバーのピッカーから未コミット、未ステージ、ステージ済みを切り替えられます。新しいタブを開かずに済むのがポイントです。",
+          "en": "In a single-file diff, a toolbar picker switches between uncommitted, unstaged and staged changes. You don't need to open a new tab."
         },
         {
           "s": "a",
-          "ja": "じゃあ自分のチームで使うなら、書く速さだけじゃなくて確認の手間も見たほうがいいのかな？",
-          "en": "So if I used it on my team, I should watch the checking effort too, not just how fast we write?"
+          "ja": "じゃあテーマ選びもGit確認も、手間が少し減るんだね。性能もよくなるって書いてあったよね？",
+          "en": "So picking themes and checking Git both get a bit easier. It also mentions better performance, right?"
         },
         {
           "s": "b",
-          "ja": "いい視点だね。記事では、AI導入率が高いほど提供のスループットも不安定さも増える関連があり、AIは増幅器だとされているよ。",
-          "en": "Good thinking. The article links higher AI adoption to both more delivery throughput and more instability, and calls AI an amplifier."
+          "ja": "はい、編集や描画の応答性向上と、大規模プロジェクトでのメモリ削減が挙がっています。ただ、体感や効果の大きさまでは記事から分かりません。",
+          "en": "Yes: more responsive editing and rendering, and lower memory use in large projects. But the post doesn't say how big the difference feels."
         }
       ],
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-06T07:37:33.573Z"
+      "generatedAt": "2026-12-09T19:08:38.518Z"
+    },
+    "873633b69e9e737e": {
+      "bodyJa": "langchain-core 1.9.3 がリリースされた。1.9.2 からの変更として、ストリームが途中で終わった場合の扱いとモデルへの入力形式に関する機能追加、さらに2件の修正が含まれる。\n\n## 終了シグナルのない中断\n\nストリームが終了シグナルなしで終わった場合に、IncompleteStreamError を送出するようになった（#42321）。ストリームが最後まで届かなかったことを、例外として検知できる変更である。\n\nあわせて、終了シグナル関連の API が langchain-core 1.9.3 で追加されたものであることが、ドキュメント上で明記された（#42364）。\n\n## 単一メッセージの入力\n\nモデルへの入力として、単一のメッセージを受け付けるようになった（#42301）。メッセージ単体を、そのままモデル入力として渡せる。\n\n## detailとキャンセル\n\n修正は2件ある。1件目は convert_to_openai_image_block に関するもので、画像の detail が引き継がれるようになった（#42290）。\n\n2件目はキャンセルされた agenerate の実行に関するもので、実行を終了する際にキャンセルメッセージが保持されるようになった（#42312）。\n\nこのほか、バージョンを 1.9.3 とするリリース作業の変更も含まれている（#42369）。",
+      "bodyEn": "## langchain-core 1.9.3 changes\n\nlangchain-core 1.9.3 is a release that follows 1.9.2 and bundles two new features, two fixes, and a documentation update. For developers building on the library, the changes touch stream handling, model input, image conversion, and cancelled runs.\n\n## IncompleteStreamError on missing finish signal\n\nAccording to the release notes, the core package now raises IncompleteStreamError when a stream ends without a finish signal (#42321). Previously, a stream that stopped without such a signal is not described as raising this error; the new behavior makes that situation explicit. A related documentation change (#42364) marks the finish-signal APIs as added in langchain-core 1.9.3, so the version in which they became available is recorded.\n\n## A single message as model input\n\nA second feature, listed as #42301, lets the core accept a single message as model input. The release notes describe this only in those terms, and they give no further detail on how it is used or which model interfaces it applies to.\n\n## Fixes for images and cancelled runs\n\nTwo fixes are included. The first (#42290) forwards image detail in convert_to_openai_image_block, so the detail value is carried through when an image block is converted. The second (#42312) keeps the cancel message when ending cancelled agenerate runs, so that message is retained when such a run finishes.\n\nThe release itself is tagged 1.9.3 (#42369). The notes list these items by pull request number and offer no additional descriptions, so the summaries above reflect the titles of those entries.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-09T21:06:04.015Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ストリームが途中で切れたら IncompleteStreamError が出るようになったんだね。これって大きい変化なの？",
+          "en": "So a cut-off stream now raises IncompleteStreamError? Is that a big change?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、終了シグナルなしでストリームが終わるとエラーを送出する機能が加わったよ。途切れを見逃しにくくなる方向の変更かもね。",
+          "en": "The article says an error is now raised when a stream ends without a finish signal. That could make interrupted streams harder to miss."
+        },
+        {
+          "s": "a",
+          "ja": "終了シグナルって、そもそも何？",
+          "en": "What exactly is a finish signal?"
+        },
+        {
+          "s": "b",
+          "ja": "ストリームの「ここで終わり」という合図、くらいの意味だよ。それが届かないまま終わると、途切れたと判断できるんだ。",
+          "en": "Roughly, it's a \"this is the end\" marker in the stream. If the stream ends without it, it can be treated as cut off."
+        },
+        {
+          "s": "a",
+          "ja": "メッセージ1つをそのままモデルに渡せるのは楽そう。画像の detail も引き継がれるんだよね？",
+          "en": "Passing just one message straight to the model sounds handy. And image detail now carries over too, right?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、単一メッセージ入力と convert_to_openai_image_block での detail 転送の修正が載っているよ。ただ詳しい使い方までは書かれていないね。",
+          "en": "Yes, single-message input and the detail forwarding fix in convert_to_openai_image_block are both listed. The article doesn't go into usage details, though."
+        }
+      ]
+    },
+    "fdd20fedc9af2c12": {
+      "bodyJa": "## Officeファイルをアプリ内で\n\nGitHub Copilotアプリで、Word、Excel、PowerPointのファイルを扱えるようになった。現在はパブリックプレビューとして提供されている。仕事のすべてがコード上で行われるわけではない、という考えのもと、ソフトウェアを作る場所と同じところで文書作成やデータ分析ができるとされる。\n\n想定されている用途は、製品計画の草案づくり、リリース向けプレゼンテーションの作成、プロジェクトデータの分析などだ。開発作業と周辺の資料作成を、アプリを離れずに進められる点が特徴である。\n\n## 作成と既存ファイルの扱い\n\n使い方は二通り示されている。ひとつは、Copilotにファイルの作成を依頼する方法。もうひとつは、OneDriveまたはSharePoint上にある既存ファイルへのリンクをCopilotに渡す方法だ。\n\nファイルは会話の横にあるキャンバスで開く。ユーザーはその場で内容を確認して自分で編集することも、Copilotに変更を依頼することもできる。会話とファイルが並んで表示されるため、指示と結果を見比べながら作業を進められる構成といえる。\n\n## リアルタイムの共同編集\n\n同じファイルを他のユーザーと共同で編集することも可能で、相手の変更はリアルタイムで確認できると説明されている。こうした共同作業もアプリの外に出ることなく行える。\n\n## ポリシーによる有効化の違い\n\nこの機能はGitHub Copilotのポリシーで制御される。パブリックプレビュー期間中の初期設定はプランによって異なり、Copilot for Individualsでは既定で有効、Copilot for BusinessとCopilot for Enterpriseでは既定で無効になっている。\n\n組織向けプランで利用するには、ポリシー側の設定が関わることになる。個人向けプランではそのまま使える状態で提供される、という整理だ。",
+      "bodyEn": "## Office files in the Copilot app\n\nThe GitHub Copilot app now lets users work with Word, Excel, and PowerPoint files without leaving the app. The announcement frames this around the fact that not all work happens in code: users can draft a product plan, build a release presentation, or analyze project data in the same place they build software. The capability is in public preview.\n\n## Creating and opening files\n\nAccording to the announcement, there are two ways to start. You can ask Copilot to create a file, or you can give it a link to an existing file stored in OneDrive or SharePoint. Either way, the work stays inside the Copilot app rather than moving to a separate tool.\n\n## A canvas beside the conversation\n\nOnce a file is created or linked, it opens in a canvas alongside your conversation with Copilot. From there, you can review and edit the file yourself, or ask Copilot to make changes on your behalf. The announcement also says you can collaborate with other people on the same file and see their changes in real time, again without leaving the app.\n\n## Policy and plan defaults\n\nThe feature is controlled through GitHub Copilot policy. During the public preview, defaults differ by plan. It is enabled by default for Copilot for Individuals plans. It is disabled by default for Copilot for Business and Copilot for Enterprise plans.\n\nFor organizations on the Business and Enterprise plans, this means the capability is not active unless the relevant policy is changed from its default. Individual users, by contrast, can use it without that step, according to the announcement.\n\nThe source describes the change as an extension of what can be done within the Copilot app, covering documents, presentations, and spreadsheets alongside software work. It does not describe further technical details of how files are edited or stored beyond the OneDrive and SharePoint links and the in-app canvas.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "コードを書く合間に企画書や資料も作ること、あるよね。これって普段の作業の何が変わるの？",
+          "en": "I sometimes need a plan or deck between coding sessions. So what actually changes in my day-to-day?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、Word・Excel・PowerPointをGitHub Copilotアプリの中で扱えるようになります。企画書やリリース用の資料作りも、ソフトを作る同じ場所でできるそうです。",
+          "en": "Per the post, you can work with Word, Excel and PowerPoint inside the GitHub Copilot app. Product plans and release presentations can be drafted in the same place you build software."
+        },
+        {
+          "s": "a",
+          "ja": "前はアプリの中でできなかったのかな？それと、どうやって使い始めるの？",
+          "en": "Couldn't we do that in the app before? And how do you get started?"
+        },
+        {
+          "s": "b",
+          "ja": "以前の状況はこの記事からは分かりません。使い方は、Copilotにファイルの作成を頼むか、OneDriveやSharePointのリンクを渡すだけ。ファイルは会話の横のキャンバスで開きます。",
+          "en": "The post doesn't say what the app did before, so I can't compare. To start, ask Copilot to create a file or give it a OneDrive or SharePoint link. It opens in a canvas next to your chat."
+        },
+        {
+          "s": "a",
+          "ja": "自分で直しても、Copilotに頼んでもいいんだね。しかも他の人と同時に編集できるのが一番いいなと思った！",
+          "en": "So I can edit it myself or ask Copilot to. And real-time editing with others is my favorite part!"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。注目したいのは、今はパブリックプレビューという点です。個人向けプランは初期設定で有効ですが、BusinessとEnterpriseは無効なので、組織で使うなら設定の確認が要りそうです。",
+          "en": "Right. Keep in mind it's still public preview. It's on by default for Individuals plans but off for Business and Enterprise, so organizations may need to check their policy settings."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T08:05:36.022Z"
+    },
+    "db217efe4ce540e4": {
+      "bodyJa": "Dharma-AIのチームは、LenovoとNVIDIAが開催したハッカソンで、ThinkStation PGX 1台を使って2モデルの学習、2モデルの量子化、4モデルの同時提供、2モデルの夜間継続学習を行ったと報告している。デスクトップ級のローカルAIハードウェアで小規模チームがどこまで実現できるかを示す事例であり、小規模モデルの実践的な構成を知りたい開発者にとって参考になる内容だ。\n\n## ハッカソンの舞台\n\nDharma-AIは、LenovoとNVIDIAがハッカソンのために選んだスタートアップのひとつである。Dharmaのメンバー5人が、11月28日と29日の週末をLenovoの工場で過ごした。\n\n課題は、ThinkStation PGX上で何かを構築し、ハードウェアを可能な限り限界まで使い込むことだった。タイトルが示すとおり、小規模言語モデルを使って短期間でどこまで作れるかが中心テーマになっている。\n\n## GB10と128GBメモリ\n\nThinkStation PGXは、NVIDIA GB10 Grace Blackwellチップを搭載したLenovoのデスクトップマシンで、128GBのユニファイドメモリを備える。今回の取り組みは、学習、量子化、複数モデルの提供といった作業をすべてこの1台の上で行った点に特徴がある。\n\n## 4モデル同時提供と夜間学習\n\n実施内容は、2モデルの学習、2モデルの量子化、4モデルの同時提供である。さらに、そのうち2モデルは夜間も学習を続けた。学習から提供、継続的な更新までを1台のマシンに収めた構成といえる。\n\n筆者らは、アーキテクチャ、学習の実行内容、継続学習のループ、実測した数値、そして現時点で不足している点まで記事で説明するとしている。成果だけでなく限界にも触れる方針であり、実際の構成を検討する際の材料になりそうだ。",
+      "bodyEn": "## One ThinkStation PGX, Four Models\n\nDharma-AI describes what a small team can build on a single desktop-class machine in a weekend. The startup was one of those selected by Lenovo and NVIDIA for a hackathon, and its write-up covers the work done on one Lenovo ThinkStation PGX.\n\nAccording to the post, the team trained two models, quantized two, served four at once, and let two of them keep learning overnight. All of it ran on that one machine. The authors say they will cover the architecture, the training runs, the continuous learning loop, the numbers they measured, and the places where the setup still falls short.\n\n## The Hackathon Brief\n\nThe event took place on November 28 and 29 at Lenovo's factory. Five people from Dharma attended and spent the weekend there. The hackathon was run by Lenovo and NVIDIA.\n\nThe brief, as the authors describe it, was to build something on the ThinkStation PGX and push the hardware as far as it would go. They characterize the PGX as Lenovo's desktop machine built on the NVIDIA GB10 Grace Blackwell chip, with 128 GB of unified memory.\n\n## Training, Quantizing, Serving\n\nThe workload was split across several activities that shared the same hardware. Two models were trained, two were quantized, and four were served concurrently. The post presents this as a way of exercising the machine across different stages of a model's life rather than doing one task in isolation.\n\nThe title frames the project around small language models and a 24-hour window, which sets the scale of what the team attempted.\n\n## Continuous Learning and Limits\n\nOne element the authors highlight is a continuous learning loop. Two of the models were left to keep learning overnight, so the system was still improving after the team stopped working on it directly. The post says it walks through this loop in detail.\n\nThe authors also say they report measured numbers and are open about where the approach still falls short. The key takeaway they offer is a practical picture of what a small team can achieve with desktop-class local AI hardware: a mix of training, quantization, multi-model serving, and ongoing learning on a single ThinkStation PGX with 128 GB of unified memory.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、普段の開発だと何が変わるの？小さなチームでも自分の机の上でAIを動かせるってこと？",
+          "en": "So what changes day to day? Can a small team run AI right at their desk?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、1台のThinkStation PGXで2モデルを学習し、2つを量子化し、4つを同時に提供しています。しかも2つは夜間も学習を続けたそうです。",
+          "en": "In this write-up, one ThinkStation PGX trained two models, quantized two, and served four at once. Two even kept learning overnight."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういうのって1台じゃできなかったの？量子化って何かも気になる！",
+          "en": "Was that not possible on one machine before? And what's quantization?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との比較は記事の範囲では分からないので、できなかったとは言えません。量子化は、モデルを軽くするために数値を粗く表す方法、くらいの意味です。",
+          "en": "The piece doesn't compare with earlier setups, so I can't say it wasn't possible. Quantization generally means storing a model's numbers more coarsely to make it lighter."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。一番の収穫は、デスクトップ1台で学習から提供まで通して試せたことかな？",
+          "en": "So the big takeaway is trying everything on one desktop, from training to serving?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。記事は計測した数値と、まだ足りない点も扱うと書いているので、そこを見て現実的な限界を確かめたいところです。",
+          "en": "Yes. The article says it covers measured numbers and where it still falls short, so those are worth checking to see the real limits."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T09:07:38.515Z"
+    },
+    "868b704510f4a5cf": {
+      "bodyJa": "NVIDIAは、遅延を減らす新技術「Reflex 2」をついに公開した。最初の発表から約2年を経ての提供開始であり、同社はこの技術を全RTX GPUとRTX Sparkデバイスへ広げるとしている。\n\n## Reflex 2が公開に\n\nReflex 2は、NVIDIAが発表してからほぼ2年を経て一般に提供された、新しい低遅延技術である。これほど時間がかかった理由について、NVIDIAは何も説明していない。そのため、公開が遅れた背景は現時点では不明である。\n\n## 従来のReflex\n\n元のReflexはすでに200以上のゲームが対応している。マルチプレイのタイトルだけでなく、シングルプレイのゲームでも遅延を減らす技術として使われている。Reflex 2は、この既存技術に続く新しい世代の取り組みという位置づけになる。\n\n## The Finalsのみ\n\nもっとも注意したいのは、Reflex 2に対応するゲームが公開時点では「The Finals」だけという点だ。対応タイトルが200を超える従来のReflexと比べると、Reflex 2の対応ゲームはまだ一本にとどまる。技術そのものは公開されたものの、実際に恩恵を受けられるゲームは限られている。今後どこまで対応が広がるかが、利用者にとっての関心事になる。\n\n## 全RTX GPUへ拡大\n\nReflex 2は、当初はRTX 50シリーズGPUだけで先行して提供し、その後ほかのRTXハードウェアへ広げる予定だった。NVIDIAは現在、この技術を全RTX GPUとRTX Sparkデバイスへ展開しているとされる。GeForce RTXを使うゲーマーにとっては、対象ハードウェアが当初の計画より広い形で公開された格好だ。\n\nなお、Reflex 2の仕組みを示す図として、RTX GPU上でのFrame Warpの動作が紹介されている。",
+      "bodyEn": "## Reflex 2 finally ships\n\nNvidia has released Reflex 2, its latency-reducing technology, almost two years after first announcing it. For players who care about responsiveness in multiplayer and single-player games alike, the release is notable because it extends the company's latency work beyond the original Reflex.\n\nAccording to the source, Nvidia has not said what took so long to get Reflex 2 out to the public. The article's own framing is that the company is \"finally\" releasing it.\n\n## Only in The Finals at launch\n\nThe most important limit on the release is game support. Reflex 2 is available only in The Finals at launch. That contrasts with the original Reflex technology, which the article says is already supported by more than 200 games and which also reduces latency in both multiplayer and single-player titles.\n\nIn practical terms, the announcement describes a new technology that exists in the market but can be used in just one title for now. The source does not say which games might follow or when.\n\n## Expanding to all RTX GPUs\n\nOn hardware, the source says Nvidia is expanding the technology to all RTX GPUs and RTX Spark devices. This is a change from the original plan. Reflex 2 was initially meant to debut exclusively on RTX 50-series GPUs and only later expand to other RTX hardware. Instead, the broader RTX range is covered as the technology reaches the public.\n\nThe article also includes an illustration of how Frame Warp works on RTX GPUs, indicating that Frame Warp is part of how Reflex 2 operates. The material provided does not explain the mechanism in further detail, so how it reduces latency is not covered here.\n\n## What to watch\n\nTaken together, the key facts are simple: Reflex 2 has shipped, it is tied to Nvidia's RTX hardware broadly rather than only the newest generation, and it currently works in a single game. Owners of GeForce RTX cards will want to see whether more titles adopt it, since the original Reflex already has a large library of supported games by comparison. The source offers no timeline for that wider adoption.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "発表から約2年も待ったのに、最初の対応ゲームは1本だけなの？これって大きいこと？",
+          "en": "Almost two years after the announcement, and only one game at launch? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "公開自体は節目だけど、今使えるのはThe Finalsだけだね。従来のReflexは200以上のタイトルが対応しているから、差はまだ大きいよ。",
+          "en": "Shipping it is a milestone, but only The Finals supports it today. The original Reflex covers more than 200 games, so the gap is still big."
+        },
+        {
+          "s": "a",
+          "ja": "遅延を減らすって言うけど、そもそも遅延ってなに？",
+          "en": "It cuts latency, but what is latency, exactly?"
+        },
+        {
+          "s": "b",
+          "ja": "操作してから画面に反映されるまでのずれ、くらいの意味だよ。Reflexはそのずれを減らす技術で、マルチもシングルも対象だと書かれているよ。",
+          "en": "Roughly, the delay between your input and what shows on screen. Reflex aims to shrink that, and the article says it covers multiplayer and single-player games."
+        },
+        {
+          "s": "a",
+          "ja": "自分のRTXで遊ぶゲームが対応したら試したいな。使える機種は広がるの？",
+          "en": "If a game I play adds support, I'd love to try it on my RTX card. Will more hardware get it?"
+        },
+        {
+          "s": "b",
+          "ja": "全RTX GPUとRTX Spark搭載機器に広げると書かれているよ。ただ今日使えるのはThe Finalsだけだから、遊ぶゲームの対応待ちだね。",
+          "en": "The article says it's expanding to all RTX GPUs and RTX Spark devices. But today it only works in The Finals, so you'd be waiting on your game's support."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T12:37:47.491Z"
+    },
+    "1b3c47f5f6080d07": {
+      "bodyJa": "## 組織アクセスの確認と削除\n\nnpmjs.comのパッケージ設定に、新たに「Organizations」セクションが加わった。パッケージに対して組織に付与されているアクセス権を確認し、不要になった組織のアクセスを削除できるようになる。\n\nこれまで見えにくかった組織とパッケージの関係が、このセクションで可視化されると説明されている。パッケージは複数の組織と共有でき、共有された組織はそのパッケージをメンテナンスできる。新しい画面では、そうした組織を一覧で把握し、アクセスを残すべきでない組織を取り除ける。\n\n## 利用できる条件\n\nこのセクションが表示されるのは、npmパッケージのメンテナーで、かつ自分のアカウントに直接アクセス権が付与されている場合である。組織のチームを通じた権限だけを持つ場合は、対象として想定されていない。\n\n直接のメンテナーは、アクセスの管理において同等の権限を持つとされる。つまり、組織に付与されたアクセスの扱いについて、直接メンテナーが同じ水準で制御できるということだ。\n\n## チームが空でも残る権限\n\n押さえておきたいのは、組織のアクセス権は、その組織のチームにメンバーがいなくなっても残り続けるという点である。チームが空になったからといって、組織へのアクセスが自動的に消えるわけではない。\n\nそのため、実際には誰も関わっていない組織にアクセスが残ったままになる状況もありうる。新しいセクションは、こうした関係を一覧として表示し、削除すべき組織を見つけて外す手段を提供する。\n\n## 定期的な見直し\n\n案内では、パッケージのアクセスを最新の状態に保つため、Organizationsの一覧を定期的に確認することが勧められている。共有先が増えるほど、どの組織がどのパッケージに関与しているかを把握する意味は大きくなる。\n\nこの機能に関するフィードバックや質問は、npmコミュニティのディスカッションで受け付けられている。",
+      "bodyEn": "## Organizations section in package settings\n\nnpmjs.com now lets package maintainers view and remove organization access from a new Organizations section in their package settings. The change matters because organization access to a package can persist without being visible to the maintainers who rely on it, and this section makes those relationships visible.\n\n## Who can see it\n\nAccording to the announcement, the section is available if you maintain an npm package and have access granted directly to your account, not only through an organization's teams. In other words, the view is aimed at direct package maintainers. The announcement says that as a direct package maintainer, you have equal control over access.\n\n## How organization access works\n\nThe announcement notes that you can share your package with multiple organizations, and those organizations can maintain it. It also states that organization access remains in place even when an organization's teams have no members. That detail is the reason the new list is useful: an organization with empty teams can still hold access to a package, and until now that access could be easy to overlook.\n\nThe Organizations section makes these relationships visible and lets you remove organizations that should no longer have access. Removal is done from the same place where the organizations are listed.\n\n## Keeping access current\n\nThe announcement recommends reviewing your Organizations list regularly so that your package's access stays up to date. For maintainers who have shared a package with several organizations over time, the list offers a single place to check which ones still have access and to revoke any that no longer need it.\n\nReaders with feedback or questions are directed to the npm community discussions, where the announcement invites them to join the conversation.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "パッケージ設定に「Organizations」っていう欄が増えたんだね。これって、どれくらい大きいことなの？",
+          "en": "There's a new Organizations section in package settings, right? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "これまで見えにくかった、組織に渡したアクセス権が一覧で見えて、外せるようになるんだ。しかも組織のチームが空でも、権限は残るとこの記事では書かれているよ。",
+          "en": "It makes org access visible in a list, and you can remove it. The article also says access stays even when an org's teams have no members."
+        },
+        {
+          "s": "a",
+          "ja": "チームが空でも残るって、どういうこと？ 誰もいないのに権限だけ残るの？",
+          "en": "Wait, access stays even with empty teams? How can permission remain if nobody's there?"
+        },
+        {
+          "s": "b",
+          "ja": "組織自体にパッケージへの権限が付いているから、メンバーがいなくなっても消えない、ということだね。だから古い権限の整理に役立つんだ。",
+          "en": "The access is tied to the organization itself, so it doesn't vanish when members do. That's why cleaning up stale access matters here."
+        },
+        {
+          "s": "a",
+          "ja": "もし昔、組織と共有したままのパッケージがあったら、これで一度見直せそうだね。誰でも使えるの？",
+          "en": "If I once shared a package with an org, I could review it now. Can anyone use this?"
+        },
+        {
+          "s": "b",
+          "ja": "使えるのは、自分のアカウントに直接権限を持つメンテナーだよ。組織のチーム経由だけの人は対象外だから、そこは注意してね。定期的な確認がすすめられているよ。",
+          "en": "It's for maintainers with access granted directly to their own account, not only through org teams. The article suggests checking the list regularly."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T20:06:02.948Z"
+    },
+    "0ad8a6081a722403": {
+      "bodyJa": "VS Code 1.150 では、Agents ウィンドウの1つのセッションに複数のローカルフォルダーを入れられるようになった。別々の Git リポジトリも含められるため、バックエンドとフロントエンドにまたがる変更を、セッションを分けずにエージェントへ任せやすくなる。\n\n## 分けたセッションの悩み\n\n「API のレスポンスに項目を1つ足したい」という変更が、バックエンドとフロントエンドの2リポジトリにまたがることがある。エージェントに任せたくても、片方ずつセッションを分けると、一方の変更をもう一方へコピペで伝えることになる。\n\n2026年12月9日にリリースされた VS Code 1.150 のリリースノートは、この悩みへの答えを先頭に掲げている。「This week, working across folders and repositories no longer requires separate sessions.」という一文だ。\n\n## 1セッションで扱える範囲\n\n今回の変更で、Agents ウィンドウの1つのセッションが複数のローカルフォルダーと Git リポジトリを扱えるようになった。フォルダーやリポジトリをまたぐ作業のために、セッションを別々に用意する必要はなくなったと説明されている。\n\n## 指示ファイルの注意点\n\n運用上の落とし穴として挙げられているのが、AGENTS.md などの指示ファイルの扱いだ。これらは既定フォルダーからしか読まれない。複数のフォルダーを1セッションに入れても、既定フォルダー以外に置いた指示ファイルが読まれるわけではない。複数リポジトリで作業を任せる際は、この点を踏まえて指示ファイルの置き場所を考える必要がある。\n\n## Experimental\n\nマルチルートのワークスペース機能は Experimental の位置づけで、有効化には sessions.workspaces.enabled を使う。設定名や画面の文言は今後変わる可能性があるとされている。\n\n筆者は公式のリリースノートとドキュメント、microsoft/vscode の Issue（テスト計画を含む）、海外の記事を読んだうえで、手元の Windows のデモ環境でも動作を試している。",
+      "bodyEn": "## Separate sessions no longer required\n\nChanges that span a backend and a frontend repository are a common problem for agent-assisted work. According to the article, splitting the work into one session per repository forces the developer to copy changes from one session to the other by hand. VS Code 1.150 targets this pain point directly.\n\nThe release notes, published on December 9, 2026, open with this line: \"This week, working across folders and repositories no longer requires separate sessions.\" In VS Code 1.150, a single session in the Agents window can now hold multiple local folders, including separate Git repositories.\n\n## Multi-root workspaces are Experimental\n\nThe multi-root workspace capability is marked Experimental and is controlled by the setting sessions.workspaces.enabled. The author warns that setting names and on-screen wording may change in the future, so anyone trying it should treat the current behavior as provisional.\n\nThe article is a Japanese-language piece written for an Advent Calendar 2026 entry. The author says it draws on the official release notes and documentation, issues in the microsoft/vscode repository (including a test plan), and overseas articles. The author also tried the feature in a Windows demo environment.\n\n## Instruction files and the default folder\n\nOne caveat the article highlights concerns instruction files such as AGENTS.md. These files are read only from the default folder. In a session that spans several repositories, instruction files kept in the other folders are therefore not picked up automatically. Anyone relying on per-repository instructions should keep this in mind when combining repositories in one session.\n\n## What the article covers\n\nThe article says it organizes four points around multi-root agent sessions, with the instruction-file limitation as the first pitfall it names. Its title also points to notes on workspaces and worktrees. Beyond what is described here, the details of those points are left to the full text.\n\nThe practical takeaway is that a single Agents session can now cover a change that touches both a backend and a frontend repository, such as adding one field to an API response. The experimental status and the default-folder rule for instruction files are the main points to check before depending on it.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "バックエンドとフロントの両方にまたがる変更をエージェントに頼むとき、普段の作業は何が変わるの？",
+          "en": "When a change touches both backend and frontend, what actually changes in my day-to-day work with the agent?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、1つのセッションに複数のフォルダーやGitリポジトリを入れられます。片方の変更をもう片方へコピペで伝える手間が減る、という話です。",
+          "en": "The article says one session can now hold several folders and Git repos. So you'd no longer copy changes from one session into the other."
+        },
+        {
+          "s": "a",
+          "ja": "前は、リポジトリごとにセッションを分けるしかなかったのかな？",
+          "en": "So before this, you had to split sessions per repository?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、これまでは片方ずつセッションを分けてコピペで伝えることになる、と書かれています。リリースノートも「別セッションが不要になった」と言っていますね。",
+          "en": "The article describes splitting sessions and copy-pasting between them. The release note quoted also says separate sessions are no longer required."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、複数リポジトリを1つの場所でまとめて任せられることだね。でも気をつけることもある？",
+          "en": "So the big win is handing off multiple repos in one place. Is there anything to watch out for?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。AGENTS.mdなどの指示ファイルは既定フォルダーからしか読まれません。またこの機能はExperimentalなので、設定名や画面の文言は変わるかもしれません。",
+          "en": "Yes. Instruction files like AGENTS.md load only from the default folder. And the feature is Experimental, so setting names and wording may change."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T16:57:04.575Z"
+    },
+    "ba6f91323a034441": {
+      "bodyJa": "Google Cloud は Cortex Framework 7.1 を発表し、新しい Operational Data Engine (ODE) ソリューションのプレビュープログラムへの参加申請も開始した。SAP を基幹業務に使う企業が、部門をまたいで動く AI エージェントを構築しやすくすることを狙った発表である。\n\n## SAP 企業が求めるエージェント\n\nSAP で中核業務を運用する企業には、供給の混乱を予測し、運転資本を最適化し、顧客サービスの問題を深刻化する前に解決できる、ドメイン横断型の AI エージェントが必要だと説明されている。今回の発表は、こうしたエージェントへの移行を加速するためのものと位置づけられている。\n\n## データの分断という壁\n\nCortex Framework 7.1 と ODE は、ソリューションアクセラレーターとして、企業 AI の最も難しい障壁の一つであるデータの分断に取り組むとされる。エージェントの能力は、それを支えるデータとビジネスコンテキストによって決まる。ところが、そのコンテキストが分散したままになっていることが課題として挙げられている。\n\n## 三か所に散らばる情報\n\n分散の具体例として三つの場所が示されている。取引記録は SAP ERP にあり、顧客パイプラインは Salesforce のような CRM にある。さらに、工場や倉庫のセンサーから物理的なエッジで流れ続ける高頻度の運用テレメトリがある。\n\nERP、CRM、エッジという性質の異なるデータが別々に存在する状況では、エージェントに十分な業務の文脈を与えにくい。タイトルにある「ERP・CRM・エッジデータで Gemini エージェントをより速く構築」という表現は、これらのデータを土台にエージェント開発を進めるという方向性を示している。\n\n## 7.1 と ODE の現在地\n\nCortex Framework は 7.1 として公開され、ODE については現時点ではプレビューへの参加申請を受け付ける段階にある。分散するデータを統合し、AI エージェントの基盤を整えるという位置づけである。",
+      "bodyEn": "Google Cloud has announced Cortex Framework 7.1 and opened applications for the preview program of a new solution, the Operational Data Engine (ODE). The announcement frames both as a way to help enterprises build Gemini-based AI agents on their core business data.\n\n## Cortex Framework 7.1 and ODE\n\nAccording to the announcement, enterprises running core operations on SAP need cross-domain AI agents. The tasks it names are anticipating supply disruptions, optimizing working capital, and resolving customer service issues before they escalate. To speed this transition, Google Cloud says it is releasing Cortex Framework 7.1 and inviting applications to the ODE preview. It describes the two together as solution accelerators.\n\n## Data fragmentation\n\nThe announcement says these accelerators target one of enterprise AI's hardest hurdles: data fragmentation. Its reasoning is that agents are only as capable as the data and business context that ground them, and that context remains scattered across systems.\n\nIt gives three examples of where the data sits. Transactional records live in SAP ERP. Customer pipelines sit in CRMs such as Salesforce. High-frequency operational telemetry streams from factory and warehouse sensors at the physical edge. Bringing these sources together is the problem the new release is meant to address.\n\n## What to take from it\n\nThe summary of the announcement is that Cortex Framework 7.1 and the ODE preview aim to unify fragmented SAP and CRM data so enterprises can ground Gemini agents. The title also points to edge data as part of the picture, alongside ERP and CRM sources.\n\nThe announcement text provided here covers the motivation and the scope of the two offerings. It does not describe how ODE or the 7.1 release work in technical terms, and this explainer does not go beyond that. Organizations interested in ODE can apply to the preview program, as the announcement states.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Cortex Framework 7.1と一緒に、ODEのプレビュー参加申請も始まったんだね。これって大きいことなの？",
+          "en": "Cortex Framework 7.1 arrived with preview applications for ODE. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、企業AIの難所である「データの分散」に取り組むものだと説明しているよ。SAPやCRM、工場や倉庫のセンサーにデータが散らばっているんだ。",
+          "en": "The post frames it as tackling data fragmentation, one of enterprise AI's hardest hurdles. Data is scattered across SAP, CRMs, and factory and warehouse sensors."
+        },
+        {
+          "s": "a",
+          "ja": "エージェントを「grounding」するって書いてあったけど、それってなに？地に足をつける感じ？",
+          "en": "It says agents need grounding. What does that mean? Like giving them something solid to stand on?"
+        },
+        {
+          "s": "b",
+          "ja": "いい感覚だよ。一般的には、AIに実際のデータや業務の文脈を根拠にして答えさせること。記事も、エージェントは土台のデータ次第だと書いているね。",
+          "en": "Good instinct. Generally, it means making AI base its answers on real data and business context. The article says agents are only as capable as that grounding."
+        },
+        {
+          "s": "a",
+          "ja": "自分の会社なら、供給の遅れを先に気づいてくれるエージェントがほしいな。すぐ使えるのかな？",
+          "en": "At my company, I'd want an agent that spots supply delays early. Could we use it right away?"
+        },
+        {
+          "s": "b",
+          "ja": "供給の混乱を予測する例は記事にもあるよ。ただODEはまだプレビュー参加の申請が始まった段階だから、すぐ使えるとは言えないね。",
+          "en": "Anticipating supply disruptions is one of the article's examples. But ODE is only at the stage of preview applications, so I wouldn't say it's ready to use right away."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-10T22:07:42.390Z"
+    },
+    "f3ec6b7a34bac903": {
+      "bodyJa": "GitHub Security Bug Bounty プログラムが、開始から12年を迎えた。2026年は過去最高額の報奨金や、協力の機会が最も多い研究者を軸にした制度の再編など、変化の大きな一年だったと振り返られている。\n\n## 12年目の節目\n\nGitHubは毎年、このプログラムを祝う場として、印象的な発見、その発見の背後にいる研究者、報奨金、コミュニティイベントなどを紹介してきた。今回もその年次の振り返りの流れに沿った内容である。\n\n今年は開始から12年の節目にあたり、これまででも特に出来事の多い一年だったと位置づけられている。\n\n## 2014年から続く考え方\n\nプログラムの開始は2014年である。その根底にある考え方は、当時から変わっていない。\n\nセキュリティ研究者が協調的開示のプロセスを通じて脆弱性を見つけて報告し、GitHubはその発見に注がれた大きな労力に対して報奨金で報いる、という仕組みだ。報奨金は、そうした労力への対価として位置づけられている。\n\n## 変わった周囲の状況\n\n変わったのは、プログラムそのものの理念ではなく、それを取り巻く状況のほうだと説明されている。\n\n2026年の変化として挙げられているのが、過去最高の報奨金と、日頃から最も多く協力している研究者を中心に据えた制度の再編である。GitHubはこれらを、研究者とともに成し遂げてきたことの振り返りとして紹介している。",
+      "bodyEn": "GitHub has published a look back at its Security Bug Bounty program, which reached its 12th year in 2026. The retrospective matters mainly to security researchers who report vulnerabilities to GitHub, because it describes both the program's largest payout to date and a change in how the program is organized.\n\n## A Year of Change\n\nAccording to the post, 2026 was a year of change for the program. It points to two developments in particular: the highest bounty the program has ever paid, and a restructuring built around the researchers GitHub works with most. The post presents the year as a look back at what GitHub and the researchers accomplished together.\n\nThe announcement does not spell out here how the restructured program works in practice. What it states is that the new shape is centered on the researchers who collaborate with GitHub most frequently.\n\n## Twelve Years of Bounties\n\nThe post says GitHub marks the program every year by highlighting impressive findings, the researchers behind them, rewards, community events, and more. This year's installment covers the 12-year milestone, which the post describes as one of the program's most eventful yet. The program launched in 2014, and the post links that launch to the anniversary it is now celebrating.\n\n## The Idea Hasn't Changed\n\nThe post states that the core idea behind the program is the same as at launch. Security researchers find and report vulnerabilities through GitHub's coordinated disclosure process. In return, GitHub rewards them for the significant effort that goes into uncovering those bugs.\n\n## Landscape Around Us\n\nThe post closes its introduction by drawing a contrast: the program's purpose is unchanged, but the landscape around it has changed. It does not describe that landscape in the opening passage. The restructuring and the record bounty are presented as the visible markers of a year that differed from earlier ones, and the rest of the retrospective is framed as a review of what was achieved over the course of 2026.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "このバグ報奨金の話って、開発者やセキュリティの仕事をしている人には、普段の何が変わるの？",
+          "en": "So what does this bug bounty news change for developers or people working in security day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、過去最高額の報奨金が出て、一緒に働く機会の多い研究者を軸に制度が再編されたそうです。研究者側には、協力の形が変わる話かもね。",
+          "en": "This post says there was a record bounty, and the program was restructured around researchers GitHub works with most. For researchers, that might mean collaboration looks different."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういう研究者を軸にした形じゃなかったの？ 何が変わったのかな。",
+          "en": "Wasn't it built around those researchers before? What actually changed?"
+        },
+        {
+          "s": "b",
+          "ja": "基本の考え方は2014年の開始時から同じで、研究者が脆弱性を報告し、報奨金を受け取る流れです。変わったのは周りの状況だと書かれていますが、再編の細かい違いまでは分かりません。",
+          "en": "The core idea is the same since 2014: researchers report vulnerabilities and get rewarded. The post says the surrounding landscape changed, but it doesn't spell out how the restructuring differs in detail."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、12年たっても目的は同じで、今は協力の多い研究者を大事にする形になったことかな？",
+          "en": "So the big takeaway is that the goal is the same after 12 years, but now it centers on researchers who collaborate most?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めます。次は、再編で研究者との協力や報告の流れがどう変わるのか、その具体的な中身に注目したいですね。",
+          "en": "That reads right. Next, I'd watch the specifics: how the restructuring changes collaboration with researchers and the way reports are handled."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-09T19:08:04.376Z"
+    },
+    "0d00ecd4c9f0695f": {
+      "bodyJa": "## ドルあたりの有用な仕事\n\nOpenAIは、エージェント型AIの時代に企業がAI投資をどう管理すべきかを扱ったガイドを公開した。ROIを最大化しつつリスクを抑えてAIエージェントを導入するための、実践的な枠組みを示すものとされる。\n\n中心に置かれているのは、1ドルあたりでどれだけ有用な仕事を生み出せるかを測るという考え方だ。支出の総額そのものではなく、得られた成果との比率でAI投資を捉える視点である。\n\n## 効率改善と拡大\n\nガイドは、この指標で測定したうえで効率を高め、価値の高いワークフローを拡大していく流れを説明している。\n\nあわせて、自律的に動くAIの導入を責任ある形で統制することも目的に挙げられている。ただし、具体的な手順や数値までは示されていない。",
+      "bodyEn": "## Managing AI Investments\n\nOpenAI has published a guide on how enterprises can manage AI investments in the agentic era. It matters because, according to the source, agentic systems are becoming mainstream and organizations need a way to judge what their spending delivers.\n\nThe guide describes its approach as a strategic framework with practical guidance. It aims to help organizations maximize ROI while limiting risk when they adopt AI agents.\n\n## Useful Work per Dollar\n\nThe central measure the guide proposes is useful work per dollar. According to the source, enterprises can use it to improve efficiency and to scale high-value workflows.\n\nThe guide also addresses governance, saying organizations should deploy autonomous AI responsibly. The source gives no further detail on specific methods, figures, or tools.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T09:38:31.572Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「useful work per dollar」って、1ドルあたりの役に立つ仕事ってこと？ AI投資をそれで見るの？",
+          "en": "\"Useful work per dollar\"... so it's how much useful work you get for each dollar? Is that how AI spending gets judged?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだよ。この記事では、使った金額そのものより、1ドルでどれだけ有用な仕事ができたかを測る考え方が軸になっているよ。",
+          "en": "Right. The piece builds on measuring how much useful work each dollar buys, instead of just looking at how much was spent."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ企業は、効率を上げながら、価値の高い仕事の流れを広げていく時に使えるのかな？",
+          "en": "So a company could use this to improve efficiency and grow the workflows that matter most, maybe?"
+        },
+        {
+          "s": "b",
+          "ja": "記事でも、効率の改善と、価値の高いワークフローの拡大が柱になっているよ。投資の見方を整える手がかりになりそうだね。",
+          "en": "Yes, the article points to improving efficiency and scaling high-value workflows. It seems like a way to make sense of where the money goes."
+        },
+        {
+          "s": "a",
+          "ja": "AIをたくさん入れるより、成果の出る仕事から広げていく。そういう話だって受け取ったよ。",
+          "en": "So it's less about adding tons of AI, and more about expanding from the work that actually pays off. That's what I got."
+        },
+        {
+          "s": "b",
+          "ja": "いい受け取り方だと思うよ。ただ、自律的に動くAIの導入は、責任ある管理も前提になる、という点も覚えておきたいね。",
+          "en": "Nice summary. Just keep in mind that rolling out autonomous AI also comes with the need to govern it responsibly."
+        }
+      ]
+    },
+    "071616418be82625": {
+      "bodyJa": "## K-12教育者向けAI Skills Jam\n\nOpenAI AcademyとWalton Family Foundationは、K-12の教育者が授業で使える実践的なAIスキルを身につけられるよう、ハンズオン形式の「AI Skills Jams」を提供する。\n\n## 教室で使える実践的スキル\n\nこのプログラムは、教師が教室でAIを効果的に取り入れるために必要な実用的なツールと知識を得られるよう支援するものと説明されている。対象は授業や業務でAIを活用したいK-12の教育者である。\n\n内容は実際に手を動かして学ぶ形式で、教育現場でのAI活用に必要なスキルの習得を目的とする。開催の時期や場所、参加方法などの詳細は示されていない。",
+      "bodyEn": "## Hands-On AI Skills Jams\n\nOpenAI Academy and the Walton Family Foundation are bringing hands-on AI Skills Jams to K–12 educators. The goal, according to the announcement, is to help teachers build practical AI skills for the classroom.\n\nThe effort matters because it targets the people who would put AI to use in schools, rather than just the tools themselves.\n\n## Practical Skills for Classrooms\n\nAccording to the source, OpenAI launched the initiative to help K–12 educators develop hands-on AI skills. The program is described as equipping teachers with practical tools and knowledge so they can integrate AI effectively into their classrooms.\n\nThe Japanese summary adds that the program also supports using AI in everyday work and lessons. The announcement focuses on hands-on learning through the Skills Jams format.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「AI Skills Jams」ってなに？ジャムって、音楽のセッションみたいな感じなのかな？",
+          "en": "What's an \"AI Skills Jam\"? Is a jam like a music session, where everyone just plays together?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、OpenAI AcademyとWalton Family Foundationが、K–12の先生向けに実践型のAI Skills Jamsを届けると紹介されています。「hands-on」なので、手を動かして学ぶ場のようですね。",
+          "en": "The article says OpenAI Academy and the Walton Family Foundation are bringing hands-on AI Skills Jams to K–12 educators. \"Hands-on\" suggests teachers learn by actually trying things."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、先生が授業で使えるAIのコツを、実際に試しながら学べるってこと？",
+          "en": "So teachers get to try AI themselves and pick up tips they can use in class?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めますね。狙いは、教室で使える実践的なAIスキルを身につけてもらうこと。授業や業務での活用を後押しする取り組みという位置づけです。",
+          "en": "That's how it reads. The goal is practical AI skills for the classroom, supporting teachers in using AI in lessons and day-to-day work."
+        },
+        {
+          "s": "a",
+          "ja": "K–12って、幼稚園から高校までの先生のことだよね。幅広い先生が手を動かして学べる場なんだ。",
+          "en": "K–12 means teachers from kindergarten through high school, right? So it's a hands-on place for a wide range of teachers."
+        },
+        {
+          "s": "b",
+          "ja": "うん、K–12は幼稚園から高校卒業までの学年を指す言い方だよ。ただ、授業が実際にどう変わるかは、取り組みが進んでからの話かもね。",
+          "en": "Yes, K–12 covers kindergarten through high school. But how classes actually change might only become clear once the program is underway."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T02:32:15.116Z"
+    },
+    "ad80ea19940150e1": {
+      "bodyJa": "## Frontier提携\n\nHP Inc.がOpenAIと「Frontier」戦略的パートナーシップを結んだ。HPはこの提携の規模を拡大し、AIをさまざまな領域に展開するとされる。\n\n狙いは企業ユーザーの生産性向上だと説明されている。HP製品・サービスにAI機能を深く統合する形で進める。\n\n## AIを展開する領域\n\n展開先として挙げられているのは、顧客体験、ソフトウェア開発、企業の業務運営の3分野だ。\n\nまた、高度なAI機能をHPのハードウェアとサービスに組み込むことで、企業向けの生産性を高めるとされる。",
+      "bodyEn": "## HP Inc. and OpenAI Frontier\n\nHP Inc. has announced a strategic partnership with OpenAI called Frontier. According to the announcement, the aim is to scale AI across the company and raise productivity for enterprise users.\n\nThe source describes the partnership as covering customer experiences, software development, and enterprise operations.\n\n## Integration into HP products\n\nThe announcement says HP will integrate advanced AI capabilities into its hardware and services. The stated goal of this deeper integration is to boost enterprise productivity.\n\nThe source does not describe specific products, rollout timing, pricing, or regional availability, so the partnership's concrete scope remains defined only by those three areas of deployment and the productivity objective.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "HPがOpenAIと組むと、会社で働く私たちの毎日って何か変わるのかな？",
+          "en": "If HP teams up with OpenAI, does anything change in our daily work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、AIを顧客体験、ソフトウェア開発、企業の業務運営に展開するそうです。狙いは企業ユーザーの生産性向上ですね。",
+          "en": "The article says AI will be deployed across customer experiences, software development, and enterprise operations. The goal is boosting productivity for business users."
+        },
+        {
+          "s": "a",
+          "ja": "前はHPでAIを使えなかったの？今回は何が新しいんだろう。",
+          "en": "So HP couldn't use AI before? What's actually new here?"
+        },
+        {
+          "s": "b",
+          "ja": "記事には「パートナーシップを拡大する」とあります。ただ、以前との具体的な違いは書かれていないので、そこは分かりません。",
+          "en": "The article says the partnership is being scaled up. But it doesn't spell out how things differed before, so I can't say what's changed in detail."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、AIが製品だけじゃなくて仕事の進め方にも入っていくってことかな？",
+          "en": "So the big takeaway is that AI goes beyond products and into how the work gets done?"
+        },
+        {
+          "s": "b",
+          "ja": "記事の範囲ならそう読めます。次は、HPのどの製品やサービスにAIが入るのか、具体的な説明が出るかに注目ですね。",
+          "en": "That's a fair reading of the article. Next, I'd watch for specifics on which HP products and services get the AI features."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T12:39:35.343Z"
+    },
+    "5070902e14bb2de4": {
+      "bodyJa": "## GPT-5が解いた免疫の謎\n\n免疫学者デリヤ・ウヌトマズ氏が、3年間未解決だった免疫学上の研究課題の解明にGPT-5を活用した。AIが現実の科学的発見を加速しうる具体例として紹介されている。\n\n## T細胞の挙動への手がかり\n\n解明にはGPT-5 Proが役立ち、T細胞の挙動に関する知見をもたらしたと説明されている。この成果は、がんや自己免疫疾患の研究を支える可能性があるとされる。\n\nなお、どのような謎だったのか、GPT-5 Proがどう関与したのかといった具体的な中身は、現時点で示されていない。",
+      "bodyEn": "## GPT-5 Pro and T cells\n\nImmunologist Derya Unutmaz used GPT-5 to resolve a research mystery in immunology that had gone unsolved for three years. The case is presented as a concrete example of AI accelerating real-world scientific discovery.\n\nAccording to the source, GPT-5 Pro helped solve the problem and offered insights into T cell behavior.\n\n## Cancer and autoimmune research\n\nThe announcement says the breakthrough could support cancer and autoimmune research. It does not state here what the mystery was, how the model was used, or what the specific findings were, so the scope of the result remains a claim from the source rather than an independently described outcome.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T13:37:51.519Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "研究の現場だと、GPT-5って何が変わるの？",
+          "en": "What does GPT-5 actually change in a research lab?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、GPT-5 Proが免疫学の3年来の謎を解く手助けをして、T細胞の振る舞いについての手がかりを出したと書かれているよ。",
+          "en": "The article says GPT-5 Pro helped solve a 3-year-old immunology mystery and offered insights into how T cells behave."
+        },
+        {
+          "s": "a",
+          "ja": "3年も解けなかったんだ…。前はAIでできなかったの？",
+          "en": "Three years unsolved... Could AI not do this before?"
+        },
+        {
+          "s": "b",
+          "ja": "以前のAIとの比べ方は、記事からは分からないんだ。ただ、3年間残っていた謎の解明に役立った具体例として紹介されているよ。",
+          "en": "The article doesn't compare it with earlier AI, so I can't say. It does present this as a concrete case of helping crack a mystery that stood for three years."
+        },
+        {
+          "s": "a",
+          "ja": "一番の収穫は、AIが実際の研究でも発見を早めてくれるかも、ってことかな。",
+          "en": "So the big takeaway is that AI might really speed up discovery in actual research?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。記事ではがんや自己免疫の研究を支える可能性にも触れているから、T細胞の手がかりがそこにどうつながるかが気になるところだよ。",
+          "en": "Right. The article also mentions possible support for cancer and autoimmune research, so how the T cell insights connect to that is worth watching."
+        }
+      ]
+    },
+    "c087ec707bf96f18": {
+      "bodyJa": "## 共通標準づくりへの貢献\n\nOpenAIは、先進的AIに関する業界共通の標準づくりを支援すると発表した。安全性と相互運用性を対象とし、組織ごとに異なる取り組みを整合させることが狙いとされる。\n\n## Appia Foundationを通じた支援\n\nOpenAIは、Appia Foundationを通じて評価フレームワークや安全性に関する実践、国際的な協力を支えると説明している。\n\n標準化が進めば各組織の取り組みが揃い、信頼性の高いAI開発が促されるとされる。",
+      "bodyEn": "## Shared Standards for Advanced AI\n\nOpenAI says it is helping build shared standards for advanced AI. The announcement matters because it concerns how safety and interoperability practices might be aligned across organizations rather than handled separately by each one.\n\nAccording to the source, the effort supports evaluation frameworks, safety practices, and global cooperation. OpenAI describes this work as taking place through the Appia Foundation.\n\n## Aligning Practices Across Organizations\n\nThe announcement says the aim is to establish industry-wide standards covering the safety and interoperability of advanced AI. By aligning practices across organizations, the effort is intended to foster more trustworthy AI development.\n\nThe source does not provide further specifics on the standards themselves.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、AIを使う私たちの普段の何が変わるの？",
+          "en": "So what changes in everyday life for people who use AI?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、すぐ使い方が変わる話ではなく、安全性と相互運用性の共通標準づくりを支える発表なんだ。各社のやり方を揃えて、信頼できるAI開発を促す狙いだよ。",
+          "en": "This isn't about an instant change in how you use AI. It's about supporting shared standards for safety and interoperability, to align practices across organizations and encourage more trustworthy AI development."
+        },
+        {
+          "s": "a",
+          "ja": "前は、各社がバラバラにやってたの？",
+          "en": "Before this, was every company just doing its own thing?"
+        },
+        {
+          "s": "b",
+          "ja": "そこまでは書かれていないから、従来との違いは分からないんだ。今回は、評価の枠組みや安全対策、国際協力をAppia Foundationを通じて支えるとあるよ。",
+          "en": "The article doesn't say, so I can't tell how it differed before. It does mention supporting evaluation frameworks, safety practices, and global cooperation through the Appia Foundation."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、みんなで同じ物差しを作ろうとしてることかな？",
+          "en": "So the big takeaway is that people are trying to build a shared yardstick together?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めるね。次は、Appia Foundationを通じた評価の枠組みや安全対策の支援が、どう具体的になっていくかに注目だよ。",
+          "en": "That's a fair reading. Next, watch how the support for evaluation frameworks and safety practices through the Appia Foundation becomes more concrete."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T13:38:01.573Z"
+    },
+    "6424573b1ab86a5c": {
+      "bodyJa": "OpenAIは、Daybreakイニシアチブの一環として「Patch the Planet」を発表した。オープンソースのメンテナーが脆弱性に対処する作業を支える取り組みとされる。\n\n## 脆弱性の発見から修正まで\n\nPatch the Planetは、メンテナーが脆弱性を見つけ、検証し、修正するまでの工程を、AIと専門家によるレビューで支援すると説明されている。\n\n## 資金とリソースの支援\n\nこの取り組みでは、メンテナーに対して資金面とリソース面の支援を行うとされる。目的は、重要なソフトウェアインフラの持続可能性を高めることにあると位置づけられている。",
+      "bodyEn": "## Patch the Planet\n\nOpenAI has introduced Patch the Planet, an initiative under its Daybreak effort aimed at supporting open-source maintainers. The program matters because, according to the announcement, it targets the sustainability of critical software infrastructure.\n\nThe announcement says the program helps maintainers find, validate, and fix vulnerabilities, combining AI with expert review.\n\n## Support for Maintainers\n\nAccording to the source, Patch the Planet provides financial and resource support to open-source maintainers. The stated aim is to strengthen the long-term health of the software that critical infrastructure depends on.\n\nThe announcement was published on June 22, 2026, and is categorized under Codex. No further details about eligibility, funding amounts, or participation are provided.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T13:39:17.824Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "メンテナーを支援するって、具体的には何を手伝ってくれるの？",
+          "en": "When it says it supports maintainers, what does it actually help with?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、脆弱性を見つけて、確かめて、直すところをAIと専門家のレビューで助けるとされているよ。資金やリソースの支援にも触れているよ。",
+          "en": "The article says it helps maintainers find, validate, and fix vulnerabilities, using AI plus expert review. It also mentions financial and resource support."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、オープンソースを支えている人たちが、修正の作業を手伝ってもらえるってこと？",
+          "en": "So people who look after open source can get help with the fixing work?"
+        },
+        {
+          "s": "b",
+          "ja": "そういう狙いだね。重要なソフトウェア基盤を長く支えられるようにすることが目的だと説明されているよ。",
+          "en": "That's the aim. The goal is described as strengthening the sustainability of critical software infrastructure."
+        },
+        {
+          "s": "a",
+          "ja": "AIが見つけて直すだけじゃなくて、専門家も見るんだね。メンテナーを支える取り組み、って覚えていいかな？",
+          "en": "So it's not just AI finding and fixing things; experts review too. Can I remember it as support for maintainers?"
+        },
+        {
+          "s": "b",
+          "ja": "大づかみにはそれでいいと思うよ。ただ、AIだけに任せず専門家のレビューが入る点は、いっしょに押さえておきたいね。",
+          "en": "That works as a rough summary. Just keep in mind that experts review the work too, rather than leaving everything to AI."
+        }
+      ]
+    },
+    "7e8199c202ca8536": {
+      "bodyJa": "## 未解決症例で18件の新診断\n\n研究者らがOpenAIの推論モデルを使い、希少疾患の診断を支援した。これまで診断がつかなかった症例のなかから、18件の新たな診断が特定されたという。\n\n## 小児の希少遺伝性疾患への支援\n\nOpenAIは、医師が小児の希少遺伝性疾患を診断する際にAIが支援する取り組みを発表した。診断が難しい疾患を早期に見つけることにつながり、患者の予後の改善が期待されると説明されている。\n\nここで示されているのは、AIが医師による診断を支援する位置づけであるという点と、未解決だった症例で新たな診断が得られたという成果である。",
+      "bodyEn": "## AI to assist rare disease diagnosis\n\nOpenAI has announced an initiative in which AI supports physicians in diagnosing rare genetic diseases in children. Such conditions are hard to identify, so the work is aimed at earlier detection and, potentially, better outcomes for patients.\n\n## 18 new diagnoses identified\n\nAccording to the source, researchers used an OpenAI reasoning model to help diagnose rare diseases. The model helped identify 18 new diagnoses in cases that had previously gone unsolved.\n\nThe announcement frames the AI as a tool that assists doctors rather than replacing them. The benefits it describes, earlier detection and improved prognosis, are stated as expectations rather than established results.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "なかなか原因が分からない子どもの病気って、このAIで何が変わるの？",
+          "en": "For kids whose illness nobody can pin down, what actually changes with this AI?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、医師が小児の希少遺伝性疾患を診断するのをAIが支援するんだ。診断が難しい病気を早く見つけられるかも、という期待が書かれているよ。",
+          "en": "The article describes AI supporting physicians in diagnosing rare genetic diseases in children. The hope is earlier detection of conditions that are hard to identify."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういう解けなかった症例は診断できなかったの？",
+          "en": "So before this, those unsolved cases just couldn't be diagnosed?"
+        },
+        {
+          "s": "b",
+          "ja": "本文では、以前は未解決だった症例で18件の新しい診断が見つかったとあるよ。従来の方法との細かい比較は、この記事だけでは分からないな。",
+          "en": "The text says 18 new diagnoses turned up in cases that were previously unsolved. How it compares with older methods in detail isn't something the article tells us."
+        },
+        {
+          "s": "a",
+          "ja": "医師を支えるAIが、未解決だった症例に18件の答えを出した。そこが一番の収穫だね！",
+          "en": "So AI backing up doctors found 18 answers in unsolved cases. That feels like the big win!"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。あとは早期発見や患者さんの予後改善が実際にどこまで進むかが気になるところ。記事では「期待」として書かれているよ。",
+          "en": "Right. Next, watch how far earlier detection and better patient outcomes actually go. The article frames those as hopes for now."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T09:38:33.899Z"
     }
   }
 }

@@ -4784,12 +4784,20 @@ body {
    at every height; its selector also outranks the shared short-viewport rule
    that makes rails static. It ends above the fixed back-to-top button: the
    button's bottom offset (kept in sync by the article script), its 52px
-   height, and a 12px gap. */
+   height, and a 12px gap. Until it sticks, the rail starts lower than its
+   sticky top (the full-width hero sits above the layout), so the height is
+   taken from its live top (--entry-rail-live-top, set by the article script);
+   a rail that starts below the button is 0px tall until it scrolls up. */
 @media (min-width: 1181px) {
   .layout.entry-layout:has(> aside.right:not(:empty)) > aside.right {
     position: sticky;
     top: var(--entry-rail-top);
-    max-height: calc(100dvh - var(--entry-rail-top) - var(--entry-fab-bottom, 24px) - 64px);
+    max-height: calc(
+      100dvh
+      - max(var(--entry-rail-top), var(--entry-rail-live-top, 0px))
+      - var(--entry-fab-bottom, 24px)
+      - 64px
+    );
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;

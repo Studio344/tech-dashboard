@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T04:00:59.031Z",
-  "count": 455,
+  "generatedAt": "2026-12-11T05:00:56.567Z",
+  "count": 456,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -17291,6 +17291,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-11T03:08:20.043Z"
+    },
+    "1e32b5ab3bf121ee": {
+      "bodyJa": "## v0.40.22の変更点\n\nOllama v0.40.22が2026年12月11日付で公開された。今回のリリースで示されている変更は、Qwen4向けのレンダラーと、EmbeddingGemmaの画像入力に関する2点である。推論モデルや埋め込みモデルをローカルで使う開発者に関わる内容とされる。\n\n## Qwen4の推論強度\n\nrenderersの変更として、Qwen4の推論強度（reasoning effort）について、モデルが対応するレベルだけを提示するようになった。タイトルどおりに読めば、Qwen4が扱わない強度レベルは選択肢として示されなくなる、という整理になる。\n\nこの変更は @dhiltgen によるもので、プルリクエスト番号は #20178 である。推論強度を指定して使う場面で、モデルごとの対応範囲に表示を合わせるための修正と位置づけられる。\n\n## EmbeddingGemmaの280トークン\n\nllm領域の変更として、EmbeddingGemmaの画像入力に、基準（リファレンス）となる280トークンの予算が割り当てられた。画像1件あたりに使うトークン数の目安が、この基準値に揃えられたことになる。\n\nこちらは @jaingaurav による変更で、プルリクエスト番号は #20157 である。埋め込みモデルで画像を扱う際のトークン予算に関わる調整といえる。\n\n## 変更履歴の範囲\n\n今回のリリースの変更履歴は、v0.40.21からv0.40.22-rc0までの差分として示されている。掲載されている変更はここで触れた2件で、いずれもモデル別の挙動を整える内容である。Qwen4やEmbeddingGemmaをローカルで利用している場合は、これらの挙動が変わる点を確認しておくとよい。",
+      "bodyEn": "## Ollama v0.40.22 release\n\nOllama v0.40.22 is a small release that touches two model-specific behaviors: how reasoning effort levels are presented for Qwen4, and how many tokens image inputs receive for EmbeddingGemma. For people running reasoning and embedding models locally, these changes affect which settings are offered and how image input is budgeted.\n\n## Qwen4 reasoning effort levels\n\nThe first change is titled \"renderers: advertise only Qwen4's reasoning effort levels,\" contributed by @dhiltgen in pull request #20178. According to the release notes, the renderer for Qwen4 now advertises only the reasoning effort levels that Qwen4 supports. In other words, the options exposed for this model are narrowed to the ones it actually handles, rather than listing levels beyond that set.\n\nThe notes do not list which specific levels are included, so the exact set remains something to check in the project itself.\n\n## EmbeddingGemma image budget\n\nThe second change is titled \"llm: give EmbeddingGemma 2 images the reference 280-token budget,\" contributed by @jaingaurav in pull request #20157. The release notes state that image inputs for EmbeddingGemma 2 are now assigned the reference budget of 280 tokens. The wording ties the figure to a reference value, which suggests the change aligns Ollama's handling with that baseline for image input.\n\nNo further detail is given about how the budget is applied or what the previous behavior was.\n\n## Release details\n\nThe release is tagged v0.40.22, and the changelog link compares v0.40.21 to v0.40.22-rc0. The page notes that the commit was created on GitHub.com and signed with GitHub's verified signature.\n\nTaken together, the release contains two listed changes: one that limits Qwen4's advertised reasoning effort levels to those it supports, and one that gives EmbeddingGemma 2 image inputs a 280-token reference budget. Anyone relying on either model locally may want to review the linked pull requests, #20178 and #20157, for the specifics.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "画像入力に280トークンって数字が出てきたけど、これって大きいことなの？",
+          "en": "There's a 280-token number for image inputs. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、EmbeddingGemma 2の画像に基準となる280トークンの予算を割り当てたと書かれているよ。大小の比較は載っていないから、基準をそろえる変更と受け取るのが無難かな。",
+          "en": "The post says EmbeddingGemma 2 images now get a 280-token reference budget. It doesn't compare that to anything, so I'd read it as setting a baseline."
+        },
+        {
+          "s": "a",
+          "ja": "「推論強度レベルだけを提示する」って、どういうことなんだろう？",
+          "en": "What does \"advertise only the reasoning effort levels\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "推論強度は、モデルにどれくらい考えさせるかの段階のことだよ。Qwen4が対応している段階だけを見せる、という変更だね。",
+          "en": "Reasoning effort is roughly how much thinking you ask the model to do. Now Qwen4 only shows the levels it actually supports."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあQwen4を試すとき、選べる強度だけ出るなら迷わなくて済みそう！",
+          "en": "So if I try Qwen4, seeing only the levels I can pick would keep me from guessing. Nice!"
+        },
+        {
+          "s": "b",
+          "ja": "迷いにくくなるかもね。ただ記事の記載は短いから、実際の見え方や挙動は自分で試して確かめたいところだよ。",
+          "en": "It might, yes. But the notes are short, so you'd want to try it yourself to see how it behaves in practice."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T04:08:01.101Z"
     }
   }
 }

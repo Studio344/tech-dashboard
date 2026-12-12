@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-12T09:00:50.795Z",
-  "count": 439,
+  "generatedAt": "2026-12-12T10:00:56.121Z",
+  "count": 438,
   "bodies": {
     "6dc2b77d59f9e2ab": {
       "bodyJa": "GitHubが、多言語のAI開発を後押しする新しいオープンデータセットを公開した。READMEやIssue、プルリクエスト（PR）といったリポジトリ単位の開発者コンテンツを横断的に収録し、研究者や開発者が幅広い言語にまたがるデータへアクセスできる点が特徴だ。\n\nこのデータセットはCC0-1.0ライセンスのもとで提供される。CC0は著作権を可能な限り放棄するパブリックドメイン相当の扱いを意味し、商用・非商用を問わず利用や再配布、改変がしやすい。学習データの利用条件はAIモデル開発における重要な論点となっており、明確で制約の少ないライセンスを採用したことは、研究や実装の現場での扱いやすさにつながると見られる。\n\n技術的なポイントは「リポジトリレベル」でデータを整理している点にある。従来のコード学習用データセットは個々のファイル単位で収集されることが多かったが、READMEによる説明、Issueでの議論、PRでのレビューといった文脈を併せ持つことで、ソフトウェア開発の実際の流れに近い情報を扱える。コードそのものだけでなく、開発者が自然言語でやり取りする内容を含む点も、対話や説明を担うAIの学習にとって有用となる可能性がある。\n\n多言語性を打ち出した背景には、これまでの学習データが英語に偏りがちだったという課題がある。世界中の開発者は母語でドキュメントを書き、Issueを立て、議論を交わしており、こうした非英語の開発者コンテンツを体系的に集めることは、英語以外の言語環境でのコード補完や説明生成の精度向上に寄与しうる。\n\nオープンな学習データの整備は、近年の生成AI分野で広がる流れでもある。Hugging FaceとServiceNowが主導するBigCodeの「The Stack」など、ライセンスに配慮したコード由来データセットの取り組みが各所で進んできた。今回のGitHubの公開も、こうした透明性とアクセス性を重視する潮流に連なるものといえる。実際の品質や規模、収録言語の分布などは利用者自身の検証が求められるが、多言語対応を目指す開発の選択肢を広げる材料になりそうだ。",
@@ -16271,44 +16271,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-12T03:08:50.578Z"
-    },
-    "4a53b013642e467e": {
-      "bodyJa": "## 文字を鏡文字にする拡張機能\n\nVSCodeのエディタに表示される文字を、1文字ずつ鏡文字にする拡張機能「mirror-text」が公開された。文字の並び順は変えず、各文字の形だけを反転させる。ただし公式にサポートされた使い方ではないため、将来のVSCodeで動かなくなる可能性があるとされる。\n\nVS Code Marketplaceで公開されており、拡張機能の検索からインストールできる。見つからない場合は @id:ishi720.mirror-text で検索するか、code --install-extension ishi720.mirror-text を使う方法がある。\n\n## textDecorationの仕組み\n\n文字への装飾には createTextEditorDecorationType() が使われる。指定できるのは色や枠線、下線などで、transform のような任意のCSSは本来指定できない。\n\nここで利用されているのが、textDecoration に渡した文字列が text-decoration: 〇〇; というCSSにそのまま埋め込まれるという挙動だ。値の途中に ; を入れれば後ろに別のプロパティを続けられるため、transform を差し込める。transform はインライン要素には効かないので、display: inline-block も併せて指定している。\n\n反転の向きは設定の mirrorText.direction で決まり、transformCss() が scaleX(-1)（左右反転）か scaleY(-1)（上下反転）を返す。\n\n## spanの分割と交互の装飾\n\nもう一つの課題は、エディタの描画構造にある。VSCodeのエディタは1行を複数の span に分けて描画しており、分かれ目は構文ハイライトのトークンの境目と装飾の境目だ。\n\nすべての文字に同じ装飾を付けると、隣り合う文字が1つの span にまとめられる。その span に scaleX(-1) がかかるため、1文字ずつではなくトークン（単語）ごとの反転になってしまう。\n\nそこで、同じ見た目の装飾を2種類作り、1文字ずつ交互に付ける方法が採られている。装飾の種類が切り替わるたびに境目ができるので、文字ごとに別の span として扱われ、1文字単位の反転になる。\n\n## 利用時の注意\n\nこの拡張機能は、公式に想定されていない仕組みを利用して成り立っている。そのため、VSCodeの更新によって動作しなくなる恐れがある点は、導入前に把握しておきたい。",
-      "bodyEn": "## Mirroring Editor Text\n\nA developer has published a VS Code extension that turns the characters shown in the editor into mirrored text. The order of the characters stays the same; only the shape of each character is flipped, one character at a time. It matters mostly as a look at how far the editor's decoration feature can be pushed.\n\n## Installing From the Marketplace\n\nThe extension is published on the VS Code Marketplace, so it can be installed by searching in the extensions view. According to the author, searching for @id:ishi720.mirror-text reliably brings it up if a normal search does not. It can also be installed from the command line with code --install-extension ishi720.mirror-text.\n\n## A Decoration Workaround\n\nVS Code lets extensions style text through createTextEditorDecorationType(). The options cover things like color, borders, and underlines, and arbitrary CSS such as transform cannot be specified. The author notes that the string passed to textDecoration is embedded as-is into a text-decoration: CSS declaration inside VS Code. Putting a semicolon in the middle of the value therefore lets further properties follow.\n\nBecause transform does not apply to inline elements, the extension also sets display: inline-block. A function called transformCss() returns either scaleX(-1) for a left-right flip or scaleY(-1) for an upside-down flip, depending on the mirrorText.direction setting. The author states plainly that this is not an officially supported usage, so it may stop working in a future VS Code release.\n\n## Flipping One Character at a Time\n\nThe editor renders each line as several span elements, split at syntax-highlighting token boundaries and at decoration boundaries. If every character received the same decoration, adjacent characters would be merged into a single span. The flip would then be applied to that whole span, mirroring each token (word) instead of each individual character.\n\nTo avoid this, the extension creates two kinds of decoration that look identical and applies them alternately, character by character. This keeps neighboring characters in separate spans so each one is flipped on its own.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "transformは装飾で指定できないのに、どうやって文字を反転してるの？",
-          "en": "Transform can't be set in decorations, so how does it flip the characters?"
-        },
-        {
-          "s": "b",
-          "ja": "textDecorationに渡した文字列がCSSにそのまま埋め込まれるんだ。途中に ; を入れて別のプロパティを続け、scaleX(-1) か scaleY(-1) をかけているよ。",
-          "en": "The string passed to textDecoration goes straight into the CSS. So a ; lets another property follow, and scaleX(-1) or scaleY(-1) does the flip."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ試してみたい人は、拡張機能の検索から入れればいいのかな？",
-          "en": "So if I want to try it, I just search for it in extensions?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、Marketplaceで公開されているよ。見つからなければ @id:ishi720.mirror-text で検索するか、code --install-extension ishi720.mirror-text でも入れられるよ。",
-          "en": "Yes, it's on the Marketplace. If it doesn't show up, search @id:ishi720.mirror-text, or run code --install-extension ishi720.mirror-text."
-        },
-        {
-          "s": "a",
-          "ja": "1文字ずつ反転させるために、同じ見た目の装飾を2種類作って、交互に付けてるんだね。",
-          "en": "So to flip one character at a time, it makes two identical-looking decorations and alternates them?"
-        },
-        {
-          "s": "b",
-          "ja": "そのとおり。ただ公式にサポートされた使い方ではないから、将来のVSCodeで動かなくなる可能性はあるよ。",
-          "en": "Right. Just keep in mind it isn't an officially supported approach, so a future VS Code update could break it."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-12T05:07:22.871Z"
     },
     "f3ec6b7a34bac903": {
       "bodyJa": "GitHub Security Bug Bounty プログラムが、開始から12年を迎えた。2026年は過去最高額の報奨金や、協力の機会が最も多い研究者を軸にした制度の再編など、変化の大きな一年だったと振り返られている。\n\n## 12年目の節目\n\nGitHubは毎年、このプログラムを祝う場として、印象的な発見、その発見の背後にいる研究者、報奨金、コミュニティイベントなどを紹介してきた。今回もその年次の振り返りの流れに沿った内容である。\n\n今年は開始から12年の節目にあたり、これまででも特に出来事の多い一年だったと位置づけられている。\n\n## 2014年から続く考え方\n\nプログラムの開始は2014年である。その根底にある考え方は、当時から変わっていない。\n\nセキュリティ研究者が協調的開示のプロセスを通じて脆弱性を見つけて報告し、GitHubはその発見に注がれた大きな労力に対して報奨金で報いる、という仕組みだ。報奨金は、そうした労力への対価として位置づけられている。\n\n## 変わった周囲の状況\n\n変わったのは、プログラムそのものの理念ではなく、それを取り巻く状況のほうだと説明されている。\n\n2026年の変化として挙げられているのが、過去最高の報奨金と、日頃から最も多く協力している研究者を中心に据えた制度の再編である。GitHubはこれらを、研究者とともに成し遂げてきたことの振り返りとして紹介している。",

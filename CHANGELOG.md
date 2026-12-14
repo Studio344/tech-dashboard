@@ -29,6 +29,9 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - Home の補足文字 (右カラムの対象範囲の注記、Daily Summary の日付・バッジ凡例・保持期間の注記) を 12px に揃え、凡例は狭い幅で見出しの下へ折り返すようにしました。Ticker は Spotlight に加えて Top 3 と同じ記事も表示せず、右カラムの「過去7日」は英語表示で「Last 7 days」になります。
 - 記事詳細ページ (`/e/<id>/`) の枠幅 (`--content-max`) を 1680px から 1480px に狭めました。トップ・一覧ページの 1360px は変わりません。Header、パンくず、Footer は従来どおり各ページの枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - トップ・一覧ページの枠幅 (`--content-max`) を 1360px から 1480px に広げ、記事詳細ページと同じ幅に揃えました。全ページが 1480px の枠を共有するため、記事詳細ページ用の幅の上書きは削除しました。Header、パンくず、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 全ページ共通の枠幅 (`--content-max`) を 1480px から 1560px に広げました。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- arXiv・Knowledge・用語集のレーンページ (`.layout.lane-layout`) が独自の 1240px 上限を持ち、Header・パンくず・ページヒーローと左端がずれていた問題を直しました。レーンページも共通の枠幅を使い、左レールが他の要素と同じ左端から始まります。
+- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。本文の読み幅 (日本語 40em = 640px、英語 68ch) はそのままに、見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。
 - Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。
 - リポジトリを GitHub organization `Studio344` へ移したため、Publisher の実行元チェック、bridge の OIDC 検証 (`PUBLISHER_REPOSITORY` / `PUBLISHER_WORKFLOW_REF`)、「Deploy Workers」の実行条件、本番ヘルスチェックとサイトのリポジトリリンクを `Studio344/tech-dashboard` に合わせました。「Deploy Workers」は target `bridge` で `update_dispatch_token` を選ぶと、environment secret `DISPATCH_TOKEN` を bridge の `GITHUB_DISPATCH_TOKEN` として登録します。
 - bridge の OIDC 検証で、`sub` を GitHub の immutable subject 形式 (owner ID と repository ID 入り) で照合するようにしました。期待値は `PUBLISHER_OIDC_SUBJECT_PREFIX` で設定し、未設定の bridge は `/health` が `503 bridge-misconfigured` を返します。移管後のリポジトリが immutable subject を使っていたため、Publisher が bridge で 401 になっていた問題を直します。

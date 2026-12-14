@@ -1254,8 +1254,8 @@ test.describe("TECH Dashboard smoke", () => {
       };
     });
     expect(desktop.cols).toBe(3);
-    expect(desktop.layoutW, "wide canvas should stop at the 1480px limit").toBeGreaterThanOrEqual(1470);
-    expect(desktop.layoutW, "wide canvas should not stretch past the 1480px limit").toBeLessThanOrEqual(1480);
+    expect(desktop.layoutW, "wide canvas should stop at the 1560px limit").toBeGreaterThanOrEqual(1550);
+    expect(desktop.layoutW, "wide canvas should not stretch past the 1560px limit").toBeLessThanOrEqual(1560);
     expect(desktop.railW).toBeGreaterThanOrEqual(200);
     expect(desktop.mainW, "capped canvas should keep the article column useful").toBeGreaterThan(740);
     expect(desktop.noScroll).toBe(true);
@@ -1360,8 +1360,9 @@ test.describe("TECH Dashboard smoke", () => {
   });
 
   // One shared canvas: the timeline, list pages and article pages (/e/<id>/)
-  // all stop at 1480px, and the header follows that canvas on every page.
-  test("timeline and article pages share the 1480px canvas", async ({ page }) => {
+  // and lane pages (arXiv, Knowledge) all stop at 1560px, and the header
+  // follows that canvas on every page.
+  test("timeline, article and lane pages share the 1560px canvas", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: { id: string }[];
     };
@@ -1386,25 +1387,39 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${articleEntry!.id}/`);
     await expect(page.locator(".layout.entry-layout")).toBeVisible();
     const article = await measureCanvas(".layout.entry-layout");
-    expect(article.contentMax, "article pages use the shared canvas").toBe("1480px");
+    expect(article.contentMax, "article pages use the shared canvas").toBe("1560px");
     const articleLayout = requirePresent(article.layout, "article canvas geometry is unavailable");
     const articleHeader = requirePresent(article.header, "article header geometry is unavailable");
-    expect(articleLayout.width, "article canvas uses the 1480px limit").toBeGreaterThanOrEqual(1470);
-    expect(articleLayout.width, "article canvas does not stretch past 1480px").toBeLessThanOrEqual(1480);
+    expect(articleLayout.width, "article canvas uses the 1560px limit").toBeGreaterThanOrEqual(1550);
+    expect(articleLayout.width, "article canvas does not stretch past 1560px").toBeLessThanOrEqual(1560);
     expect(Math.abs(articleHeader.left - articleLayout.left), "article header follows the article canvas")
       .toBeLessThanOrEqual(1);
     expect(article.noScroll).toBe(true);
 
     await page.goto("/");
     const home = await measureCanvas(".layout");
-    expect(home.contentMax, "the timeline uses the shared 1480px canvas").toBe("1480px");
+    expect(home.contentMax, "the timeline uses the shared 1560px canvas").toBe("1560px");
     const homeLayout = requirePresent(home.layout, "timeline canvas geometry is unavailable");
     const homeHeader = requirePresent(home.header, "timeline header geometry is unavailable");
-    expect(homeLayout.width, "timeline canvas stops at 1480px").toBeLessThanOrEqual(1480);
-    expect(homeLayout.width, "timeline canvas uses the 1480px limit").toBeGreaterThanOrEqual(1470);
+    expect(homeLayout.width, "timeline canvas stops at 1560px").toBeLessThanOrEqual(1560);
+    expect(homeLayout.width, "timeline canvas uses the 1560px limit").toBeGreaterThanOrEqual(1550);
     expect(Math.abs(homeHeader.left - homeLayout.left), "timeline header follows the shared canvas")
       .toBeLessThanOrEqual(1);
     expect(home.noScroll).toBe(true);
+
+    // Lane pages no longer keep a narrower 1240px grid: their rail starts on
+    // the same left edge as the header, crumb and page hero.
+    for (const path of ["/arxiv/", "/knowledge/"]) {
+      await page.goto(path);
+      const lane = await measureCanvas(".layout.lane-layout");
+      const laneLayout = requirePresent(lane.layout, `${path} canvas geometry is unavailable`);
+      const laneHeader = requirePresent(lane.header, `${path} header geometry is unavailable`);
+      expect(laneLayout.width, `${path} canvas uses the 1560px limit`).toBeGreaterThanOrEqual(1550);
+      expect(laneLayout.width, `${path} canvas does not stretch past 1560px`).toBeLessThanOrEqual(1560);
+      expect(Math.abs(laneHeader.left - laneLayout.left), `${path} header follows the shared canvas`)
+        .toBeLessThanOrEqual(1);
+      expect(lane.noScroll).toBe(true);
+    }
   });
 
   test("low desktop height keeps timeline and status rails in normal flow", async ({ page }) => {
@@ -3017,7 +3032,7 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("#article-share-status")).toHaveText("Title and URL copied.");
   });
 
-  test("wide screens keep the article reading column centered with section headings", async ({ page }) => {
+  test("wide screens start the article reading column on the title and summary edge", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: Array<{ id: string; title?: string; contentSnippet?: string }>;
     };
@@ -3049,30 +3064,42 @@ test.describe("TECH Dashboard smoke", () => {
       expect(tocLabels.length, `width ${width}: paragraph TOC entries`).toBeGreaterThanOrEqual(3);
       for (const label of tocLabels) expect(label.trim().length).toBeGreaterThan(0);
 
-      // Centered measure: the line-length-capped reading column sits centered
-      // inside the article body instead of hugging the left edge and leaving
-      // a dead gutter before the right rail.
+      // Start-aligned measure: the line-length-capped reading column keeps its
+      // 40em measure but starts on the same left edge as the title block and
+      // the AI summary above it, so the article column has one left edge.
       const geometry = await page.evaluate(() => {
         const bodyEl = document.querySelector(".ed-body");
         const para = document.querySelector(".ed-body-prose.i18n-ja p");
-        if (!bodyEl || !para) return null;
+        const head = document.querySelector(".ed-head");
+        const tldr = document.querySelector<HTMLElement>(".ed-tldr");
+        if (!bodyEl || !para || !head) return null;
         const bodyRect = bodyEl.getBoundingClientRect();
-        const style = getComputedStyle(bodyEl);
-        const innerLeft = bodyRect.left + Number.parseFloat(style.paddingLeft);
-        const innerRight = bodyRect.right - Number.parseFloat(style.paddingRight);
+        const innerLeft = bodyRect.left + Number.parseFloat(getComputedStyle(bodyEl).paddingLeft);
+        const headRect = head.getBoundingClientRect();
+        const headContentLeft = headRect.left + Number.parseFloat(getComputedStyle(head).paddingLeft);
         const paraRect = para.getBoundingClientRect();
         return {
           leftGap: paraRect.left - innerLeft,
-          rightGap: innerRight - paraRect.right,
+          headContentLeft,
+          tldrLeft: tldr && tldr.getClientRects().length > 0 ? tldr.getBoundingClientRect().left : null,
+          paraLeft: paraRect.left,
           paraWidth: paraRect.width,
           overflow: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
       const g = requirePresent(geometry, `width ${width}: body geometry is unavailable`);
+      expect(Math.abs(g.leftGap), `width ${width}: prose starts at the body gutter`).toBeLessThanOrEqual(1);
       expect(
-        Math.abs(g.leftGap - g.rightGap),
-        `width ${width}: reading column is centered (leftGap ${g.leftGap} vs rightGap ${g.rightGap})`,
-      ).toBeLessThanOrEqual(2);
+        Math.abs(g.paraLeft - g.headContentLeft),
+        `width ${width}: prose shares the title block's left edge`,
+      ).toBeLessThanOrEqual(1);
+      if (g.tldrLeft !== null) {
+        expect(
+          Math.abs(g.paraLeft - g.tldrLeft),
+          `width ${width}: prose shares the AI summary's left edge`,
+        ).toBeLessThanOrEqual(1);
+      }
+      expect(g.paraWidth, `width ${width}: prose keeps a real measure`).toBeGreaterThan(400);
       expect(g.paraWidth).toBeLessThanOrEqual(707);
       expect(g.overflow).toBeLessThanOrEqual(0);
     }
@@ -13542,7 +13569,9 @@ test.describe("TECH Dashboard smoke", () => {
       const notes = node.querySelector(".ed-chat-notes")!.getBoundingClientRect();
       return {
         chat: node.getBoundingClientRect().width,
+        chatLeft: node.getBoundingClientRect().left,
         prose: prose?.width ?? null,
+        proseLeft: prose?.left ?? null,
         header: header.width,
         notes: notes.width,
         leftGap: notes.left - header.left,
@@ -13550,6 +13579,10 @@ test.describe("TECH Dashboard smoke", () => {
     });
     expect(wide.chat, "a wide page does not stretch the dialogue past 40em").toBeCloseTo(640, 0);
     if (wide.prose !== null) expect(Math.abs(wide.chat - wide.prose)).toBeLessThanOrEqual(1);
+    if (wide.proseLeft !== null) {
+      expect(Math.abs(wide.chatLeft - wide.proseLeft), "the dialogue starts on the prose edge")
+        .toBeLessThanOrEqual(1);
+    }
     expect(Math.abs(wide.notes - wide.header)).toBeLessThanOrEqual(1);
     expect(Math.abs(wide.leftGap)).toBeLessThanOrEqual(1);
 

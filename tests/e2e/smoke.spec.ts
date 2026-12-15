@@ -2204,20 +2204,13 @@ test.describe("TECH Dashboard smoke", () => {
           metrics.minRankSummaryWidth,
           `width ${width}: Top-3 summaries should remain useful on wide layouts`,
         ).toBeGreaterThanOrEqual(180);
-        expect(
-          metrics.maxRankSummaryHeight,
-          `width ${width}: wide desktop should show up to two summary lines`,
-        ).toBeGreaterThan(20);
-        expect(
-          metrics.maxRankSummaryHeight,
-          `width ${width}: wide desktop summaries should remain clamped`,
-        ).toBeLessThanOrEqual(38);
-      } else {
-        expect(
-          metrics.maxRankSummaryHeight,
-          `width ${width}: narrower layouts should keep summaries to one line`,
-        ).toBeLessThanOrEqual(20);
       }
+      // Top-3 info cleanup (2026-12-15): thumbnail + two-line title carry the
+      // decision, so the summary is one line at every width.
+      expect(
+        metrics.maxRankSummaryHeight,
+        `width ${width}: Top-3 summaries stay on one line`,
+      ).toBeLessThanOrEqual(20);
     }
   });
 
@@ -2235,16 +2228,15 @@ test.describe("TECH Dashboard smoke", () => {
     expect(count, "timeline has cards").toBeGreaterThan(0);
     // Every card carries real summary text OR an explicit pending state — no
     // empty summary area (which the JA view showed before the fallback fix).
-    // Hybrid design: photo cards show image + title only (no summary row), so
-    // the summary contract applies to cover cards; every card still declares
-    // its summary state for the pending styling and the filter.
+    // Hybrid design (title-unify, 2026-12-15): photo and cover cards both
+    // carry the title inside the media and the summary row below it, so the
+    // summary contract applies to every card kind.
     for (let i = 0; i < Math.min(count, 30); i++) {
       const card = cards.nth(i);
       await expect(card).toHaveAttribute("data-summary-state", /^(ready|pending)$/);
-      if ((await card.getAttribute("data-card-kind")) !== "cover") continue;
       const hasSummary = (await card.locator(".hd-sum:not(.hd-sum-pending)").count()) > 0;
       const hasPending = (await card.locator(".hd-sum-pending").count()) > 0;
-      expect(hasSummary || hasPending, `cover card ${i} has summary or pending state`).toBe(true);
+      expect(hasSummary || hasPending, `card ${i} has summary or pending state`).toBe(true);
       if (hasPending) {
         await expect(card).toHaveAttribute("data-summary-state", "pending");
       }

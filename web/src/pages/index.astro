@@ -45,7 +45,7 @@ import { entryDestination } from "../lib/entry-destination.ts";
 import { sourceFreshnessStatus } from "../lib/freshness.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "../lib/release-signal.ts";
 import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
-import { coverPattern, isLeadPhoto } from "../lib/hybrid-design.ts";
+import { coverPattern, hasUsablePhoto, isLeadPhoto } from "../lib/hybrid-design.ts";
 import { serializeJsonLd } from "../lib/json-ld.ts";
 import { SITE_ORGANIZATION } from "../lib/structured-data.ts";
 import { deriveWorkerRunStatus, runCadenceLead } from "../lib/run-health.ts";
@@ -122,7 +122,6 @@ const topThree = selectDiverseDecisionEntries(rankedPool, {
   limit: 3,
   nowMs: now.getTime(),
 });
-const medals = ["\u{1F947}", "\u{1F948}", "\u{1F949}"];
 const homeJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -540,14 +539,16 @@ const homeJsonLd = {
               const rankAuthority = sourceAuthority(e.source, e.sourceType);
               const destination = entryDestination(e);
               const decisionTopic = decisionTopicKey(e);
+              const rankPhoto = hasUsablePhoto(e);
               return (
                 <li
                   class={`top-rank-item rank-${i + 1}`}
                   data-source={e.source}
                   data-decision-topic={decisionTopic ?? `entry:${e.id}`}
-                  style={`--cat-color:${meta?.color ?? "#8a847e"}`}
+                  data-card-kind={rankPhoto ? "photo" : "cover"}
+                  style={`--cat-color:${meta?.color ?? "#8a847e"};--c:${meta?.color ?? "#8a847e"}`}
                 >
-                  <span class="medal" aria-hidden="true">{medals[i]}</span>
+                  <span class="medal" aria-hidden="true">{i + 1}</span>
                   <a
                     class="rank-content-link"
                     href={destination.href}
@@ -555,7 +556,22 @@ const homeJsonLd = {
                     rel={destination.rel}
                     data-detail-destination={destination.external ? "source" : "internal"}
                   >
-                    <span class="rank-cat" aria-hidden="true">{meta?.emoji ?? "\u{1F4C4}"}</span>
+                    {/* Same media as the timeline cards: the stored photo when it
+                        passes the B1 rule, otherwise the category cover. The
+                        cover is the base layer, so a photo that fails to load
+                        falls back to it in the same box. */}
+                    <span class="rank-thumb hd-cover-art" data-p={coverPattern(e.id)} aria-hidden="true">
+                      <span class="hd-init">{meta?.initial ?? e.category.slice(0, 2)}</span>
+                      {rankPhoto && (
+                        <img
+                          src={e.image!.src}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          onerror="this.remove()"
+                        />
+                      )}
+                    </span>
                     <span class="rank-title">
                       {(() => {
                         const ja = titleForLangWithFallback(e, "ja");

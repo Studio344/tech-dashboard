@@ -561,8 +561,11 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.getByRole("link", { name: /TECH Dashboard/i })).toBeVisible();
     await expect(page.locator("section.banner h1")).toHaveCount(1);
     await expect(page.locator("section.banner h1 > .i18n-ja")).toBeVisible();
-    await expect(page.locator(".dynamic-orbit")).toBeVisible();
-    await expect(page.locator(".signal-node")).toHaveCount(4);
+    // Since 2026-12-15 the Routing diagram tile is replaced by banner-wide
+    // decorative motion (.banner-flow), hidden from assistive technology.
+    // The source coverage it repeated stays in the "Sources" fact tile.
+    await expect(page.locator(".dynamic-orbit")).toHaveCount(0);
+    await expect(page.locator("section.banner > .banner-flow[aria-hidden='true'] .flow-lane")).toHaveCount(7);
     await expect(page.locator(".tb-slide.is-active").first()).toHaveAttribute("aria-hidden", "false");
     await expect(page.locator(".fallback-src-mark")).toHaveCount(0);
     const featuredHref = await page.locator("article.featured .featured-title a").getAttribute("href");
@@ -614,7 +617,6 @@ test.describe("TECH Dashboard smoke", () => {
       ).toBeGreaterThan(0);
     }
     await expect(page.locator(".banner-fact")).toHaveCount(3);
-    await expect(page.locator(".signal-node.node-source")).toContainText(/sources with live entries/i);
     // The rail is three figure tiles plus one run-health line. Each tile leads
     // with a number and names the population it counts; cadence lives in the
     // status line, not in a fourth card.
@@ -1616,14 +1618,16 @@ test.describe("TECH Dashboard smoke", () => {
         const right = rect(document.querySelector(".banner-right"));
         const orbit = rect(document.querySelector(".dynamic-orbit"));
         const facts = rect(document.querySelector(".banner-facts"));
-        const orbitElement = document.querySelector<HTMLElement>(".dynamic-orbit");
+        const flowElement = document.querySelector<HTMLElement>("section.banner > .banner-flow");
         const factCards = Array.from(document.querySelectorAll(".banner-fact")).map((fact) => rect(fact));
         return {
           banner,
           copy,
           right,
           orbit,
-          orbitVisible: orbitElement ? getComputedStyle(orbitElement).display !== "none" : false,
+          flow: flowElement
+            ? { ...rect(flowElement)!, position: getComputedStyle(flowElement).position }
+            : null,
           facts,
           factCards,
           noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
@@ -1644,25 +1648,17 @@ test.describe("TECH Dashboard smoke", () => {
       expect(copy.right, `width ${width}: hero copy does not overlap the information rail`).toBeLessThanOrEqual(
         right.x - 8,
       );
-      if (width < 1240) {
-        expect(desktop.orbitVisible, `width ${width}: narrow desktop prioritizes facts over decoration`).toBe(false);
-        expect(facts.width, `width ${width}: facts use the full information rail`).toBeGreaterThanOrEqual(
-          right.width - 1,
-        );
-      } else {
-        const orbit = requirePresent(
-          desktop.orbit,
-          `width ${width}: banner orbit geometry is unavailable`,
-        );
-        expect(desktop.orbitVisible, `width ${width}: wide desktop keeps the orbit`).toBe(true);
-        expect(orbit.height, `width ${width}: desktop orbit remains visually substantial`).toBeGreaterThanOrEqual(
-          200,
-        );
-        expect(orbit.width, `width ${width}: orbit labels retain usable space`).toBeGreaterThanOrEqual(231);
-        expect(orbit.right, `width ${width}: orbit and facts remain distinct columns`).toBeLessThanOrEqual(
-          facts.x - 6,
-        );
-      }
+      // Since 2026-12-15 the Routing diagram tile is gone at every width (its
+      // role moved to the banner-wide .banner-flow motion), so the facts use
+      // the full information rail from 1101px up.
+      expect(desktop.orbit, `width ${width}: no Routing diagram tile remains`).toBeNull();
+      expect(facts.width, `width ${width}: facts use the full information rail`).toBeGreaterThanOrEqual(
+        right.width - 1,
+      );
+      const flow = requirePresent(desktop.flow, `width ${width}: banner flow geometry is unavailable`);
+      expect(flow.position, `width ${width}: banner motion is an overlay, not a layout box`).toBe("absolute");
+      expect(Math.abs(flow.width - banner.width), `width ${width}: banner motion spans the whole banner`).toBeLessThanOrEqual(1);
+      expect(Math.abs(flow.height - banner.height), `width ${width}: banner motion spans the whole banner`).toBeLessThanOrEqual(1);
       for (const card of desktop.factCards) {
         const requiredCard = requirePresent(
           card,
@@ -2778,11 +2774,17 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
 
-    const orbit = page.locator(".dynamic-orbit");
-    await expect(orbit).toBeVisible();
-    const orbitBox = await orbit.boundingBox();
-    expect(orbitBox, "dynamic orbit has a desktop box").not.toBeNull();
-    expect(orbitBox!.height, "dynamic orbit is visually substantial on desktop").toBeGreaterThan(180);
+    // Since 2026-12-15 the motion is banner-wide (.banner-flow), replacing the
+    // Routing diagram tile: packets run along lanes across the whole banner.
+    const flow = page.locator("section.banner > .banner-flow");
+    const packetAnimation = () =>
+      page.locator(".banner-flow .flow-lane").first().evaluate((el) => getComputedStyle(el, "::after").animationName);
+    await expect(flow).toHaveCount(1);
+    const flowBox = await flow.boundingBox();
+    const bannerBox = await page.locator("section.banner").boundingBox();
+    expect(flowBox, "banner motion has a desktop box").not.toBeNull();
+    expect(Math.abs(flowBox!.height - bannerBox!.height), "banner motion covers the whole banner").toBeLessThanOrEqual(1);
+    await expect.poll(packetAnimation).toBe("flow-packet");
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -2790,7 +2792,13 @@ test.describe("TECH Dashboard smoke", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await expect(orbit, "dynamic orbit is hidden on mobile to keep first-view dense").toBeHidden();
+    // The banner motion is an absolute overlay, so it costs no first-view
+    // height on mobile (the first-decision check below still holds it).
+    await expect
+      .poll(() => flow.evaluate((el) => getComputedStyle(el).position), {
+        message: "banner motion stays out of the mobile layout flow",
+      })
+      .toBe("absolute");
     const firstArticle = page.locator("article.featured").first();
     await expectMobileFirstDecisionNearViewport(page);
     const firstArticleBox = await firstArticle.boundingBox();
@@ -2834,9 +2842,12 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.reload();
     await expect(page.locator("[data-reveal]").first()).toBeVisible();
-    await expect
-      .poll(() => page.locator(".scan-beam").evaluate((el) => getComputedStyle(el).animationName))
-      .toBe("none");
+    // Reduced motion: packets stop at their resting points (still composition).
+    await expect.poll(packetAnimation).toBe("none");
+    expect(
+      await page.locator(".banner-flow .flow-lane").first().evaluate((el) => getComputedStyle(el, "::after").transform),
+      "reduced-motion packets rest at a fixed point on their lane",
+    ).not.toBe("none");
     if ((await page.locator(".tb-live-dot").count()) > 0) {
       await expect
         .poll(() => page.locator(".tb-live-dot").evaluate((el) => getComputedStyle(el).animationName))

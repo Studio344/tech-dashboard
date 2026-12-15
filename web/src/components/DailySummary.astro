@@ -406,6 +406,7 @@ const catColorOf = (slug: string): string =>
                   <span
                     class="b-title i18n-ja"
                     lang={jaResult.fallbackLang === "en" ? "en" : "ja"}
+                    title={jaResult.text}
                   >
                     {jaResult.isFallback && jaResult.fallbackLang && (
                       <LanguageFallbackBadge fallbackLang={jaResult.fallbackLang} variant="title" />
@@ -416,6 +417,7 @@ const catColorOf = (slug: string): string =>
                   <span
                     class="b-title i18n-en"
                     lang={enResult.fallbackLang === "ja" ? "ja" : "en"}
+                    title={enResult.text}
                   >
                     {enResult.isFallback && enResult.fallbackLang && (
                       <LanguageFallbackBadge fallbackLang={enResult.fallbackLang} variant="title" />
@@ -927,8 +929,39 @@ const catColorOf = (slug: string): string =>
     .cat-list { grid-template-columns: minmax(0, 1fr); gap: 3px; }
     .updates.panel { padding-inline: 0; }
     .updates .panel-title { padding-inline: 9px; }
-    .board .b-row { padding: 7px 9px; font-size: 12.5px; }
-    .board .b-title { font-size: 12.5px; }
+    .board .b-row { padding: 6px 9px; font-size: 12.5px; row-gap: 1px; }
+    /* A one-line title cut off almost every story at ~200px. Wrap to two
+       lines and ellipsize the rest; the full title stays in its tooltip. */
+    .board .b-title {
+      font-size: 12.5px;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      text-overflow: ellipsis;
+      line-height: 1.35;
+    }
+    /* Thin meta line: the category chip shrinks to a colour dot that keeps
+       the lane name as its tooltip and accessible text. */
+    .board .b-cat {
+      width: 8px;
+      height: 8px;
+      max-width: none;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: var(--cat-color, #7cff9a);
+      box-shadow: 0 0 4px color-mix(in srgb, var(--cat-color, #7cff9a) 60%, transparent);
+      color: transparent;
+      text-shadow: none;
+      font-size: 0;
+      line-height: 0;
+    }
+    .board .b-num { font-size: 10px; line-height: 1.2; }
+    .board .b-tags .t-tag { font-size: 9px; line-height: 1.2; padding: 0 4px; }
   }
 
   /* Electronic-signboard (LED ticker) */

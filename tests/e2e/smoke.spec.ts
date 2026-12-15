@@ -752,6 +752,16 @@ test.describe("TECH Dashboard smoke", () => {
         topRankRight: topRank.getBoundingClientRect().right,
         digestLeft: digest.getBoundingClientRect().left,
         digestInSideColumn: !!digest.closest("main.home-main > aside.home-right"),
+        filterInSideColumn: !!document.querySelector("main.home-main > aside.home-right > [data-category-filter]"),
+        filterUnderDigest: (() => {
+          const filter = document.querySelector<HTMLElement>("[data-category-filter]");
+          if (!filter) return false;
+          const filterBox = filter.getBoundingClientRect();
+          const digestBox = digest.getBoundingClientRect();
+          return filterBox.top >= digestBox.bottom - 1
+            && Math.abs(filterBox.left - digestBox.left) <= 1
+            && Math.abs(filterBox.right - digestBox.right) <= 1;
+        })(),
       };
     });
     expect(order, "featured / top-3 / daily summary sections are present").not.toBeNull();
@@ -762,6 +772,9 @@ test.describe("TECH Dashboard smoke", () => {
     expect(order!.digestLeft, "daily summary sits to the right of the decision list").toBeGreaterThan(
       order!.topRankRight,
     );
+    // The category filter follows it into the side column (same width, below).
+    expect(order!.filterInSideColumn, "category filter is rendered in the home side column").toBe(true);
+    expect(order!.filterUnderDigest, "category filter sits under the daily summary in the side column").toBe(true);
 
     const decisionLinks = await page.evaluate(() => {
       const featuredHref = (document.querySelector("article.featured .featured-title a") as HTMLAnchorElement | null)?.getAttribute("href");
@@ -1346,6 +1359,7 @@ test.describe("TECH Dashboard smoke", () => {
     const expectFoldedRail = async (width: number) => {
       await expect(rail.locator(":scope > .side-card").first(), `${width}px hides the insight cards`).toBeHidden();
       await expect(rail.locator("[data-daily-summary]"), `${width}px keeps the Daily Summary`).toBeVisible();
+      await expect(rail.locator("[data-category-filter]"), `${width}px keeps the category filter`).toBeVisible();
       const folded = await page.evaluate(() => {
         const railBox = document.querySelector(".layout aside.right.home-right")!.getBoundingClientRect();
         const timelineBox = document.querySelector("#timeline")!.getBoundingClientRect();

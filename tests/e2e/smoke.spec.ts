@@ -628,12 +628,10 @@ test.describe("TECH Dashboard smoke", () => {
       page.locator('.banner-fact[data-metric-scope="registry-live-sources"] .fact-scope'),
     ).toContainText(/registry sources with live entries/i);
     await expect(page.locator(".banner-facts-status")).toContainText(/(更新|updated)/);
+    // Top-3 source names are plain text since 2026-12-15 (the card itself is
+    // the link; the source disclosure button inside it was removed).
     await page.locator(".top-rank-item .rank-source").first().evaluate((source) => {
-      const fullLabel = "Microsoft Foundry Engineering and AI Platform Updates";
-      const label = source.querySelector("[data-source-disclosure-label]");
-      if (label) label.textContent = fullLabel;
-      const full = source.querySelector("[data-source-disclosure-full]");
-      if (full) full.textContent = fullLabel;
+      source.textContent = "Microsoft Foundry Engineering and AI Platform Updates";
     });
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -653,9 +651,7 @@ test.describe("TECH Dashboard smoke", () => {
         topRankHead: box(".top-rank .top-rank-head"),
         rankMeta: box(".top-rank-item .rank-meta"),
         rankSourceClipped: (() => {
-          const label = document.querySelector<HTMLElement>(
-            ".top-rank-item .rank-source [data-source-disclosure-label]",
-          );
+          const label = document.querySelector<HTMLElement>(".top-rank-item .rank-source");
           return !!label
             && label.scrollWidth > label.clientWidth
             && getComputedStyle(label).textOverflow === "ellipsis";
@@ -1858,6 +1854,11 @@ test.describe("TECH Dashboard smoke", () => {
         await page.locator(".featured-src, .top-rank-item .rank-source").evaluateAll((sources) => {
           const fullLabel = "Microsoft Foundry Engineering and AI Platform Updates";
           for (const source of sources) {
+            // Top-3 source names are plain text (no disclosure) since 2026-12-15.
+            if (source.matches(".rank-source")) {
+              source.textContent = fullLabel;
+              continue;
+            }
             const label = source.querySelector("[data-source-disclosure-label]");
             if (label) label.textContent = fullLabel;
             const full = source.querySelector("[data-source-disclosure-full]");
@@ -1923,7 +1924,15 @@ test.describe("TECH Dashboard smoke", () => {
           if (!medal || !meta) return true;
           const medalRect = medal.getBoundingClientRect();
           const metaRect = meta.getBoundingClientRect();
-          return metaRect.left < medalRect.right - 1 || metaRect.width <= medalRect.width + 8;
+          // Picture cards (2026-12-15): from 721px the numeral sits on the
+          // picture's top-left corner above a full-width text block, so the
+          // meta row may start at the card's left edge; it must still never
+          // collide with the numeral or be squeezed to the numeral's width.
+          const collides = metaRect.left < medalRect.right - 1
+            && metaRect.right > medalRect.left + 1
+            && metaRect.top < medalRect.bottom - 1
+            && metaRect.bottom > medalRect.top + 1;
+          return collides || metaRect.width <= medalRect.width + 8;
         });
 
         const freshness = Array.from(
@@ -1972,9 +1981,7 @@ test.describe("TECH Dashboard smoke", () => {
           .map((item) => requiredChildRect(item, ".rank-summary").height);
         const rankContentHeights = items
           .map((item) => requiredChildRect(item, ".rank-content-link").height);
-        const firstRankSource = items[0]?.querySelector<HTMLElement>(
-          ".rank-source [data-source-disclosure-label]",
-        );
+        const firstRankSource = items[0]?.querySelector<HTMLElement>(".rank-source");
         const rankMetaGeometry = items.map((item) => {
           const visibleRect = (element: HTMLElement | null) => {
             if (!element) return null;
@@ -1997,11 +2004,11 @@ test.describe("TECH Dashboard smoke", () => {
               height: rect.height,
             };
           };
-          const source = visibleRect(item.querySelector<HTMLElement>("[data-source-disclosure-trigger]"));
+          const source = visibleRect(item.querySelector<HTMLElement>(".rank-source"));
           const time = visibleRect(item.querySelector<HTMLElement>(".rank-time"));
           const freshness = visibleRect(item.querySelector<HTMLElement>(".rank-freshness"));
           if (!source) {
-            throw new Error("Top-3 source disclosure geometry is unavailable");
+            throw new Error("Top-3 source label geometry is unavailable");
           }
           const visible = [source, time, freshness].filter((rect) => rect !== null);
           const overlaps = visible.some((rect, index) =>
@@ -2106,13 +2113,15 @@ test.describe("TECH Dashboard smoke", () => {
 
       if (width <= 1359 && width >= 1181) {
         expect(metrics.gridCols, `width ${width}: compact desktop should keep both supporting rails`).toBe(3);
-        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(180);
+        // Picture cards (2026-12-15): the photo/cover fills each card and the
+        // title runs up to 4 large lines, so the bound moved from 180px to 220px.
+        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(220);
         expect(metrics.featuredBodyWidth, `width ${width}: featured body should remain readable`).toBeGreaterThan(300);
       }
 
       if (width <= 1180 && width >= 901) {
         expect(metrics.gridCols, `width ${width}: small desktop should keep only the category rail`).toBe(2);
-        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(180);
+        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(220);
         expect(metrics.featuredThumbWidth, `width ${width}: featured thumb should keep width`).toBeGreaterThan(120);
         expect(metrics.featuredThumbHeight, `width ${width}: featured thumb should keep height`).toBeGreaterThan(95);
         expect(metrics.featuredBodyWidth, `width ${width}: featured body should keep readable width`).toBeGreaterThan(350);
@@ -2145,14 +2154,17 @@ test.describe("TECH Dashboard smoke", () => {
           `width ${width}: Top-3 summaries should remain useful at tablet widths`,
         ).toBeGreaterThanOrEqual(150);
       }
+      // The Top-3 source is plain text since 2026-12-15 (its disclosure
+      // button and the 44px target that came with it were removed); it only
+      // has to stay visible next to the time.
       expect(
         metrics.minRankSourceTriggerWidth,
-        `width ${width}: source disclosure should keep a 44px inline target`,
-      ).toBeGreaterThanOrEqual(43.5);
+        `width ${width}: Top-3 source name stays visible`,
+      ).toBeGreaterThan(20);
       expect(
         metrics.minRankSourceTriggerHeight,
-        `width ${width}: source disclosure should keep a 44px block target`,
-      ).toBeGreaterThanOrEqual(43.5);
+        `width ${width}: Top-3 source name stays visible`,
+      ).toBeGreaterThan(8);
       if (width >= 721) {
         expect(metrics.rankGridCols, `width ${width}: Top-3 should use three compact columns`).toBe(3);
         expect(metrics.featuredMetaHeight, `width ${width}: Featured metadata should stay within two rows`).toBeLessThanOrEqual(50);
@@ -2205,8 +2217,8 @@ test.describe("TECH Dashboard smoke", () => {
           `width ${width}: Top-3 summaries should remain useful on wide layouts`,
         ).toBeGreaterThanOrEqual(180);
       }
-      // Top-3 info cleanup (2026-12-15): thumbnail + two-line title carry the
-      // decision, so the summary is one line at every width.
+      // Top-3 info cleanup (2026-12-15): the picture and the large title carry
+      // the decision, so the summary is one line at every width.
       expect(
         metrics.maxRankSummaryHeight,
         `width ${width}: Top-3 summaries stay on one line`,
@@ -2628,6 +2640,58 @@ test.describe("TECH Dashboard smoke", () => {
       transform: "none",
       opacity: 1,
     });
+  });
+
+  // Top-3 picture cards (2026-12-15): each card's photo or category cover
+  // fills the whole panel behind a scrim, the three cards share one size, the
+  // source is plain text, and a click anywhere on the card opens the entry.
+  test("top-3 cards are equal picture panels that open the entry anywhere", async ({ page }) => {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await expect(page.locator(".top-rank .source-disclosure")).toHaveCount(0);
+      await expect(page.locator(".top-rank-item a")).toHaveCount(3);
+      const items = page.locator(".top-rank-item");
+      await expect(items).toHaveCount(3);
+      const geometry = [];
+      for (let index = 0; index < 3; index += 1) {
+        const item = items.nth(index);
+        geometry.push(await item.evaluate((card) => {
+          card.scrollIntoView({ block: "center", behavior: "instant" });
+          const cardRect = card.getBoundingClientRect();
+          const bg = card.querySelector<HTMLElement>(".rank-bg");
+          const bgRect = bg?.getBoundingClientRect();
+          const meta = card.querySelector<HTMLElement>(".rank-meta")!.getBoundingClientRect();
+          const hit = (x: number, y: number) =>
+            !!document.elementFromPoint(x, y)?.closest(".top-rank-item .rank-content-link");
+          return {
+            width: cardRect.width,
+            height: cardRect.height,
+            bgCovers: !!bgRect
+              && Math.abs(bgRect.left - cardRect.left) <= 1.5
+              && Math.abs(bgRect.top - cardRect.top) <= 1.5
+              && Math.abs(bgRect.right - cardRect.right) <= 1.5
+              && Math.abs(bgRect.bottom - cardRect.bottom) <= 1.5,
+            bgPosition: bg ? getComputedStyle(bg).position : "",
+            metaOpensEntry: hit(meta.left + meta.width / 2, meta.top + meta.height / 2),
+            cornerOpensEntry: hit(cardRect.right - 12, cardRect.top + 12),
+            titleSize: parseFloat(getComputedStyle(card.querySelector(".rank-title")!).fontSize),
+          };
+        }));
+      }
+      for (const [index, card] of geometry.entries()) {
+        const label = `${viewport.width}px card ${index + 1}`;
+        expect(card.bgPosition, `${label}: media is a background layer`).toBe("absolute");
+        expect(card.bgCovers, `${label}: media fills the whole card`).toBe(true);
+        expect(card.metaOpensEntry, `${label}: source/time row opens the entry`).toBe(true);
+        expect(card.cornerOpensEntry, `${label}: picture area opens the entry`).toBe(true);
+        expect(card.titleSize, `${label}: title is set large`).toBeGreaterThanOrEqual(16);
+        expect(Math.abs(card.width - geometry[0]!.width), `${label}: same width as card 1`).toBeLessThanOrEqual(1);
+        if (viewport.width >= 721) {
+          expect(Math.abs(card.height - geometry[0]!.height), `${label}: same height as card 1`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
   });
 
   test("featured hero and top-3 are not low-signal release builds", async ({ page }) => {
@@ -4391,43 +4455,14 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(featuredDisclosure).not.toHaveAttribute("open", "");
     await expect(featuredPanel).toBeHidden();
 
-    const rankedDisclosure = page.locator(".rank-source.source-disclosure").first();
-    const rankedTrigger = rankedDisclosure.locator("[data-source-disclosure-trigger]");
-    const rankedTabletTarget = await rankedTrigger.boundingBox();
-    expect(rankedTabletTarget, "tablet ranked source disclosure target should exist").not.toBeNull();
-    expect(rankedTabletTarget!.width).toBeGreaterThanOrEqual(44);
-    expect(rankedTabletTarget!.height).toBeGreaterThanOrEqual(44);
-    const rankedFullLabel = (
-      await rankedDisclosure.locator("[data-source-disclosure-label]").textContent()
-    )?.trim();
-    expect(rankedFullLabel).toBeTruthy();
-    const rankedPanel = rankedDisclosure.locator(".source-disclosure-panel");
-    await expect(rankedPanel).toBeHidden();
-    await rankedTrigger.click();
-    await expect(rankedDisclosure).toHaveAttribute("open", "");
-    await expect(rankedPanel).toBeVisible();
-    await expect(rankedDisclosure.locator("[data-source-disclosure-full]")).toHaveText(
-      rankedFullLabel ?? "",
-    );
-    const rankedPanelPosition = await rankedPanel.evaluate((panel) => {
-      const rect = panel.getBoundingClientRect();
-      return {
-        centerX: rect.left + rect.width / 2,
-        bottomGap: window.innerHeight - rect.bottom,
-        viewportCenterX: window.innerWidth / 2,
-      };
-    });
-    expect(
-      Math.abs(rankedPanelPosition.centerX - rankedPanelPosition.viewportCenterX),
-      "tablet ranked disclosure should stay horizontally viewport-centered",
-    ).toBeLessThanOrEqual(1);
-    expect(rankedPanelPosition.bottomGap, "tablet ranked disclosure should keep its viewport bottom offset")
-      .toBeGreaterThanOrEqual(53);
-    expect(rankedPanelPosition.bottomGap, "tablet ranked disclosure should keep its viewport bottom offset")
-      .toBeLessThanOrEqual(55);
-    await rankedTrigger.click();
-    await expect(rankedDisclosure).not.toHaveAttribute("open", "");
-    await expect(rankedPanel).toBeHidden();
+    // Top-3 source names are plain text since 2026-12-15: the card itself is
+    // the entry link, so the ranked source disclosure (and its outbound link)
+    // was removed. The full name stays available as the label's title.
+    await expect(page.locator(".top-rank .source-disclosure")).toHaveCount(0);
+    const rankedSource = page.locator(".top-rank-item .rank-source").first();
+    const rankedSourceLabel = (await rankedSource.textContent())?.trim();
+    expect(rankedSourceLabel, "tablet ranked source name is rendered").toBeTruthy();
+    await expect(rankedSource).toHaveAttribute("title", new RegExp(`^${rankedSourceLabel!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · `));
 
     for (const lang of ["ja", "en"] as const) {
       await page.locator(`.lang-btn[data-lang="${lang}"]`).click();
@@ -4435,9 +4470,15 @@ test.describe("TECH Dashboard smoke", () => {
         () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
       );
       const metrics = await page.evaluate(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
         const banner = document.querySelector(".banner-inner")?.getBoundingClientRect();
         const main = document.querySelector(".layout main")?.getBoundingClientRect();
-        const topRank = document.querySelector(".top-rank")?.getBoundingClientRect();
+        // The ranked source disclosure this test used to click (which also
+        // scrolled the panel into view) was removed on 2026-12-15, so the
+        // panel is brought into view explicitly before it is measured.
+        const topRankElement = document.querySelector(".top-rank");
+        topRankElement?.scrollIntoView({ block: "center", behavior: "instant" });
+        const topRank = topRankElement?.getBoundingClientRect();
         const footer = document.querySelector(".footer-bar")?.getBoundingClientRect();
         const featuredMeta = document.querySelector(".featured-meta")?.getBoundingClientRect();
         const featuredSource = document.querySelector<HTMLElement>(
@@ -4449,6 +4490,7 @@ test.describe("TECH Dashboard smoke", () => {
         return {
           bannerHeight: banner?.height ?? Number.POSITIVE_INFINITY,
           mainY: main?.y ?? Number.POSITIVE_INFINITY,
+          topRankTop: topRank?.top ?? Number.NEGATIVE_INFINITY,
           topRankBottom: topRank?.bottom ?? Number.POSITIVE_INFINITY,
           visibleBottom: Math.min(window.innerHeight, footer?.top ?? window.innerHeight),
           footerHeight: footer?.height ?? Number.POSITIVE_INFINITY,
@@ -4471,6 +4513,9 @@ test.describe("TECH Dashboard smoke", () => {
       expect(metrics.featuredMetaHeight, `${lang}: tablet Featured metadata stays within two rows`).toBeLessThanOrEqual(50);
       expect(metrics.featuredSourceClipped, `${lang}: long Featured source labels use ellipsis instead of adding rows`).toBe(true);
       expect(metrics.sourceLabelsRecoverable, `${lang}: truncated source labels expose their full value`).toBe(true);
+      // The picture-card Top-3 (2026-12-15) still fits one tablet viewport,
+      // clear of the fixed footer, once it is scrolled into view.
+      expect(metrics.topRankTop, `${lang}: tablet ranked Top-3 starts inside the viewport`).toBeGreaterThanOrEqual(0);
       expect(metrics.topRankBottom, `${lang}: tablet ranked Top-3 keeps a safe gap above the fixed footer`).toBeLessThanOrEqual(
         metrics.visibleBottom - 8,
       );

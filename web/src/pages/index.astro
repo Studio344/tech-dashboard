@@ -540,6 +540,7 @@ const homeJsonLd = {
               const destination = entryDestination(e);
               const decisionTopic = decisionTopicKey(e);
               const rankPhoto = hasUsablePhoto(e);
+              const rankSourceLabel = sourceLabel(e.source, e.url);
               return (
                 <li
                   class={`top-rank-item rank-${i + 1}`}
@@ -548,6 +549,23 @@ const homeJsonLd = {
                   data-card-kind={rankPhoto ? "photo" : "cover"}
                   style={`--cat-color:${meta?.color ?? "#8a847e"};--c:${meta?.color ?? "#8a847e"}`}
                 >
+                  {/* The card's whole panel is its media: the stored photo when it
+                      passes the B1 rule, otherwise the category cover (the same
+                      media as the timeline cards). The cover is the base layer,
+                      so a photo that fails to load falls back to it in the same
+                      box, and a scrim keeps the text above it readable. */}
+                  <span class="rank-bg hd-cover-art" data-p={coverPattern(e.id)} aria-hidden="true">
+                    <span class="hd-init">{meta?.initial ?? e.category.slice(0, 2)}</span>
+                    {rankPhoto && (
+                      <img
+                        src={e.image!.src}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onerror="this.remove()"
+                      />
+                    )}
+                  </span>
                   <span class="medal" aria-hidden="true">{i + 1}</span>
                   <a
                     class="rank-content-link"
@@ -556,22 +574,6 @@ const homeJsonLd = {
                     rel={destination.rel}
                     data-detail-destination={destination.external ? "source" : "internal"}
                   >
-                    {/* Same media as the timeline cards: the stored photo when it
-                        passes the B1 rule, otherwise the category cover. The
-                        cover is the base layer, so a photo that fails to load
-                        falls back to it in the same box. */}
-                    <span class="rank-thumb hd-cover-art" data-p={coverPattern(e.id)} aria-hidden="true">
-                      <span class="hd-init">{meta?.initial ?? e.category.slice(0, 2)}</span>
-                      {rankPhoto && (
-                        <img
-                          src={e.image!.src}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          onerror="this.remove()"
-                        />
-                      )}
-                    </span>
                     <span class="rank-title">
                       {(() => {
                         const ja = titleForLangWithFallback(e, "ja");
@@ -611,14 +613,14 @@ const homeJsonLd = {
                       </span>
                     </span>
                   </a>
+                  {/* Source name is plain text: the card itself is the link, and
+                      a second outbound control inside it competed with it. */}
                   <span class="rank-meta">
-                    <SourceDisclosure
+                    <span
                       class="rank-source"
-                      label={sourceLabel(e.source, e.url)}
-                      href={canonicalSourceUrl(e.url)}
-                      authorityJa={rankAuthority.ja}
-                      authorityEn={rankAuthority.en}
-                    />
+                      data-source-authority={rankAuthority.kind}
+                      title={`${rankSourceLabel} · ${rankAuthority.en}`}
+                    >{rankSourceLabel}</span>
                     <time class="rank-time mono" datetime={e.publishedAt} data-relative-time>{relativeTime(e.publishedAt, now)}</time>
                     {stale && (
                       <span class="rank-freshness stale">

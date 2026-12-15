@@ -147,6 +147,14 @@ article.featured.hd-lead-text .article-share[data-share-variant="featured"] {
   inset-inline-end: 10px;
 }
 article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
+/* Phones: the compact panel is only a few text rows tall, so the cover
+   pattern's lines (data-p 0/3: rules every 14px or every third of the
+   height, plus a 6px edge bar) land between the title, meta and summary
+   rows and read as dividers. The panel stays one plain surface; the
+   initials keep the cover identity. Photo and cover leads alike. */
+@media (max-width: 720px) {
+  article.featured.hd-lead .featured-body.hd-cover-art::before { display: none; }
+}
 
 @media (min-width: 721px) {
   article.featured.hd-lead {
@@ -477,6 +485,24 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   }
   .hd-card .hd-media,
   .hd-card .hd-media.hd-cover-art { height: auto; min-height: var(--hd-media-h); }
+  /* One article = one surface: media, summary and source/share row sit on a
+     single plate, and the space between plates separates articles. Padding
+     goes on the text rows (not the card) so media and text keep the full
+     card width; the hairline is an inset shadow, not a border, for the same
+     reason. The title band contract (inside the media, flush to its bottom)
+     is unchanged. */
+  article.card.hd-card,
+  article.card.hd-card:hover {
+    background: var(--surface);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--border);
+    margin-bottom: 14px;
+  }
+  .hd-card .hd-media,
+  .hd-card .hd-media.hd-cover-art { border-radius: 8px 8px 0 0; }
+  .hd-card .hd-text { padding: 10px 12px 0; }
+  .hd-card .hd-foot { padding: 8px 12px 12px; }
+  .hd-card:has(.hd-t a:focus-visible) { border-radius: 8px; }
 }
 
 /* ---------- Home "次に見る Top 3" ----------
@@ -683,15 +709,21 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     padding-inline: 6px;
   }
 }
-/* Phones stack the cards, so each one is shorter (3 title lines) and the
-   whole panel still fits between the header and the tabbar on a 667px
-   screen (smoke.spec.ts "Top 3 stays above the mobile tabbar"). */
+/* Phones stack the cards, so each one is compact: the card is as tall as
+   its text (minimum = a two-line title, so a one-line title keeps the
+   rhythm), tighter padding and gaps. The title keeps its 3-line clamp
+   (smoke.spec.ts "mobile article titles are not clipped mid-title"). The
+   picture still fills the whole card behind the scrim, and the whole panel
+   fits between the header and the tabbar on a 667px screen (smoke.spec.ts
+   "Top 3 stays above the mobile tabbar"). */
 @media (max-width: 720px) {
+  .top-rank .top-rank-list { gap: 6px; }
   .top-rank .top-rank-item {
     grid-template-columns: 24px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    min-height: 132px;
-    padding: 10px 12px 10px 8px;
+    min-height: 100px;
+    row-gap: 4px;
+    padding: 8px 12px 8px 8px;
   }
   .top-rank .top-rank-item .medal {
     grid-column: 1;
@@ -707,8 +739,10 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     grid-column: 2;
     grid-row: 2;
   }
+  .top-rank .top-rank-item .rank-content-link { row-gap: 2px; }
   .top-rank .top-rank-item .rank-title {
     font-size: 16px;
+    line-height: 1.34;
     -webkit-line-clamp: 3;
   }
 }

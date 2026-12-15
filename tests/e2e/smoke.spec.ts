@@ -1358,20 +1358,30 @@ test.describe("TECH Dashboard smoke", () => {
     // so below 1181px it folds into the main column (between the decision
     // list and the article list) instead of disappearing; only its insight
     // cards stay hidden, as the whole rail used to be.
+    // Since 2026-12-16 (reader request) the folded column is split visually:
+    // the category filter stays right above the article list it filters and
+    // the Daily Summary moves after the list. The DOM still keeps both in the
+    // side column, so the aside has no box of its own here (display:
+    // contents); measure the filter and the digest instead.
     const expectFoldedRail = async (width: number) => {
       await expect(rail.locator(":scope > .side-card").first(), `${width}px hides the insight cards`).toBeHidden();
       await expect(rail.locator("[data-daily-summary]"), `${width}px keeps the Daily Summary`).toBeVisible();
       await expect(rail.locator("[data-category-filter]"), `${width}px keeps the category filter`).toBeVisible();
       const folded = await page.evaluate(() => {
-        const railBox = document.querySelector(".layout aside.right.home-right")!.getBoundingClientRect();
+        const filterBox = document.querySelector("[data-category-filter]")!.getBoundingClientRect();
+        const digestBox = document.querySelector("[data-daily-summary]")!.getBoundingClientRect();
         const timelineBox = document.querySelector("#timeline")!.getBoundingClientRect();
+        const sameColumn = (box: DOMRect) =>
+          Math.abs(box.left - timelineBox.left) <= 1 && Math.abs(box.right - timelineBox.right) <= 1;
         return {
-          sameColumn: Math.abs(railBox.left - timelineBox.left) <= 1 && Math.abs(railBox.right - timelineBox.right) <= 1,
-          aboveArticles: railBox.bottom <= timelineBox.top + 1,
+          sameColumn: sameColumn(filterBox) && sameColumn(digestBox),
+          filterAboveArticles: filterBox.bottom <= timelineBox.top + 1,
+          digestAfterArticles: digestBox.top >= timelineBox.bottom - 1,
         };
       });
       expect(folded.sameColumn, `${width}px folds the side column into the main column`).toBe(true);
-      expect(folded.aboveArticles, `${width}px keeps the folded column above the article list`).toBe(true);
+      expect(folded.filterAboveArticles, `${width}px keeps the category filter above the article list`).toBe(true);
+      expect(folded.digestAfterArticles, `${width}px shows the Daily Summary after the article list`).toBe(true);
     };
     await page.setViewportSize({ width: 1180, height: 900 });
     await settleLayout();
@@ -2493,7 +2503,9 @@ test.describe("TECH Dashboard smoke", () => {
       // The digest summarises the day, so it must not sit below a run of
       // Timeline cards -- those are ordered newest-day-first and pushed
       // yesterday's articles above it. It now renders once, directly after the
-      // "today's decision list" section and before the article list.
+      // "today's decision list" section and before the article list, in
+      // source order. These source-order checks hold at every width; the
+      // visual order differs once the side column folds (checked below).
       const placement = await digest.evaluate((element) => ({
         timelineCardsBefore: Array.from(document.querySelectorAll("main article.card"))
           .filter((card) => Boolean(card.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING))
@@ -2521,12 +2533,32 @@ test.describe("TECH Dashboard smoke", () => {
       ).toBe(true);
       expect(
         placement.beforeFilter,
-        `${viewport.width}px keeps the digest above the category filter`,
+        `${viewport.width}px keeps the digest before the category filter in source order`,
       ).toBe(true);
       expect(
         placement.beforeTimeline,
-        `${viewport.width}px keeps the digest above the article list`,
+        `${viewport.width}px keeps the digest before the article list in source order`,
       ).toBe(true);
+      if (viewport.width <= 1180) {
+        // Folded side column (reader request, 2026-12-16): the Daily Summary
+        // is shown after the article list, and the category filter stays
+        // right above the list it filters.
+        const visual = await page.evaluate(() => {
+          const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+          const digestBox = box("[data-daily-summary]");
+          const filterBox = box("[data-category-filter]");
+          const timelineBox = box("#timeline");
+          const topRankBox = box(".top-rank");
+          return {
+            digestAfterArticles: digestBox.top >= timelineBox.bottom - 1,
+            filterAboveArticles: filterBox.bottom <= timelineBox.top + 1,
+            filterAfterTopRank: filterBox.top >= topRankBox.bottom - 1,
+          };
+        });
+        expect(visual.digestAfterArticles, `${viewport.width}px shows the digest after the article list`).toBe(true);
+        expect(visual.filterAboveArticles, `${viewport.width}px keeps the category filter above the article list`).toBe(true);
+        expect(visual.filterAfterTopRank, `${viewport.width}px keeps the category filter after the Top 3`).toBe(true);
+      }
 
       const metrics = await digest.evaluate((element) => {
         const spark = element.querySelector<HTMLElement>(".spark");
@@ -2750,6 +2782,61 @@ test.describe("TECH Dashboard smoke", () => {
         }
       }
     }
+  });
+
+  // Phone grouping (2026-12-16, user report on a 390px device):
+  //  - the lead panel is one plain surface: the cover pattern (lines every
+  //    third of the height / every 14px) is off, so no rule crosses the text;
+  //  - Top 3 cards are compact (no fixed 132px floor; 3-line clamp kept);
+  //  - each timeline article (media + summary + source/share row) is one
+  //    surface, separated from the next one by page background.
+  test("phone lead, Top 3 and timeline cards read as compact single surfaces", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const leadPattern = await page.locator("article.featured.hd-lead .featured-body").evaluate(
+      (body) => getComputedStyle(body, "::before").display,
+    );
+    expect(leadPattern, "lead panel draws no cover-pattern lines on a phone").toBe("none");
+
+    const rank = await page.locator(".top-rank-item").evaluateAll((items) => items.map((item) => {
+      const card = item.getBoundingClientRect();
+      const title = item.querySelector<HTMLElement>(".rank-title")!;
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+      return {
+        height: card.height,
+        titleLines: Math.round(title.getBoundingClientRect().height / lineHeight),
+      };
+    }));
+    expect(rank).toHaveLength(3);
+    for (const [index, card] of rank.entries()) {
+      // padding 16 + title lines + gaps/summary/meta ~44: 2 lines ~103px,
+      // 3 lines ~124px; a 1-line title sits on the 100px card floor.
+      const budget = Math.max(100.5, 16 + card.titleLines * 21.5 + 50);
+      expect(card.height, `Top 3 card ${index + 1} stays compact for ${card.titleLines} title lines`)
+        .toBeLessThanOrEqual(budget);
+    }
+
+    const cards = page.locator('article.card.hd-card:not([data-catvis="muted"])');
+    await expect(cards.first()).toBeVisible();
+    const surfaces = await cards.evaluateAll((nodes) => nodes.slice(0, 2).map((node) => {
+      const rect = node.getBoundingClientRect();
+      const foot = node.querySelector<HTMLElement>(".hd-foot")!.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        footBottom: foot.bottom,
+        background: getComputedStyle(node).backgroundColor,
+        pageBackground: getComputedStyle(document.body).backgroundColor,
+      };
+    }));
+    expect(surfaces).toHaveLength(2);
+    for (const [index, surface] of surfaces.entries()) {
+      expect(surface.background, `timeline card ${index + 1} is a filled surface`).not.toBe("rgba(0, 0, 0, 0)");
+      expect(surface.background, `timeline card ${index + 1} differs from the page`).not.toBe(surface.pageBackground);
+      expect(surface.footBottom, `timeline card ${index + 1} source/share row sits on the card`)
+        .toBeLessThanOrEqual(surface.bottom + 0.5);
+    }
+    expect(surfaces[1]!.top - surfaces[0]!.bottom, "page background separates two articles").toBeGreaterThanOrEqual(10);
   });
 
   test("featured hero and top-3 are not low-signal release builds", async ({ page }) => {

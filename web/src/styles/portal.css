@@ -4697,9 +4697,10 @@ body {
  *              track: the side column lines up with the rail and sits beside
  *              the decision list and articles, and still adds to main's
  *              height instead of escaping it.
- *   <= 1180px  the side column folds into the main column in DOM order
- *              (decision list -> side column -> articles); the insight cards
- *              stay hidden there, as the rail did before. */
+ *   <= 1180px  the side column folds into the main column: decision list ->
+ *              category filter -> articles -> Daily Summary (visual order
+ *              only, see the max-width: 1180px block below); the insight
+ *              cards stay hidden there, as the rail did before. */
 .layout:has(> main.home-main) {
   /* Must match the base .layout rail track and gap (and the 1181-1359px
      override below), so the overflowing track lands on the rail track. */
@@ -4828,6 +4829,32 @@ main.home-main > aside.home-right > .digest {
 
   main.home-main > aside.home-right > .side-card {
     display: none;
+  }
+
+  /* Folded, the Daily Summary follows the article list (reader request,
+     2026-12-16) while the category filter stays right above the list it
+     filters. Only the visual order changes: the DOM keeps the digest inside
+     aside.home-right and inside [data-category-filter-scope], so the desktop
+     rail and the filter wiring are untouched. main becomes one flex column
+     and the side column hands its children to it (display: contents), so
+     the digest can take order: 1 and land after #timeline. */
+  main.home-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main.home-main > * {
+    min-width: 0;
+  }
+
+  main.home-main > aside.right.home-right {
+    display: contents;
+  }
+
+  main.home-main > aside.home-right > .digest {
+    order: 1;
+    /* The same 12px the folded blocks keep between each other. */
+    margin-top: 12px;
   }
 }
 

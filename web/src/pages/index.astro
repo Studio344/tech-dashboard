@@ -686,4 +686,42 @@ const homeJsonLd = {
 
     <TimelineRightRail entries={primaryEntries} now={now} label="Timeline insights" />
   </div>
+
+  <script>
+    // Whole-lead click: a click anywhere on the Spotlight lead (photo or panel)
+    // follows the title link, which stays the only link and the only focus
+    // stop. A CSS stretched link cannot reach the photo here because the panel
+    // (.featured-body.hd-cover-art) is itself the positioned box that anchors
+    // the cover pattern and initials. Controls inside the lead (share button,
+    // source disclosure, any link) keep their own behaviour, and a click that
+    // ends a text selection does not navigate.
+    const lead = document.querySelector<HTMLElement>("article.featured.hd-lead");
+    const link = lead?.querySelector<HTMLAnchorElement>(".featured-title a[href]");
+    if (lead && link) {
+      const OWN_CONTROLS = "a, button, summary, details, input, select, textarea, label, [role='button']";
+      const isPanelClick = (event: MouseEvent): boolean => {
+        if (event.defaultPrevented) return false;
+        const target = event.target;
+        if (!(target instanceof Element) || target.closest(OWN_CONTROLS)) return false;
+        const selection = window.getSelection();
+        return !selection || selection.isCollapsed || selection.toString().trim() === "";
+      };
+      const openInNewTab = (): void => {
+        window.open(link.href, "_blank", "noopener");
+      };
+      lead.dataset.leadClickable = "";
+      lead.addEventListener("click", (event) => {
+        if (event.button !== 0 || !isPanelClick(event)) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey) {
+          openInNewTab();
+          return;
+        }
+        link.click();
+      });
+      lead.addEventListener("auxclick", (event) => {
+        if (event.button !== 1 || !isPanelClick(event)) return;
+        openInNewTab();
+      });
+    }
+  </script>
 </Portal>

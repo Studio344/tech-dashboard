@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T02:01:01.262Z",
-  "count": 456,
+  "generatedAt": "2026-12-14T23:31:07.941Z",
+  "count": 463,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -13188,44 +13188,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T00:39:28.677Z"
     },
-    "0f7af06fca162885": {
-      "bodyJa": "GitHub Code Quality の upload-code-coverage アクションが、アップロードされるカバレッジレポートが Cobertura XML 形式かどうかを検証するようになった。非対応の形式であればアップロードのステップが失敗し、問題をワークフロー実行の段階で把握できる。\n\n## 無効な形式で失敗する\n\n検証の結果、Cobertura XML ではないと判断されたファイルは、アップロードのステップが失敗する。Actions のログには次のエラーが表示される。\n\nThis file is not a Cobertura XML report. Upload a Cobertura XML report.\n\n従来は、こうしたアップロードも成功したように見えていた。ところが実際にはカバレッジがプルリクエストに表示されず、原因が分かりにくい状態だった。今回の変更で、ワークフロー実行の中で問題に気づけるようになり、次に取るべき対応も明確になったと説明されている。\n\n## エラーが出たときの対処\n\nこのエラーでワークフローが失敗し始めた場合の対処は二つ示されている。一つは、テストフレームワークが Cobertura XML を出力するよう設定すること。もう一つは、アップロードのステップより前に、レポートを Cobertura XML へ変換することである。\n\n## 有効なレポートへの処理は寛容に\n\n形式の検証が厳しくなる一方で、有効な Cobertura レポートの処理は従来より寛容になった。細かな構造上の問題があっても、それだけでレポートが拒否されることはなくなった。\n\nまた、使える行番号やヒット数を持たない個別の行があった場合は、レポート全体を破棄せず、その行だけをスキップする。一部のデータに不備があっても、残りの行のカバレッジ情報は処理される仕組みだ。\n\n## 影響のまとめ\n\n今回の変更で、形式が誤っているレポートは明示的なエラーとして表れ、静かに失敗してプルリクエストにカバレッジが出ない事態を避けられる。一方、形式が正しく、軽微な不備がある程度のレポートは、これまでより受け入れられやすくなる。\n\n自分のワークフローでこのエラーが出た場合は、出力形式の設定か変換ステップの追加を確認することになる。",
-      "bodyEn": "## Cobertura XML format check\n\nThe GitHub Code Quality upload-code-coverage action now verifies that a coverage report is in Cobertura XML format. This matters because, according to the announcement, bad uploads used to look successful while no coverage appeared on pull requests, leaving teams without a clue about what went wrong.\n\nIf the report is not in a supported format, the upload step fails. The Actions log then shows this error: \"This file is not a Cobertura XML report. Upload a Cobertura XML report.\"\n\n## Failing instead of silent success\n\nPreviously, uploads of unsupported reports appeared to succeed, yet no coverage showed up on pull requests. The change moves the signal earlier. According to the source, the problem is now visible in the workflow run itself, with a clear next step, rather than surfacing only as missing coverage on a pull request.\n\nFor workflows that begin failing with this error, the source gives two remedies. One is to configure the test framework to output Cobertura XML. The other is to convert the existing report to Cobertura XML before the upload step runs.\n\n## More forgiving processing\n\nThe announcement also describes changes to how valid Cobertura reports are handled. Reports are no longer rejected because of minor structural issues. In addition, when individual lines lack a usable line number or hit count, those lines are skipped instead of the whole report being discarded.\n\nTaken together, the two changes work in opposite directions on strictness. Reports in the wrong format now fail loudly at upload, while valid Cobertura reports with small flaws are more likely to be processed, with only the unusable lines left out.\n\n## What teams may notice\n\nThe practical effect is on workflow runs. A workflow that previously passed with a mismatched report format may now fail at the upload step with the error above. Teams that see it can fix the report format using one of the two approaches described, and the upload step should then proceed. Teams whose reports are already valid Cobertura XML should find processing tolerant of minor structural problems and of individual lines that cannot be read.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "アップロードが成功に見えるのに、PRにカバレッジが出ないことがあったの？ 今回はそこがどう変わるのかな？",
-          "en": "Uploads looked successful, but no coverage showed up on PRs? What changes now?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、レポートがCobertura XML形式かを確認するようになったとあります。違えばステップが失敗し、ログにエラーが出ます。",
-          "en": "The post says the action now checks for Cobertura XML. If it's not, the step fails and the Actions log shows an error."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、失敗してもすぐ原因に気づけるから、直す人は助かるってこと？",
-          "en": "So people can spot the cause right away and fix it. Is that who this helps?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。以前は気づきにくかった問題が、ワークフローの実行時に分かります。テストの出力設定を変えるか、アップロード前に変換すればいいと書かれています。",
-          "en": "Yes. A problem that was easy to miss now shows up in the workflow run. The post suggests changing your test output or converting before upload."
-        },
-        {
-          "s": "a",
-          "ja": "Cobertura XMLじゃないと失敗するようになって、有効なレポートは少し寛容になったんだね。",
-          "en": "So non-Cobertura reports now fail, but valid Cobertura ones are handled more forgivingly. Right?"
-        },
-        {
-          "s": "b",
-          "ja": "うん。軽微な構造の問題では拒否せず、行番号や回数が使えない行だけ飛ばすそうだよ。ただ、形式が違うと失敗する点は確認しておこう。",
-          "en": "Right. Minor structural issues won't reject a report, and unusable lines get skipped. Still, a wrong format will fail, so check that."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T01:38:01.525Z"
-    },
     "3517424a62574db3": {
       "bodyJa": "MetaのEngineering blogが、Tritonの拡張である「Triton Low-Level Extensions(TLX)」の開発経緯を紹介している。TLXは、Tritonの生産性の高いプログラミングモデルを保ったまま、GPU性能の最適化を後押しすることを狙った拡張で、大規模な本番ML向けのハードウェアネイティブなGPUコンパイラとして位置づけられている。\n\n## TLXとは\n\nTLXはTritonに対する拡張という位置づけで、GPU性能を最適化したいエンジニアを支援するものだと説明されている。ここで重視されているのは、Tritonがもともと備えている「書きやすさ」を手放さないことだ。低レベルの制御を足しながらも、Tritonのプログラミングモデルは維持される。\n\n## 明示的な制御\n\nTLXの中核は、ワープグループ単位とクラスタ単位のオーケストレーションを、開発者が明示的に記述できるようにする点にある。これにより、開発者は新しいハードウェアの機能を取り入れつつ、開発の速度(velocity)を犠牲にしないで済むとされる。\n\nつまりTLXは、抽象度の高いTritonの記述と、ハードウェアに寄り添った低レベルの制御との間を埋める手段として設計されている。性能を追い込みたい場面でだけ、より細かな指示を加えられる構図だ。\n\n## 性能向上の対象\n\nTLXは、RecSys(推薦システム)の学習、RecSysの推論、大規模LLMの事前学習といった領域で性能向上を示したと紹介されている。いずれも本番環境で大規模に動かされるワークロードであり、タイトルにある「大規模な本番ML」という文脈と重なる。\n\n投稿は、現代のGPUアーキテクチャに関する議論から説き起こしているが、その詳細や、設計・実装の具体的な内容は元記事本文で語られている。GPU最適化に取り組む開発者にとっては、Tritonの使い勝手を保ちながら新しいGPUの機能に手を伸ばす方法を知る手がかりになるだろう。",
       "bodyEn": "## TLX extends Triton\n\nMeta's engineering blog describes Triton Low-Level Extensions (TLX), an extension to Triton aimed at helping engineers optimize GPU performance while keeping Triton's productive programming model. The topic matters for teams running production machine learning at scale, where GPU efficiency is a central concern and where new hardware capabilities need to be adopted without slowing development.\n\nThe post is titled \"How We Built TLX: A Hardware-Native GPU Compiler for Production ML at Scale,\" and it was published on Engineering at Meta. It presents TLX as a hardware-native approach rather than a replacement for Triton, since the extension is built on top of Triton and retains its programming model.\n\n## Explicit warp-group and cluster control\n\nThe technical point the announcement highlights is that TLX introduces explicit warp-group and cluster-level orchestration. In practice, this means developers can direct how work is organized at those levels instead of leaving every decision to the compiler. According to the source, this lets developers adopt new hardware capabilities without sacrificing velocity.\n\nThe framing is a balance between two goals: access to lower-level hardware features and the speed of development that Triton's model provides. TLX is positioned as a way to get both, with the added control sitting alongside the existing Triton workflow rather than forcing engineers to abandon it.\n\n## Production results\n\nThe source states that TLX has demonstrated performance improvements in three areas: RecSys training, RecSys inference, and large-scale LLM pretraining. These are the workloads named in the announcement as showing gains. The material provided does not give specific benchmark figures, hardware models, or comparison baselines, so the size of the improvements is not something this summary can quantify.\n\nThe post also begins to discuss how modern GPU architectures are evolving, which is the context for adding finer-grained control, though the remainder of that discussion is found in the full article on Engineering at Meta.\n\n## Why it matters\n\nFor developers working on GPU optimization, the main takeaway is that TLX offers a route to use newer GPU features through explicit warp-group and cluster-level programming while staying within Triton. The reported gains across recommendation system and LLM pretraining workloads suggest the approach has been exercised on production-scale machine learning, according to Meta's own account.",
@@ -14821,82 +14783,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T11:25:46.544Z"
-    },
-    "385a02589ce084f5": {
-      "bodyJa": "Cursorに、新しい実行モード「Auto-review Run Mode(自動レビュー)」が加わった。承認を求める回数を減らしつつ、より安全に実行できるようにすることで、Cursorがより長時間作業できるようにするモードだと説明されている。\n\n## 自動レビューの対象\n\n自動レビューが適用されるのは、Shell、MCP、Fetch のツール呼び出しである。これらの呼び出しは、内容に応じて扱いが分かれる。許可リストに登録済みの呼び出しはすぐに実行され、サンドボックス化できる呼び出しはサンドボックス内で実行される。\n\nあらかじめ許可されているものや、隔離された環境で動かせるものについては、そのつど承認を待たずに処理が進む仕組みである。\n\n## 分類サブエージェント\n\n許可リストにもサンドボックスにも当てはまらない、その他のエージェントのアクションは、すべて分類サブエージェントに送られる。この分類サブエージェントが、呼び出しを許可するか、別のアプローチを試すか、あるいは承認を求めるかを判断する。\n\nすべてを人の承認に回すのではなく、判断の一部をこのサブエージェントが担う。承認を求める場面が減るのは、こうした振り分けがあるためだと考えられる。\n\n## 承認と実行の設定\n\n実行モードは Settings > Cursor Settings > Agents > 承認と実行 から設定する。あわせて、カスタムの指示を与えることで、分類エージェントの動作を調整することもできる。\n\nエージェントに長時間の作業を任せたい開発者にとって、承認の回数を抑えながら安全面にも配慮した選択肢が加わった形だ。",
-      "bodyEn": "## Auto-review Run Mode\n\nCursor has introduced Auto-review Run Mode, a new execution mode. According to the changelog, it is designed to let Cursor work for longer stretches by reducing how often it asks for approval while still allowing safer execution. That matters for anyone running extended agent tasks that would otherwise be interrupted by repeated prompts.\n\n## Which Tool Calls Are Covered\n\nThe changelog says auto-review applies to Shell, MCP, and Fetch tool calls. Rather than treating every call the same way, it sorts them by how they can be handled.\n\nCalls that are on the allowlist run immediately. Calls that can be sandboxed run inside the sandbox. According to the source, these two paths cover the cases that do not need further judgment.\n\n## The Classifier Subagent\n\nAll other agent actions go to a classifier subagent. The announcement says this subagent decides among three outcomes: allow the call, try a different approach, or ask for approval. Approval is therefore still part of the flow, but it is only one possible result of the classification step. That is how the mode aims to cut the number of approval requests without removing them altogether.\n\n## Where to Configure It\n\nThe run mode is set under Settings > Cursor Settings > Agents, in the section labeled approvals and execution (承認と実行). The changelog also notes that users can supply custom instructions to adjust how the classifier agent behaves. This gives some control over the classifier's decisions, though the source does not describe what such instructions might look like.\n\nThe source frames the feature around autonomous, longer-running work: fewer approval interruptions, with allowlisting, sandboxing, and classifier review as the mechanisms that keep execution safer. Beyond the tool types, routing paths, and settings location described above, the changelog entry gives no further specifics.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "承認を求める回数が減るって、どうやって決めてるの？全部ゆるくなるだけじゃないよね？",
-          "en": "It asks for approval less often, but how does it decide? It's not just loosening everything, right?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、許可リスト登録済みの呼び出しはすぐ実行、サンドボックス化できるものはその中で実行です。それ以外は分類サブエージェントが判断します。",
-          "en": "Per the post, allowlisted calls run right away, and ones that can be sandboxed run inside a sandbox. Everything else goes to a classifier subagent to decide."
-        },
-        {
-          "s": "a",
-          "ja": "分類サブエージェントは、何を決めてくれるの？長い作業をする人には助かりそう？",
-          "en": "What does the classifier subagent decide? Would that help people running long tasks?"
-        },
-        {
-          "s": "b",
-          "ja": "許可する、別のやり方を試す、承認を求める、の三択です。中断が減るので、長時間の自律的な作業に向いたモードだと書かれています。",
-          "en": "It picks one: allow the call, try another approach, or ask for approval. Fewer interruptions, so the article frames it as suited to longer autonomous work."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、手がかからない作業は任せて、あやしいときだけ聞いてくれるんだね。設定も自分でできるの？",
-          "en": "So it handles routine stuff and only asks when something's off. Can I adjust it myself?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、Settings の「承認と実行」で実行モードを選べます。カスタム指示で分類エージェントの動きも調整できますが、対象はShell、MCP、Fetchの呼び出しです。",
-          "en": "Yes, pick the run mode under Approvals & Run in Settings, and tune the classifier with custom instructions. Just note it applies to Shell, MCP, and Fetch calls."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T11:26:41.264Z"
-    },
-    "6b26acda64a14adb": {
-      "bodyJa": "Hugging Faceのブログが、AIエージェントの分野で混同されがちな「ハーネス」「スキャフォールド」といった用語を整理する記事を公開した(2026年5月25日付)。エージェントシステムを作る開発者が、共通の語彙で正確に意思疎通できるようにすることが主眼とされる。\n\n## 言葉が理解を追い越す\n\n記事は、変化の速い分野では語彙の進化が共通理解の形成よりも速くなりがちだという指摘から始まる。用語の意味は曖昧になり、異なる文脈で使い回され、十分に説明されないまま考えの略称として流通するようになる、と述べられている。\n\nAIエージェントの分野でも同じことが起きているという。概念が混ざり合い、名前が付け替えられるものがある一方、数か月だけ広く使われて静かに姿を消すものもあるとされる。\n\n## 初学者にも実務者にも負担\n\nこうした状況は、分野に入ったばかりの人にとって圧倒されるものになり得る。記事はさらに、最新の動向を追い続けている実務者にとっても同じように負担になると説明している。用語が不安定であることの影響は、経験の浅い人だけにとどまらないという整理である。\n\n## ICLR 2026後の問い\n\n記事は具体例として、著者の一人である @ariG23498 がICLR 2026の後に投稿した質問を紹介している。内容は「エージェントの文脈で『ハーネス』『スキャフォールド』という言葉は何を意味しているのか」というもので、この混乱をよく表した問いだと位置づけられている。\n\n## 共通語彙という目的\n\n記事全体の趣旨は、混同されやすい用語を整えたうえで、エージェントシステムを構築する開発者が互いに正確に伝え合える共通の語彙を示すことにある。「ハーネス」と「スキャフォールド」はその代表的な例として取り上げられており、用語の意味をそろえること自体が、開発現場での議論を明確にするための土台になるという考え方が示されている。",
-      "bodyEn": "The Hugging Face blog post \"ハーネス、スキャフォールド――AIエージェント用語を正しく理解する\" (understanding AI agent terminology correctly), published on 25 May 2026, addresses the confusing vocabulary around AI agents. Two of the terms it focuses on are \"harness\" and \"scaffold.\" The topic matters because, as the post describes it, the language of a fast-moving field can drift away from the understanding people share about it.\n\n## Vocabulary Outpaces Understanding\n\nThe post opens with a general observation: when a field evolves quickly, its vocabulary often evolves faster than its shared understanding. Terms start to blur, get reused in different contexts, or become shorthand for ideas that are never fully explained.\n\nAccording to the authors, this is happening now in the field of AI agents. Concepts are getting mixed together, some are renamed, and others are widely used for a few months before quietly disappearing. The post says this can be overwhelming for newcomers, and even for practitioners who are trying to keep up with the latest developments.\n\n## Harness and Scaffold\n\nThe post anchors the problem in a specific moment. After ICLR 2026, one of its authors, @ariG23498, posted a question that the authors say captured the confusion well: \"What do you mean by the terms 'harness' and 'scaffold' in the context of agents?\"\n\nThe question shows that even commonly used terms can be hard to pin down when people use them in different ways. The two words are the central examples of that ambiguity in the piece.\n\n## Toward a Shared Vocabulary\n\nThe stated aim of the article is to clarify commonly confused agent terminology, including \"harness\" and \"scaffold.\" It does this by offering a shared vocabulary. The practical benefit it points to is that developers building agent systems can communicate more precisely with one another.\n\nFor readers who feel lost in the shifting language of agents, the post is meant as a way to sort out which terms mean what, so that discussions about building agents rest on common definitions.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T11:28:28.524Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "言葉が混ざったり、数か月だけ流行って静かに消えたりするって書いてあって驚いた。これって大きいこと？",
-          "en": "Some terms get mixed up, or are popular for a few months and then quietly vanish? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "けっこう大きいと思う。記事だと、言葉の変化が理解より速くて、初心者も実務者も追いかけるのが大変になっているそうだよ。",
-          "en": "I think so. The article says vocabulary is moving faster than shared understanding, which overwhelms newcomers and even practitioners trying to keep up."
-        },
-        {
-          "s": "a",
-          "ja": "記事に出てくる「共通語彙」って、どういうもの？",
-          "en": "The article talks about a \"shared vocabulary.\" What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "みんなが同じ意味で使える言葉のそろえ方、くらいの意味だよ。それがあると、開発者同士がもっと正確に話せるようになる、というのがこの記事の狙い。",
-          "en": "Roughly, words everyone uses to mean the same thing. The article's point is that this helps developers talk about building agents more precisely."
-        },
-        {
-          "s": "a",
-          "ja": "私なら、「ハーネス」と聞かれたら、まず相手に何を指しているのか聞き返しちゃうかも。",
-          "en": "If someone said \"harness\" to me, I'd probably just ask what they mean by it first."
-        },
-        {
-          "s": "b",
-          "ja": "それ、いい使い方だと思う。この記事も、ICLR 2026のあとに出た「その言葉は何を指すの？」という問いが出発点だったよ。言葉は変わりやすいから、確認は大事だね。",
-          "en": "That's a good habit. The article itself began with that kind of question, posted after ICLR 2026. Since terms shift so fast, checking is wise."
-        }
-      ]
     },
     "b48afbec56bb8d9c": {
       "bodyJa": "OpenHands cloud 1.39.0 がリリースされた。変更の中心は「デフォルト組織」の扱いで、ユーザーの所属、イベントの振り分け先、ワークスペースの表示に関する機能が追加されている。\n\n## 既存ユーザーの移行\n\n「move existing users into the default org when first auto-added」(#14740)は、既存ユーザーが初めて自動的に追加される際に、そのユーザーをデフォルト組織へ移す変更である。あわせて #14752 では、最初にサインインしたユーザーをデフォルト組織のオーナーにし、組織を is_default フラグで追跡する仕組みが入った。デフォルト組織かどうかをフラグで管理する形になる。いずれも @ak684 による変更として記載されている。\n\n## 未申請イベントの転送\n\n#14745 では、単一組織(single-org)のインストールにおいて、未申請(unclaimed)の自動化イベントをデフォルト組織へルーティングする機能が追加された。どの組織にも紐づいていない自動化イベントの届け先が、デフォルト組織に定まることになる。対象は単一組織のインストールに限られている点に注意したい。\n\n## 個人ワークスペースの扱い\n\n#14741 では hide_personal_workspaces フラグが追加された。説明には「org-only OHE installs」向けとあり、組織のみで運用するインストールを想定した設定とされる。フラグ名からは個人ワークスペースを非表示にするための設定と読めるが、具体的な挙動の詳細までは示されていない。\n\n## switch_acp_model の追加\n\n組織関連以外では、feat(acp) として switch_acp_model プロキシエンドポイントが cloud conversations 向けに追加された。名称からは、クラウド上の会話で ACP のモデルを切り替えるためのプロキシ用エンドポイントと受け取れる。\n\n組織管理に関する一連の変更は、既存ユーザーの移行、最初のユーザーのオーナー化、イベントの振り分け、個人ワークスペースの非表示という四つの要素で構成されている。",
@@ -16798,6 +16684,462 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-09T20:08:43.020Z"
     },
+    "a359a419bac90efe": {
+      "bodyJa": "langchain-core のパッチ版 1.9.4 が公開された。公開日は 2026年12月10日（UTC）で、直前のバージョン 1.9.3 に続くリリースである。\n\n## 1.9.4 の公開内容\n\nリリースノートに挙げられている変更は、「release(core): 1.9.4」と題されたコミット（PR #42386）の1件だけである。これはバージョン番号を 1.9.3 から 1.9.4 へ進めるためのリリース用コミットで、個別の不具合修正や新機能を説明する項目は並んでいない。\n\n## 1.9.3 からの差分\n\nノートは「Changes since langchain-core==1.9.3」という形で、前版からの差分を示している。そこに載っているのは上記のコミットのみであり、今回の更新で動作や API がどう変わるのかは、この記載からは読み取れない。機能追加の記載もないため、位置づけとしてはパッチ版の定例更新とされる。\n\n## 署名付きコミット\n\nこのリリース用コミットは GitHub.com 上で作成され、GitHub の検証済み署名（verified signature）が付いていると表示されている。コミットの作成場所と署名の有無が、今回のリリースノートから確認できる付随情報のすべてである。\n\n依存パッケージを最新の状態に保ちたい開発者にとっては、langchain-core のバージョンを 1.9.3 から 1.9.4 へ揃えるかどうかを判断するための、最小限の更新情報という位置づけになる。変更の詳細を確かめたい場合は、PR #42386 を参照することになる。",
+      "bodyEn": "langchain-core 1.9.4 has been published as a patch release that follows version 1.9.3. The release notes are short, which matters for anyone deciding whether the update calls for any action in their projects.\n\n## Changes since 1.9.3\n\nThe release page, dated December 10, 2026, lists a single entry under the heading \"Changes since langchain-core==1.9.3\". That entry is \"release(core): 1.9.4\" and refers to pull request #42386. No other pull requests, fixes, or additions are listed for this version.\n\nBecause the page names only that one entry, it does not point to any new features, bug fixes, or behavior changes. The version number itself, a move from 1.9.3 to 1.9.4, signals a patch-level step in the 1.9 line.\n\n## The release commit\n\nThe page notes that the commit was created on GitHub.com and signed with GitHub's verified signature. That is the only extra detail attached to the entry. The listed change is the release commit tied to PR #42386, which carries the version designation for 1.9.4.\n\n## A routine update\n\nAccording to the summary of the release, this is a routine update. The only listed change is the version bump commit, and no new capabilities are noted. For developers who want to keep their dependencies current, 1.9.4 is simply the latest patch after 1.9.3.\n\nReaders who need more detail about what the release contains would have to look at the referenced pull request, #42386, since the release page itself offers no further description of the changes.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これを入れると、普段の開発で何か変わるのかな？",
+          "en": "If I update to this, does anything change in my day-to-day work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、1.9.3からの変更はバージョンを上げるコミット(#42386)だけで、新機能の記載はないよ。普段の使い方はほぼ変わらないかもね。",
+          "en": "The only listed change since 1.9.3 is the version bump commit, #42386, and no new features are noted. So your daily use probably stays about the same."
+        },
+        {
+          "s": "a",
+          "ja": "前の1.9.3ではできなかったことが、できるようになったりはしないの？",
+          "en": "So is there something 1.9.3 couldn't do that this version can?"
+        },
+        {
+          "s": "b",
+          "ja": "載っている変更はバージョン更新だけだから、機能面の違いは書かれていなくて、ここからは分からないんだ。",
+          "en": "Only the version bump is listed, so nothing here describes a difference in what it can do. I can't tell from this."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ今回は、新機能というより、依存を最新に保つための定例更新ってことなんだね。",
+          "en": "So this is less about new features and more a routine update to keep dependencies current, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね、そういう位置づけの更新だよ。中身が気になるなら、変更一覧にある #42386 を確かめてみるといいかも。",
+          "en": "Right, that's how the release reads. If you're curious about the details, PR #42386 in the change list would be the place to check."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T03:08:20.043Z"
+    },
+    "1e32b5ab3bf121ee": {
+      "bodyJa": "## v0.40.22の変更点\n\nOllama v0.40.22が2026年12月11日付で公開された。今回のリリースで示されている変更は、Qwen4向けのレンダラーと、EmbeddingGemmaの画像入力に関する2点である。推論モデルや埋め込みモデルをローカルで使う開発者に関わる内容とされる。\n\n## Qwen4の推論強度\n\nrenderersの変更として、Qwen4の推論強度（reasoning effort）について、モデルが対応するレベルだけを提示するようになった。タイトルどおりに読めば、Qwen4が扱わない強度レベルは選択肢として示されなくなる、という整理になる。\n\nこの変更は @dhiltgen によるもので、プルリクエスト番号は #20178 である。推論強度を指定して使う場面で、モデルごとの対応範囲に表示を合わせるための修正と位置づけられる。\n\n## EmbeddingGemmaの280トークン\n\nllm領域の変更として、EmbeddingGemmaの画像入力に、基準（リファレンス）となる280トークンの予算が割り当てられた。画像1件あたりに使うトークン数の目安が、この基準値に揃えられたことになる。\n\nこちらは @jaingaurav による変更で、プルリクエスト番号は #20157 である。埋め込みモデルで画像を扱う際のトークン予算に関わる調整といえる。\n\n## 変更履歴の範囲\n\n今回のリリースの変更履歴は、v0.40.21からv0.40.22-rc0までの差分として示されている。掲載されている変更はここで触れた2件で、いずれもモデル別の挙動を整える内容である。Qwen4やEmbeddingGemmaをローカルで利用している場合は、これらの挙動が変わる点を確認しておくとよい。",
+      "bodyEn": "## Ollama v0.40.22 release\n\nOllama v0.40.22 is a small release that touches two model-specific behaviors: how reasoning effort levels are presented for Qwen4, and how many tokens image inputs receive for EmbeddingGemma. For people running reasoning and embedding models locally, these changes affect which settings are offered and how image input is budgeted.\n\n## Qwen4 reasoning effort levels\n\nThe first change is titled \"renderers: advertise only Qwen4's reasoning effort levels,\" contributed by @dhiltgen in pull request #20178. According to the release notes, the renderer for Qwen4 now advertises only the reasoning effort levels that Qwen4 supports. In other words, the options exposed for this model are narrowed to the ones it actually handles, rather than listing levels beyond that set.\n\nThe notes do not list which specific levels are included, so the exact set remains something to check in the project itself.\n\n## EmbeddingGemma image budget\n\nThe second change is titled \"llm: give EmbeddingGemma 2 images the reference 280-token budget,\" contributed by @jaingaurav in pull request #20157. The release notes state that image inputs for EmbeddingGemma 2 are now assigned the reference budget of 280 tokens. The wording ties the figure to a reference value, which suggests the change aligns Ollama's handling with that baseline for image input.\n\nNo further detail is given about how the budget is applied or what the previous behavior was.\n\n## Release details\n\nThe release is tagged v0.40.22, and the changelog link compares v0.40.21 to v0.40.22-rc0. The page notes that the commit was created on GitHub.com and signed with GitHub's verified signature.\n\nTaken together, the release contains two listed changes: one that limits Qwen4's advertised reasoning effort levels to those it supports, and one that gives EmbeddingGemma 2 image inputs a 280-token reference budget. Anyone relying on either model locally may want to review the linked pull requests, #20178 and #20157, for the specifics.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "画像入力に280トークンって数字が出てきたけど、これって大きいことなの？",
+          "en": "There's a 280-token number for image inputs. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、EmbeddingGemma 2の画像に基準となる280トークンの予算を割り当てたと書かれているよ。大小の比較は載っていないから、基準をそろえる変更と受け取るのが無難かな。",
+          "en": "The post says EmbeddingGemma 2 images now get a 280-token reference budget. It doesn't compare that to anything, so I'd read it as setting a baseline."
+        },
+        {
+          "s": "a",
+          "ja": "「推論強度レベルだけを提示する」って、どういうことなんだろう？",
+          "en": "What does \"advertise only the reasoning effort levels\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "推論強度は、モデルにどれくらい考えさせるかの段階のことだよ。Qwen4が対応している段階だけを見せる、という変更だね。",
+          "en": "Reasoning effort is roughly how much thinking you ask the model to do. Now Qwen4 only shows the levels it actually supports."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあQwen4を試すとき、選べる強度だけ出るなら迷わなくて済みそう！",
+          "en": "So if I try Qwen4, seeing only the levels I can pick would keep me from guessing. Nice!"
+        },
+        {
+          "s": "b",
+          "ja": "迷いにくくなるかもね。ただ記事の記載は短いから、実際の見え方や挙動は自分で試して確かめたいところだよ。",
+          "en": "It might, yes. But the notes are short, so you'd want to try it yourself to see how it behaves in practice."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T04:08:01.101Z"
+    },
+    "435d8fb94b601d80": {
+      "bodyJa": "## Fusionはモデルではなくeffortを選ぶ\n\nCopilot Fusionは、モデルそのものを選ぶ代わりに「どれくらい頑張るか」を選ぶ機能だ。モデルピッカーの前で「結局どれが正解なのか」と迷う場面を減らす仕組みとして紹介されている。ただし、実際にどのパターンとモデルが動いているかは公式の説明だけでは見えにくく、筆者はセッションイベントを読む仕組みを自作して確かめた。\n\nピッカーで選ぶのはeffortで、Standard、High、Maxの3段階がある。どの実行パターンとどのモデルになるかは、effortとタスクの内容をもとにCopilotが実行時に決めると説明されている。Standardはタスクごとに1つのモデルを選ぶ、Autoに近い動きだという。\n\n## Single・Cascade・Critiqueの3パターン\n\n実行パターンはSingle、Cascade、Critiqueの3種類で、もとはProject HydraFusionで示されたものとされる。同じセッションの中でも、プロンプトごとにパターンが変わることがある。つまり、一度Fusionを選んでも毎回同じ動きになるとは限らない。\n\n使われたモデルについては、応答の下に表示されるeffort名にホバーすると一覧で確認できる。ただ、この方法は応答ごとに確かめる形になる。そこで筆者は、動きをリアルタイムで追いたいと考えた。\n\n## Fusion Live Monitorで可視化\n\n筆者が作ったのが、Fusion Live Monitorという名前のCanvasだ。Copilotのセッションイベントを読み取り、実行パターンと使用モデルを画面に表示する。このCanvasはチャットで依頼して作成したとのことだ。\n\nあわせて、手元に残っていた履歴も集計している。記事は、公式Docsで分かる仕組みと、手元のログから見えたことを分けて整理する構成になっている。公式情報と個人環境での観察を混同しないための区別といえる。\n\n## 30%割引の延長\n\n最近のニュースとして、30%割引が2026/12/31まで続いていることも触れられている。当初は最初の30日間とされていた期間が延びた形だ。\n\n本記事はGitHub Copilot Advent Calendar 2026の11日目の記事として公開された。モデル選びに迷う開発者にとって、Fusionがeffortの下で実際に何を動かしているのかを把握する手がかりになる内容だ。",
+      "bodyEn": "## Effort instead of a model\n\nCopilot Fusion replaces the model choice with a choice of how hard Copilot should work. For developers who stall at the model picker wondering which option is right, the article asks what actually runs underneath, since the official description does not make that visible.\n\nAccording to the article, Fusion is a mechanism that selects the model and the execution pattern at run time, rather than being a model itself. The picker exposes only an effort level: Standard, High, or Max. Copilot then decides the pattern and model based on that effort and the content of the task. Standard behaves much like Auto, choosing one model per task.\n\n## Single, Cascade, Critique\n\nThe article lists three execution patterns: Single, Cascade, and Critique. It says they originally appeared in Project HydraFusion. The pattern can change from prompt to prompt, even within the same session.\n\nTo see which models were used, the article notes that hovering over the effort name beneath a response shows a list. Because the author wanted to follow this in real time, they built a Canvas called Fusion Live Monitor by asking for it in chat.\n\n## Reading session events\n\nThe Live Monitor reads Copilot's session events and displays them on screen. The author also aggregated their own local history. The write-up separates what the official documentation explains about how Fusion works from what the author's own logs revealed, so readers can tell documented behavior from observed behavior.\n\n## Discount extension\n\nThe article also mentions recent news: a 30% discount continues until 2026/12/31. It says the discount originally applied to the first 30 days.\n\nThe piece is part of the GitHub Copilot Advent Calendar 2026, as the entry for day 11. Its stated aim is to help developers who struggle with model choice understand how Fusion behaves in practice.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "モデルを選ばないなら、代わりに何を選ぶの？",
+          "en": "If we're not picking a model, what are we picking instead?"
+        },
+        {
+          "s": "b",
+          "ja": "選ぶのは effort で、Standard・High・Max の3つです。実行パターンとモデルは、effort とタスクの内容で Copilot が決めます。",
+          "en": "You pick an effort level: Standard, High, or Max. Copilot then chooses the execution pattern and model based on that effort and the task."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、何が動いたか見えると、モデル選びで毎回迷う人は助かるのかな？",
+          "en": "So if we can see what actually ran, would that help people who get stuck choosing a model every time?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。この記事では、セッションイベントを読む Canvas を作り、手元の履歴も集計して挙動を確かめています。迷う開発者の手がかりになります。",
+          "en": "Yes. The author built a Canvas that reads session events and also tallied local history to check the behavior. It's a useful clue for developers who struggle with model choice."
+        },
+        {
+          "s": "a",
+          "ja": "パターンは Single・Cascade・Critique の3つで、プロンプトごとに変わることもあるんだね。",
+          "en": "So there are three patterns, Single, Cascade, and Critique, and they can change from prompt to prompt. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、記事は公式 Docs で分かることと手元のログで見えたことを分けています。後者は著者の環境での観察として読むのがよさそうです。",
+          "en": "Right. The post separates what the official docs say from what the author's own logs showed, so read the latter as observations from their environment."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T02:05:52.297Z"
+    },
+    "bded2b011a326d0a": {
+      "bodyJa": "Microsoftは、毎年12月に開かれる機械学習の会議NeurIPSの2026年開催に合わせ、同社の研究者と共同研究者による成果を紹介した。扱う領域は最先端のAI能力、基礎研究、効率化、実社会への影響にまたがり、口頭発表に選ばれた論文7本が取り上げられている。\n\n## 毎年12月のNeurIPS\n\nNeurIPSは、毎年12月に機械学習コミュニティが集まり、この分野を前に進めるアイデアを共有する場とされる。Microsoftは今年もこの場で、自社の研究者と共同研究者による仕事を発表している。\n\n## 四つの研究領域\n\n今年の発表内容は、最先端のAI能力、基礎研究、効率化、実社会への影響という四つの方向にまたがると説明されている。同社ではAIのほぼあらゆる領域で研究が進められているといい、今回の発表もその幅広さを反映したものと位置づけられている。\n\n## 世界で動くAIと研究\n\nMicrosoftは、同社のAIが世界各地の企業、政府、地域社会で使われていると述べている。さらに、社内の研究から生まれた新しいアイデアには、数十億人に届く現実的な道筋があるとしている。基礎的な研究と実社会での利用を地続きのものとして捉える姿勢がうかがえる。\n\n## 口頭発表の7本\n\n紹介されているのは、口頭発表に選ばれたMicrosoftの論文7本である。研究者や開発者にとっては、同社がNeurIPSでどのような研究テーマを前面に出しているのかを把握する手がかりになる。",
+      "bodyEn": "Microsoft has published a post describing its presence at NeurIPS 2026, the December gathering of the machine learning community. For researchers and developers following the company, it offers a view of where Microsoft's research is directed this year.\n\n## Sharing Ideas Each December\n\nAccording to the post, NeurIPS brings the machine learning community together every December to share the ideas that will carry the field forward. The post states that Microsoft's AI is at work across businesses, governments, and communities around the world.\n\nIt also says research is happening across the company on nearly every area of AI, and that new ideas in this work have a real path to reaching billions of people. These are the post's own characterizations of Microsoft's research environment.\n\n## Frontier AI Capabilities and Beyond\n\nAt this year's conference, Microsoft researchers and their collaborators are sharing work spanning four broad themes: frontier AI capabilities, foundational research, efficiency, and real-world impact. The announcement presents these themes as the range of the company's contributions rather than as a single project or product.\n\nThe mention of collaborators indicates that the work is not limited to Microsoft staff alone.\n\n## Seven Oral Presentation Papers\n\nThe post highlights seven Microsoft papers selected for oral presentation and invites readers to explore them. It serves as an entry point to those papers, placing them under the themes above.\n\nReaders who want specifics on any individual paper, such as its methods or results, should turn to the papers themselves through the original Microsoft Research post.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "口頭発表に選ばれた論文が7本って書いてあったけど、どんな内容を扱ってるの？",
+          "en": "It says seven papers were picked for oral presentation. What do they cover?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、最先端のAI能力、基礎研究、効率化、実社会への影響という4つの分野にまたがる成果が紹介されています。個別の論文の中身までは書かれていないんです。",
+          "en": "The post says the work spans frontier AI capabilities, foundational research, efficiency, and real-world impact. It doesn't go into what each individual paper actually says."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、これは誰が読むと役に立つの？",
+          "en": "So who would find this useful?"
+        },
+        {
+          "s": "b",
+          "ja": "研究者や開発者が、Microsoftがどんな方向に研究を進めているかをつかむ助けになる、というのが要点です。7本はその入口になりそうですね。",
+          "en": "Researchers and developers, mainly. It helps them track which direction Microsoft's research is heading, and the seven papers look like a good starting point."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。基礎研究から実社会まで幅広く発表していて、その中の7本が口頭発表なんだね。",
+          "en": "Got it. They're sharing everything from foundational research to real-world impact, and seven of the papers were chosen for oral talks."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ、この記事は案内の位置づけなので、各論文の成果や詳しい中身は、リンク先の論文で確かめる必要がありますよ。",
+          "en": "Right. But this post works as a guide, so for what each paper actually found or how it works, you'd need to check the papers themselves."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T08:35:58.485Z"
+    },
+    "ab88ed8ea6e37f9d": {
+      "bodyJa": "MCP Servers v2.8.0 は、mcp-server-fetch の脆弱性1件を修正し、v2.7.0 で未完了だった2件の修正も完了させたリリースです。対象のサーバーを使っている場合は、更新の確認が必要です。\n\n## 公開された3パッケージ\n\n今回のリリースで新たに公開されたのは3つです。npm では @modelcontextprotocol/server-filesystem 2.4.3 が、PyPI では mcp-server-fetch と mcp-server-git の 2026.12.11 が公開されました。リリース台帳には v2/chore/5926-release-v2.8.0 と記載されています。\n\n## 修正された脆弱性\n\nセキュリティ修正は、v2.8.0 で新たに直された mcp-server-fetch の脆弱性1件と、v2.7.0 で修正が完了していなかった2件の仕上げです。脆弱性の具体的な内容は示されていません。\n\n影響を受けるバージョンと修正版は次のとおりです。mcp-server-fetch は 2026.12.5 までが影響を受け、2026.12.11 で修正されています。@modelcontextprotocol/server-filesystem は 2.4.2 までが影響を受け、更新先として 2.4.3 が案内されています。\n\nリリースノートは、mcp-server-fetch を 2026.12.11 に、@modelcontextprotocol/server-filesystem を 2.4.3 にアップグレードするよう求めています。\n\n## 変更なしの4パッケージ\n\n今回のリリースで更新されなかったパッケージもあります。npm の @modelcontextprotocol/server-everything は 2.4.1、server-memory は 2.2.3、server-sequential-thinking は 2.2.1 のままです。PyPI の mcp-server-time も 2026.12.5 で据え置かれています。\n\nmcp-server-git は 2026.12.11 が公開されましたが、セキュリティ修正の対象パッケージとしては挙げられていません。脆弱性対応で更新が案内されているのは、fetch と filesystem の2つです。\n\n## 更新時の確認点\n\n利用中のバージョンを照らし合わせる際は、fetch が 2026.12.5 以前、filesystem が 2.4.2 以前かどうかが目安になります。いずれかに当てはまる場合は、修正版である 2026.12.11 または 2.4.3 への更新が推奨されています。",
+      "bodyEn": "## MCP Servers v2.8.0 Release\n\nMCP Servers v2.8.0 is a security-focused release. According to the release notes, it fixes one vulnerability in mcp-server-fetch and completes two fixes that v2.7.0 left open, which is why users of the affected packages are advised to update.\n\n## Packages in this release\n\nThree packages were published in v2.8.0. @modelcontextprotocol/server-filesystem moves to version 2.4.3 on npm. On PyPI, mcp-server-fetch and mcp-server-git are both published as 2026.12.11.\n\nFour other packages are listed as unchanged. These are @modelcontextprotocol/server-everything at 2.4.1, @modelcontextprotocol/server-memory at 2.2.3, and @modelcontextprotocol/server-sequential-thinking at 2.2.1, all on npm, plus mcp-server-time at 2026.12.5 on PyPI. The release ledger is identified as v2/chore/5926-release-v2.8.0.\n\n## Security fixes\n\nThe release notes name two upgrades. Users should move mcp-server-fetch to 2026.12.11 and @modelcontextprotocol/server-filesystem to 2.4.3.\n\nThe affected-version table gives the following ranges. For mcp-server-fetch, versions through 2026.12.5 are affected, and the fix is in 2026.12.11. For @modelcontextprotocol/server-filesystem, versions through 2.4.2 are affected. The fixed version is not stated in the text provided here, but the upgrade instruction points to 2.4.3.\n\nThe notes describe the release as fixing one vulnerability in mcp-server-fetch and finishing two fixes that were incomplete in v2.7.0. The text provided here does not say which of the listed packages each of the completed fixes applies to. It also does not describe the nature of any of the vulnerabilities.\n\n## What users should do\n\nThe summary of the release says users of these servers should upgrade promptly. In practice, that means installing @modelcontextprotocol/server-filesystem 2.4.3 from npm and mcp-server-fetch 2026.12.11 from PyPI. mcp-server-git is also newly published at 2026.12.11, though the security section names only the fetch and filesystem packages as needing the upgrade.\n\nPackages marked unchanged have no new version in this release.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "脆弱性を1件直して、v2.7.0で終わってなかった修正も2件仕上げたんだね。これって大きいこと？",
+          "en": "One new vulnerability fixed, plus two fixes from v2.7.0 finally finished. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では「早めの更新が望ましい」とされているので、軽くはなさそう。特にfetchは2026.12.5までが対象と書かれているよ。",
+          "en": "The article says users should upgrade promptly, so it's not minor. For fetch, versions through 2026.12.5 are listed as affected."
+        },
+        {
+          "s": "a",
+          "ja": "「未完了だった修正」って、どういうこと？ 前のバージョンで直したはずじゃないの？",
+          "en": "What does \"left incomplete\" mean? Wasn't it fixed in the last version?"
+        },
+        {
+          "s": "b",
+          "ja": "v2.7.0では修正が途中のままだった、という意味だね。v2.8.0でその残りを仕上げた、と記事にあるよ。",
+          "en": "It means the fixes in v2.7.0 weren't fully done. The article says v2.8.0 completes them."
+        },
+        {
+          "s": "a",
+          "ja": "もし私がfetchとfilesystemを使っていたら、まず何を確認すればいいかな？",
+          "en": "If I used fetch and filesystem, what should I check first?"
+        },
+        {
+          "s": "b",
+          "ja": "fetchは2026.12.11、filesystemは2.4.3へ上げるのが案内だよ。filesystemは2.4.2までが対象と書かれているから、今の版を見てみてね。",
+          "en": "The guidance is fetch 2026.12.11 and filesystem 2.4.3. Filesystem is affected through 2.4.2, so check your current version first."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T12:37:32.308Z"
+    },
+    "c6ecb8829bdaa2c1": {
+      "bodyJa": "## 修正版のないorjsonの脆弱性\n\nTrail of Bitsが、Python/C製のJSONパースライブラリorjsonに重大な脆弱性を見つけた。ところがメンテナーに修正版をリリースしてもらうことはできず、現時点で未修正のままだと伝えられている。信頼できない入力を扱う開発者にとっては、早急な対応が必要な事態だ。\n\n## 何が問題になっているか\n\n報告によれば、見つかったのはorjsonに存在する重大な脆弱性である。Trail of Bitsは修正版を出してもらおうと試みたものの、メンテナーからパッチ版の公開を得られなかったという。そのため、利用者が自分でライブラリを外すか置き換えるかを判断する必要がある。\n\n特に注意が必要なのは、外部から届くJSONを処理している場合だ。信頼できないソースのJSONを扱う用途は、このライブラリでは非常によくあるものだとされており、該当する開発者は多いと考えられる。具体的な脆弱性の内容や攻撃手法については、ここで扱う範囲では示されていない。\n\n## 取れる対策\n\n示されている対策は二つある。一つはorjsonを完全に取り除くこと、もう一つは新しいフォークであるmeteorjsonへ切り替えることだ。いずれも有力な選択肢と説明されている。\n\nあわせて、自分が使っているソフトウェアやライブラリがorjsonに依存していないかの確認も勧められている。直接importしていなくても、依存関係をたどった先でorjsonが使われている可能性があるためだ。\n\n## 影響範囲の大きさ\n\norjsonは広く使われている。gitranksによると、PyPIで155番目に人気のパッケージで、月間ダウンロード数は2億2700万に上る。依存しているプロジェクトとして、vLLM、AutoGPT、Streamlit、DSPyなどが挙げられており、ほかにも多数あるとされる。\n\nこうした依存関係の広さを踏まえると、自分のコードだけでなく、導入しているツール群まで含めて点検することが重要になる。信頼できない入力を処理する構成があるなら、削除かmeteorjsonへの移行を検討すべきだというのが、現時点で示されている方針である。",
+      "bodyEn": "## Unpatched critical vulnerabilities\n\nTrail of Bits has found critical vulnerabilities in orjson, a Python/C library for parsing JSON. According to the blog post, the researchers were unable to get the maintainer to release a patched version. That matters because the flaws are described as critical and, as of the post, remain unfixed.\n\nThe post does not describe the individual flaws. Its focus is on what users of the library should do now.\n\n## Untrusted sources are the risk\n\nThe post singles out one scenario: using orjson to handle JSON from untrusted sources. It calls this a very common use case for the library, and it says anyone in that position should act now rather than wait for a fix.\n\nTwo options are offered. The first is removing orjson entirely. The second is switching to the new meteorjson fork. The post describes both as good choices.\n\n## Check what depends on orjson\n\nThe advice goes beyond direct use. The post says to check that none of the software or libraries you use depend on orjson, since an indirect dependency would carry the same exposure.\n\nThe post cites gitranks to show how widely the library is used. By that measure, orjson is the 155th most popular package on PyPI, with 227 million monthly downloads. The dependents it names include vLLM, AutoGPT, Streamlit and DSPy, followed by \"many more.\"\n\n## What to take away\n\nThe situation, as the post presents it, is simple. A widely downloaded JSON library has critical vulnerabilities, and no patched release exists because the maintainer could not be persuaded to publish one. Anyone parsing JSON from untrusted sources with orjson, directly or through another package, is advised to remove it or move to meteorjson, and to audit their dependencies.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "月間2億2700万ダウンロードって数字にびっくり。これって大きいこと？",
+          "en": "227 million monthly downloads? That's wild. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり広く使われているようです。この記事ではPyPIで155番目の人気で、vLLMやStreamlitなども依存先に挙がっています。",
+          "en": "Looks like it's very widely used. The post ranks it 155th on PyPI, with vLLM and Streamlit among the projects that depend on it."
+        },
+        {
+          "s": "a",
+          "ja": "「信頼できない入力」ってどういうこと？",
+          "en": "What does \"untrusted input\" mean here?"
+        },
+        {
+          "s": "b",
+          "ja": "外部から届いて、中身を保証できないJSONのことです。記事だと、このライブラリではとても一般的な使い方だそうです。",
+          "en": "It's JSON from outside sources whose contents you can't vouch for. The post says that's a very common way to use this library."
+        },
+        {
+          "s": "a",
+          "ja": "私が使うアプリがorjsonを直接入れてなくても、安心できないのかな？",
+          "en": "If my app doesn't install orjson directly, am I still not safe?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、使っているソフトやライブラリが間接的に依存していないかも確認するよう勧めています。対策は削除かmeteorjsonへの移行ですが、修正版はまだ出ていません。",
+          "en": "The post says to check whether your software or libraries depend on it indirectly. Options are removal or switching to meteorjson, since no patched release exists yet."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T14:37:44.828Z"
+    },
+    "b4dcbabce9371de1": {
+      "bodyJa": "DeepMindは、電力網の混雑を従来よりはるかに短い時間で緩和する手がかりとなる機械学習モデル、CANOS-PSTとCANOS-Switchを発表した。電力をボトルネックの周囲へ迂回させる、より賢い経路を見つけることで、系統運用者を支援できる可能性があるとされる。\n\n## 混雑という問題\n\n電力の需要は伸びており、電力網はある問題に直面している。需要を満たすだけの電力があっても、それを必要な場所まで届けるための送電容量が足りないことが少なくない。この状況が「混雑」と呼ばれる。\n\n背景にあるのは送電線の物理的な制約だ。送電線はそれぞれ運べる電力に限りがあり、その上限を超えると過熱し始める。つまり、問題は電力の総量ではなく、送電線ごとの容量の限界にある。\n\n## 二つの機械学習モデル\n\n今回紹介されたのは、CANOS-PSTとCANOS-Switchという二つの新しい機械学習モデルである。いずれも、混雑した箇所を避けて電力を流す方法を探し出し、系統運用者が混雑を和らげる助けになることを狙っている。\n\n従来のツールが必要とする時間と比べると、そのごく一部で済む可能性があると説明されている。\n\n## ミリ秒での緩和\n\n発表では、これらを電力網の混雑をミリ秒単位で緩和しうる手法として位置づけている。ただし、あくまで「役立ちうる」という表現にとどまっており、実際の運用での効果が示されたわけではない。\n\n電力をボトルネックの周囲へ回す経路をすばやく見つけられれば、より手頃で信頼でき、クリーンなエネルギーを支えることにつながるとされる。運用者にとっては、コストの低減と安定した供給、そしてクリーンエネルギーの活用に資する点が意義として挙げられている。",
+      "bodyEn": "## Relieving Power Grid Congestion\n\nGoogle DeepMind has introduced two machine learning models, CANOS-PST and CANOS-Switch, aimed at easing congestion on electricity grids. The announcement says the models could help grid operators relieve congestion in a fraction of the time traditional tools take, which matters because grids are under growing pressure as demand for electricity rises.\n\n## Enough Power, Not Enough Capacity\n\nThe announcement frames congestion as a transmission problem rather than a generation shortage. Even when a grid has enough power to meet demand, it can lack the transmission capacity to deliver that power to where it is needed. Each power line can carry only a limited amount of power, and beyond that limit it begins to overheat. Those limits create bottlenecks that restrict how electricity can flow across the network.\n\n## Two New Methods\n\nAccording to the announcement, the two models are new methods that help relieve congestion in milliseconds. Their approach is to find smarter ways to route electricity around bottlenecks. The source describes the models as ones that \"could\" help, so the benefits are presented as potential rather than as proven results in operating grids.\n\nThe announcement names the two models, CANOS-PST and CANOS-Switch, and describes them together as machine learning models for this purpose. It does not offer further detail here on how each one works or how they differ from each other.\n\n## Why Speed and Routing Matter\n\nThe stated promise is speed: relieving congestion in a fraction of the time that traditional tools require. The announcement links this faster rerouting to broader goals, saying that finding better ways to send electricity around bottlenecks could support more affordable, reliable, and clean energy. In that framing, grid operators are the intended users, and the benefits are lower costs, dependable supply, and better use of clean power.\n\nIn short, the announcement positions CANOS-PST and CANOS-Switch as machine learning tools for a specific operational problem: getting power across a network whose lines have fixed limits. Its central claim is that these models can identify rerouting options in milliseconds, far faster than conventional approaches.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ミリ秒で混雑を緩和できるって、従来よりかなり速いってこと？これって大きいことなの？",
+          "en": "Relieving congestion in milliseconds... that's way faster than before, right? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、従来ツールの「ほんの一部の時間」で緩和できる可能性があるとしているよ。ミリ秒という単位が出てくるのは印象的だね。",
+          "en": "The article says these models could do it in a fraction of the time traditional tools take. Seeing milliseconds mentioned is striking."
+        },
+        {
+          "s": "a",
+          "ja": "そもそも「混雑」って、電気が足りないってこと？",
+          "en": "Wait, what does \"congestion\" mean here? Not enough electricity?"
+        },
+        {
+          "s": "b",
+          "ja": "ちょっと違うよ。電力は足りていても、送電線ごとに運べる量に上限があって、超えると過熱する。届けたい場所へ送りきれない状態が混雑だよ。",
+          "en": "Not quite. There can be enough power, but each line can only carry so much before overheating. Congestion is when power can't reach where it's needed."
+        },
+        {
+          "s": "a",
+          "ja": "もし私が運用する側なら、混雑しそうなときに迂回ルートをすぐ探してもらう感じかな？",
+          "en": "If I ran a grid, I'd imagine asking it for a quick detour whenever things look jammed. Is that the idea?"
+        },
+        {
+          "s": "b",
+          "ja": "そのイメージに近いかも。記事は「could」で語っていて、運用者を支える道具という位置づけだよ。各線に上限がある以上、迂回もその範囲内で考えることになりそうだね。",
+          "en": "That's close. The article says \"could\" and frames it as support for operators. Since every line has a limit, any reroute would presumably have to stay within it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T17:38:05.924Z"
+    },
+    "a66979c2aaee7bf6": {
+      "bodyJa": "AWS S3のデータをHugging Face Storage Bucketへコピーするツール「hf-s3ream」が紹介されました。コピーはクラウド上で完結し、手元のノートPCやネットワークを通らないため、大規模なデータセットの移行向けとされています。\n\n## hf-s3reamとは\n\nhf-s3reamは、S3バケットの中身をHugging Faceのストレージバケットへ移すオープンソースのツールです。想定されている対象は、数テラバイトにおよぶデータや、数十万ファイルといった大規模なデータセットです。S3から大きなデータセットを持ち込むパートナーに対しても、このツールを勧めていると説明されています。\n\n## HF Jobsでの分担\n\n実際のコピー処理はHF Jobs上で動き、利用料金は分単位で課金されます。作業は多数のジョブで分担されるため、データはクラウドからクラウドへ速やかに移動すると説明されています。データが利用者のノートPCやネットワークを経由しない点も、大容量データを扱ううえでの特徴です。\n\n## hf CLIとSpace\n\nターミナルから使う場合は、hf CLIの拡張機能としてインストールし、コピーを開始します。hf CLIがまだ無い場合は、バージョン2.4以降を次のコマンドで導入できます。\n\ncurl -LsSf https://hf.co/cli/install.sh | bash\n\nブラウザから使うこともできます。Hugging Face上のhf-s3ream Spaceがこのツールのウェブインターフェースにあたり、何もインストールする必要はありません。起動方法はターミナルとウェブページの2通りで、どちらから始めてもコピーそのものはHF Jobs上で実行されます。",
+      "bodyEn": "## hf-s3ream copies S3 data\n\nHugging Face has introduced hf-s3ream, a tool that copies data from an AWS S3 bucket into a Hugging Face Storage Bucket. It matters for anyone moving very large datasets, because the announcement says none of the data passes through your laptop or your own network.\n\nThe tool is open source. According to the announcement, it is also the tool Hugging Face suggests to partners who bring large datasets over from S3.\n\n## Jobs share the work\n\nThe copy itself runs on HF Jobs, which are billed by the minute. Many jobs share the work, and the announcement says this lets data move quickly from cloud to cloud. Because the transfer happens between the two services rather than through a local machine, the user's own connection is not part of the data path.\n\nhf-s3ream is built for large datasets. The announcement describes the target scale as many terabytes and hundreds of thousands of files.\n\n## Terminal or browser\n\nThere are two ways to start a copy. From a terminal, hf-s3ream is installed as an extension of the hf CLI. The announcement notes that the CLI must be version 2.4 or later, and it gives an install command for people who do not yet have it:\n\ncurl -LsSf https://hf.co/cli/install.sh | bash\n\nOnce the CLI is in place, the extension is installed and a copy is started from the same terminal.\n\nThe other route is the browser. The hf-s3ream Space is the web interface of the tool, hosted on Hugging Face, and the announcement says there is nothing to install to use it.\n\n## What to take away\n\nIn short, hf-s3ream is an open-source way to transfer S3 data into Hugging Face Storage Buckets using parallel HF Jobs billed per minute. It can be launched from the hf CLI or from a web Space, and it is aimed at datasets that run to many terabytes and hundreds of thousands of files.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "何テラバイトも、何十万ファイルも運べるって、すごい数字だね。これって大きいことなの？",
+          "en": "Many terabytes and hundreds of thousands of files? Is that actually a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、まさにそういう大規模データ向けのツールだと説明しているよ。たくさんのジョブで分担して、クラウドからクラウドへ直接動かすんだ。",
+          "en": "The post says it's built for exactly that scale. Many jobs share the work and move data straight from cloud to cloud."
+        },
+        {
+          "s": "a",
+          "ja": "HF Jobsって何？分単位で課金されるっていうのも、ちょっとピンと来なくて。",
+          "en": "What are HF Jobs? And what does billed by the minute mean here?"
+        },
+        {
+          "s": "b",
+          "ja": "コピーが実際に動く場所で、使った分だけ分単位で課金されると書いてあるよ。ジョブは作業のひとまとまりくらいの意味で、それを複数で手分けするんだ。",
+          "en": "That's where the copy actually runs, and it's billed by the minute. A job is just a chunk of work, and many of them split the task."
+        },
+        {
+          "s": "a",
+          "ja": "自分ならターミナルから始めて、あとは任せたいな。ブラウザからでもできるのかな？",
+          "en": "I'd start it from the terminal and let it run. Can I use a browser instead?"
+        },
+        {
+          "s": "b",
+          "ja": "できるよ。ターミナルならhf CLIの拡張として入れて、CLIは2.4以降が必要。ブラウザ版のSpaceなら何も入れずに始められるよ。ただ分単位の課金は発生するね。",
+          "en": "Yes. The terminal route is an hf CLI extension, version 2.4 or later. The Space needs no install. Just remember the per-minute billing."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T21:08:53.366Z"
+    },
+    "cd133d1f31d0a8bb": {
+      "bodyJa": "GitHub Copilotで、OpenAIの最新Astraモデル「GPT-6.3 Astra」が一般提供となった。エージェント型のコーディング、長時間にわたるタスク、ターミナル作業を想定して設計されたモデルとされる。\n\n## 長時間タスク向けの設計\n\nGPT-6.3 Astraは、agentic coding(エージェント型のコーディング)、long-running tasks(長時間実行されるタスク)、terminal work(ターミナル作業)に向けて設計されたと説明されている。単発の補完にとどまらず、複数の手順を踏んで進める作業での利用が意識されたモデルだ。\n\n## ターミナルとレビュー\n\n初期テストでは、ターミナルタスクの解決において、GPT-6.2 Astraと同等かそれ以上の水準を示したという。その際に使用したトークン数とステップ数は、大幅に少なかったと説明されている。\n\nコードレビューでも、GPT-6.1 Solと比べて、実際の問題をほぼ2倍の数検出したとされる。いずれも初期テストの結果として示されたものだ。\n\n## 料金と提供対象\n\nこのモデルは、従量課金(usage-based billing)のもとで、プロバイダーの定価(provider list pricing)で課金される。詳細は「Models and pricing for GitHub Copilot」で確認できる。\n\n利用できるのは、Copilot Pro+、Max、Business、Enterpriseのユーザーだ。対象のユーザーは、モデルピッカーからGPT-6.3 Astraを選択できる。\n\n## 段階的な展開と管理\n\n提供は段階的に進められる。まだモデルが表示されない場合は、しばらくしてから再度確認するよう案内されている。\n\nCopilot EnterpriseおよびCopilot Businessの管理者は、Copilot設定のモデルポリシーを通じて、GPT-6.3 Astraへのアクセスを管理できる。",
+      "bodyEn": "## GPT-6.3 Astra in Copilot\n\nGPT-6.3 Astra, described as OpenAI's latest Astra model, is now generally available in GitHub Copilot. The announcement says it is designed for agentic coding, long-running tasks, and terminal work, which makes it relevant to developers who rely on Copilot for extended, multi-step workflows.\n\n## Early testing results\n\nAccording to the announcement, early testing showed GPT-6.3 Astra solving terminal tasks at the same level as or better than GPT-6.2 Astra, while using significantly fewer tokens and steps. The source also reports results for code review: the model caught nearly twice as many real issues as GPT-6.1 Sol. These figures come from the announcement's description of early testing, and no further methodology is given.\n\n## Pricing and plan availability\n\nThe model is billed at provider list pricing under usage-based billing. The announcement points readers to \"Models and pricing for GitHub Copilot\" for details.\n\nGPT-6.3 Astra is available to Copilot Pro+, Max, Business, and Enterprise users. Users can select it in the model picker, though the list of places where the picker applies is not reproduced here.\n\n## Rollout and administrator controls\n\nThe rollout is gradual, so some users may not see the model right away. The announcement advises checking back soon if it has not yet appeared.\n\nFor organizations, administrators on Copilot Enterprise and Copilot Business plans can manage access to GPT-6.3 Astra through the model policy in Copilot settings. This lets those administrators control whether the model is available to their users.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "コードレビューで、GPT-6.1 Solより本物の問題をほぼ2倍見つけたんだって。これって大きいこと？",
+          "en": "It says code review caught nearly twice as many real issues as GPT-6.1 Sol. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "数字だけ見ると大きいと思うよ。ただ、ターミナル作業の結果も含めて、記事では初期テストでの話だと書かれているね。",
+          "en": "On paper, it sounds big. Just note the article describes these as early testing results, including the terminal tasks."
+        },
+        {
+          "s": "a",
+          "ja": "「エージェント的なコーディング」って、どういうことなの？",
+          "en": "What does \"agentic coding\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、AIが指示を待つだけでなく、自分で手順を進めて作業を片づけるイメージだよ。この記事では長い作業やターミナル向けと書かれているね。",
+          "en": "Generally, it means the AI carries out steps on its own instead of just answering. Here, it's aimed at long tasks and terminal work."
+        },
+        {
+          "s": "a",
+          "ja": "長い作業を任せたら、手順もトークンも少なくて済むのかな。まず試してみたいな。",
+          "en": "If I hand it a long task, maybe it'd use fewer steps and tokens. I'd like to try it first."
+        },
+        {
+          "s": "b",
+          "ja": "使えるのはPro+、Max、Business、Enterpriseの人で、提供は段階的だよ。料金は従量課金で、プロバイダーの定価になるよ。",
+          "en": "It's for Pro+, Max, Business and Enterprise users, rolling out gradually. Billing is usage-based at provider list pricing."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-12T02:07:54.342Z"
+    },
+    "9078fda31c023bfe": {
+      "bodyJa": "langchain-anthropic の 1.9.1 が公開されました。1.9.0 からの変更はパッチ版にとどまりますが、Anthropic 公式 API を使う場合に、終了シグナルを標準で必須とする挙動の変更(#42365)が含まれています。\n\n## 1.9.1 の位置づけ\n\nこのリリースは 2026年12月11日に公開されました。バージョンを上げる作業自体は「release(anthropic): 1.9.1」(#42423)として記録されています。\n\n1.9.0 以降の変更として挙がっているのは、終了シグナルに関する機能追加(feat)の1件です。バージョン番号は 1.9.0 から 1.9.1 への更新で、パッチ版にあたります。\n\n## 終了シグナルを標準で必須に\n\n変更の中身は、Anthropic 公式 API に対して終了シグナル(finish signal)をデフォルトで必須とすることです。対象は Anthropic の公式 API を利用する場合で、「デフォルトで」とあるとおり、既定の動作が変わる点が核心です。\n\nつまり、公式 API からの応答に終了を示すシグナルが含まれていることを、ライブラリ側が標準で求める形になります。\n\n## 途切れた応答の検知\n\nこの変更は、不完全な応答を見つけやすくする効果があると説明されています。ストリームが途中で途切れたことの検知を重視する開発者に役立つとされています。\n\n終了シグナルを必須にすれば、応答が最後まで届いたかどうかを判断する材料を、標準の挙動として確保できる、という位置づけです。公式 API を使っていて 1.9.1 へ更新する場合は、この既定値の変更が自分のアプリケーションの動作にどう影響するかを確認しておくとよいでしょう。",
+      "bodyEn": "langchain-anthropic 1.9.1 was published on December 11, 2026, as a patch release. Its notable change makes a finish signal required by default when the package talks to Anthropic's own API, which matters to developers who care about detecting incomplete responses.\n\n## Changes since 1.9.0\n\nThe release notes compare this version against langchain-anthropic 1.9.0 and list two items. The first is the release commit itself, titled \"release(anthropic): 1.9.1\" and tracked as pull request #42423. The second is a feature change titled \"feat(anthropic): require a finish signal by default on Anthropic's own API,\" tracked as #42365.\n\nNothing else is listed for this version. The notes do not name any additional fixes, new features, or removals.\n\n## Finish signal by default\n\nThe central change in #42365 is that a finish signal is now required by default. According to the announcement's summary, this is intended to help developers catch incomplete responses. The summary also frames it as useful for people who want to detect interrupted streams.\n\nThe change is described as a default. The notes do not say how the behavior is configured or turned off, so readers who depend on the previous behavior should consult the linked pull request for specifics.\n\n## Anthropic's own API\n\nThe new requirement is scoped to Anthropic's own API. The release title states this explicitly, so the default applies to calls made against that endpoint specifically.\n\n## Release details\n\nThe release is labeled a patch version, moving from 1.9.0 to 1.9.1, and it was tracked in the langchain-releases feed. The release page notes that the commit was created on GitHub.com and signed with GitHub's verified signature. Because the listed changes are limited to the release commit and the finish-signal default, the practical takeaway is narrow: anyone upgrading from 1.9.0 should expect the stricter default when using Anthropic's own API.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-12T03:08:42.870Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "1.9.0から1.9.1で、載っている変更が「終了シグナルを標準で必須にする」ひとつだけなんだね。これって大きいこと？",
+          "en": "So the only change from 1.9.0 is making a finish signal required by default. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "版としてはパッチ版だよ。ただ、Anthropic公式APIでは途中で切れた応答に気づきやすくなるのが狙いだと、この記事では説明されているね。",
+          "en": "It's a patch release. But the point is that on Anthropic's own API, you can now catch incomplete responses more easily, as the release describes."
+        },
+        {
+          "s": "a",
+          "ja": "そもそも「終了シグナル」って何？ 応答の最後に付く目印みたいなもの？",
+          "en": "What exactly is a \"finish signal\"? Like a marker at the end of a response?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には「ここで応答は終わりです」という合図くらいの意味だよ。それが届かなければ、途中で途切れたかもと気づける、という考え方だね。",
+          "en": "Generally, yes: a cue that says \"the response ends here.\" If it never arrives, you can suspect the response got cut off."
+        },
+        {
+          "s": "a",
+          "ja": "長い応答をストリームで受け取るアプリなら、途切れに気づけるのは助かりそう。どんな場面でも同じように効くのかな？",
+          "en": "If my app streams long responses, spotting a cutoff would help. Does it work that way everywhere?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事に書かれているのは「Anthropic公式APIを使うとき」の標準設定という点だけだね。それ以外の接続先でどうなるかは書かれていないよ。",
+          "en": "The release only says this is the default when using Anthropic's own API. It doesn't say what happens with other endpoints, so that part's worth checking."
+        }
+      ]
+    },
+    "60ec64351290d2f8": {
+      "bodyJa": "VSCodeでVB.NETを書くための拡張機能「vb-ls」が紹介されている。Roslynベースの言語サーバーを使い、補完や診断など、これまで不足していた開発支援を提供するという。Visual Basic Advent Calendar 2026の11日目の記事で、VB.NETのコーディングとデバッグがテーマとして扱われている。\n\n## ハイライト止まりの現状\n\nVSCodeのVisual Basic向け拡張機能は長らく、シンタックスハイライトとスニペット程度の機能にとどまっていた。スニペットとは、よく使うコードの定型文を短いキーワードで呼び出せる入力テンプレート機能である。\n\n状況が変わったのは昨年あたりからだ。C#向けの公式Roslyn LSPをベースにVisual Basic用のパッチを当てた言語サーバーが登場した。\n\n## 言語サーバーの登場\n\nこの言語サーバーでは、プロジェクト内の型やメソッド、未インポートの名前空間からも候補が提示され、文脈に応じた入力補完ができる。\n\nソリューションやプロジェクト全体を対象にしたバックグラウンド解析も行われる。コンパイルエラーやコード分析の診断結果は、波線表示などでリアルタイムに確認できる。\n\n## 補完・診断・移動\n\nコード移動の機能としては、定義へのジャンプ、参照の検索、シンボル検索が挙げられている。参照検索にはCodeLensによる参照数の表示も含まれる。\n\nさらに、暗黙的な変数の型やパラメータ名をコード上にインラインで補助表示することも可能だ。\n\n導入面では、.NETツールとして提供されるvb-lsと連携する構成で、.NET 10 SDKが必須とされる。サーバーは同梱されており、VB.NETとC#の混在ソリューションにも対応する。.NET 10 SDK以上が必要という点は変わらないが、スタンドアロンバイナリや他エディタとの連携も可能と説明されている。\n\n## 後継とライセンス\n\nvscode-vb-lsは、visualbasic-language-serverの後継にあたる。前身のvisualbasic-language-serverはすでにアーカイブされている。\n\n最新バージョンは0.4で、2026年5月1日にリリースされた。ライセンスはMITである。",
+      "bodyEn": "The vb-ls extension brings a language server to Visual Basic work in VSCode. According to the article, which is part of the Visual Basic Advent Calendar 2026 (day 11), it gives VB.NET developers much more than the basic editor support they had before.\n\n## Beyond Syntax Highlighting\n\nThe article says VSCode's Visual Basic extensions had long stopped at syntax highlighting and snippets, meaning input templates that call up commonly used boilerplate from short keywords. Around last year, a language server appeared that is based on the official Roslyn LSP for C#, with patches applied for Visual Basic. That server is what makes richer editing possible.\n\n## Context-Aware Editing Features\n\nThe article lists the capabilities this brings:\n\nCompletion suggests types and methods from within the project, as well as names from namespaces that have not yet been imported.\n\nBackground analysis covers the whole solution or project. Compile errors and code analysis diagnostics appear in real time, shown as squiggly underlines.\n\nNavigation includes go to definition, find references (with reference counts shown through CodeLens), and symbol search.\n\nInline hints can display implicit variable types and parameter names directly in the code.\n\n## Working with .NET 10 SDK\n\nThe extension works together with vb-ls, which is provided as a .NET tool. The article states that the .NET 10 SDK is required, and that version 10 or later is needed. The server is bundled with the extension, and mixed solutions containing both VB.NET and C# are supported. The article also notes that a standalone binary and integration with other editors are possible.\n\n## Successor and Release Details\n\nAccording to the article, vscode-vb-ls succeeds visualbasic-language-server, which has already been archived. The earlier project is hosted at github.com/CoolCoderSuper/visualbasic-language-server. The latest version is 0.4, released on 2026/5/1, and the license is MIT.\n\nFor VB developers who have found VSCode's Visual Basic support limited to highlighting and snippets, the article presents this extension as a way to get completion, live diagnostics, code navigation and inline hints, provided the .NET 10 SDK is installed.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これまで色付きとスニペット程度だったのに、補完や診断まで出るようになったんだね。これって大きいこと？",
+          "en": "It used to be just syntax colors and snippets, but now there's completion and diagnostics too? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり大きな変化だと思います。この記事では、文脈に応じた補完や、波線で出るリアルタイムの診断まで使えると紹介されています。",
+          "en": "It looks like a big step. The article says you now get context-aware completion and live diagnostics, like squiggly lines for errors."
+        },
+        {
+          "s": "a",
+          "ja": "言語サーバーって何？エディタの中の機能とは違うの？",
+          "en": "What's a language server? Is it different from the editor's own features?"
+        },
+        {
+          "s": "b",
+          "ja": "エディタとは別に動く裏方で、コードを読み解いて補完やエラー情報を返す仕組み、くらいの意味です。VSCodeはその結果を表示する側ですね。",
+          "en": "Roughly, it's a helper running beside the editor that reads your code and sends back things like completions and errors. VSCode just displays them."
+        },
+        {
+          "s": "a",
+          "ja": "C#とVBが混ざったプロジェクトで、定義ジャンプを試してみたいな。すぐ使えるのかな？",
+          "en": "I'd like to try go-to-definition on a project mixing C# and VB. Could I use it right away?"
+        },
+        {
+          "s": "b",
+          "ja": "混在ソリューションに対応とあるので相性は良さそうです。ただ .NET 10 SDK が必須なので、まず環境の確認からですね。",
+          "en": "Mixed solutions are supported, so it sounds promising. But the .NET 10 SDK is required, so checking your setup comes first."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-12T11:07:54.866Z"
+    },
+    "dcbd42062143cc5f": {
+      "bodyJa": "GitHubは、2026年5月に報告したデータ流出インシデントについて、調査が完了したとして最新情報を公表した。根本原因、影響、変更する対策が共有されており、顧客や広いコミュニティに経緯を明確に説明することが目的とされている。\n\n## 調査完了と更新の位置づけ\n\n今回の投稿は、以前に報告された2026年5月のデータ流出インシデントの続報にあたる。GitHubは、何が起きたのか、そこから何を学んだのか、同様の脅威から自社のシステムを守るためにどのような措置を取ったのかを示すために公開したと説明している。\n\n## 第三者機関による精査\n\nこのタイミングで公表したのは、インシデントの際にコピーされたデータの精査を終え、影響を受けた顧客への通知を済ませたためだという。対象となったデータセットは規模が大きかったため、GitHubは第三者の企業に包括的なレビューを依頼した。これには時間がかかったが、どの情報が露出したのかを把握し、影響を受けた顧客をすべて特定するうえで不可欠だったとしている。\n\n## 事実に基づく説明姿勢\n\nGitHubは、このインシデントについて事実に即した透明性のある説明を心がけ、入手できる証拠を超えた推測は避ける方針を示している。今回の更新は、確認された範囲の情報に基づく報告という性格を持つ。\n\n利用者にとっては、自社が影響を受けたかどうかを把握し、対策を見直す手がかりになる。影響を受けた顧客にはすでに通知が行われている。",
+      "bodyEn": "## GitHub completes its incident review\n\nGitHub has published an update on the data exfiltration incident it previously reported for May 2026. The company says it has finished its review and is now sharing the root cause, the impact, and what it is changing. For customers, the update is meant to give a clear account of what happened and what GitHub learned.\n\nAccording to the announcement, the post exists to give customers and the broader community a factual record of the incident and of the actions taken to protect GitHub's systems from similar threats. GitHub says it aims to be transparent while avoiding speculation beyond the evidence available to it.\n\n## Reviewing the copied data\n\nThe timing of the update is tied to the review of the data copied during the incident. GitHub says it has completed that extensive review and has notified the affected customers. Because of the size of the data set, the company says it engaged a third-party firm to review it comprehensively.\n\nGitHub states that this review took time but was essential for two things: understanding what information was exposed and identifying all of the affected customers. In other words, the announcement presents the delay between the original report and this update as the result of working through the full volume of copied data rather than relying on a partial assessment.\n\n## What the update covers\n\nThe announcement lists three elements it intends to address: the root cause, the impact, and the changes GitHub is making. It describes the post as the follow-up to the incident first reported in May 2026, and as the point at which the investigation is considered complete.\n\nThe source frames the notifications to affected customers as already done. Customers who were affected were contacted after the review identified them, and the published account is intended to help users understand the incident more broadly and assess their own exposure.\n\nReaders who want the specific findings, including the technical cause, the categories of information involved, and the particular protective measures GitHub has adopted, will need to consult GitHub's full post. The material here establishes that these details are the subject of the update and that the investigation behind them has concluded.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-11T01:08:06.449Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "データ量が大きすぎて、第三者機関に精査を頼んだって書いてあったよね。これって大きいことなの？",
+          "en": "They brought in a third-party firm because the data set was so big. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、時間はかかったけど、何が出たかと影響を受けた顧客を漏れなく特定するのに欠かせなかった、と説明しているよ。",
+          "en": "The post says it took time but was essential for knowing what was exposed and finding every affected customer."
+        },
+        {
+          "s": "a",
+          "ja": "「データ流出」って、ようするに何が起きたこと？「コピーされた」とも書いてあったよね。",
+          "en": "What does \"data exfiltration\" actually mean? The post also says the data was \"copied.\""
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、データが外へ持ち出されることだよ。この記事では、そのコピーされたデータを全部見直して、影響範囲を調べたという流れだね。",
+          "en": "Generally, it means data being taken out. Here, they reviewed all the copied data to work out the impact."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分が利用者なら、まず何を確かめればいいのかな？通知が来るのを待つだけでいい？",
+          "en": "If I were a user, what should I check first? Is waiting for a notification enough?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、影響を受けた顧客には通知済みとあるよ。ただ、根本原因や対策も公表されているので、自社の影響把握や見直しの材料にできるかもね。",
+          "en": "The post says affected customers were notified. It also shares the root cause and fixes, which could help you assess your exposure."
+        }
+      ]
+    },
     "edaa99f467018e1e": {
       "bodyJa": "## 11月の5件のインシデント\n\nGitHubは2026年11月の可用性レポートを公開した。11月には、GitHubのサービス全体にわたって性能低下を招いたインシデントが5件発生したという。同社は可用性と信頼性に関する取り組みを毎月共有しており、今回もその一環として報告された。\n\n## Azure基盤への移行状況\n\nレポートの要点として、github.comは現在、大半が独立してスケールできるAzureの容量上で動いていると説明されている。さらに、第2のAzureリージョンからもトラフィックの配信を始めたとされる。\n\n一方で、11月中旬と12月上旬に起きたインシデントから、新しいインフラに伴う新たな上限を見つけて取り除く作業がまだ必要であることが分かったと述べている。基盤の移行が進んでも、その過程で別の制約が現れうる点を同社自身が認めた形だ。\n\n## 12月5日の6データベース移行\n\n最大のマイルストーンとして挙げられているのが、12月5日(土)の作業である。リポジトリ、Issue、プルリクエスト、サインインを支えるものを含む、密接に結びついた中核の6つのデータベースを、まとめてAzure Central USへ移した。\n\n移行では、トラフィックの少ない週末の時間帯が選ばれた。あわせて、関連するバックグラウンド処理も同時に移したという。これらのデータベースは互いに密接に結びついているため、一括で移す形が取られたと読み取れる。\n\n結果として、移行後に迎えた最初の平日のピーク時間帯は、特に問題なく過ぎたと報告されている。\n\n## 読者が押さえておきたい点\n\n今回の報告で確認できるのは、第一に11月に性能低下を伴う5件のインシデントがあったこと、第二にgithub.comの大半がAzure上のスケーラブルな容量へ移り、第2リージョンでの配信も始まっていること、第三に中核データベースの移行が12月5日に実施され、直後の平日ピークは平穏だったことである。\n\n同時に、新しいインフラ固有の上限をなお洗い出している段階であることも明示されている。移行の進捗と残る課題の双方が示された内容といえる。",
       "bodyEn": "## Five incidents in November\n\nGitHub's monthly availability report for November says the platform experienced five incidents that resulted in degraded performance across GitHub services. The company says it continues to publish monthly updates on the work behind GitHub's availability and reliability, which gives users a regular view of how that work is progressing.\n\n## Independently scalable Azure capacity\n\nAccording to the report, github.com now runs mostly on independently scalable Azure capacity. It has also started serving traffic from a second Azure region. The report presents this as the short version of November's progress.\n\nThe report also acknowledges a cost of this shift. Incidents in mid-November and early December showed, in GitHub's words, that the company still has to find and remove the new limits that come with new infrastructure. In other words, moving to new capacity has not ended the incidents, and part of the ongoing work is locating constraints that only appear on the new footing.\n\n## The December 5 database move\n\nThe report calls the biggest milestone the move on Saturday, December 5. On that date GitHub moved six tightly coupled core databases to Azure Central US together. It says these included the databases behind repositories, issues, pull requests, and sign-in.\n\nGitHub describes two choices in how it handled the migration. First, it picked a low-traffic weekend window. Second, it moved the related background work at the same time as the databases, rather than leaving it behind. The report states that the next weekday peak was uneventful.\n\n## What the report shows\n\nTaken together, the report describes a platform partway through an infrastructure transition. Most of github.com is on the new Azure capacity, a second region is serving traffic, and a group of core databases has been relocated in a single coordinated step. The five November incidents and the mid-November and early-December issues show that the work is not finished. The report frames the remaining task as identifying and removing the limits that come with the new infrastructure, while the uneventful weekday peak after the December 5 move is the latest result it cites.",
@@ -16950,121 +17292,83 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-01T18:42:44.276Z"
     },
-    "e33edd69f7816887": {
-      "bodyJa": "## 支援から実行へ\n\nOpenAIの調査は、企業のAI活用が単純な支援から自律的な実行へ移りつつあることを示した。ChatGPTとCodexを通じ、AIをアシスタントとして使う段階から、実行エージェントとして活用する動きが明らかになった。\n\n## 先進企業の先行\n\n調査では、企業間の採用状況にも差があるとされる。特に先進企業は、AIを自律的な実行エージェントへ移行させる採用で他の企業より大きく先行しており、支援中心の利用との違いが示されている。",
-      "bodyEn": "## From simple assistance\n\nOpenAI research examines how enterprises are adopting agentic AI through ChatGPT and Codex. The shift matters because the research describes companies moving beyond simple assistance toward AI that can perform autonomous execution.\n\n## Frontier adopters pulling ahead\n\nAccording to the research, this transition is taking place through the use of ChatGPT and Codex, with AI moving from an assistant role to an execution agent. The findings also indicate a gap in adoption: frontier firms are pulling significantly ahead of their peers as enterprises put agentic AI into use.",
+    "b600595a83e8cb7d": {
+      "bodyJa": "OpenAIは、AIガバナンスに関する「reverse federalism」(逆連邦主義)というアプローチを示した。あわせて、米国の州と連邦政府によるAI安全政策が進展していると報告している。\n\n## 州法から国の枠組みへ\nこのアプローチでは、州の法律が、安全で民主的なAIのための国家的な枠組みづくりを後押しすると説明されている。州レベルの取り組みが出発点となり、全国的な枠組みの形成につながるという構図である。\n\n## 加速する規制整備\nOpenAIは、州と連邦それぞれの取り組みが、責任あるAI開発を支える規制の枠組みを形づくりつつあると述べている。この動きが勢いを増している点も強調している。",
+      "bodyEn": "## Reverse Federalism Approach\n\nOpenAI has published a post on AI governance in the United States, arguing that safety policy is gaining momentum at both the state and federal levels. According to the source, these efforts are shaping a regulatory framework meant to ensure responsible AI development.\n\nThe post describes a \"reverse federalism\" approach. Under it, state laws help build a national framework for safe, democratic AI, rather than a national framework being set first and applied downward.\n\n## State and Federal Momentum\n\nOpenAI says state and federal initiatives are advancing together and that work on the regulatory framework is accelerating. The announcement presents this as progress toward governance that supports responsible AI development.",
       "chat": [
         {
           "s": "a",
-          "ja": "AIが「支援」から「実行」に移るって、ChatGPTやCodexが何をするようになるの？",
-          "en": "When AI shifts from “assistance” to “execution,” what do ChatGPT and Codex actually start doing?"
+          "ja": "「リバース・フェデラリズム」って何だろう？州の法律が、国の枠組みづくりにつながるってこと？",
+          "en": "What does \"reverse federalism\" mean? Is it that state laws help build the national framework?"
         },
         {
           "s": "b",
-          "ja": "この記事では、人を支えるだけでなく、仕事を自律的に実行するエージェントとして使う流れを示しているよ。",
-          "en": "The research describes companies using them not just to assist people, but as agents that execute work autonomously."
+          "ja": "そのとおり。この記事では、州の法律が土台になって、安全で民主的なAIのための全国的な枠組みを築く考え方として説明されているよ。",
+          "en": "Exactly. The post describes it as state laws helping build a national framework for safe, democratic AI."
         },
         {
           "s": "a",
-          "ja": "じゃあ企業は、AIに助けてもらうだけじゃなく、仕事の実行も任せ始めているんだね？",
-          "en": "So companies are starting to let AI carry out work, rather than only asking it for help?"
+          "ja": "じゃあ州と国の両方が動くことで、AIを責任をもって作るためのルールが整っていくのかな？",
+          "en": "So when both states and the federal government act, rules for building AI responsibly start to take shape?"
         },
         {
           "s": "b",
-          "ja": "うん。ChatGPTやCodexを支援の道具から実行を担う仕組みへ広げ、先進企業ほど採用で先行しているんだ。",
-          "en": "Yes. They’re expanding ChatGPT and Codex from support tools into execution systems, with frontier firms further ahead in adoption."
+          "ja": "記事だと、州と連邦の取り組みが、責任あるAI開発を支える規制の枠組みを形づくっているとされているよ。細かい影響までは書かれていないね。",
+          "en": "The post says state and federal efforts are shaping a regulatory framework for responsible AI development. It doesn't go into detailed effects."
         },
         {
           "s": "a",
-          "ja": "AI活用が、相談相手を置く段階から、実際に動いてもらう段階へ進んでいるんだね。",
-          "en": "Got it—AI use is moving from having a helper to having something that actually carries out the work."
+          "ja": "州の取り組みが積み重なって、国全体の安全なAIの土台になっていく、ってことだね。",
+          "en": "So state efforts add up and become the base for safe AI nationwide. Got it."
         },
         {
           "s": "b",
-          "ja": "ただ、先進企業とほかの企業には採用の差があるから、すべての企業が同じ段階とは限らないよ。",
-          "en": "One caution: adoption differs between frontier firms and their peers, so not every company is at the same stage."
+          "ja": "うん。ただ、これはOpenAIが示している見方だから、実際にどう進むかまでは断定できないよ。",
+          "en": "Yes. But this is OpenAI's own view, so we can't say for sure how it will actually play out."
         }
       ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T18:10:07.705Z"
-    },
-    "e308cad69399bfa1": {
-      "bodyJa": "## AI時代のスコアカード\n\nOpenAIは、AI時代の社会・経済・安全面における進捗を評価するスコアカードの枠組みを公開した。AIの影響を可視化し、継続的に追跡する基準を設けることで、説明責任と透明性の向上を目指す取り組みだ。\n\n## ROIの測定基準\n\nOpenAIのCFOであるSarah Friarは、実用的なAIスコアカードを紹介した。ROIは、有用な仕事、成功したタスク当たりのコスト、信頼性、コンピュートに対するリターンという観点から測定する。AIの成果を単一の指標ではなく、実際の仕事や費用、安定性を含めて捉える枠組みとなっている。",
-      "bodyEn": "## Practical AI scorecard\n\nOpenAI introduced a framework for measuring and tracking AI progress across social, economic, and safety dimensions. The scorecard matters because it is intended to improve accountability and transparency around how AI development affects the world.\n\n## Measuring useful work\n\nSarah Friar, OpenAI’s CFO, presents the scorecard as a practical way to measure return on investment. Its measures include useful work, the cost per successful task, dependability, and return on compute.\n\nBy establishing criteria for tracking these areas, the framework is designed to make AI’s effects more visible and support evaluation of social, economic, and safety progress.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ROIを4つの項目で測るんだね。これって大きい変化なの？",
-          "en": "They’re measuring ROI across four areas. Is that a big shift?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、AIの成果を複数の軸で追い、社会・経済・安全への影響と説明責任を見えやすくする試みなんだ。",
-          "en": "Here, the idea is to track AI outcomes across several dimensions, making its social, economic, and safety impact—and accountability—more visible."
-        },
-        {
-          "s": "a",
-          "ja": "「リターン・オン・コンピュート」って、どういう意味？",
-          "en": "What does “return on compute” mean?"
-        },
-        {
-          "s": "b",
-          "ja": "計算資源を使った分に対して、どれだけ役立つ成果が得られたかを見る考え方だよ。",
-          "en": "It means looking at how much useful output you get for the computing resources you use."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら、よくする作業で、成功した回数や費用を記録してみたいな。",
-          "en": "I’d try tracking successful runs and costs for a task I do often."
-        },
-        {
-          "s": "b",
-          "ja": "いいね。成功したタスク当たりの費用だけでなく、役立つ仕事か、安定して動くかも一緒に見る枠組みだよ。",
-          "en": "That fits. The framework also considers whether the work is useful and dependable, not just the cost per successful task."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T20:10:32.501Z"
-    },
-    "51048f5bdd794dad": {
-      "bodyJa": "## AIネイティブな通信事業者\n\nDeutsche TelekomはOpenAIと提携し、AIネイティブな通信事業者への転換を進めている。通信業界における大規模なAI導入の先進事例として注目されている。\n\n## 刷新される四つの領域\n\n取り組みの対象とされているのは、顧客サポート、従業員のワークフロー、ネットワーク運用、そして音声(ボイス)の将来である。\n\nとくに顧客サポートとネットワーク運用は、AIによる刷新の例として挙げられている。いずれも通信事業者の日常業務に直結する領域であり、AIを軸に見直す対象になっている。",
-      "bodyEn": "## Becoming an AI-native telco\n\nDeutsche Telekom is working with OpenAI to become what the source calls an \"AI-native telco.\" The partnership is presented as a significant enterprise deployment of AI in the telecom sector.\n\nAccording to the source, the effort covers four areas: customer service, employee workflows, network operations, and the future of voice.\n\n## Customer service and networks\n\nThe announcement says AI is being used to transform customer service and network operations, two areas the summary highlights specifically. Employee workflows and the future of voice are also named as parts of the transformation.\n\nThe source gives no figures, timelines, or technical specifics about how these changes are implemented, so the scope is best understood as the broad direction described above.",
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T07:39:54.437Z",
+      "generatedAt": "2026-11-28T08:41:38.285Z"
+    },
+    "c7fe1a4b9a11fcf4": {
+      "bodyJa": "## ドルあたりの有用な仕事\n\nOpenAIは、エージェント型AIの時代に企業がAI投資をどう管理すべきかを扱ったガイドを公開した。ROIを最大化しつつリスクを抑えてAIエージェントを導入するための、実践的な枠組みを示すものとされる。\n\n中心に置かれているのは、1ドルあたりでどれだけ有用な仕事を生み出せるかを測るという考え方だ。支出の総額そのものではなく、得られた成果との比率でAI投資を捉える視点である。\n\n## 効率改善と拡大\n\nガイドは、この指標で測定したうえで効率を高め、価値の高いワークフローを拡大していく流れを説明している。\n\nあわせて、自律的に動くAIの導入を責任ある形で統制することも目的に挙げられている。ただし、具体的な手順や数値までは示されていない。",
+      "bodyEn": "## Managing AI Investments\n\nOpenAI has published a guide on how enterprises can manage AI investments in the agentic era. It matters because, according to the source, agentic systems are becoming mainstream and organizations need a way to judge what their spending delivers.\n\nThe guide describes its approach as a strategic framework with practical guidance. It aims to help organizations maximize ROI while limiting risk when they adopt AI agents.\n\n## Useful Work per Dollar\n\nThe central measure the guide proposes is useful work per dollar. According to the source, enterprises can use it to improve efficiency and to scale high-value workflows.\n\nThe guide also addresses governance, saying organizations should deploy autonomous AI responsibly. The source gives no further detail on specific methods, figures, or tools.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T09:38:31.572Z",
       "chat": [
         {
           "s": "a",
-          "ja": "サポートだけじゃなくて、ネットワーク運用までAIで変えるんだね。これって大きいこと？",
-          "en": "It's not just customer support, but network operations too? Is that a big deal?"
+          "ja": "「useful work per dollar」って、1ドルあたりの役に立つ仕事ってこと？ AI投資をそれで見るの？",
+          "en": "\"Useful work per dollar\"... so it's how much useful work you get for each dollar? Is that how AI spending gets judged?"
         },
         {
           "s": "b",
-          "ja": "OpenAIと組んで、顧客サポートや社員の仕事、ネットワーク運用まで広げる取り組みだよ。記事でも通信分野の大規模な企業導入として位置づけているね。",
-          "en": "Deutsche Telekom is working with OpenAI across customer service, employee workflows, and network operations. The article frames it as a significant enterprise deployment in telecom."
+          "ja": "そうだよ。この記事では、使った金額そのものより、1ドルでどれだけ有用な仕事ができたかを測る考え方が軸になっているよ。",
+          "en": "Right. The piece builds on measuring how much useful work each dollar buys, instead of just looking at how much was spent."
         },
         {
           "s": "a",
-          "ja": "「AIネイティブな通信会社」って、どういう意味なの？",
-          "en": "What does \"AI-native telco\" actually mean?"
+          "ja": "じゃあ企業は、効率を上げながら、価値の高い仕事の流れを広げていく時に使えるのかな？",
+          "en": "So a company could use this to improve efficiency and grow the workflows that matter most, maybe?"
         },
         {
           "s": "b",
-          "ja": "一般的には、AIを後付けの道具ではなく、事業の土台として使う、くらいの意味かもね。この記事の文脈でもその方向を指していると思うよ。",
-          "en": "Generally, it means AI is built into the foundation of the business, not bolted on later. That seems to be the direction the article points to."
+          "ja": "記事でも、効率の改善と、価値の高いワークフローの拡大が柱になっているよ。投資の見方を整える手がかりになりそうだね。",
+          "en": "Yes, the article points to improving efficiency and scaling high-value workflows. It seems like a way to make sense of where the money goes."
         },
         {
           "s": "a",
-          "ja": "もし私が利用者だったら、サポートに電話するときの体験が変わるのかな？",
-          "en": "If I were a customer, would calling support feel different?"
+          "ja": "AIをたくさん入れるより、成果の出る仕事から広げていく。そういう話だって受け取ったよ。",
+          "en": "So it's less about adding tons of AI, and more about expanding from the work that actually pays off. That's what I got."
         },
         {
           "s": "b",
-          "ja": "記事が挙げているのは、顧客サポートや音声の未来という方向性だよ。実際にどう変わるかは、決めつけずに見守りたいね。",
-          "en": "The article points to customer service and the future of voice as directions. How it actually changes for you is something to watch rather than assume."
+          "ja": "いい受け取り方だと思うよ。ただ、自律的に動くAIの導入は、責任ある管理も前提になる、という点も覚えておきたいね。",
+          "en": "Nice summary. Just keep in mind that rolling out autonomous AI also comes with the need to govern it responsibly."
         }
       ]
     },
-    "994629e453e69916": {
+    "054a7a7121d7d525": {
       "bodyJa": "## GPT-5.6 が標準モデルに\n\nOpenAI の GPT-5.6 が、Microsoft 365 Copilot を支える標準モデルに位置づけられた。何百万人もが使う業務向けの生産性ツールに、最新の機能が届くとされる。\n\n両社の連携は、ビジネスユーザーの生産性向上に向けて一層深まったと説明されている。\n\n## Word から Cowork まで\n\nGPT-5.6 は、Word、Excel、PowerPoint、Chat、Cowork にわたって、より強力な AI 機能を提供すると説明されている。目的は、仕事をより速く、より高品質に進められるようにすることだ。",
       "bodyEn": "## GPT-5.6 Powers Microsoft 365 Copilot\n\nOpenAI's GPT-5.6 has been designated the default model behind Microsoft 365 Copilot, according to the announcement. This matters because Copilot sits inside productivity tools that the source describes as used by millions of people in enterprises.\n\nThe announcement says the model brings stronger AI capabilities to Word, Excel, PowerPoint, Chat, and Cowork.\n\n## Faster, Higher-Quality Work\n\nThe stated aim is faster, higher-quality work for business users. The source frames the move as a deeper collaboration between OpenAI and Microsoft on productivity.\n\nThe material does not give benchmarks, rollout timing, or pricing, so the practical size of the improvement is not specified here.",
       "model": "claude-sonnet-5-5",
@@ -17102,7 +17406,7 @@
         }
       ]
     },
-    "2fed7e04b5171bcb": {
+    "5e51eeb6149782a6": {
       "bodyJa": "OpenAIは、AIがEU域内の仕事をどう変えうるかを整理した新しいレポートを公表した。欧州のAI関連雇用の現状と、職種間の移行可能性を分析した内容とされる。\n\n## 職種ごとの影響\n\nレポートは、どの職種で自動化が進みうるのか、どの職種で成長が見込まれるのか、そして業務の進め方が変わりうるのかを区別して描いていると説明されている。AIの影響を一括りにせず、職種単位で捉える構成だ。\n\n## 移行可能性と課題\n\n分析の軸には、仕事の移行可能性と、AI導入が労働市場に与える影響がある。これにより、労働市場におけるAI活用の機会と課題が明らかにされたという。個別の数値や対象職種の詳細は、ここで確認できる範囲では示されていない。",
       "bodyEn": "## Mapping AI Across EU Jobs\n\nOpenAI has released a report that maps how AI could reshape jobs across the European Union. The topic matters because the report looks at the labor market effects of AI adoption across the region.\n\nAccording to the announcement, the report highlights which occupations may face automation, growth, or changes to their workflows.\n\n## Transition Potential and Opportunities\n\nThe report also analyzes job transition potential, meaning how workers might move between roles as AI is adopted. OpenAI says the analysis covers AI-related employment in Europe and sets out both the opportunities and the challenges that AI use brings to the labor market.\n\nThe source gives no further detail on methodology, specific occupations, or figures.",
       "chat": [
@@ -17140,163 +17444,157 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T12:39:17.112Z"
     },
-    "09ac03db07c5130e": {
-      "bodyJa": "OpenAIは次世代モデル「GPT-5.6 Sol」のプレビューを公開した。同社のモデル群における注目すべき前進と位置づけられている。\n\n## 能力の強化\nコーディング、科学、サイバーセキュリティの各分野で能力が強まったと説明されている。あわせて、推論と性能の面でも大きな向上があるとされる。\n\n## 最先端の安全スタック\n今回のプレビューは、同社として最も高度な安全スタックと組み合わせて示されている。開発者や企業向けに新たな可能性を広げる重要なマイルストーンになるとされる。",
-      "bodyEn": "## OpenAI previews GPT-5.6 Sol\n\nOpenAI has announced a preview of GPT-5.6 Sol, a next-generation model. The announcement matters because it marks a notable step forward in the company's model lineup, according to the source.\n\nThe preview was published on June 26, 2026.\n\n## Stronger capabilities, safety stack\n\nAccording to the announcement, GPT-5.6 Sol offers stronger capabilities in coding, science, and cybersecurity. The source also describes significant improvements in reasoning and performance.\n\nOpenAI says the model is paired with its most advanced safety stack. The source presents the preview as opening new possibilities for developers and enterprises.",
+    "c18153da91090e7e": {
+      "bodyJa": "## GPT-5が解いた免疫の謎\n\n免疫学者デリヤ・ウヌトマズ氏が、3年間未解決だった免疫学上の研究課題の解明にGPT-5を活用した。AIが現実の科学的発見を加速しうる具体例として紹介されている。\n\n## T細胞の挙動への手がかり\n\n解明にはGPT-5 Proが役立ち、T細胞の挙動に関する知見をもたらしたと説明されている。この成果は、がんや自己免疫疾患の研究を支える可能性があるとされる。\n\nなお、どのような謎だったのか、GPT-5 Proがどう関与したのかといった具体的な中身は、現時点で示されていない。",
+      "bodyEn": "## GPT-5 Pro and T cells\n\nImmunologist Derya Unutmaz used GPT-5 to resolve a research mystery in immunology that had gone unsolved for three years. The case is presented as a concrete example of AI accelerating real-world scientific discovery.\n\nAccording to the source, GPT-5 Pro helped solve the problem and offered insights into T cell behavior.\n\n## Cancer and autoimmune research\n\nThe announcement says the breakthrough could support cancer and autoimmune research. It does not state here what the mystery was, how the model was used, or what the specific findings were, so the scope of the result remains a claim from the source rather than an independently described outcome.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T13:37:51.519Z",
       "chat": [
         {
           "s": "a",
-          "ja": "今回は数字じゃなくて、コーディングと科学とセキュリティが強くなったって書いてあるね。これって大きいこと？",
-          "en": "No numbers this time, but coding, science, and cybersecurity all got stronger, right? Is that a big deal?"
+          "ja": "研究の現場だと、GPT-5って何が変わるの？",
+          "en": "What does GPT-5 actually change in a research lab?"
         },
         {
           "s": "b",
-          "ja": "記事だと、その3分野の強化に最も高度な安全対策を組み合わせた次世代モデルとされているよ。ただ、具体的な数値までは書かれていないんだ。",
-          "en": "The article frames it as a next-gen model with stronger abilities in those three areas, plus OpenAI's most advanced safety stack. It doesn't give specific numbers, though."
+          "ja": "この記事では、GPT-5 Proが免疫学の3年来の謎を解く手助けをして、T細胞の振る舞いについての手がかりを出したと書かれているよ。",
+          "en": "The article says GPT-5 Pro helped solve a 3-year-old immunology mystery and offered insights into how T cells behave."
         },
         {
           "s": "a",
-          "ja": "「safety stack」ってなに？ 安全のための道具がいろいろ入ってるってこと？",
-          "en": "What's a \"safety stack\"? Like a bunch of safety tools all packed together?"
+          "ja": "3年も解けなかったんだ…。前はAIでできなかったの？",
+          "en": "Three years unsolved... Could AI not do this before?"
         },
         {
           "s": "b",
-          "ja": "一般的には、安全のための仕組みをいくつも重ねたもの、くらいの意味だよ。この記事では、それが「最も高度」だと述べているね。",
-          "en": "Generally, it means several safety measures layered together. This article says OpenAI's version is its most advanced one yet."
+          "ja": "以前のAIとの比べ方は、記事からは分からないんだ。ただ、3年間残っていた謎の解明に役立った具体例として紹介されているよ。",
+          "en": "The article doesn't compare it with earlier AI, so I can't say. It does present this as a concrete case of helping crack a mystery that stood for three years."
         },
         {
           "s": "a",
-          "ja": "わたしならコードを書くときに頼ってみたいな。もう使えるのかな？",
-          "en": "I'd love to try it when I'm writing code. Can we use it already?"
+          "ja": "一番の収穫は、AIが実際の研究でも発見を早めてくれるかも、ってことかな。",
+          "en": "So the big takeaway is that AI might really speed up discovery in actual research?"
         },
         {
           "s": "b",
-          "ja": "今回はあくまでプレビューの発表だよ。この記事から分かるのは能力と安全面の方向性までで、使える範囲や条件は書かれていないんだ。",
-          "en": "This is a preview announcement. The article covers the capability and safety direction, but nothing about who can use it or under what conditions."
+          "ja": "そうだね。記事ではがんや自己免疫の研究を支える可能性にも触れているから、T細胞の手がかりがそこにどうつながるかが気になるところだよ。",
+          "en": "Right. The article also mentions possible support for cancer and autoimmune research, so how the T cell insights connect to that is worth watching."
         }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T12:39:57.874Z"
+      ]
     },
-    "ba546af75496952b": {
-      "bodyJa": "旅行プラットフォームのOmioが、OpenAIのモデルを使った会話型の旅行体験を構築している。自然な対話で移動手段を探して予約できる点が特徴だ。\n\n## 会話型の旅行検索\n\n従来のフォーム型検索に代わり、ユーザーは自然言語でやり取りしながら電車、バス、フライトを探し、予約まで進められるとされる。旅行体験の利便性を高める新たなアプローチとして示されている。\n\n## AIネイティブ企業へ\n\nOmioはOpenAIの活用によって製品開発を加速させ、AIネイティブな企業へ転換を進めていると説明されている。",
-      "bodyEn": "## Conversational travel with OpenAI\n\nOmio, a travel platform, is using OpenAI's technology to build conversational travel experiences. The source describes this as part of a broader effort to speed up product development and become an AI-native company, which makes the work relevant to how travel search is designed.\n\n## Dialogue instead of forms\n\nAccording to the source, Omio is integrating OpenAI's models so users can search and book travel through natural dialogue. Rather than relying on traditional form-based search, travelers can find trains, buses, and flights by describing what they need in conversation.\n\nThe announcement presents this as a new approach to making travel more convenient. No further technical specifics are given.",
+    "3d60d1867fe19804": {
+      "bodyJa": "## Deployment Simulation\n\nOpenAIは、AIモデルを実際にリリースする前に、その挙動を予測する手法「Deployment Simulation」を発表した。デプロイ環境を事前に再現することで、安全性評価と評価精度の向上につなげる狙いがある。\n\n## 実際の会話データの活用\n\nこの手法では、実際の会話データを用いてモデルの振る舞いを予測するとされる。リリース後に初めて見つかる問題を減らし、安全上の課題をより早い段階で検出できるようになると説明されている。\n\n公開されている情報から読み取れるのは以上の範囲であり、具体的な手順や評価結果の詳細は示されていない。",
+      "bodyEn": "## Deployment Simulation Introduced\n\nOpenAI has introduced Deployment Simulation, a method for predicting how an AI model will behave before it is deployed. The announcement presents it as a way to improve safety and the accuracy of evaluations.\n\n## Predicting Real-World Behavior\n\nAccording to the source, the method uses real conversation data to simulate the deployment environment. The goal is to forecast how models will act in real-world settings before release.\n\nThe framework is described as enabling earlier detection of safety issues. It is also meant to reduce post-launch surprises, meaning unexpected risks could be found before a model reaches users. The source does not give further technical detail on how the simulation works.",
       "chat": [
         {
           "s": "a",
-          "ja": "電車もバスも飛行機も、フォームじゃなくて会話で探せるの？ これって大きな変化なのかな？",
-          "en": "Wait, you can search trains, buses, and flights just by chatting, no forms? Is that a big change?"
+          "ja": "リリース前に本番での動きを予測できるって、これって大きいこと？",
+          "en": "Predicting how a model behaves before release, before it's actually out there. Is that a big deal?"
         },
         {
           "s": "b",
-          "ja": "この記事では、入力フォーム中心の検索ではなく、自然な対話で探して予約する形を目指しています。探し方の入口が変わる話ですね。",
-          "en": "The piece describes moving away from form-based search to natural dialogue for finding and booking. So it's really the way you start a search that changes."
+          "ja": "記事だと、公開後の「想定外」を減らすのが狙いだよ。安全面の問題を早く見つけやすくなる、という位置づけだね。",
+          "en": "The article frames it as cutting down post-launch surprises. The idea is to catch safety issues earlier, before people run into them."
         },
         {
           "s": "a",
-          "ja": "「AI-native company」って、どういう意味なんだろう？",
-          "en": "What does \"AI-native company\" actually mean?"
+          "ja": "「デプロイ」って、出して使える状態にすること？シミュレーションは何を真似するの？",
+          "en": "So \"deployment\" means putting a model out for real use? What exactly does the simulation imitate?"
         },
         {
           "s": "b",
-          "ja": "一般的には、AIを後付けでなく土台に据える会社、くらいの意味です。この記事ではOpenAIを使って製品開発を速める話にも触れています。",
-          "en": "Generally it means a company built with AI at its core, not bolted on later. The piece also mentions using OpenAI to speed up product development."
+          "ja": "デプロイは実際の利用の場に出すこと、くらいの意味だよ。この記事では、実際の会話データを使って本番に近い状況を試す手法とされているね。",
+          "en": "Roughly, yes: putting it into real-world use. Here, the method uses real conversation data to test conditions close to actual deployment."
         },
         {
           "s": "a",
-          "ja": "私なら「週末に電車かバスで行けるところを探して」って話しかけてみたいな。",
-          "en": "I'd love to just say, \"Find me a weekend trip by train or bus.\" Could it work like that?"
+          "ja": "自分がAIを使うとき、出る前に挙動がわかっていたら安心かも。どこまで当たるのかな？",
+          "en": "If I'm using an AI tool, knowing how it behaves before launch would feel reassuring. How accurate can it be, though?"
         },
         {
           "s": "b",
-          "ja": "いいですね。記事で触れているのは電車・バス・飛行機なので、実際に使うときは対応する範囲や予約の流れを確かめながら試すのがよさそうです。",
-          "en": "Nice idea. The article covers trains, buses, and flights, so when you try it, check what's supported and how booking works."
+          "ja": "狙いは安全性と評価の精度を上げることだね。ただ、予測がどこまで当たるかまでは、ここでは断定できないよ。",
+          "en": "The aim is better safety and evaluation accuracy. How well the predictions hold up is something we can't say for sure from this."
         }
       ],
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T13:38:25.224Z"
+      "generatedAt": "2026-11-28T15:37:31.637Z"
     },
-    "fa91af45787dd3ac": {
-      "bodyJa": "## Daybreakの発表\n\nOpenAIは、あらゆる規模の組織が高度な脅威から自組織を守れるよう、AIを活用したツール群を提供するサイバーセキュリティ向けプラットフォーム「Daybreak」を発表した。\n\n## Codex SecurityとGPT-5.5-Cyber\n\nDaybreakには、Codex SecurityとGPT-5.5-Cyberが含まれると説明されている。これらは、組織が脆弱性を大規模に見つけ、検証し、修正(パッチ適用)するのを支援するためのツールとされる。\n\n発見から検証、修正までの流れを対象にしている点が特徴で、規模を問わず組織の防御を支えることが狙いだと位置づけられている。",
-      "bodyEn": "## Daybreak security tools\n\nOpenAI has introduced Daybreak, a cybersecurity initiative that offers AI-powered tools. According to the announcement, it is meant to help organizations of all sizes detect and defend against sophisticated threats.\n\n## Find, validate, and patch\n\nThe announcement says the new Daybreak tools include Codex Security and GPT-5.5-Cyber. Their stated purpose is to help organizations find, validate, and patch vulnerabilities at scale. The source describes Daybreak as a platform for protecting organizations around the world, with the aim of making advanced defensive capabilities available regardless of an organization's size. No pricing, availability, or platform details are given.",
+    "7b9ec00f6f263c33": {
+      "bodyJa": "langchain-openai の 1.8.10 が公開された。公開日時は 2026年12月14日 16:37(UTC)で、前版 1.8.9 に続くバージョン番号の更新である。\n\n## 1.8.10 のリリース\n\n今回公開されたのは langchain-openai パッケージの 1.8.10 である。OpenAI 連携を利用する開発者向けの定期的な更新と位置づけられている。リリースページには「release(openai): 1.8.10」という表記があり、対象が openai のリリースであることがわかる。\n\n## 1.8.9 からの変更\n\n前版 1.8.9 以降の変更として挙げられているのは、PR #42470 の1件だけである。この PR は版番号を 1.8.10 に上げるためのもので、新機能の追加や挙動の変更、個別の修正内容は示されていない。\n\nそのため、今回のリリースについて確認できるのは、バージョンが 1.8.9 から 1.8.10 へ進んだという点に尽きる。\n\n## 署名付きコミット\n\nリリースページには、このコミットが GitHub.com 上で作成され、GitHub の検証済み署名(verified signature)が付いていることも示されている。署名の有無はコードの中身ではなく、コミットの作成元に関する情報である。\n\n利用者がこのリリースで押さえておくべき点は、1.8.10 が公開されたこと、そして 1.8.9 からの変更が PR #42470 による版上げのみとされていることである。",
+      "bodyEn": "langchain-openai 1.8.10 has been released, according to the langchain-releases feed, with a publication date of 14 December 2026. For developers who depend on the OpenAI integration, the main point is how small the change is: the release notes list a single item.\n\n## Changes since langchain-openai==1.8.9\n\nThe release page lists one entry under changes since the 1.8.9 release: \"release(openai): 1.8.10,\" tied to pull request #42470. That entry is the version bump itself. The notes do not describe any new feature, bug fix, deprecation, or behavior change alongside it.\n\nBecause the listed change is only the version increment from 1.8.9 to 1.8.10, the release is best read as a routine patch update rather than a feature release. Nothing in the notes points to a change in how the package is used.\n\n## Commit created on GitHub.com\n\nThe release page also states that the commit was created on GitHub.com and signed with GitHub's verified signature. This describes how the release commit was recorded. It is not a change to the package contents.\n\n## What developers should take from it\n\nThe notes give no migration steps, new options, or compatibility warnings. Anyone using langchain-openai can treat 1.8.10 as the next patch version after 1.8.9. The only documented difference is the version number in PR #42470.\n\nReaders who want to know whether the underlying code differs in any practical way would need to consult the pull request itself, since the release notes do not describe the contents beyond the version bump.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-14T21:36:08.484Z",
       "chat": [
         {
           "s": "a",
-          "ja": "GPT-5.5-Cyberっていう名前が出てきたね。サイバー向けのモデルってこと？これって大きいことなのかな？",
-          "en": "There's something called GPT-5.5-Cyber here. Is that a model made for cybersecurity? Is that a big deal?"
+          "ja": "1.8.9から1.8.10で、何が変わったの？新機能とかあるのかな？",
+          "en": "What changed between 1.8.9 and 1.8.10? Is there any new feature?"
         },
         {
           "s": "b",
-          "ja": "この記事ではCodex Securityと並んで紹介されていて、脆弱性を見つけて確かめ、直す作業を大規模に支える道具の一つという位置づけだよ。",
-          "en": "The article lists it alongside Codex Security as part of Daybreak, tools to find, validate, and patch vulnerabilities at scale. That's the role it describes."
+          "ja": "この記事では、変更として載っているのはPR #42470の版上げだけ。新機能の記載はないよ。",
+          "en": "The only change listed here is the version bump in PR #42470. No new features are mentioned."
         },
         {
           "s": "a",
-          "ja": "ねえ、そもそも「脆弱性」ってなに？ 悪い人に狙われる穴みたいなもの？",
-          "en": "Wait, what's a \"vulnerability\" exactly? Is it like a hole that bad actors can go after?"
+          "ja": "じゃあ、OpenAI連携を使っている開発者向けの、定期的な更新ってことかな？",
+          "en": "So it's a routine update for developers who use the OpenAI integration?"
         },
         {
           "s": "b",
-          "ja": "だいたいそんなイメージ。ソフトの弱点やすきまのことで、記事は「見つける、確かめる、直す」の流れで語っているよ。",
-          "en": "Pretty much. It's a weak spot in software. The article frames the work as three steps: find it, check it's real, then fix it."
+          "ja": "記事だと、そういう位置づけだね。版上げ以外の変更は書かれていないから、大きな機能追加を期待する更新ではなさそうだよ。",
+          "en": "That's how the article frames it. Since nothing beyond the version bump is listed, it doesn't look like a big feature release."
         },
         {
           "s": "a",
-          "ja": "小さなチームでも、まず自分たちの弱点探しをお願いできたら心強いなあ。使えるのかな？",
-          "en": "If I were on a small team, I'd love help finding our weak spots first. Could we actually use it?"
+          "ja": "版番号が上がっただけで、新しい機能の話はなかった、って覚えておくね。",
+          "en": "Got it: the version number went up, and there's no word on new features."
         },
         {
           "s": "b",
-          "ja": "記事ではあらゆる規模の組織が対象とされているよ。ただ、使える条件や範囲の細かい話は触れられていないから、そこは公式の案内で確かめたいね。",
-          "en": "The article says it's meant for organizations of all sizes. But it doesn't spell out access terms or limits, so those are worth checking in the official details."
+          "ja": "うん、その覚え方で合ってるよ。載っている変更は版上げだけだから、更新するかどうかは自分の環境に合わせて決めてね。",
+          "en": "Yes, that's right. Only the version bump is listed, so decide whether to update based on your own setup."
         }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T13:39:09.299Z"
+      ]
     },
-    "2e62a5fb1b7afb28": {
-      "bodyJa": "## 健康関連の回答を改善\n\nOpenAIは、GPT-5.5 InstantによってChatGPTの健康・ウェルネス分野の回答を改善したと発表した。医療情報の精度と安全性に関わる取り組みで、日常的な健康管理に直接影響する点で重要とされる。\n\n## 医師の知見を踏まえた評価\n\n改善点として、より強い推論、より適切な文脈の扱い、分かりやすい伝達が挙げられている。いずれもChatGPTの回答の質を高めるための要素として示されている。加えて、医師の知見を取り入れた評価が行われたと説明されている。",
-      "bodyEn": "## Health and wellness responses\n\nOpenAI has announced improvements to ChatGPT's health intelligence capabilities, aiming to raise the accuracy and safety of its answers to medical and wellness questions. The announcement frames this as important because reliable health guidance from an AI assistant bears directly on users' everyday well-being.\n\n## GPT-5.5 Instant improvements\n\nAccording to the source, GPT-5.5 Instant is the model behind the changes to ChatGPT's health and wellness responses. It describes four areas of improvement: stronger reasoning, better context, clearer communication, and physician-informed evaluations. The source does not provide further technical detail on how each area was implemented or measured.",
+    "b53516ed85d82303": {
+      "bodyJa": "Ollama v0.40.23 が公開された。MLXランナー向けにMetalカーネルが複数追加されたほか、Nemotron Boltなど新しいモデルへの対応、ドキュメントの拡充が含まれる。\n\n## MLXランナーの変更\n\n今回の中心はmlxrunnerに関する3件の変更である。1件目は「Qwen MoE routed-expert Metal kernels」で、Qwen MoE向けのrouted-expert用Metalカーネルが追加された。\n\n2件目は「QSA fused Metal kernels」で、Qwen4と3.8 flash nextのsparse attention向けに融合されたMetalカーネルを加えるものだ。\n\n3件目は、Qwen4と3.8 flash nextのPLE行を、ホスト側のファイルからMLXスレッドの外でステージングするという変更である。いずれもdhiltgen氏による提出で、MLX自体のバージョン更新も同じリリースに含まれている。\n\n## 新たに対応したモデル\n\nモデル対応では、gemma4にNemotron Boltのサポートが加わった。また、inkling2としてInkling 2 Smallにも対応している。\n\nこのほか、llama-serverのストリームが失敗した場合にそれを表面化させる修正も入った。タイトルからは、失敗したストリームが見えるようになる変更と読み取れる。\n\n## ドキュメントの拡充\n\nドキュメント関連の更新も多い。エラーを5件追加してコンテキストを改善する変更に加え、Teamsのドキュメントと、Audio capabilityのページが新設された。\n\nopenapi.yamlでは、ChatStreamEventに不足していたフィールドが補われている。APIの仕様を参照する際に、記述の抜けが減ると考えられる。\n\n## 押さえておきたい点\n\n今回のリリースノートは変更点のタイトル一覧が中心で、各カーネルによる性能の変化は示されていない。Metalカーネルの追加はMacでローカルモデルを動かす利用者に関係する更新とされるが、効果の大きさは別途確認が必要である。",
+      "bodyEn": "Ollama v0.40.23 is described as a pre-release, published on December 14, 2026. Its change list centers on the MLX runner, with additional model support and a batch of documentation updates. The source says the MLX kernel work is aimed at people running local models on Macs.\n\n## What's Changed\n\nThe release notes are a list of merged pull requests. They fall into three groups: MLX runner work, model support, and documentation. One further item, \"surface failed llama-server streams\" (#20107, by @milennalim), concerns how failures in llama-server streams are reported. A separate \"MLX: version bump\" (#20488, by @dhiltgen) is also listed.\n\n## Metal kernels in mlxrunner\n\nMost of the engineering entries come from @dhiltgen. \"mlxrunner: Qwen MoE routed-expert Metal kernels\" (#20340) adds Metal kernels for routed experts in Qwen mixture-of-experts models. \"mlxrunner: QSA fused Metal kernels for Qwen4 and 3.8 flash next sparse attention\" (#20342) adds fused kernels for the sparse attention used by those models. A third change (#20343) stages Qwen4 and 3.8 flash next PLE rows from host files off the MLX thread. Together, according to the summary, these are meant to help Mac users run local models.\n\n## Model support additions\n\nTwo entries add support for specific models. \"gemma4: support Nemotron Bolt\" (#20464, by @pdevine) covers Nemotron Bolt. \"inkling2: support Inkling 2 Small\" (#20371, by @jaingaurav) covers Inkling 2 Small. The notes give no further detail on either.\n\n## Documentation updates\n\nSeveral entries are documentation-only. @anra8571 contributed three: five additional errors with improved context (#20368), Teams documentation (#20395), and an Audio capability page (#20369). Separately, @ltianyi992 added missing fields to ChatStreamEvent in openapi.yaml (#16218). These changes extend the reference material for the API, for Teams, and for audio capability.\n\nThe release notes list changes by title and author only, so they do not describe performance effects or usage instructions for any of the items above.",
       "chat": [
         {
           "s": "a",
-          "ja": "GPT-5.5 Instantで、健康についての答えはどう良くなるの？",
-          "en": "So how does GPT-5.5 Instant make health answers better?"
+          "ja": "MLXランナーにQwen MoE用のMetalカーネルが入ったんだね。これってどのくらい大きいこと？",
+          "en": "So the MLX runner got Metal kernels for Qwen MoE. Is that a big deal?"
         },
         {
           "s": "b",
-          "ja": "記事だと、推論が強くなって、文脈の汲み取りや伝え方も良くなったとあるよ。医師の知見を踏まえた評価も使っているんだって。",
-          "en": "The post says stronger reasoning, better use of context, and clearer communication. It also mentions evaluations informed by physicians."
+          "ja": "この記事では、Qwen MoEのルーティング用カーネルと疎アテンション用の融合カーネルが追加されたと書かれています。Macでローカルモデルを動かす人向けの変更ですが、速度の数値は載っていません。",
+          "en": "The article says Qwen MoE routing kernels and fused sparse-attention kernels were added, aimed at Mac users running local models. It doesn't give any speed numbers, though."
         },
         {
           "s": "a",
-          "ja": "じゃあ、体調や健康のことをChatGPTに聞く普通の人に役立つってこと？",
-          "en": "So this is for everyday people who ask ChatGPT about their health, right?"
+          "ja": "「融合カーネル」って、何を融合してるの？",
+          "en": "What does \"fused kernel\" mean? What's being fused?"
         },
         {
           "s": "b",
-          "ja": "うん。この記事では、日々の健康管理に直接関わるから、信頼できる案内が大事という位置づけだよ。正確さと安全性の向上がねらいだね。",
-          "en": "Yes. The article frames it as something that affects daily well-being, so reliable guidance matters. Accuracy and safety are the goals."
+          "ja": "一般的には、複数の計算ステップを一つのまとまった処理にすること、くらいの意味です。記事は、疎アテンション向けにそれが加わったとだけ述べています。",
+          "en": "Generally, it means combining several computation steps into one. The article only says fused kernels were added for sparse attention, nothing more detailed."
         },
         {
           "s": "a",
-          "ja": "よく考えて、分かりやすく伝えて、医師の視点も入れて確かめる。そんな改善なんだね。",
-          "en": "So it thinks things through, explains clearly, and is checked with physicians' input. Got it."
+          "ja": "Macを使ってたら、まず何を試せばいいのかな？",
+          "en": "If I were on a Mac, what would I try first?"
         },
         {
           "s": "b",
-          "ja": "そうだね。ただ、記事から分かるのは改善の方向までで、効果の大きさまでは書かれていないよ。",
-          "en": "Right. But the post only shows the direction of the improvements. It doesn't say how big the effect is."
+          "ja": "MLXランナーでQwen系やNemotron Boltを試すのが候補かも。ただ、これはプレリリースなので、動作の安定性は記事からは分かりません。",
+          "en": "Maybe try Qwen models or Nemotron Bolt on the MLX runner. But this is a pre-release, and the article doesn't say how stable it is."
         }
       ],
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T13:40:44.066Z"
-    },
-    "dcbd42062143cc5f": {
-      "bodyJa": "GitHubは、2026年5月に報告したデータ流出インシデントについて、調査が完了したとして最新情報を公表した。根本原因、影響、変更する対策が共有されており、顧客や広いコミュニティに経緯を明確に説明することが目的とされている。\n\n## 調査完了と更新の位置づけ\n\n今回の投稿は、以前に報告された2026年5月のデータ流出インシデントの続報にあたる。GitHubは、何が起きたのか、そこから何を学んだのか、同様の脅威から自社のシステムを守るためにどのような措置を取ったのかを示すために公開したと説明している。\n\n## 第三者機関による精査\n\nこのタイミングで公表したのは、インシデントの際にコピーされたデータの精査を終え、影響を受けた顧客への通知を済ませたためだという。対象となったデータセットは規模が大きかったため、GitHubは第三者の企業に包括的なレビューを依頼した。これには時間がかかったが、どの情報が露出したのかを把握し、影響を受けた顧客をすべて特定するうえで不可欠だったとしている。\n\n## 事実に基づく説明姿勢\n\nGitHubは、このインシデントについて事実に即した透明性のある説明を心がけ、入手できる証拠を超えた推測は避ける方針を示している。今回の更新は、確認された範囲の情報に基づく報告という性格を持つ。\n\n利用者にとっては、自社が影響を受けたかどうかを把握し、対策を見直す手がかりになる。影響を受けた顧客にはすでに通知が行われている。",
-      "bodyEn": "## GitHub completes its incident review\n\nGitHub has published an update on the data exfiltration incident it previously reported for May 2026. The company says it has finished its review and is now sharing the root cause, the impact, and what it is changing. For customers, the update is meant to give a clear account of what happened and what GitHub learned.\n\nAccording to the announcement, the post exists to give customers and the broader community a factual record of the incident and of the actions taken to protect GitHub's systems from similar threats. GitHub says it aims to be transparent while avoiding speculation beyond the evidence available to it.\n\n## Reviewing the copied data\n\nThe timing of the update is tied to the review of the data copied during the incident. GitHub says it has completed that extensive review and has notified the affected customers. Because of the size of the data set, the company says it engaged a third-party firm to review it comprehensively.\n\nGitHub states that this review took time but was essential for two things: understanding what information was exposed and identifying all of the affected customers. In other words, the announcement presents the delay between the original report and this update as the result of working through the full volume of copied data rather than relying on a partial assessment.\n\n## What the update covers\n\nThe announcement lists three elements it intends to address: the root cause, the impact, and the changes GitHub is making. It describes the post as the follow-up to the incident first reported in May 2026, and as the point at which the investigation is considered complete.\n\nThe source frames the notifications to affected customers as already done. Customers who were affected were contacted after the review identified them, and the published account is intended to help users understand the incident more broadly and assess their own exposure.\n\nReaders who want the specific findings, including the technical cause, the categories of information involved, and the particular protective measures GitHub has adopted, will need to consult GitHub's full post. The material here establishes that these details are the subject of the update and that the investigation behind them has concluded.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-11T01:08:06.449Z"
+      "generatedAt": "2026-12-14T22:37:59.296Z"
     }
   }
 }

@@ -4679,28 +4679,30 @@ body {
     }
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .side-card {
+  /* The home page keeps its side column inside main.home-main (see HOME SIDE
+     COLUMN below), so it is matched alongside the direct-rail pages. */
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .side-card {
     padding: 10px;
     margin-bottom: 8px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .side-item {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .side-item {
     column-gap: 6px;
     row-gap: 3px;
     padding: 4px 6px;
     font-size: 12px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .side-group-label {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .side-group-label {
     font-size: 9.5px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .tag {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .tag {
     padding: 2px 6px;
     font-size: 10px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .paper-controls {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .paper-controls {
     padding: 12px;
   }
 }
@@ -4750,6 +4752,109 @@ body {
     min-width: 0;
     max-width: none;
     padding: 0;
+  }
+}
+
+/* ============ HOME SIDE COLUMN ============
+ * The home page renders its side column (Daily Summary + the Timeline insight
+ * cards, aside.home-right) inside main.home-main, between the decision list
+ * and the article list (index.astro). The selectors above key on a direct
+ * aside.right child of .layout, so the home layout restates the same track
+ * widths here, keyed on main.home-main instead.
+ *
+ *   >= 1181px  .layout keeps the same three tracks as the other timeline
+ *              pages (status), and main stays in the content track so every
+ *              route shares one main width. main is a two-column grid whose
+ *              second track overflows its own box into the (empty) rail
+ *              track: the side column lines up with the rail and sits beside
+ *              the decision list and articles, and still adds to main's
+ *              height instead of escaping it.
+ *   <= 1180px  the side column folds into the main column in DOM order
+ *              (decision list -> side column -> articles); the insight cards
+ *              stay hidden there, as the rail did before. */
+.layout:has(> main.home-main) {
+  /* Must match the base .layout rail track and gap (and the 1181-1359px
+     override below), so the overflowing track lands on the rail track. */
+  --home-rail-w: clamp(232px, 16vw, 252px);
+  --home-rail-gap: 20px;
+}
+
+main.home-main > aside.home-right {
+  position: static;
+  top: auto;
+  align-self: start;
+  min-width: 0;
+}
+
+main.home-main > aside.home-right > .digest {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 1181px) and (max-width: 1359px) {
+  .layout:not(.lane-layout):has(> main.home-main) {
+    --home-rail-w: 220px;
+    --home-rail-gap: 16px;
+    grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr) var(--home-rail-w);
+    gap: var(--home-rail-gap);
+    padding: 12px 16px 42px;
+  }
+
+  .layout:not(.lane-layout):has(> main.home-main) > aside.left {
+    top: 72px;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 1181px) {
+  .layout > main.home-main {
+    grid-column: 2;
+    display: grid;
+    /* 100% is main's own width; the rail track overflows to the right. */
+    grid-template-columns: 100% var(--home-rail-w);
+    column-gap: var(--home-rail-gap);
+    align-content: start;
+    row-gap: 0;
+    min-width: 0;
+  }
+
+  main.home-main > :not(aside.home-right) {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  main.home-main > aside.home-right {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1180px) {
+  .layout:not(.lane-layout):has(> main.home-main) {
+    grid-template-columns: clamp(228px, 24vw, 236px) minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px 16px 42px;
+  }
+
+  .layout:not(.lane-layout):has(> main.home-main) > aside.left {
+    top: 72px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1180px) {
+  main.home-main > aside.right.home-right {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+
+  main.home-main > aside.home-right > .side-card {
+    display: none;
   }
 }
 

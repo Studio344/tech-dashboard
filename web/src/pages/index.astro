@@ -328,7 +328,14 @@ const homeJsonLd = {
   <div class="layout">
     <Sidebar active="all" />
 
-    <main data-category-filter-scope>
+    {/* The home side column (Daily Summary + the Timeline insight cards) is
+        rendered inside <main>, between the decision list and the article
+        list. From 1181px main keeps the shared content-track width and its
+        grid overflows into the rail track, so the column sits beside both
+        (portal.css HOME SIDE COLUMN); below that it folds into the main
+        column in this DOM order. Keeping it inside main also keeps the Daily
+        Summary board rows within [data-category-filter-scope]. */}
+    <main class="home-main" data-category-filter-scope>
         <section
           class="priority-section"
           id="today-priority"
@@ -641,12 +648,14 @@ const homeJsonLd = {
       )}
       </section>
 
-      <DailySummary
-        entries={ALL_ENTRIES}
-        boardEntries={primaryEntries}
-        stats={STATS}
-        now={now}
-      />
+      <TimelineRightRail entries={primaryEntries} now={now} label="Timeline insights">
+        <DailySummary
+          entries={ALL_ENTRIES}
+          boardEntries={primaryEntries}
+          stats={STATS}
+          now={now}
+        />
+      </TimelineRightRail>
 
       <CategoryFilter />
 
@@ -685,8 +694,6 @@ const homeJsonLd = {
         <Pager currentPage={currentPage} totalPages={totalPages} baseHref="" />
       </section>
     </main>
-
-    <TimelineRightRail entries={primaryEntries} now={now} label="Timeline insights" />
   </div>
 
   <script>

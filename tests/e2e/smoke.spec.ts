@@ -749,12 +749,19 @@ test.describe("TECH Dashboard smoke", () => {
       return {
         featuredTop: featured.getBoundingClientRect().top,
         topRankTop: topRank.getBoundingClientRect().top,
-        digestTop: digest.getBoundingClientRect().top,
+        topRankRight: topRank.getBoundingClientRect().right,
+        digestLeft: digest.getBoundingClientRect().left,
+        digestInSideColumn: !!digest.closest("main.home-main > aside.home-right"),
       };
     });
     expect(order, "featured / top-3 / daily summary sections are present").not.toBeNull();
     expect(order!.featuredTop, "featured appears before top-3").toBeLessThan(order!.topRankTop);
-    expect(order!.topRankTop, "top-3 appears before daily summary").toBeLessThan(order!.digestTop);
+    // Since 2026-12-15 the Daily Summary lives in the side column: at 1440px
+    // it sits beside the decision list instead of below the Top-3.
+    expect(order!.digestInSideColumn, "daily summary is rendered in the home side column").toBe(true);
+    expect(order!.digestLeft, "daily summary sits to the right of the decision list").toBeGreaterThan(
+      order!.topRankRight,
+    );
 
     const decisionLinks = await page.evaluate(() => {
       const featuredHref = (document.querySelector("article.featured .featured-title a") as HTMLAnchorElement | null)?.getAttribute("href");
@@ -1332,18 +1339,36 @@ test.describe("TECH Dashboard smoke", () => {
       expect(compact.noScroll, `${width}px keeps the page within the viewport`).toBe(true);
     }
 
+    // Since 2026-12-15 the home side column also carries the Daily Summary,
+    // so below 1181px it folds into the main column (between the decision
+    // list and the article list) instead of disappearing; only its insight
+    // cards stay hidden, as the whole rail used to be.
+    const expectFoldedRail = async (width: number) => {
+      await expect(rail.locator(":scope > .side-card").first(), `${width}px hides the insight cards`).toBeHidden();
+      await expect(rail.locator("[data-daily-summary]"), `${width}px keeps the Daily Summary`).toBeVisible();
+      const folded = await page.evaluate(() => {
+        const railBox = document.querySelector(".layout aside.right.home-right")!.getBoundingClientRect();
+        const timelineBox = document.querySelector("#timeline")!.getBoundingClientRect();
+        return {
+          sameColumn: Math.abs(railBox.left - timelineBox.left) <= 1 && Math.abs(railBox.right - timelineBox.right) <= 1,
+          aboveArticles: railBox.bottom <= timelineBox.top + 1,
+        };
+      });
+      expect(folded.sameColumn, `${width}px folds the side column into the main column`).toBe(true);
+      expect(folded.aboveArticles, `${width}px keeps the folded column above the article list`).toBe(true);
+    };
     await page.setViewportSize({ width: 1180, height: 900 });
     await settleLayout();
-    await expect(rail).toBeHidden();
+    await expectFoldedRail(1180);
     const collapsedCols = await page.locator(".layout").evaluate((layout) =>
       getComputedStyle(layout).gridTemplateColumns.split(" ").filter(Boolean).length,
     );
     expect(collapsedCols).toBe(2);
 
-    // Mobile: rail hidden, no horizontal scroll.
+    // Mobile: rail folded, no horizontal scroll.
     await page.setViewportSize({ width: 390, height: 844 });
     await settleLayout();
-    await expect(rail).toBeHidden();
+    await expectFoldedRail(390);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -1424,9 +1449,10 @@ test.describe("TECH Dashboard smoke", () => {
     for (const path of ["/", "/status/"]) {
       await page.goto(path);
       const left = page.locator(".layout > aside.left");
-      const right = page.locator(
-        path === "/" ? ".layout > aside.right.home-right" : ".layout > aside.right.status-insights",
-      );
+      // The home side column is rendered inside main.home-main since
+      // 2026-12-15, so it is no longer a direct child of .layout.
+      const rightSelector = path === "/" ? ".layout aside.right.home-right" : ".layout > aside.right.status-insights";
+      const right = page.locator(rightSelector);
       await expect(left, `${path} left rail is visible`).toBeVisible();
       await expect(right, `${path} right rail is visible`).toBeVisible();
       await expect
@@ -1436,27 +1462,27 @@ test.describe("TECH Dashboard smoke", () => {
         .poll(() => right.evaluate((element) => getComputedStyle(element).position))
         .toBe("static");
 
-      const before = await page.evaluate(() => {
+      const before = await page.evaluate((selector) => {
         const left = document.querySelector(".layout > aside.left");
-        const right = document.querySelector(".layout > aside.right");
+        const right = document.querySelector(selector);
         if (!left || !right) return null;
         return {
           leftTop: left.getBoundingClientRect().top,
           rightTop: right.getBoundingClientRect().top,
         };
-      });
+      }, rightSelector);
       await page.evaluate(() => window.scrollTo(0, 320));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-      const after = await page.evaluate(() => {
+      const after = await page.evaluate((selector) => {
         const left = document.querySelector(".layout > aside.left");
-        const right = document.querySelector(".layout > aside.right");
+        const right = document.querySelector(selector);
         if (!left || !right) return null;
         return {
           leftTop: left.getBoundingClientRect().top,
           rightTop: right.getBoundingClientRect().top,
           noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
         };
-      });
+      }, rightSelector);
       const requiredBefore = requirePresent(before, `${path} initial rail geometry is unavailable`);
       const requiredAfter = requirePresent(after, `${path} scrolled rail geometry is unavailable`);
       expect(requiredAfter.leftTop, `${path} left rail scrolls with content`).toBeLessThan(
@@ -1888,6 +1914,8 @@ test.describe("TECH Dashboard smoke", () => {
           && railRect.width > 0
           && railRect.height > 0;
         const rightRailCards = rightRail?.querySelectorAll(".side-card").length ?? 0;
+        const visibleRightRailCards = Array.from(rightRail?.querySelectorAll<HTMLElement>(":scope > .side-card") ?? [])
+          .filter((card) => getComputedStyle(card).display !== "none").length;
 
         const items = Array.from(document.querySelectorAll<HTMLElement>(".top-rank-item"));
         const rankList = document.querySelector<HTMLElement>(".top-rank-list");
@@ -2033,6 +2061,7 @@ test.describe("TECH Dashboard smoke", () => {
           rankGridCols: getComputedStyle(rankList).gridTemplateColumns.split(" ").filter(Boolean).length,
           rightRailVisible,
           rightRailCards,
+          visibleRightRailCards,
           rankCount: items.length,
           maxRankHeight,
           metaInMedalTrack,
@@ -2108,7 +2137,9 @@ test.describe("TECH Dashboard smoke", () => {
         expect(metrics.rightRailVisible, `width ${width}: right rail should be visible and populated`).toBe(true);
         expect(metrics.rightRailCards, `width ${width}: right rail should have cards`).toBeGreaterThan(0);
       } else {
-        expect(metrics.rightRailVisible, `width ${width}: right rail should be hidden`).toBe(false);
+        // Since 2026-12-15 the side column folds into the main column here
+        // (it carries the Daily Summary); its insight cards stay hidden.
+        expect(metrics.visibleRightRailCards, `width ${width}: right-rail insight cards should be hidden`).toBe(0);
       }
 
       if (width <= 1359 && width >= 1181) {
@@ -2503,6 +2534,7 @@ test.describe("TECH Dashboard smoke", () => {
         };
         return {
           digestHeight: element.getBoundingClientRect().height,
+          digestWidth: element.getBoundingClientRect().width,
           sparkTop: sparkRect.top,
           sparkHeight: sparkRect.height,
           categoryTop: categoryRect.top,
@@ -2531,7 +2563,19 @@ test.describe("TECH Dashboard smoke", () => {
       // mobile total-height budget.
       expect(metrics.sparkUnclipped, `${viewport.width}px chart panel grows instead of clipping`).toBe(true);
       expect(metrics.categoryUnclipped, `${viewport.width}px category panel grows instead of clipping`).toBe(true);
-      if (viewport.width >= 721) {
+      // Since 2026-12-15 the digest sits in the home side column from 1181px
+      // and lays itself out by its own width: in that narrow column the chart
+      // and category panels stack and the category index is one lane per
+      // row. Folded into the main column (721-1180px) the side-by-side
+      // overview and two-column index still hold.
+      const inSideColumn = viewport.width >= 1181;
+      if (inSideColumn) {
+        expect(metrics.digestWidth, `${viewport.width}px digest sits in the narrow side column`).toBeLessThanOrEqual(320);
+        expect(
+          metrics.categoryTop,
+          `${viewport.width}px category panel stacks under the chart in the side column`,
+        ).toBeGreaterThanOrEqual(metrics.sparkTop + metrics.sparkHeight - 1);
+      } else if (viewport.width >= 721) {
         expect(
           Math.abs(metrics.sparkTop - metrics.categoryTop),
           `${viewport.width}px chart and category panels sit side by side`,
@@ -2542,7 +2586,7 @@ test.describe("TECH Dashboard smoke", () => {
         ).toBeLessThanOrEqual(1);
       }
       expect(metrics.barsHeight, `${viewport.width}px bar area has a bounded height`).toBeLessThanOrEqual(66);
-      expect(metrics.categoryColumns, `${viewport.width}px category overview uses two columns`).toBe(2);
+      expect(metrics.categoryColumns, `${viewport.width}px category overview column count`).toBe(inSideColumn ? 1 : 2);
       expect(
         metrics.clippedCategoryLabels,
         `${viewport.width}px category labels remain readable`,
@@ -2603,7 +2647,11 @@ test.describe("TECH Dashboard smoke", () => {
   });
 
   test("Daily Summary bars reveal once and reduced motion shows them immediately", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Since 2026-12-15 the digest sits in the desktop side column, inside the
+    // first viewport, so it reveals on load there. The phone layout folds it
+    // below the Top 3, which keeps the "idle until scrolled into view" path
+    // observable.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const digest = page.locator("[data-daily-summary]");
     const firstFill = digest.locator(".spark .fill").first();
@@ -9501,8 +9549,12 @@ test.describe("TECH Dashboard smoke", () => {
     });
     expect(Number(fixedClampContracts.hero), "Spotlight title keeps at least 3 lines")
       .toBeGreaterThanOrEqual(3);
-    expect(Number(fixedClampContracts.topRank), "Top 3 title keeps its compact two-line contract")
-      .toBe(2);
+    // Since 2026-12-15 the Top 3 are large picture cards whose titles were
+    // enlarged on request so they are no longer cut short: up to 4 lines from
+    // 721px and 3 on phones (hybrid.css). 3 is the phone budget — the cards
+    // keep one shared height, and the first-view contract above still holds.
+    expect(Number(fixedClampContracts.topRank), "Top 3 title keeps its three-line phone clamp")
+      .toBe(3);
   });
 
 

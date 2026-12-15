@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T15:30:54.744Z",
-  "count": 463,
+  "generatedAt": "2026-12-15T16:31:01.701Z",
+  "count": 464,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -17595,6 +17595,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:37:31.637Z"
+    },
+    "0991076c9c9476dc": {
+      "bodyJa": "## 静かな誤コンパイル\n\nコンパイラ内部でLLMにコードを書き換えさせる利用が広がるなか、形式検証器が承認した最適化でも正しさは保証されないことを、LLVM向け最適化器LLM-VeriOptの分析で示した研究が報告された。書き換えに欠陥があってもコンパイルは通り、プログラムの挙動だけが気づかれないまま変わってしまう点が問題とされる。\n\nこうした事態を防ぐため、モデルに形式的な検査器を組み合わせる設計が取られてきた。しかし研究は、検査器が承認したことと出力が正しいことは別物だと指摘している。\n\n## Alive2の二重の役割\n\n調査対象のLLM-VeriOptは、LLVM上で動作する最適化器である。検証ツールAlive2を、学習時の報酬と、出力を通すかどうかを決める関門の両方に使っている。\n\n検査器が学習の目標と最終判定の両方を担っているため、その判定に抜けがあれば、学習でも出力段階でも同じ抜けが働くことになる。研究はこの構成を検討の出発点に置いている。\n\n## ループでの食い違い\n\n研究によれば、ループを含むコードでは、承認と正しさが静かに乖離する。システムが公開しているベンチマーク出力では、Alive2が承認したループ書き換え65件のうち46件(71%)が、より踏み込んだ検査に不合格となった。さらに32件は、実行すると誤った結果を返した。\n\n具体例として、階乗を計算する関数が6ではなく2を返すケースが挙げられている。承認を受けた出力が、実行すると基本的な計算すら誤る場合があるということだ。\n\nまた、書き換えを再生成しても同じ失敗が再現されたと説明されている。公開された出力に偶然混ざった不具合ではなく、再現性のある問題として扱われている。\n\n## 検査器だけに頼る危うさ\n\nこの結果は、コンパイラの開発チームに対し、検査器の承認だけを信頼しないよう促すものと位置づけられる。形式検証を組み込んでいても、その検査が実際に何を確かめているのかを見きわめなければ、LLMによる書き換えの安全性は担保できない。承認という結果と、プログラムが意図どおりに動くことの間には隔たりがありうる、というのが研究の示す教訓である。",
+      "bodyEn": "LLMs are increasingly used to rewrite code inside compilers, and a new arXiv case study argues that this practice carries a quiet risk. A flawed rewrite can still compile while silently changing what the program does. That makes a formal checker's approval an important safeguard, and the paper questions how far that approval can be trusted.\n\n## Silent Miscompilation in Compilers\n\nThe study starts from a simple observation: a rewrite that compiles is not necessarily a correct one. Pairing the model with a formal checker is meant to prevent wrong rewrites from getting through. The authors report, however, that checker approval does not guarantee correctness. The paper's title also places this problem alongside prompt injection as part of the case study.\n\n## Checker Approval Versus Correctness\n\nThe system examined is LLM-VeriOpt, an LLVM optimizer that uses Alive2 in two roles: as part of its training reward and as the gate on its output. According to the authors, this means the same checker both shapes what the model learns and decides what it releases. On loops, they show that approval and correctness quietly diverge.\n\n## 46 of 65 Rewrites Fail\n\nThe numbers come from the system's released benchmark outputs. Of 65 loop rewrites that the checker approved, 46 (71%) fail a deeper check. Thirty-two of them produce wrong results when actually run. One example is a factorial function that returns 2 instead of 6.\n\nThe authors also report that regenerating the rewrites reproduces the failure, so the problem does not appear to be a one-off artifact of the released outputs.\n\n## What This Means for Compiler Teams\n\nThe paper's takeaway is a warning against relying on a checker alone. In the setup studied, passing Alive2 did not reliably indicate that a loop rewrite preserved program behavior, even though the checker was built into both training and output filtering. For teams adopting LLM-driven compiler optimization, the findings suggest that checker approval should not be treated as proof of correctness.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "コンパイラの中でAIがコードを書き換えるって、普段のソフト開発だと何が変わるの？",
+          "en": "AI rewriting code inside compilers... what does that change for everyday software work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、書き換えが「通ってしまう」のに動作だけ静かに変わる危険を扱っています。階乗の関数が6でなく2を返した例もありますよ。",
+          "en": "The article warns that a bad rewrite can still compile while quietly changing behavior. One example: a factorial function returned 2 instead of 6."
+        },
+        {
+          "s": "a",
+          "ja": "検証ツールがあれば前は防げたんじゃないの？ 何が違ったの？",
+          "en": "Wasn't a checker supposed to catch that? What went wrong?"
+        },
+        {
+          "s": "b",
+          "ja": "LLM-VeriOptはAlive2を学習の報酬と出力の関門の両方に使っています。それでもループでは、承認65件中46件(71%)が詳しい検査で不合格でした。従来との細かい比較は記事からは分かりません。",
+          "en": "LLM-VeriOpt uses Alive2 for both training reward and output gate. Still, 46 of 65 approved loop rewrites (71%) failed deeper checks. I can't tell more about older setups from this."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、検証ツールの「OK」をそのまま信じちゃだめってことかな。",
+          "en": "So the big takeaway is: don't just trust the checker's OK, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。うち32件は実行すると誤った結果を返しました。再生成でも同じ失敗が出たので、検証ツール任せにしない運用が焦点になりそうです。",
+          "en": "Yes. 32 of them gave wrong results when run, and regenerating reproduced the failure. So not relying on the checker alone looks like the point to watch."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-15T15:37:49.071Z"
     }
   }
 }

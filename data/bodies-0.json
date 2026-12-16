@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T15:06:06.606Z",
-  "count": 441,
+  "generatedAt": "2026-12-16T17:01:03.798Z",
+  "count": 440,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -12883,44 +12883,6 @@
           "en": "That's how the notes read. They include the SDK packages moving to v1.33.0 and release bumps, but the actual user experience impact isn't spelled out."
         }
       ]
-    },
-    "a8516a8e18e8648b": {
-      "bodyJa": "Ollama v0.40.17-rc1 で、mlxrunner が投機的デコードの検証をバッチ処理に対応した(#19663)。並行生成の場面でもドラフト生成を止めず、ターゲットモデルでの検証を共有できる点が変更の中心だ。\n\n## 検証のバッチ処理\n\n並行して生成を行うとき、ドラフトを有効に保ったまま、ターゲット側の検証を複数のリクエストで共有する。共有されるのは検証の部分であり、リクエストごとのサンプリングと、キャッシュの巻き戻し(rollback)は個別に維持されると説明されている。MLX で並列のワークロードを扱う利用者にとって、推論効率の面で意味のある変更とされる。\n\n## ドラフト深度の学習\n\nドラフト深度は、単独で実行されるリクエストから得た値とは切り離し、並行ワークロードごとに別々に学習する。あわせて、短いリクエストでは実行されないプローブも保持される。単独実行の結果を並行時にそのまま流用しない設計になっている。\n\n## 特徴量の確保とテスト\n\n実装面では、所有しているターゲットの特徴量を、リーダーが一時停止し得る前にマテリアライズ(実体化)する処理が加わった。テストでは、受理(acceptance)、キャンセル、ハンドオフ、混在したデコード、保持メモリの境界といった場面が対象になっている。コミットにはレビューコメントへの対応も含まれている。",
-      "bodyEn": "## Batch speculative verification\n\nOllama v0.40.17-rc1 changes how mlxrunner handles speculative decoding when several requests run at once. According to the release note (#19663), mlxrunner now batches speculative verification, so drafting can stay active during concurrent generation instead of being dropped when multiple requests overlap.\n\n## Sharing target verification\n\nThe core change is that concurrent requests share target verification. The note says this is done while preserving per-request sampling and cache rollback. Each request therefore keeps its own sampling behavior and its own ability to roll back the cache, even though the verification step is shared across requests.\n\nThe release summary frames this as relevant to MLX users who serve parallel workloads.\n\n## Learning draft depth\n\nThe note also describes how draft depth is chosen. Draft depth is learned for each concurrent workload separately from isolated requests. The change also preserves probes that short requests never execute, so that information is not lost for requests that finish before reaching those probes.\n\n## Safety and test coverage\n\nThe release note mentions a handling detail: owned target features are materialized before a reader can pause. It also lists the scenarios the change covers:\n\nAcceptance, cancellation, and handoffs.\n\nMixed decoding.\n\nRetained-memory boundaries.\n\nThe final line of the note, \"address comments,\" indicates that the change was revised after review feedback. This is a release candidate (rc1), and the source gives no further details on measured performance, supported hardware, or configuration options.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "並行して生成していても、ドラフト生成を止めないんだね。これって大きい変化なの？",
-          "en": "Drafting keeps going even during concurrent generation? Is that a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "複数のリクエストで、ターゲットモデルの検証を共有できるようになったんだ。MLXで同時利用する人には、効率向上が期待できるよ。",
-          "en": "Yes, several requests can now share target-model verification. For people running things at the same time on MLX, that could mean better efficiency."
-        },
-        {
-          "s": "a",
-          "ja": "ドラフトとか検証って、そもそも何をしてるの？",
-          "en": "What are drafting and verification actually doing?"
-        },
-        {
-          "s": "b",
-          "ja": "下書き役が先に候補を出して、ターゲットモデルが確かめる、くらいの意味だよ。その確認をまとめて行うのが今回の話なんだ。",
-          "en": "Roughly, a draft step proposes candidates first, and the target model checks them. This update lets that checking be done together."
-        },
-        {
-          "s": "a",
-          "ja": "ローカルで複数のチャットを同時に動かすとき、役に立つかな？ 返事が混ざったりしない？",
-          "en": "Could this help if I run several chats locally at once? Would the replies get mixed up?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、サンプリングやキャッシュ巻き戻しはリクエストごとに保たれるとあるよ。ただ rc1 だから、まずMLX環境で試す段階かもね。",
-          "en": "The post says sampling and cache rollback stay per request. It's still rc1, though, so it may be best to try it first in an MLX setup."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T05:37:40.961Z"
     },
     "78f83a6bd571ce8a": {
       "bodyJa": "OpenHands v1.40.0 が2026年11月12日付で公開されました。Codex サブスクリプション認証の案内が改善され、チャット機能や Git のブランチ判定に関する修正も含まれています。\n\n## Codex認証の案内改善\n\n新機能として挙げられているのは、Codex サブスクリプションの認証ガイダンスの改善です。PR #17194 として @xunjizhe 氏が提出しました。\n\n## チャット周りの修正\n\nチャットに関する修正は3件あります。\n\n1件目は、履歴のページ境界で同順位(tied)になる位置にあるメッセージが、境界をまたいでも保持されるようにする修正です(#19649、@enyst 氏)。\n\n2件目は、遅れて届いたエコーが、より新しい下書きを消してしまう問題の防止です(#19382、@marcello-pichini 氏)。\n\n3件目は、セルフホスト環境のインスタンスで Agent Profiles がオフになった際に、ホームで選んだモデルを有効にする修正です(#19682、@hieptl 氏)。\n\n## Gitの既定ブランチ判定\n\nGit 関連では、リポジトリの既定ブランチを \"main\" だと決め打ちせず、実際の既定ブランチを使うようになりました(#19604、@hieptl 氏)。既定ブランチ名が \"main\" 以外のリポジトリでも、実際の設定に沿って扱われるようになる修正です。\n\n## 多言語と依存更新\n\n多言語対応では、Codex サブスクリプション関連のキーについて、不足していたインドネシア語訳が追加されました(#19685、@hieptl 氏)。\n\nメンテナンスとしては、dependabot による依存関係の更新が2件あります。i18next グループの2件の更新をまとめて反映した #19634 と、unist-util-visit を 5.1.0 から 5.2.0 に上げる更新です。\n\n今回のリリースは、セルフホスト環境の利用者やインドネシア語環境の利用者にとって特に関係が深い内容とされています。",

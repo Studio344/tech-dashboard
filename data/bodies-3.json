@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T22:00:50.307Z",
-  "count": 467,
+  "generatedAt": "2026-12-16T22:54:38.812Z",
+  "count": 468,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -17747,6 +17747,44 @@
           "en": "Only supported views can open in the side panel. You need to connect a server that offers an MCP App, and tools without an interactive view work as before."
         }
       ]
+    },
+    "8d44d1b14b68c610": {
+      "bodyJa": "Ollama v0.40.23-rc4 では、mlxrunner が Metal でモデルを読み込む際の挙動が変わりました。メモリ容量に近い読み込みのとき、ファイルキャッシュを回避する方式が使われます。この変更は #20593 として取り込まれています。\n\n## 容量ぎりぎりの読み込み\n\n対象になるのは、Metal での読み込みがメモリ容量に近くなる場面です。この場合 mlxrunner は、大きな重みデータ(weight blobs)に対して、アラインされたキャッシュなしの読み込み(aligned uncached reads)を行います。ファイルキャッシュを経由しない読み込みに切り替えることが、今回の変更の中心です。\n\n## 避けたい余分なコピー\n\n変更の背景として説明されているのは、MLX バッファに載せる過程で生じる余分なコピーです。メモリ容量に近い状態でこのコピーが加わると、推論が始まる前の段階で macOS がメモリ圧縮に入ってしまうことがあるとされています。キャッシュを回避する方式は、この事態を避けるためのものです。\n\n## バッファ付き読み込みとの使い分け\n\nキャッシュなしの読み込みが常に使われるわけではありません。見積もられたメモリ予算が両方のコピーを賄える場合には、従来どおりバッファ付き読み込みが使われます。つまり、予算に余裕があるかどうかが二つの方式を切り替える基準になっています。\n\nこの変更は、Apple Silicon で大きなモデルを動かす利用者に役立つと説明されています。モデルのサイズが搭載メモリに迫るほど、読み込み時のコピーの扱いが推論開始前の状態を左右しうる、ということを示す修正です。",
+      "bodyEn": "## Near-capacity Metal loads\n\nOllama v0.40.23-rc4 changes how mlxrunner loads models on Metal when memory is almost full. The release is titled \"mlxrunner: bypass the file cache for near-capacity Metal loads (#20593).\" This matters because loading a large model close to the memory limit can cause problems before inference even begins.\n\n## The extra copy problem\n\nAccording to the commit description, the issue involves MLX buffers. When weights are read through the file cache, an extra copy of the data exists alongside the copy held in those buffers. The source says that near capacity, this additional copy can drive macOS into memory compression before inference starts.\n\nThe change is aimed at that situation. Rather than letting the file cache hold a second copy of the weights, the runner avoids it when memory is tight.\n\n## Uncached versus buffered reads\n\nThe commit describes two read paths. For large weight blobs, mlxrunner now uses aligned uncached reads, which bypass the file cache. The description also says buffered reads are used when the estimated budget can cover both copies. In other words, the choice depends on an estimate of available memory: if there is room for the cached copy and the MLX buffer copy, the ordinary buffered approach is kept; if not, the uncached route is taken.\n\n## What it means for users\n\nThe summary of the release says the change is useful for people running large models on Apple Silicon, since it helps avoid macOS memory compression during loading when a model nearly fills memory. The version is a release candidate (rc4), and the source presents the change as a single commit, #20593, created on GitHub and signed with GitHub's verified signature.\n\nThe material does not give measurements, specific model sizes, or memory thresholds, so the practical effect on load times or memory use is not quantified here. What the source does establish is the mechanism: skip the file cache for large weight blobs when memory is near capacity, and keep buffered reads when the estimated budget allows both copies.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "容量ぎりぎりでMetalにモデルを読むとき、ファイルキャッシュを使わなくなるんだね。これって大きい変化なの？",
+          "en": "So when a Metal load nearly fills memory, it skips the file cache now? Is that a big change?"
+        },
+        {
+          "s": "b",
+          "ja": "大きなモデルを動かす人には効きそうだよ。余分なコピーのせいで、推論が始まる前にmacOSのメモリ圧縮が起きることがあるんだって。",
+          "en": "It could matter for people running large models. The extra copy can push macOS into memory compression before inference even starts."
+        },
+        {
+          "s": "a",
+          "ja": "メモリ圧縮って、そもそも何なの？",
+          "en": "What is memory compression, actually?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、メモリが足りなくなったときにデータを縮めて空きを作る仕組みのことだよ。この記事では、それが読み込みの段階で起きうる点が気にされているんだ。",
+          "en": "Generally, it's when the system squeezes data to free up space as memory runs short. Here, the concern is that it can kick in during loading."
+        },
+        {
+          "s": "a",
+          "ja": "自分のMacで大きめのモデルを試すとき、読み込みが楽になるかも？毎回キャッシュなしになるのかな。",
+          "en": "If I try a big model on my Mac, loading might go easier? Does it always skip the cache?"
+        },
+        {
+          "s": "b",
+          "ja": "毎回ではないよ。見積もった予算がコピー二つ分をまかなえるなら、通常のバッファ読み込みを使うと書かれているんだ。",
+          "en": "Not always. If the estimated budget can cover both copies, it uses normal buffered reads. The cache is skipped only near capacity."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-16T22:08:21.787Z"
     }
   }
 }

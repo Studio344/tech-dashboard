@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T03:29:38.130Z",
-  "count": 439,
+  "generatedAt": "2026-12-16T04:30:51.686Z",
+  "count": 440,
   "bodies": {
     "6dc2b77d59f9e2ab": {
       "bodyJa": "GitHubが、多言語のAI開発を後押しする新しいオープンデータセットを公開した。READMEやIssue、プルリクエスト（PR）といったリポジトリ単位の開発者コンテンツを横断的に収録し、研究者や開発者が幅広い言語にまたがるデータへアクセスできる点が特徴だ。\n\nこのデータセットはCC0-1.0ライセンスのもとで提供される。CC0は著作権を可能な限り放棄するパブリックドメイン相当の扱いを意味し、商用・非商用を問わず利用や再配布、改変がしやすい。学習データの利用条件はAIモデル開発における重要な論点となっており、明確で制約の少ないライセンスを採用したことは、研究や実装の現場での扱いやすさにつながると見られる。\n\n技術的なポイントは「リポジトリレベル」でデータを整理している点にある。従来のコード学習用データセットは個々のファイル単位で収集されることが多かったが、READMEによる説明、Issueでの議論、PRでのレビューといった文脈を併せ持つことで、ソフトウェア開発の実際の流れに近い情報を扱える。コードそのものだけでなく、開発者が自然言語でやり取りする内容を含む点も、対話や説明を担うAIの学習にとって有用となる可能性がある。\n\n多言語性を打ち出した背景には、これまでの学習データが英語に偏りがちだったという課題がある。世界中の開発者は母語でドキュメントを書き、Issueを立て、議論を交わしており、こうした非英語の開発者コンテンツを体系的に集めることは、英語以外の言語環境でのコード補完や説明生成の精度向上に寄与しうる。\n\nオープンな学習データの整備は、近年の生成AI分野で広がる流れでもある。Hugging FaceとServiceNowが主導するBigCodeの「The Stack」など、ライセンスに配慮したコード由来データセットの取り組みが各所で進んできた。今回のGitHubの公開も、こうした透明性とアクセス性を重視する潮流に連なるものといえる。実際の品質や規模、収録言語の分布などは利用者自身の検証が求められるが、多言語対応を目指す開発の選択肢を広げる材料になりそうだ。",
@@ -16683,6 +16683,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-16T02:38:21.949Z"
+    },
+    "f5ac0f1ecfef7b77": {
+      "bodyJa": "Microsoft Foundryのプロンプトエージェントについて、変更をGitでレビューし、GitHub Actionsで配備し、公開前にバージョンを検証するCI/CDの進め方が紹介されている。チームで変更を確認したり、問題のある更新を元に戻したりする場面を想定した運用方法である。\n\n## Gitで定義を管理する\n\nプレイグラウンドは、プロンプトを試したりツールを追加したりするのに適した場所とされる。一方、チームで変更をレビューしたり、不具合のある更新をロールバックしたりする必要がある場合は、エージェントの定義をそれを使うアプリケーションと一緒にGitに置くことが勧められている。\n\nエージェントの作成方法そのものは変わらず、ポータル、SDK、RESTのいずれでも作成できる。\n\n## azdとGitHub Actions\n\nGitからデプロイするには、Azure Developer CLI（azd）とGitHub Actionsを使う。具体的な手順はセットアップガイドに示されている。\n\nプロンプトエージェントの定義には、モデル、指示（instructions）、ツールが列挙される。この定義がGit上で管理する対象になる。\n\n## 保存済みバージョンは不変\n\n保存したバージョンは、あとから編集できない。たとえばプロンプトを変更すると、Foundryは新しいバージョンを作成するが、エージェントのエンドポイントは同じままである。\n\nこの仕組みにより、新しいバージョンをテストしてから、トラフィックをそちらへ切り替えられると説明されている。バージョンとエンドポイントの関係については、別途解説ページが用意されている。",
+      "bodyEn": "## CI/CD for prompt agents\n\nMicrosoft Foundry now has a documented path for applying CI/CD to prompt agents. According to the source, it lets teams review changes in Git, deploy with GitHub Actions, and test a version before it goes live. That matters when several people work on an agent and a poor update needs to be caught or reversed.\n\n## Keep the definition in Git\n\nThe source treats the playground as a good place to try a prompt or add a tool. Once a team needs to review a change or roll back a bad update, it recommends keeping the agent definition in Git alongside the app that uses it.\n\nCreating an agent in other ways is still possible. The source says you can create one in the portal, with the SDK, or through REST. Those options remain available even when the definition is managed in a repository.\n\n## Deploy with azd and GitHub Actions\n\nTo deploy from Git, the source points to the Azure Developer CLI (azd) and GitHub Actions, as shown in a setup guide it links. The details of that setup are left to the guide itself.\n\nA prompt agent definition lists three things: the model, the instructions, and the tools. These are the elements a team would track in version control and review as changes.\n\n## Versions and endpoints\n\nThe source says that once a version is saved, it cannot be edited. If you change the prompt, Foundry creates a new version instead of altering the existing one. The agent keeps the same endpoint across versions.\n\nThe source explains that this arrangement lets you test a new version before you switch traffic to it. Because saved versions are fixed and the endpoint stays stable, a team can review a change, check the new version, and then move traffic over. The source also links to a separate page explaining how agent versions and endpoints work.\n\nIn short, the approach combines definitions stored in Git, deployment through azd and GitHub Actions, and immutable saved versions behind a constant endpoint. The source presents this as giving teams reviewable changes, testing before release, and a simpler way to roll back.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "保存した版は編集できなくて、プロンプトを変えると新しいバージョンができるんだね。これって大きいことなの？",
+          "en": "So a saved version can't be edited, and changing the prompt makes a new one? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、ここが要点です。変更のたびに新版ができるので、公開前に試したり、悪い更新を戻したりしやすくなります。",
+          "en": "It's central here. Every change creates a new version, so you can test before release and roll back a bad update more easily."
+        },
+        {
+          "s": "a",
+          "ja": "エンドポイントが同じまま、っていうのがちょっと分からない。エンドポイントってなに？",
+          "en": "I'm fuzzy on \"the same endpoint.\" What's an endpoint?"
+        },
+        {
+          "s": "b",
+          "ja": "一般には、エージェントを呼び出すときの入り口くらいの意味です。版が変わっても入り口は同じなので、切り替える前に新版を試せる、と書かれています。",
+          "en": "Generally, it's the entry point you call the agent through. The article says it stays the same across versions, so you can test a new one before switching traffic."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分のチームで使うなら、プロンプトの変更もGitでレビューする感じかな？",
+          "en": "If my team used this, would we review prompt changes in Git, like code?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。この記事では、モデル・指示・ツールを書いた定義をアプリと一緒にGitに置く形です。配備にはazdとGitHub Actionsを使います。",
+          "en": "Yes. The article keeps the definition, with model, instructions, and tools, in Git next to the app. Deployment uses azd and GitHub Actions."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-16T03:30:29.137Z"
     }
   }
 }

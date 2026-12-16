@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T10:30:49.810Z",
-  "count": 439,
+  "generatedAt": "2026-12-16T11:30:52.701Z",
+  "count": 440,
   "bodies": {
     "6dc2b77d59f9e2ab": {
       "bodyJa": "GitHubが、多言語のAI開発を後押しする新しいオープンデータセットを公開した。READMEやIssue、プルリクエスト（PR）といったリポジトリ単位の開発者コンテンツを横断的に収録し、研究者や開発者が幅広い言語にまたがるデータへアクセスできる点が特徴だ。\n\nこのデータセットはCC0-1.0ライセンスのもとで提供される。CC0は著作権を可能な限り放棄するパブリックドメイン相当の扱いを意味し、商用・非商用を問わず利用や再配布、改変がしやすい。学習データの利用条件はAIモデル開発における重要な論点となっており、明確で制約の少ないライセンスを採用したことは、研究や実装の現場での扱いやすさにつながると見られる。\n\n技術的なポイントは「リポジトリレベル」でデータを整理している点にある。従来のコード学習用データセットは個々のファイル単位で収集されることが多かったが、READMEによる説明、Issueでの議論、PRでのレビューといった文脈を併せ持つことで、ソフトウェア開発の実際の流れに近い情報を扱える。コードそのものだけでなく、開発者が自然言語でやり取りする内容を含む点も、対話や説明を担うAIの学習にとって有用となる可能性がある。\n\n多言語性を打ち出した背景には、これまでの学習データが英語に偏りがちだったという課題がある。世界中の開発者は母語でドキュメントを書き、Issueを立て、議論を交わしており、こうした非英語の開発者コンテンツを体系的に集めることは、英語以外の言語環境でのコード補完や説明生成の精度向上に寄与しうる。\n\nオープンな学習データの整備は、近年の生成AI分野で広がる流れでもある。Hugging FaceとServiceNowが主導するBigCodeの「The Stack」など、ライセンスに配慮したコード由来データセットの取り組みが各所で進んできた。今回のGitHubの公開も、こうした透明性とアクセス性を重視する潮流に連なるものといえる。実際の品質や規模、収録言語の分布などは利用者自身の検証が求められるが、多言語対応を目指す開発の選択肢を広げる材料になりそうだ。",
@@ -16683,6 +16683,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-16T09:38:00.570Z"
+    },
+    "396c4a711b1a2c20": {
+      "bodyJa": "Ollama の先行版 v0.40.23-rc1 で、mlx に Nemotron 3.5 Decision 8B のサポートが追加された。変更は #20553 として取り込まれ、モデル固有のトークンの扱い、Llama 側の実装の再利用、NVFP4 チェックポイントの重みの保持方法が記されている。\n\n## mlx に加わった新モデル\n\n今回のコミットの題名は「mlx: add Nemotron 3.5 Decision 8B support」で、mlx 側に Nemotron 3.5 Decision 8B を扱うための対応が入った。公開日は 2026 年 12 月 16 日で、バージョン表記は v0.40.23-rc1 となっている。\n\n## チェックポイントのラベルトークン\n\n実装の方針の一つとして、チェックポイントが持つラベルトークンを使うことが挙げられている。モデルの外側で決め打ちした値ではなく、読み込む対象のチェックポイントに含まれるラベルトークンに従う形だ。\n\n## Llama の重みと MLP 層を流用\n\nこのモデルでは、Llama の重みと MLP 層を再利用するとされている。一方で、因果的な Llama のアテンションとそのキャッシュの挙動は変更しない。つまり、アテンションの仕組みとキャッシュの動作は従来の Llama と同じままで、重みと MLP 層の部分で既存の Llama 向けの資産を使う構成である。\n\n## NVFP4 の重みは MXFP8 で保持\n\nNVFP4 チェックポイントについては、スカラースケール付きの E4M3 重みを MXFP8 として保持すると説明されている。その際、グループスケールは単位値(1)とし、元のテンソル単位の乗数もそのまま維持する。重みそのものとテンソル単位の倍率を分けて扱うことで、元のチェックポイントが持っていたスケールの情報を残す処理だと読み取れる。\n\nなお、この変更に伴う性能や対応範囲の詳細は示されていない。確認できるのは、上記のトークン処理、Llama 実装の再利用、NVFP4 重みの扱いという 3 点である。",
+      "bodyEn": "Ollama's v0.40.23-rc1 release candidate, published on 2026-12-16, adds support for Nemotron 3.5 Decision 8B to its mlx component. The change is tracked as pull request #20553 and titled \"mlx: add Nemotron 3.5 Decision 8B support.\" Because it ships in a release candidate, it appears in a pre-release build rather than a final release.\n\n## Nemotron 3.5 Decision 8B in mlx\n\nThe commit description says the implementation uses the checkpoint's label tokens. The model is therefore handled through the tokens that its own checkpoint defines. The description gives this as the first item in the change, ahead of the notes on weight reuse and quantization.\n\n## Reusing Llama Weights and MLP\n\nThe description states that the implementation reuses Llama weights and MLP layers. It adds that this is done without changing causal Llama attention or its cache behavior. According to the description, the attention mechanism and the way the cache works stay as they are for Llama. The new model support builds on the existing weight and MLP handling instead of introducing separate versions of those parts.\n\n## NVFP4 Checkpoint Handling\n\nThe description also covers NVFP4 checkpoints. For these, scalar-scaled E4M3 weights are preserved as MXFP8, with unit group scales and the original per-tensor multiplier. The weights are represented in MXFP8 form, the group scales are set to one, and the per-tensor multiplier from the original checkpoint is kept.\n\nTaken together, the commit describes three pieces of work: using the checkpoint's label tokens, reusing Llama weights and MLP layers while leaving causal attention and cache behavior alone, and a specific way of preserving NVFP4 checkpoint weights as MXFP8. The pull request number, #20553, identifies where the full change can be found.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "MLXにNemotron 3.5 Decision 8Bが入ったんだね。これって大きいこと？",
+          "en": "Nemotron 3.5 Decision 8B now works in MLX. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "Apple Siliconでこのモデルを試したい人には役立つ追加だよ。Llamaの重みやMLP層を流用していて、attentionやキャッシュの挙動は変えていないんだ。",
+          "en": "It's useful if you want to try this model on Apple Silicon. It reuses Llama weights and MLP layers, and leaves the attention and cache behavior unchanged."
+        },
+        {
+          "s": "a",
+          "ja": "NVFP4のチェックポイントって、どういうこと？",
+          "en": "What's an NVFP4 checkpoint, exactly?"
+        },
+        {
+          "s": "b",
+          "ja": "チェックポイントは学習済みモデルの保存データ、くらいの意味だよ。ここではE4M3の重みをMXFP8として、グループスケール1と元のテンソルごとの倍率で保つと書かれているね。",
+          "en": "A checkpoint is roughly a saved copy of a trained model. Here, E4M3 weights are kept as MXFP8 with unit group scales and the original per-tensor multiplier."
+        },
+        {
+          "s": "a",
+          "ja": "Macで動かせるなら、手元で試してみたいな。すぐ使えるのかな？",
+          "en": "If it runs on a Mac, I'd love to try it myself. Can I use it right away?"
+        },
+        {
+          "s": "b",
+          "ja": "対象はApple Siliconで試す人だね。ただv0.40.23-rc1は先行版だから、まずは試す段階と見るのが現実的かも。",
+          "en": "It's aimed at Apple Silicon users. But v0.40.23-rc1 is a pre-release, so it may be best to treat it as something to try out first."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-16T10:36:34.120Z"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T09:31:05.065Z",
-  "count": 467,
+  "generatedAt": "2026-12-16T11:30:52.701Z",
+  "count": 468,
   "bodies": {
     "08a802224f9dfe23": {
       "bodyJa": "AIエージェントを「動かす」こと自体は、もはや難しくない。だが本番環境で精度・安全性・説明責任を担保し続けることに、多くの開発チームがつまずいている。Microsoftは「Build 2026」で、あらゆるフレームワーク上で動くAIエージェントの可観測性（オブザーバビリティ）からROI測定までを一貫して支える、Microsoft Foundryのアプローチを示した。\n\nエージェントが従来のソフトウェアと根本的に異なるのは、その挙動が非決定論的である点だ。同じ入力でも生成結果が毎回変わりうるため、従来のテストやログ監視だけでは品質を保証しきれない。大規模言語モデル（LLM）が外部ツールを呼び出し、複数ステップにわたって自律的に判断するエージェント型システムでは、どの段階でどんな根拠から結論に至ったのかを追跡する仕組みが欠かせない。\n\nそこで重要になるのが可観測性だ。各実行のトレース、ツール呼び出しの履歴、入出力の評価スコアなどを収集し、エージェントの振る舞いを可視化する。Microsoft Foundryは、こうしたトレースや評価機能を提供し、本番運用での品質劣化や安全性リスクを早期に検知できるようにすると見られる。評価の場面では、応答の正確さや根拠の妥当性、有害コンテンツの有無などを自動でスコアリングする手法が一般的になりつつある。\n\nFoundryの特徴は、特定のフレームワークに縛られない点にあるとされる。LangChainやSemantic Kernel、AutoGenなど多様なエージェント開発基盤が併存するなか、フレームワークを横断して観測・評価できることは、既存資産を活かしたい企業にとって導入のハードルを下げる可能性がある。\n\n最終的な狙いは、可観測性を投資対効果（ROI）の証明につなげることだ。エージェントが実際にどれだけ業務を効率化し、コストを削減したのかを数値で示せなければ、本番展開の継続的な承認は得にくい。同様の課題はGoogleやAWS、OpenAIなど競合各社も抱えており、エージェントの「運用と測定」をめぐる競争は今後さらに激しくなるとみられる。観測から成果へという流れを定量化できるかどうかが、エージェント活用の成否を左右する焦点になりそうだ。",
@@ -17747,6 +17747,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-16T08:38:44.429Z"
+    },
+    "82b5236221cde094": {
+      "bodyJa": "SoloSpecは、凍結した自己回帰(AR)モデルを、そのまま自分自身の投機的デコードのドラフターとして使えるようにする手法である。別のドラフトモデルを用意せずに済む点が特徴とされる。\n\n## 自分自身がドラフター\n\n投機的デコードでは、下書きを作る側と、それを検証する側が必要になる。SoloSpecはこの両方を、同一の凍結モデルに担わせる。学習するのはattention層に加えるLoRAだけで、モデル本体の重みには手を加えない。\n\n別のドラフトモデルが不要なうえ、追加のKVキャッシュも要らない。キャッシュは検証側のものを再利用すると説明されている。追加されるパラメータは、公開されている外部ドラフターと比べて最大19倍少ないという。\n\n## LoRAのオンとオフ\n\nLoRAを有効にすると、モデルは1回の順伝播でブロックを双方向に下書きする。無効にすれば、同じ重みがそのブロックを因果的に検証する。検証は通常のARモデルとして動くため、出力分布は保たれるとされる。\n\nつまり、LoRAのオンとオフを切り替えるだけで、下書きと検証という二つの役割を使い分ける設計である。\n\n## 精度を支える3つの工夫\n\n論文は、下書きの質と検証の効率を高める要素として、次のものを挙げている。\n\n一つ目はprediction carryである。却下されたトークンの位置で得られた検証側の分布を、次の下書きの出発点として使う。\n\n二つ目は新しい学習目的で、期待受理長、つまり下書きのうち受理されるトークン数の期待値を最大化するように設計されている。\n\n三つ目はLiteTreeである。ツリー検証に向けて下書き候補を再スコアする、学習済みのヘッドだ。\n\nこれらに加え、損失を許容する下書きの仕組みも提案に含まれている。\n\n## 位置づけ\n\n推論の高速化を狙う開発者にとっては、外部ドラフターの追加やキャッシュの二重管理を避けつつ、出力分布を保てる点が見どころになる。",
+      "bodyEn": "## SoloSpec: One Model, Two Roles\n\nSoloSpec is a research approach showing that a frozen autoregressive (AR) model can act as its own speculative drafter. It matters because speculative decoding normally relies on a separate drafting component, and this method aims to remove that requirement while keeping the model's output distribution intact.\n\n## LoRA On, LoRA Off\n\nAccording to the abstract, SoloSpec trains only a LoRA on the attention layers of the frozen model. With the LoRA switched on, the model drafts a block of tokens bidirectionally in a single forward pass. With the LoRA switched off, the same weights verify that block causally, which the authors say preserves the output distribution.\n\nBecause one set of weights serves both purposes, the method needs no separate draft model. It also needs no extra KV cache, since it reuses the cache from the verifier. The authors state that it adds up to 19x fewer parameters than released external drafters.\n\n## Components Introduced\n\nThe abstract lists several elements that SoloSpec introduces. The first is a prediction carry, which seeds each draft with the verifier's distributions on rejected tokens. The second is a new training objective that maximizes the expected accepted length, meaning the number of drafted tokens that pass verification.\n\nThe third is LiteTree, a learned head that re-scores draft candidates for tree verification. The abstract also mentions a fourth element, lossy drafting, but the text is cut off at that point, so its details are not available here.\n\n## Why It Is Useful\n\nThe practical appeal described is for developers who want to speed up inference through speculative decoding without maintaining an external drafter or allocating additional KV cache. Since only a LoRA is trained on a frozen model, the base weights stay unchanged, and the same model handles both drafting and verification.\n\nThe paper is listed as arXiv:2612.23239v1, a new submission. The abstract does not give benchmark figures in the portion available, so claims about actual speedups cannot be assessed from this material alone.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "LLMを速く動かしたい場面で、これだと何が変わるの？",
+          "en": "If I want my LLM to run faster, what actually changes with this?"
+        },
+        {
+          "s": "b",
+          "ja": "別の下書きモデルを用意しなくて済みます。この記事では、同じモデルがLoRAをオンにして下書きし、オフにして検証する形です。",
+          "en": "You don't need a separate drafter. In this paper, the same model drafts with LoRA on and verifies with it off."
+        },
+        {
+          "s": "a",
+          "ja": "前は、下書き用に別のモデルが必要だったの？",
+          "en": "So before, you needed a separate model just for drafting?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと「外部の下書きモデルもKVキャッシュの追加も要らない」とあり、公開済みの外部ドラフターより最大19倍少ないパラメータで済むそうです。細かい従来比は分かりません。",
+          "en": "The paper says no external drafter or extra KV cache, with up to 19x fewer parameters than released external drafters. Other comparisons aren't clear."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、1つのモデルが下書きも確認も自分でやれて、出力の分布も変わらないことだね。",
+          "en": "So the big win is one model drafting and checking itself, with the output distribution unchanged. Right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。あとは受け入れ長を最大化する学習目的や、候補を再採点するLiteTreeがどう効くかが気になります。",
+          "en": "Yes. Next, I'd watch how the accepted-length training objective and LiteTree, which re-scores candidates, actually pay off."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-16T10:35:56.723Z"
     }
   }
 }

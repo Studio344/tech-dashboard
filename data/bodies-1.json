@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-18T03:30:54.116Z",
-  "count": 448,
+  "generatedAt": "2026-12-18T05:30:52.638Z",
+  "count": 449,
   "bodies": {
     "6dc2b77d59f9e2ab": {
       "bodyJa": "GitHubが、多言語のAI開発を後押しする新しいオープンデータセットを公開した。READMEやIssue、プルリクエスト（PR）といったリポジトリ単位の開発者コンテンツを横断的に収録し、研究者や開発者が幅広い言語にまたがるデータへアクセスできる点が特徴だ。\n\nこのデータセットはCC0-1.0ライセンスのもとで提供される。CC0は著作権を可能な限り放棄するパブリックドメイン相当の扱いを意味し、商用・非商用を問わず利用や再配布、改変がしやすい。学習データの利用条件はAIモデル開発における重要な論点となっており、明確で制約の少ないライセンスを採用したことは、研究や実装の現場での扱いやすさにつながると見られる。\n\n技術的なポイントは「リポジトリレベル」でデータを整理している点にある。従来のコード学習用データセットは個々のファイル単位で収集されることが多かったが、READMEによる説明、Issueでの議論、PRでのレビューといった文脈を併せ持つことで、ソフトウェア開発の実際の流れに近い情報を扱える。コードそのものだけでなく、開発者が自然言語でやり取りする内容を含む点も、対話や説明を担うAIの学習にとって有用となる可能性がある。\n\n多言語性を打ち出した背景には、これまでの学習データが英語に偏りがちだったという課題がある。世界中の開発者は母語でドキュメントを書き、Issueを立て、議論を交わしており、こうした非英語の開発者コンテンツを体系的に集めることは、英語以外の言語環境でのコード補完や説明生成の精度向上に寄与しうる。\n\nオープンな学習データの整備は、近年の生成AI分野で広がる流れでもある。Hugging FaceとServiceNowが主導するBigCodeの「The Stack」など、ライセンスに配慮したコード由来データセットの取り組みが各所で進んできた。今回のGitHubの公開も、こうした透明性とアクセス性を重視する潮流に連なるものといえる。実際の品質や規模、収録言語の分布などは利用者自身の検証が求められるが、多言語対応を目指す開発の選択肢を広げる材料になりそうだ。",
@@ -17025,6 +17025,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:38:01.735Z"
+    },
+    "a55b9ef0f2f3862b": {
+      "bodyJa": "Ollama v0.40.24-rc1 に、サーバー側でクラウド応答の途中切断を扱う修正が入った。タイトルは「server: abort interrupted cloud responses after gin recovery (#20566)」で、ginのリカバリ後に中断されたクラウド応答を打ち切る内容とされる。\n\n## ginのリカバリ後の中断\n\n今回の変更の対象は、サーバーでginがパニックから復旧した後の挙動である。説明によれば、復旧の時点で途切れていたクラウド応答が残ってしまう問題があった。\n\n修正では、その中断されたクラウド応答を明示的に中断(abort)させるようになった。パニックからの復旧自体は従来どおり行われ、そのあとに途切れた応答をどう扱うかが今回の焦点になっている。\n\n## 中断されたクラウド応答\n\n影響を受けるのは、クラウドモデルを使う利用者である。応答がストリームの途中で切れた場合に、完結しない応答が残り続ける状況を避けることが狙いだと説明されている。\n\n要点としては、中途半端なストリームに悩まされにくくなる点が挙げられる。変更の対象はあくまでクラウド応答の中断時の扱いであり、ほかの機能について変更の記載はない。\n\n## 変更番号 #20566\n\nこの修正はプルリクエスト番号 #20566 として管理されている。コミットはGitHub.com上で作成され、GitHubの検証済み署名が付いている。共同作成者として milennalim の名前も記されている。\n\nバージョン表記の末尾が「rc1」であることから、v0.40.24 に向けた最初のリリース候補という位置づけの版である。公開日時は2026年12月18日(UTC)と記録されている。",
+      "bodyEn": "Ollama v0.40.24-rc1 is a release candidate whose listed change concerns the server's handling of cloud responses. The title reads \"server: abort interrupted cloud responses after gin recovery\" and references change number #20566. For people who run cloud models through Ollama, the fix targets responses that stop partway through.\n\n## Abort interrupted cloud responses\n\nThe change is described in the release entry as a server-side fix. According to the summary of the update, cloud responses that are cut off mid-stream are now explicitly aborted instead of being left in an unfinished state. The stated benefit is that users of cloud models are less likely to be left with half-finished streams.\n\nThe entry describes the behavior only at this level. It does not walk through how the abort is carried out, and this explainer does not go beyond what the release title and summary say.\n\n## After gin recovery\n\nThe trigger named in the release is gin recovery. The summary says the abort applies once gin recovers from a panic. In other words, the scenario involved is one where a panic occurs on the server, gin recovers from it, and a cloud response has already been interrupted. The fix addresses what happens to that response after the recovery step.\n\n## Release details\n\nThe version is v0.40.24-rc1, and the entry was published on 2026-12-18. The commit was created on GitHub.com and carries GitHub's verified signature. It also lists a co-author, milennalim.\n\nThe entry names a single change, #20566. No other fixes, features, or behavior changes are listed for this release candidate. Since it carries the rc1 label, it is a pre-release build, and the entry itself offers no further guidance on how to use or test it.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「ginのリカバリ後に中断されたクラウド応答を打ち切る」って、どういうこと？なんでそれが必要だったの？",
+          "en": "What does \"abort interrupted cloud responses after gin recovery\" mean? Why did it need fixing?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、サーバーがパニックから復旧したあとも、途切れたクラウド応答が残る問題に対処したとされています。その応答を確実に中断させる修正です。",
+          "en": "The article says the server could recover from a panic, yet a cut-off cloud response might linger. This fix makes sure that response is explicitly aborted."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、クラウドモデルを使っている人が、途中で止まったままの応答に困りにくくなるってことかな？",
+          "en": "So people using cloud models are less likely to get stuck with a half-finished response?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。記事だと、不完全なストリームに悩まされにくくなる、という位置づけだよ。ストリームは、応答が少しずつ流れてくる形のことだね。",
+          "en": "Right. The article frames it as helping cloud model users avoid incomplete streams. A stream just means the response arrives bit by bit."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。パニックのあとに残った途切れた応答を、ちゃんと止めるようにしたんだね。",
+          "en": "I see. After a panic, the leftover cut-off response now gets properly stopped."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ、これはv0.40.24-rc1の変更だよ。rcは正式版の前の候補版、くらいの意味だから、その点は覚えておこう。",
+          "en": "Yes. But this is in v0.40.24-rc1, and rc generally means a release candidate, a pre-final version. Worth keeping in mind."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-18T04:38:22.056Z"
     }
   }
 }

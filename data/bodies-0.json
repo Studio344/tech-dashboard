@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-18T14:31:00.780Z",
-  "count": 438,
+  "generatedAt": "2026-12-18T16:00:55.572Z",
+  "count": 440,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -16645,6 +16645,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:38:01.735Z"
+    },
+    "b2bc18009b455ad3": {
+      "bodyJa": "NVIDIA Nemotron 3.5 Transcribeでアラビア語を文字起こしするとき、「アラビア文字のみを使う」という趣旨の指示を英語で書くかアラビア語で書くかで、結果が変わることが示された。同じ内容の指示でも、プロンプトの言語は試す価値のある調整項目だという。\n\n## SADAでの結果\n\n検証には、6,189クリップからなるSADAテストセットが使われた。アラビア語の指示を与えた場合、単語誤り率(WER)は英語の指示に比べて19.9%低かったと報告されている。\n\n指示の内容そのものは「アラビア文字のみを使う」というものだ。それでも英語かアラビア語かという書き方の違いだけで、誤り率に差が出たことになる。\n\n## 言語と表現の両方\n\n追加の実験では、改善に寄与していたのは指示の言語と指示の言い回しの両方だったとされる。つまり、単に英語をアラビア語に置き換えたことだけが効いたとは限らず、どのような表現で指示するかも結果に影響していた。\n\n## タミル文字の出力例\n\nある1件のアラビア語の録音では、英語のプロンプトを使うと、出力がタミル文字になった。アラビア語のプロンプトでは、正規化後に正解の書き起こしと一致する結果が得られている。\n\nアラビア文字のみという指示を英語で与えていても、このような別の文字体系の出力が起こりうる点は、運用上の注意点といえる。\n\n## 6つのテストセット\n\n別の比較として、Open Universal Arabic ASR Leaderboardの6つのテストセットすべてで、アラビア語の指示のほうが誤り率が低かったという。ただし、この比較では英語の実行とアラビア語の実行で使われたハードウェアが異なっている。そのため、条件が完全に揃った比較ではない点には留意が必要だ。\n\nアラビア語の音声認識でこのモデルを使う場合は、指示文を英語とアラビア語の両方で試し、言い回しも含めて確かめておくことが勧められる。",
+      "bodyEn": "## Prompt Language Matters\n\nArabic speech recognition with NVIDIA Nemotron 3.5 Transcribe can behave differently depending on the language of the instruction given to the model. According to the source, this matters for anyone tuning prompts for Arabic transcription, because even a simple instruction such as \"Use Arabic script only\" may perform differently when written in English versus Arabic.\n\nThe source frames the question directly: if the prompt already asks for Arabic script only, does the language of that instruction make a difference? Its answer is that for Arabic transcription, it is worth testing both.\n\n## The SADA Test Set Result\n\nThe headline measurement comes from the SADA test set, which contains 6,189 clips. On this set, the source reports that Nemotron 3.5 Transcribe's word error rate (WER) was 19.9% lower when the instruction was given in Arabic rather than English.\n\nFollow-up experiments, according to the source, showed that both the language of the instruction and its wording contributed to the improvement. In other words, the gain is not attributed to language alone.\n\n## An Example of Script Failure\n\nThe source also describes a single Arabic recording that illustrates the difference. With the English prompt, the model produced text in Tamil script. With the Arabic prompt, the model produced a transcript that matched the reference after normalization.\n\nThis example shows a failure that goes beyond a slightly higher error rate: the output appeared in an entirely different writing system from the one requested.\n\n## Leaderboard Comparison\n\nA separate comparison covered all six test sets of the Open Universal Arabic ASR Leaderboard. The source says error rates were lower with the Arabic instruction across these sets as well.\n\nIt adds a caveat: the English and Arabic runs in this comparison used different hardware. That difference means the leaderboard comparison is not a perfectly controlled one, and readers should weigh it accordingly alongside the SADA result.\n\nTaken together, the reported findings suggest that teams working on Arabic speech recognition with this model should test both English and Arabic instructions rather than assuming the two are interchangeable.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "アラビア語の文字起こしをするとき、普段のやり方で何か変わるの？",
+          "en": "If I'm transcribing Arabic, what changes in my day-to-day setup?"
+        },
+        {
+          "s": "b",
+          "ja": "指示文を英語かアラビア語かで比べる価値があるよ。この記事では、アラビア語の指示にすると単語誤り率が19.9%下がったんだ。",
+          "en": "It's worth testing the prompt in English versus Arabic. In this article, the Arabic instruction cut word error rate by 19.9%."
+        },
+        {
+          "s": "a",
+          "ja": "前は英語の指示でも同じように使えたの？ 何が困るの？",
+          "en": "So English prompts used to work fine? What goes wrong?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との比較は書かれていないよ。ただ、英語の指示だとタミル文字で出力された録音の例があって、アラビア語の指示なら正解と一致したそうだよ。",
+          "en": "The article doesn't compare with earlier versions. But one recording with an English prompt came out in Tamil script, while the Arabic prompt matched the reference."
+        },
+        {
+          "s": "a",
+          "ja": "「アラビア文字だけ」と書いても、指示の言語で結果が変わるんだね。意外！",
+          "en": "So even with \"Arabic script only,\" the prompt's language changes the result. Surprising!"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。言語と言い回しの両方が効いていたそうだよ。ただ、別の比較は英語とアラビア語で使った機材が違うから、その点は気にしておきたいね。",
+          "en": "Right, both the language and the wording helped. One caveat: in the separate comparison, the English and Arabic runs used different hardware."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-18T14:42:50.105Z"
+    },
+    "5c2c4c6aee0d7144": {
+      "bodyJa": "Molmo 3をvLLMへ移植した経緯を、開発者本人が解説している。Molmo 3の特徴であるポインティングとセグメンテーションを、最適化された推論環境で動かすために何が必要だったのかが主題である。\n\n## Molmo 3の位置づけ\n\nMolmo 3は、数週間前に公開された視覚言語モデル(VLM)である。Molmo 2の更新版にあたり、3Dやグラウンディングに関する新しいタスクに対応するとされる。モデル自体の詳細は、公開時の元記事と技術レポートに譲られており、今回の記事は推論基盤への移植作業に焦点を当てている。\n\n## 注意機構ベースのヘッド\n\nMolmo 3はグラウンディングに新しい構成を採用している。注意機構ベースのポインティングヘッドとセグメンテーションヘッドを備え、これらを使って点とマスクを組み立てる方式である。画像内の位置や領域を示す出力を、専用のヘッドが作る点が特徴といえる。タイトルにある「テキスト不要のポインティング」も、この仕組みをvLLM側へ追加する取り組みの一部として扱われている。\n\n## vLLM移植のハック\n\nvLLMは、LLMやVLMの推論を最適化するオープンソースのコードベースである。筆者はこれを優れたツールと評価している。ただし、Molmo 3のようなモデル側の変更を受け入れる前提では作られていないという。そのため移植では、Molmo 3に必要な部品をvLLMのモデル処理の流れへ潜り込ませるために、複数のハックを使ったと説明されている。個々のハックの中身は、ここで紹介した範囲では示されていない。\n\n## インフラとモデル設計\n\n筆者は、このプロジェクトをコーディングした際の体験にも触れるとしている。さらに、コードのインフラがAIモデルの設計にどう影響するかという、より一般的な問題も論じる予定だという。推論基盤が想定しない構造のモデルを動かすには回り道が要る、という今回の経験が、その議論の出発点になっている。",
+      "bodyEn": "Molmo 3 is a vision-language model that its authors describe as an update to Molmo 2. A new write-up explains how its grounding components were brought into vLLM, a codebase for optimized LLM and VLM inference. This matters to anyone who wants to serve a grounding-capable VLM with fast inference.\n\n## Attention-Based Pointing and Segmentation\n\nAccording to the post, Molmo 3 was released a few weeks before the article and supports many new 3D and grounding tasks. Its architecture takes a new approach to grounding: the model uses attention-based pointing and segmentation heads to build points and masks. The author does not cover the model's details here and refers readers to the original Molmo 3 post and the tech report.\n\n## Porting Molmo 3 into vLLM\n\nThe article's focus is the author's account of porting Molmo 3 into vLLM. The author calls vLLM a great open-source tool but says it is not set up to accommodate these kinds of modeling changes. The port therefore required a number of hacks to sneak the components Molmo 3 needs into vLLM's model pipeline. The title indicates that the work adds segmentation and text-free pointing support to vLLM for Molmo 3.\n\n## Code Infrastructure and Model Design\n\nBeyond the technical port, the author says they will discuss their experience coding the project. They also take up the more general issue of how code infrastructure affects AI model design. The author describes the effort as an \"adventure\", so the piece reads as a developer's narrative of the workarounds involved rather than a formal specification.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Molmo 3をvLLMで動かせると、開発者にとっては普段の何が変わるの？",
+          "en": "If Molmo 3 runs on vLLM, what actually changes for developers day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Molmo 3の点やマスクを作るヘッドをvLLMに載せる話をしています。最適化された推論基盤でMolmo 3を使えるようにする試みですね。",
+          "en": "This post is about getting Molmo 3's point and mask heads running in vLLM. So the goal is using Molmo 3 on an optimized inference codebase."
+        },
+        {
+          "s": "a",
+          "ja": "vLLMって、前からこういうモデルを動かせたわけじゃないの？",
+          "en": "Couldn't vLLM already run models like this before?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、vLLMはこうしたモデル変更を想定した作りではなく、必要な部品を通すために工夫をたくさん入れたそうです。具体的にどこが違うかまでは書かれていません。",
+          "en": "The post says vLLM isn't set up for these kinds of modeling changes, so many hacks were needed to fit the parts in. It doesn't spell out the exact differences."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、一番の収穫は「新しい仕組みのモデルは、動かす土台との相性が大事」ってことかな？",
+          "en": "So the big takeaway is that a model with a new design depends a lot on how well the serving codebase fits it?"
+        },
+        {
+          "s": "b",
+          "ja": "その読み方で合っていると思います。筆者もコード基盤がAIモデルの設計にどう影響するかを書くと言っているので、そこは注目したいですね。",
+          "en": "I think that's a fair reading. The author also says they'll discuss how code infrastructure affects AI model design, so that's worth watching."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-18T14:43:27.750Z"
     }
   }
 }

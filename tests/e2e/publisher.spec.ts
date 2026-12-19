@@ -34,6 +34,7 @@ import {
   publicRssFeeds,
 } from "../../web/src/lib/feed-catalog.ts";
 import { isArxivEntry } from "../../web/src/lib/research-lane.ts";
+import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { isRealBodyRecord } from "../../web/src/lib/body-quality.ts";
 import {
   DETAIL_PAGES_INDEXABLE,
@@ -638,19 +639,23 @@ test.describe("Publisher generated artifact", () => {
     const addressable = index.entries.filter(
       (entry) => isBuiltDetailEntry(entry),
     );
+    // The web loaders drop placeholder images (image-quality.ts) before
+    // rendering, so judge each entry by the image its page actually shows.
+    const displayedImage = (entry: (typeof addressable)[number]) =>
+      entry.image?.src && isLowQualityImageSrc(entry.image.src) ? undefined : entry.image;
     const imageBacked = addressable.find(
-      (entry) => articleSocialImage(entry.image, "JA", "EN").url !== SOCIAL_IMAGE_URL,
+      (entry) => articleSocialImage(displayedImage(entry), "JA", "EN").url !== SOCIAL_IMAGE_URL,
     );
     const imageLess = addressable.find(
       (entry) =>
         isPublishableEntry(entry)
-        && articleSocialImage(entry.image, "JA", "EN").url === SOCIAL_IMAGE_URL,
+        && articleSocialImage(displayedImage(entry), "JA", "EN").url === SOCIAL_IMAGE_URL,
     );
     expect(imageBacked, "fixture includes an addressable image-backed article").toBeTruthy();
     expect(imageLess, "fixture includes an addressable image-less article").toBeTruthy();
 
     await page.goto(`/e/${imageBacked!.id}/`, { waitUntil: "domcontentloaded" });
-    const backedExpected = articleSocialImage(imageBacked!.image, "JA", "EN");
+    const backedExpected = articleSocialImage(displayedImage(imageBacked!), "JA", "EN");
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
       backedExpected.url,
@@ -1179,17 +1184,21 @@ test.describe("Publisher generated artifact", () => {
     ).bodies;
     // Detail routes require both a hot/warm tier and a usable summary
     // (detail-addressability.ts): summary-pending shells are no longer built.
-    const hot = index.entries.find(
-      (entry) =>
-        entry.archiveTier === "hot"
-        && isAddressableDetailEntry(entry)
-        && isRealBodyRecord(bodies[entry.id])
-        // Must also clear the lane policy and the publication gate, or the
-        // sitemap assertion below would be checking a page that is correctly
-        // excluded (noindex).
-        && !isNonIndexableLane(entry)
-        && SITE_GATE.isReleased(entry.id),
+    // A hot entry clears the index criteria only when it also has a real body,
+    // sits outside the release/changelog lane and is released by the
+    // publication gate. The live corpus holds 0-1 of those at a time, and this
+    // spec gates every Publisher full reconcile, so requiring one would stop
+    // publishing whenever the count is 0 (as the unit suite did on
+    // 2026-11-30). Reachability is checked on any addressable hot entry; the
+    // sitemap expectation follows whether the chosen entry qualifies.
+    const hotQualifies = (entry: DetailAddressableEntry): boolean =>
+      isRealBodyRecord(bodies[entry.id])
+      && !isNonIndexableLane(entry)
+      && SITE_GATE.isReleased(entry.id);
+    const addressableHot = index.entries.filter(
+      (entry) => entry.archiveTier === "hot" && isAddressableDetailEntry(entry),
     );
+    const hot = addressableHot.find(hotQualifies) ?? addressableHot[0];
     // A summarized cold row keeps a reachable noindex route (card titles land
     // in-site); its decayed content still stays out of the sitemap.
     const cold = index.entries.find(
@@ -1240,7 +1249,7 @@ test.describe("Publisher generated artifact", () => {
     expect(await coldResponse.text()).toMatch(
       /<meta\s+name="robots"\s+content="noindex,\s*follow"\s*\/?>/,
     );
-    if (DETAIL_PAGES_INDEXABLE) {
+    if (DETAIL_PAGES_INDEXABLE && hotQualifies(hot!)) {
       expect(sitemap).toContain(`<loc>${SITE_URL}/e/${hot!.id}/</loc>`);
     } else {
       expect(sitemap).not.toContain(`<loc>${SITE_URL}/e/${hot!.id}/</loc>`);
@@ -1379,8 +1388,11 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(hotLink).not.toHaveAttribute("target");
     await expect(hotLink).not.toHaveAttribute("rel");
-    await expect(hotCard.locator("a.url")).not.toHaveAttribute("target");
-    await expect(hotCard.locator("a.url")).not.toHaveAttribute("rel");
+    // Timeline pages render HybridCard, whose only link is the title (no
+    // secondary `a.url`): no link in an internal card may open a new tab, and
+    // its share action targets the detail page.
+    await expect(hotCard.locator("a[target], a[rel]")).toHaveCount(0);
+    await expect(hotCard.locator("[data-article-share]")).toHaveAttribute("data-share-target", "detail");
     await expect(hotLink.locator("[data-external-link-hint]")).toHaveCount(0);
     await expect(hotLink).not.toHaveAccessibleName(
       /新しいタブで開きます|opens in a new tab/,
@@ -1396,8 +1408,8 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(warmLink).not.toHaveAttribute("target");
     await expect(warmLink).not.toHaveAttribute("rel");
-    await expect(warmCard.locator("a.url")).not.toHaveAttribute("target");
-    await expect(warmCard.locator("a.url")).not.toHaveAttribute("rel");
+    await expect(warmCard.locator("a[target], a[rel]")).toHaveCount(0);
+    await expect(warmCard.locator("[data-article-share]")).toHaveAttribute("data-share-target", "detail");
     await expect(warmLink.locator("[data-external-link-hint]")).toHaveCount(0);
     await expect(warmLink).not.toHaveAccessibleName(
       /新しいタブで開きます|opens in a new tab/,

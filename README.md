@@ -509,7 +509,7 @@ Publisher は実行ごとに `data/index.json` の `health` フィールドに�
 
 Queue consumer単体の疎通はsummarizer/body各`/health`で確認できます。秘密値は返さず、binding/model/timeout設定だけを公開します。同一entryのcontent生成失敗はrepeatしてもwarning/HTTP 200、認証・binding・timeout等のruntime failureだけをrepeat時にHTTP 503とします。
 
-本番監視は `.github/workflows/worker-health.yml` が成功したPublisher完了後と6時間ごとの`:23`に `npm run health:prod` を実行します。workflowの完了、bridge、data freshness、summarizerに加え、public `/metrics.json.indexGeneratedAt`がcommitted `data/index.json.generatedAt`へ追いついたことを確認します。Publisher直後だけ最大15分bounded waitし、定期checkは即時fail-closedです。Publisher失敗時の同内容のHealth failureを毎時重ねません。手元からも同じチェックを実行できます。
+本番監視は `.github/workflows/worker-health.yml` が成功したPublisher完了後と6時間ごとの`:23`に `npm run health:prod` を実行します。workflowの完了、bridge、data freshness、summarizer、summary Queueの滞留 (`summaryQueueBacklog` が `queueCap` 超で警告、2倍以上で失敗。Queueの配信がPausedのまま止まった状態を検知します) に加え、public `/metrics.json.indexGeneratedAt`がcommitted `data/index.json.generatedAt`へ追いついたことを確認します。Publisher直後だけ最大15分bounded waitし、定期checkは即時fail-closedです。Publisher失敗時の同内容のHealth failureを毎時重ねません。手元からも同じチェックを実行できます。
 
 ```bash
 npm run health:prod

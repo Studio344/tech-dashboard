@@ -669,6 +669,7 @@ console.log('no summaryJa:', noSumJa, 'no body:', noBody);
 - **根本原因**: Cloudflare Worker の OGP fetch は subrequest 上限のため、新規記事のみを対象にしており既存 entry への遡及がなかった。
 - **対策**: `scripts/fetch-missing-ogp.mjs` を作成。YouTube は `https://img.youtube.com/vi/{videoId}/hqdefault.jpg` を直接セット。arXiv/cursor-changelog 等は構造的に OGP 画像がないのでスキップ。その他は記事 HTML を fetch して `<meta og:image>` → `twitter:image` の順で抽出。
 - **教訓**: OGP バックフィルは「全件 fetch」ではなく「構造的に画像がないソースをスキップ」してから残りを取得する。
+- **更新 (2026-12-10)**: `scripts/fetch-missing-ogp.mjs` は `image` を文字列で書き込み現行スキーマ（`ImageRef` オブジェクト）を壊すため削除した。YouTube サムネイル（`i.ytimg.com/vi/{id}/hqdefault.jpg`）、arXiv のスキップ、og:image 取得は Publisher の `worker/src/og-image.ts` に統合し、失敗は種類別（blocked / timeout / no-image / low-quality / http-error / network）に `og.v1` へ記録して back-off 後に再取得する。GitHub アバター・arXiv ロゴ・汎用バナーは `web/src/lib/image-quality.ts` で「画像なし」として扱う。
 
 ### LL-065: archive の hot tier entry は summaryJa/summaryEn も除去してファイルサイズを管理する
 - **事象**: hot tier を archive に含めるようにしたところ、2026-05.json が 4.5MB まで膨張した。

@@ -24,8 +24,14 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 - 「Deploy Workers」の environment `cloudflare-production` から承認者の設定を外し、手動実行すると承認待ちなしで deploy が進むようにしました (実行できる branch は main / develop のまま)。人の確認は main への merge 前の承認で行います。
 - Google AdSense の審査対策として、記事詳細ページ (`/e/<id>/`) を一律に検索エンジンの index 対象から外しました。要約と解説本文は短い抜粋から LLM が書いたもので事実確認をしていないため、人手で書いた・確認した内容が揃うまでは sitemap に載せず `noindex, follow` で配信します。ページ自体は従来どおり開けるので、一覧カード、フィード、外部からのリンクは 404 になりません。切り替えは `web/src/lib/detail-index-policy.ts` の `DETAIL_PAGES_INDEXABLE` 1 か所で、ページ単位の条件 (本文あり、release/changelog 以外など) はそのまま残しています。
+- 全ページ共通レイアウト (`web/src/layouts/Portal.astro`) の `<head>` に Google Analytics 4 (測定 ID `G-2340PJKDVF`、gtag.js) を追加しました。測定 ID は `web/src/lib/site.ts` の `GA_MEASUREMENT_ID` に置き、本番のカスタムドメイン (`SITE_URL` の hostname) でだけ読み込むため、pages.dev・ローカルプレビュー・E2E からは送信しません。プライバシーページに「このサイトでは、利用状況の把握のために Google Analytics を使用しています。」の開示と第三者サービス欄を追加し、更新日を 2026-12-10 にしました。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 全ページの `<head>` に AdSense のサイト確認用 meta タグ (`google-adsense-account`) を出すようにしました。広告 script は従来どおり同意後にだけ読み込み、この tag 自体は何も読み込みません。
 - Home の補足文字 (右カラムの対象範囲の注記、Daily Summary の日付・バッジ凡例・保持期間の注記) を 12px に揃え、凡例は狭い幅で見出しの下へ折り返すようにしました。Ticker は Spotlight に加えて Top 3 と同じ記事も表示せず、右カラムの「過去7日」は英語表示で「Last 7 days」になります。
+- 記事詳細ページ (`/e/<id>/`) の枠幅 (`--content-max`) を 1680px から 1480px に狭めました。トップ・一覧ページの 1360px は変わりません。Header、パンくず、Footer は従来どおり各ページの枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- トップ・一覧ページの枠幅 (`--content-max`) を 1360px から 1480px に広げ、記事詳細ページと同じ幅に揃えました。全ページが 1480px の枠を共有するため、記事詳細ページ用の幅の上書きは削除しました。Header、パンくず、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 全ページ共通の枠幅 (`--content-max`) を 1480px から 1560px に広げました。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- arXiv・Knowledge・用語集のレーンページ (`.layout.lane-layout`) が独自の 1240px 上限を持ち、Header・パンくず・ページヒーローと左端がずれていた問題を直しました。レーンページも共通の枠幅を使い、左レールが他の要素と同じ左端から始まります。
+- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。本文の読み幅 (日本語 40em = 640px、英語 68ch) はそのままに、見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。
 - Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。
 - リポジトリを GitHub organization `Studio344` へ移したため、Publisher の実行元チェック、bridge の OIDC 検証 (`PUBLISHER_REPOSITORY` / `PUBLISHER_WORKFLOW_REF`)、「Deploy Workers」の実行条件、本番ヘルスチェックとサイトのリポジトリリンクを `Studio344/tech-dashboard` に合わせました。「Deploy Workers」は target `bridge` で `update_dispatch_token` を選ぶと、environment secret `DISPATCH_TOKEN` を bridge の `GITHUB_DISPATCH_TOKEN` として登録します。
 - bridge の OIDC 検証で、`sub` を GitHub の immutable subject 形式 (owner ID と repository ID 入り) で照合するようにしました。期待値は `PUBLISHER_OIDC_SUBJECT_PREFIX` で設定し、未設定の bridge は `/health` が `503 bridge-misconfigured` を返します。移管後のリポジトリが immutable subject を使っていたため、Publisher が bridge で 401 になっていた問題を直します。
@@ -40,6 +46,11 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
+- 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
+- GitHub Releases の記事は、投稿者アバターの代わりにリポジトリのソーシャルカード (リポジトリページの og:image) を使うようにしました。取得はリポジトリごとに 1 回で、同じリポジトリのリリースすべてで共有します。
+- Publisher の og:image 取得を `worker/src/og-image.ts` に移して改修しました。1 回の実行あたりの上限 `OG_BUDGET_PER_RUN` を 1 から 24 に上げています (同じホストへは 4 件まで)。取得の失敗は種類 (blocked / timeout / no-image / low-quality / http-error / network) ごとに `og.v1` へ記録し、種類に応じた待ち時間 (最初の再試行は 6 時間〜30 日後で、失敗するたびに倍、上限 30 日) の後で再取得します。一度失敗した URL を二度と取得しない以前の動作はなくなりました。YouTube 記事には動画 ID から組み立てた `i.ytimg.com` のサムネイルを使い、arXiv の記事ページは取得しません。データを壊す恐れのあった `npm run ogp:backfill` (`scripts/fetch-missing-ogp.mjs`) は廃止しました。
+- 本番ヘルスチェック (`npm run health:prod`、Worker Health) が summary Queue の滞留を見るようにしました。`data/index.json` の `summaryQueueBacklog` が 1 回の上限 `queueCap` を超えると警告、2 倍以上で失敗にします。2026-11-27 に Cloudflare の Queue が Paused になり backlog が 66〜87 まで積み上がった状態を、どこにもエラーが出ないまま見逃していたためです。
+- 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
 - 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
 
 ## 2026-09-17

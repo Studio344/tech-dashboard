@@ -3,7 +3,7 @@ import Portal from "../../layouts/Portal.astro";
 import PageHero from "../../components/PageHero.astro";
 import Sidebar from "../../components/Sidebar.astro";
 import CategoryFilter from "../../components/CategoryFilter.astro";
-import EntryCard from "../../components/EntryCard.astro";
+import HybridTimeline from "../../components/HybridTimeline.astro";
 import Pager from "../../components/Pager.astro";
 import TimelineRightRail from "../../components/TimelineRightRail.astro";
 import {
@@ -11,8 +11,6 @@ import {
   GENERATED_AT,
   MAIN_TIMELINE_ENTRIES,
   PAGE_SIZE,
-  groupByDay,
-  jstDayLabel, jstDayLabelI18n,
   relativeTime,
 } from "../../lib/data.ts";
 import {
@@ -37,7 +35,6 @@ interface Props {
 const { page, total } = Astro.props as Props;
 const start = (page - 1) * PAGE_SIZE;
 const pageEntries = MAIN_TIMELINE_ENTRIES.slice(start, start + PAGE_SIZE);
-const dayGroups = groupByDay(pageEntries);
 const now = new Date();
 
 const breadcrumb = [
@@ -130,15 +127,7 @@ const breadcrumb = [
 
       <CategoryFilter />
 
-      {dayGroups.map(({ key, items }) => (
-        <>
-          <div class="day-header">
-            <span><span class="i18n-ja">{jstDayLabelI18n(key, now).ja}</span><span class="i18n-en" lang="en">{jstDayLabelI18n(key, now).en}</span></span>
-            <span class="day-count">{items.length} entries</span>
-          </div>
-          {items.map((entry) => <EntryCard entry={entry} />)}
-        </>
-      ))}
+      <HybridTimeline entries={pageEntries} now={now} />
 
       <Pager currentPage={page} totalPages={total} baseHref="" />
     </main>

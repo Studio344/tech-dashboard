@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T21:31:02.174Z",
-  "count": 466,
+  "generatedAt": "2026-12-19T22:46:40.703Z",
+  "count": 467,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -17709,6 +17709,12 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T15:37:31.637Z"
+    },
+    "597aa6377f10a062": {
+      "bodyJa": "## Ollama v0.40.25の変更点\n\nOllama v0.40.25が公開された。mlxrunnerへの新モデル対応と挙動の改善、ヘッドレスLinuxでのサインイン処理の修正、llama.cppの更新などが含まれる。なお、変更履歴の比較先は v0.40.24 から v0.40.25-rc0 と記されている。\n\n## mlxrunnerの更新\n\nmlxrunnerには3件の変更が入った。1件目は「draft the next block behind a lone verification」と題されたもので、次のブロックを単独の検証の背後でドラフトする内容とされる。詳細な仕組みや効果は示されていない。\n\n2件目はNemoChonk (Mistral 5) の追加で、量子化されたトランク部分(quantized trunk)をインポートする形で対応するとされている。\n\n3件目は、制御トークンをそのまま綴ったメッセージ文を、制御トークンとして扱わずテキストとしてトークナイズする修正である。ユーザーの入力に制御トークンと同じ文字列が含まれていても、それをテキストとして処理する挙動になる。\n\n## ヘッドレスLinuxでのサインイン\n\ncmdでは、ヘッドレスLinux環境でサインインを行う際にブラウザを開かないようにする変更が入った。ディスプレイを持たないサーバーなどでの利用を想定した修正とみられ、ブラウザ起動をスキップする挙動になる。サインインの具体的な手順の変更点までは示されていない。\n\n## llama.cppとモデル追加\n\nllama.cppはバージョン b13494 へ更新された。あわせて muse-glimmer-1.5 が新たに追加されている。これらの更新内容の詳細や、モデルの仕様については触れられていない。\n\n今回のリリースは、上記6件のプルリクエストで構成されている。mlxrunner関連は @jaingaurav、サインイン周りは @BruceMacD、llama.cppの更新とモデル追加は @pdevine がそれぞれ担当した。",
+      "bodyEn": "Ollama v0.40.25 was published on 2026-12-19 as a new release in the local-llm space. The notes list six changes, most of them in the mlxrunner component, along with a sign-in behavior change, a llama.cpp update and a new model entry.\n\n## What's Changed\n\nThe release notes name six pull requests, numbered #20590, #20649, #20661, #20662, #20676 and #20680. Three are credited to @jaingaurav, one to @BruceMacD and two to @pdevine. The full changelog is given as a comparison between v0.40.24 and v0.40.25-rc0.\n\n## mlxrunner Updates\n\nThree changes touch mlxrunner. The first, #20590, is titled \"draft the next block behind a lone verification.\" The notes give no further description of how this works.\n\nThe second, #20649, adds NemoChonk (Mistral 5) with a quantized trunk import. The title says the model is added together with that import path.\n\nThe third, #20661, concerns tokenization: message text that spells a control token is now tokenized as text. In other words, when a message contains wording that matches a control token, it is handled as ordinary text.\n\n## Headless Linux Signin\n\nIn #20662, the command-line tool now skips opening a browser for signin on headless Linux. The change is limited to the sign-in flow on that kind of system, and the notes say nothing about other platforms or what happens instead.\n\n## llama.cpp b13494 and a New Model\n\nPull request #20676 bumps the bundled llama.cpp to version b13494. The notes do not list what changed between the old and new versions.\n\nPull request #20680 adds muse-glimmer-1.5. The notes give only the name, with no description of its size, capabilities or availability.\n\nThe notes are a short list of pull request titles, so anything beyond these descriptions would need to be confirmed in the linked pull requests and the full changelog.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-19T22:35:29.345Z"
     }
   }
 }

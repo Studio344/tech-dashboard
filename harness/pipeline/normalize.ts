@@ -16,6 +16,7 @@ import type {
 import { decideTier, resolveHalfLife } from "../half-life.ts";
 import { isKnowledgeEligibleEntry } from "../../web/src/lib/knowledge-eligibility.ts";
 import { classifyReleaseTitleSignal } from "../../web/src/lib/release-signal.ts";
+import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { normalizeTags } from "./tag.ts";
 
 function sha256Short(input: string): string {
@@ -392,7 +393,9 @@ export function normalize(
       ? EVERGREEN_SNIPPET_CONTEXT_MAX
       : DEFAULT_SNIPPET_CONTEXT_MAX,
   );
-  const image = raw.mediaThumbnail
+  // Placeholder thumbnails (GitHub release avatars, site logos, generic
+  // banners) are stored as "no image" so the og:image lane can try a real one.
+  const image = raw.mediaThumbnail && !isLowQualityImageSrc(raw.mediaThumbnail)
     ? {
       src: raw.mediaThumbnail,
       origSrc: raw.mediaThumbnail,

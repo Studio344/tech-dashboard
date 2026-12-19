@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PUBLISHER_RUNS_URL,
+  summaryQueueStall,
   validateBridge,
   validateIndexFreshness,
   validateJsonFeed,
@@ -292,6 +293,43 @@ describe("production health topology", () => {
         now,
       ).errors,
     ).toContain("data/index.json health reports all 9 sources failed");
+  });
+
+  it("flags a summary Queue that stops draining", () => {
+    const now = Date.parse("2026-07-12T12:00:00.000Z");
+    const withQueue = (summaryQueueBacklog: unknown, queueMode = "enabled") =>
+      validateIndexFreshness(
+        {
+          generatedAt: "2026-07-12T11:30:00.000Z",
+          count: 1,
+          entries: [{}],
+          health: { ...healthyIndexHealth, queueMode, queueCap: 35, summaryQueueBacklog },
+        },
+        now,
+      );
+
+    // Normal hourly drain (3-15) and the cap itself stay quiet.
+    for (const backlog of [0, 3, 15, 35]) {
+      expect(withQueue(backlog).errors).toEqual([]);
+      expect(withQueue(backlog).warnings).toEqual([]);
+    }
+    expect(summaryQueueStall({ queueMode: "enabled", queueCap: 35, summaryQueueBacklog: 36 })).toEqual({
+      severity: "warning",
+      message: "summary Queue backlog is 36, above the per-run cap of 35",
+    });
+    expect(withQueue(36).errors).toEqual([]);
+    expect(withQueue(36).warnings).toEqual([
+      "summary Queue backlog is 36, above the per-run cap of 35",
+    ]);
+    // 2026-11-27: both Queues were Paused and the backlog reached 70-87.
+    expect(withQueue(70).errors).toEqual([
+      "summary Queue backlog is 70, at least twice the per-run cap of 35: the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused)",
+    ]);
+    expect(withQueue(87).errors).toHaveLength(1);
+    // A disabled Queue, or a snapshot without the telemetry, is not judged.
+    expect(withQueue(87, "disabled").errors).toEqual([]);
+    expect(withQueue(undefined).errors).toEqual([]);
+    expect(summaryQueueStall({ queueMode: "enabled", queueCap: 0, summaryQueueBacklog: 9 })).toBeNull();
   });
 
   it("requires the public deployment to expose the committed index snapshot", () => {

@@ -93,8 +93,11 @@ function syncBoardRows(
 }
 
 /**
- * Day headers are flat siblings of their cards. A day whose cards are all
- * muted hides entirely; a partially muted day shows "visible / total".
+ * Two day-group shapes exist: flat `.day-header` siblings of their cards
+ * (category / tag / archive lists) and `[data-day-group]` sections that nest
+ * their cards (home timeline, HybridTimeline.astro). Either way a day whose
+ * cards are all muted hides entirely; a partially muted day shows
+ * "visible / total".
  */
 function syncDayHeaders(scope: Element): void {
   const headers = [...scope.querySelectorAll<HTMLElement>(".day-header")];
@@ -112,18 +115,27 @@ function syncDayHeaders(scope: Element): void {
       total += 1;
       if (node.dataset.catvis !== "muted") visible += 1;
     }
-    if (total === 0) continue;
-    header.hidden = visible === 0;
-    const count = header.querySelector<HTMLElement>(".day-count");
-    if (count) {
-      if (!count.dataset.totalEntries) {
-        count.dataset.totalEntries = String(total);
-      }
-      const storedTotal = count.dataset.totalEntries;
-      count.textContent = visible < total
-        ? `${visible} / ${storedTotal} entries`
-        : `${storedTotal} entries`;
+    applyDayVisibility(header, visible, total);
+  }
+  for (const group of scope.querySelectorAll<HTMLElement>("[data-day-group]")) {
+    const cards = [...group.querySelectorAll<HTMLElement>("article.card[data-category]")];
+    const visible = cards.filter((card) => card.dataset.catvis !== "muted").length;
+    applyDayVisibility(group, visible, cards.length);
+  }
+}
+
+function applyDayVisibility(day: HTMLElement, visible: number, total: number): void {
+  if (total === 0) return;
+  day.hidden = visible === 0;
+  const count = day.querySelector<HTMLElement>(".day-count");
+  if (count) {
+    if (!count.dataset.totalEntries) {
+      count.dataset.totalEntries = String(total);
     }
+    const storedTotal = count.dataset.totalEntries;
+    count.textContent = visible < total
+      ? `${visible} / ${storedTotal} entries`
+      : `${storedTotal} entries`;
   }
 }
 

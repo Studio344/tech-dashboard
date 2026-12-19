@@ -199,6 +199,11 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         right: rightRect,
         readingCard: box(".layout.entry-layout > aside.right .reading-card"),
         prose: box(".ed-body-prose.i18n-ja"),
+        headContentLeft: (() => {
+          const head = document.querySelector<HTMLElement>(".ed-head");
+          if (!head) return null;
+          return head.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(head).paddingLeft);
+        })(),
         chat: box(".ed-chat"),
         tabbar: box(".mobile-tabbar"),
         footer: {
@@ -249,21 +254,28 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     expect(Math.abs(chat.right - prose.right), `${scope}: dialogue ends at the JA prose edge`)
       .toBeLessThanOrEqual(1);
     expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(641);
-    expect(Math.abs((main.left + main.right - prose.left - prose.right) / 2),
-      `${scope}: prose centered inside its article track`).toBeLessThanOrEqual(2);
+    // The prose keeps its measure but starts on the title block's edge, so the
+    // title, AI summary and body share one left edge inside the article track.
+    expect(layout.headContentLeft, `${scope}: title block geometry`).not.toBeNull();
+    expect(Math.abs(prose.left - layout.headContentLeft!),
+      `${scope}: prose starts on the title block edge`).toBeLessThanOrEqual(1);
     expect(layout.chatHead.position, `${scope}: dialogue header must not stick over prose`)
       .toBe("static");
     expect(layout.chatHead.background, scope).toBe("rgba(0, 0, 0, 0)");
     expect(layout.chatHead.blur, scope).toBe("none");
     expect(layout.chatHead.border, scope).toBe("0px");
-    expect(layout.hero!.height, `${scope}: hero keeps its established height`)
-      .toBeCloseTo(width <= 820 ? 190 : 320, 0);
+    // Hybrid design: the hero is full width above the three-column layout
+    // (21:9 photo or cover; its height follows the design, not a fixed px).
+    expect(layout.hero!.bottom, `${scope}: hero sits above the article column`)
+      .toBeLessThanOrEqual(main.top + 1);
+    expect(layout.hero!.width, `${scope}: hero spans at least the article column`)
+      .toBeGreaterThanOrEqual(main.width - 1);
     if (width <= 1180) {
       expect(layout.columns, scope).toBe(1);
       expect(layout.left, scope).toBeNull();
       expect(layout.right, scope).toBeNull();
-      expect(Math.abs(prose.left - (layout.viewport.clientWidth - prose.right)),
-        `${scope}: reading column is centered in the actual viewport`)
+      expect(Math.abs(main.left - (layout.viewport.clientWidth - main.right)),
+        `${scope}: article panel is centered in the actual viewport`)
         .toBeLessThanOrEqual(8);
       if (width >= 901) {
         expect(main.width, `${scope}: centered panel keeps usable inline size`)
@@ -281,10 +293,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       expect(layout.rightCardSpill, `${scope}: rail cards stay within their track`).toBe(false);
       expect(main.width, `${scope}: article is not squeezed by the rail`)
         .toBeGreaterThanOrEqual(width >= 1360 ? 750 : 590);
-      const gutterDifference = prose.left - (layout.viewport.clientWidth - prose.right);
+      const gutterDifference = main.left - (layout.viewport.clientWidth - main.right);
       const railDifference = layout.left!.width - layout.right!.width;
       expect(Math.abs(gutterDifference - railDifference),
-        `${scope}: the only reading-column offset is the measured rail-width difference`)
+        `${scope}: the only article-column offset is the measured rail-width difference`)
         .toBeLessThanOrEqual(2);
     }
     if (width <= 720) {
@@ -330,10 +342,13 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       ].map((selector) => document.querySelector(selector))
         .filter((node): node is Element => !!node && getComputedStyle(node).display !== "none")
         .map((node) => node.getBoundingClientRect());
+      const head = document.querySelector<HTMLElement>(".ed-head")!;
       return {
         clientWidth: document.documentElement.clientWidth,
-        mainCenter: (main.left + main.right) / 2,
-        proseCenter: (prose.left + prose.right) / 2,
+        mainLeft: main.left,
+        mainRight: main.right,
+        headContentLeft: head.getBoundingClientRect().left
+          + Number.parseFloat(getComputedStyle(head).paddingLeft),
         proseLeft: prose.left,
         proseRight: prose.right,
         proseWidth: prose.width,
@@ -351,16 +366,17 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     });
     expect(en.proseWidth, `${width}px EN prose is visible`).toBeGreaterThan(195);
     expect(en.proseWidth, `${width}px EN line measure`).toBeLessThanOrEqual(650);
-    expect(Math.abs(en.mainCenter - en.proseCenter), `${width}px EN centered`).toBeLessThan(2);
+    expect(Math.abs(en.proseLeft - en.headContentLeft), `${width}px EN prose starts on the title edge`)
+      .toBeLessThanOrEqual(1);
     expect(Math.abs(en.chatLeft - en.proseLeft), `${width}px dialogue starts at the EN prose edge`)
       .toBeLessThanOrEqual(1);
     expect(Math.abs(en.chatRight - en.proseRight), `${width}px dialogue ends at the EN prose edge`)
       .toBeLessThanOrEqual(1);
     if (width <= 1180) {
-      expect(Math.abs(en.proseLeft - (en.clientWidth - en.proseRight)),
+      expect(Math.abs(en.mainLeft - (en.clientWidth - en.mainRight)),
         `${width}px EN viewport gutters`).toBeLessThanOrEqual(8);
     } else {
-      const gutterDifference = en.proseLeft - (en.clientWidth - en.proseRight);
+      const gutterDifference = en.mainLeft - (en.clientWidth - en.mainRight);
       expect(Math.abs(gutterDifference - (en.leftRailWidth - en.rightRailWidth)),
         `${width}px EN opposing rails`).toBeLessThanOrEqual(2);
     }
@@ -491,9 +507,14 @@ test("article right rail stays inside the viewport, scrolls as one unit, and cle
           expect(state.position, scope).toBe("sticky");
           expect(state.overflowY, scope).toBe("auto");
           expect(state.scrolls, `${scope}: rail content scrolls inside the rail`).toBe(true);
-          expect(state.bottom, `${scope}: rail fits the viewport`).toBeLessThanOrEqual(height);
+          // The full-width hero sits above the layout, so before the rail
+          // sticks it can start below the fold or under the fixed button. It
+          // must then add no height past either line (it grows as it scrolls
+          // up), instead of running its sticky-height scroller off screen.
+          expect(state.bottom, `${scope}: rail fits the viewport`)
+            .toBeLessThanOrEqual(Math.max(height, state.top));
           expect(state.bottom, `${scope}: rail ends above the fixed button`)
-            .toBeLessThanOrEqual(state.fabTop);
+            .toBeLessThanOrEqual(Math.max(state.fabTop, state.top));
           if (fraction > 0 && fraction < 1) {
             expect(state.top, `${scope}: rail clears the sticky header`)
               .toBeGreaterThanOrEqual(state.headerBottom);

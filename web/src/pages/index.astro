@@ -2,8 +2,7 @@
 import Portal from "../layouts/Portal.astro";
 import Sidebar from "../components/Sidebar.astro";
 import CategoryFilter from "../components/CategoryFilter.astro";
-import EntryCard from "../components/EntryCard.astro";
-import CategoryThumb from "../components/CategoryThumb.astro";
+import HybridTimeline from "../components/HybridTimeline.astro";
 import DailySummary from "../components/DailySummary.astro";
 import TickerBar from "../components/TickerBar.astro";
 import TimelineRightRail from "../components/TimelineRightRail.astro";
@@ -31,12 +30,10 @@ import {
   MAIN_TIMELINE_ENTRIES,
   PAGE_SIZE,
   CATEGORY_META,
-  featured,
+  leadEntry,
   importanceLabel,
   latestListedCollectedAtForEntry,
   relativeTime,
-  groupByDay,
-  jstDayLabel, jstDayLabelI18n,
   summaryForLangWithFallback,
   titleForLangWithFallback,
   isPublishableEntry,
@@ -48,6 +45,7 @@ import { entryDestination } from "../lib/entry-destination.ts";
 import { sourceFreshnessStatus } from "../lib/freshness.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "../lib/release-signal.ts";
 import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
+import { coverPattern, hasUsablePhoto, isLeadPhoto } from "../lib/hybrid-design.ts";
 import { serializeJsonLd } from "../lib/json-ld.ts";
 import { SITE_ORGANIZATION } from "../lib/structured-data.ts";
 import { deriveWorkerRunStatus, runCadenceLead } from "../lib/run-health.ts";
@@ -74,11 +72,10 @@ const primaryEntries = MAIN_TIMELINE_ENTRIES;
 const arxivEntries = ARXIV_ENTRIES;
 const totalPages = Math.max(1, Math.ceil(primaryEntries.length / PAGE_SIZE));
 const pageEntries = primaryEntries.slice(0, PAGE_SIZE);
-// Flat entry offsets used to exist only to position the Daily Summary inside
-// the list; it now renders once above the list, so the groups are enough.
-const dayGroups = groupByDay(pageEntries);
 
-const feat = featured();
+// The hybrid lead replaces the Spotlight pick: it prefers a lead-worthy photo
+// within the same eligibility rules and falls back to featured() (data.ts).
+const feat = leadEntry();
 const featuredId = feat?.id ?? null;
 const featuredDestination = feat ? entryDestination(feat) : null;
 const featuredTopic = feat ? decisionTopicKey(feat) : null;
@@ -86,7 +83,6 @@ const featuredTopic = feat ? decisionTopicKey(feat) : null;
 const now = new Date();
 const ago = relativeTime(DASHBOARD_METRICS.generatedAt, now);
 const cadenceLead = runCadenceLead(runStatus);
-const activeSourcesLabel = `${DASHBOARD_METRICS.sourceCoverageLabel} sources with live entries`;
 
 // Hero rail figures. The cards used to restate the h1 and taglines sitting a
 // few columns to their left in prose; they now show the three numbers those
@@ -125,7 +121,6 @@ const topThree = selectDiverseDecisionEntries(rankedPool, {
   limit: 3,
   nowMs: now.getTime(),
 });
-const medals = ["\u{1F947}", "\u{1F948}", "\u{1F949}"];
 const homeJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -154,6 +149,12 @@ const homeJsonLd = {
   </Fragment>
   <section class="banner">
     <div class="banner-bg-grid"></div>
+    {/* Banner-wide motion (replaces the Routing diagram tile): signal lanes
+        fan in from the left and converge on the facts rail, packets run
+        along them. Decorative only; static under prefers-reduced-motion. */}
+    <div class="banner-flow" aria-hidden="true">
+      {Array.from({ length: 7 }, () => <i class="flow-lane"></i>)}
+    </div>
     <div class="banner-inner">
       <div class="banner-copy" data-reveal="hero-copy">
         <p class="banner-kicker">TECH UPDATE ROUTER</p>
@@ -204,20 +205,6 @@ const homeJsonLd = {
         </div>
       </div>
       <div class="banner-right" data-reveal="hero-panel">
-        <div class="dynamic-orbit" aria-hidden="true">
-          <span class="orbit-ring orbit-ring-a"></span>
-          <span class="orbit-ring orbit-ring-b"></span>
-          <span class="scan-beam"></span>
-          <div class="orbit-core">
-            <span>Hourly</span>
-            <strong>Routing</strong>
-            <small>ranked feed</small>
-          </div>
-          <span class="signal-node node-source">{activeSourcesLabel}</span>
-          <span class="signal-node node-rank">rank</span>
-          <span class="signal-node node-summary">AI summary</span>
-          <span class="signal-node node-publish">publish</span>
-        </div>
         <div class="banner-facts" role="group" aria-label="Dashboard overview">
           <div
             class="banner-fact"
@@ -332,7 +319,16 @@ const homeJsonLd = {
   <div class="layout">
     <Sidebar active="all" />
 
-    <main data-category-filter-scope>
+    {/* The home side column (Daily Summary, the category filter and the
+        Timeline insight cards) is
+        rendered inside <main>, between the decision list and the article
+        list. From 1181px main keeps the shared content-track width and its
+        grid overflows into the rail track, so the column sits beside both
+        (portal.css HOME SIDE COLUMN); below that it folds into the main
+        column with the filter above the articles and the Daily Summary
+        moved after them (CSS order only). Keeping it inside main also keeps the Daily
+        Summary board rows within [data-category-filter-scope]. */}
+    <main class="home-main" data-category-filter-scope>
         <section
           class="priority-section"
           id="today-priority"
@@ -370,18 +366,34 @@ const homeJsonLd = {
         const featAuthority = sourceAuthority(feat.source, feat.sourceType);
         const featAuthorityBadgeClass = ["badge", "authority", featAuthority.kind].join(" ");
         const featFavicon = sourceFaviconUrl(canonicalSourceUrl(feat.url));
-        const featImg = feat.image?.src ?? "";
+        // Hybrid lead: a large photo + colour panel only when the photo can
+        // carry the lead (B1 pass, not a title-baked card); otherwise the
+        // panel alone is the lead (wide typographic cover).
+        const featPhoto = isLeadPhoto(feat);
+        const featImg = featPhoto ? feat.image!.src : "";
+        const featPattern = coverPattern(feat.id);
+        const featInitial = featCat?.initial ?? feat.category.slice(0, 2);
+        const featCatLabel = featCat?.shortLabel ?? feat.category;
+        const share = (
+          <ArticleShare
+            entry={feat}
+            href={featuredDestination?.href}
+            external={featuredDestination?.external}
+            variant="featured"
+          />
+        );
         return (
         <article
-          class="featured"
+          class:list={["featured", "hd-lead", featPhoto ? "hd-lead-photo" : "hd-lead-text"]}
           data-pagefind-body
           data-reveal="featured"
           data-source={feat.source}
           data-decision-topic={featuredTopic ?? `entry:${feat.id}`}
-          style={`--cat-color:${featCatColor}`}
+          data-lead-kind={featPhoto ? "photo" : "cover"}
+          style={`--cat-color:${featCatColor};--c:${featCatColor}`}
         >
-          <div class:list={["featured-thumb", { "has-image": !!featImg }]} style={featImg ? `--thumb-src:url("${featImg.replace(/"/g, "%22")}")` : undefined}>
-            {featImg && (
+          {featPhoto && (
+            <div class="featured-thumb has-image hd-lead-media">
               <img
                 src={featImg}
                 alt={feat.image?.alt || feat.title}
@@ -390,22 +402,25 @@ const homeJsonLd = {
                 decoding="async"
                 onerror="this.closest('.featured-thumb')?.classList.add('failed')"
               />
-            )}
-            <div class="featured-thumb-fallback" aria-hidden="true">
-              <CategoryThumb category={feat.category} seed={feat.id} height="100%" />
+              {/* Same box as the photo, so a load failure keeps the lead's height. */}
+              <div class="featured-thumb-fallback hd-cover-art" data-p={featPattern} aria-hidden="true">
+                <span class="hd-init">{featInitial}</span>
+              </div>
+              {share}
             </div>
-            <ArticleShare
-              entry={feat}
-              href={featuredDestination?.href}
-              external={featuredDestination?.external}
-              variant="featured"
-            />
-          </div>
-          <div class="featured-body">
-            <div class="featured-label">
-              <span class="i18n-ja">Spotlight · 要約済みの優先候補</span>
-              <span class="i18n-en" lang="en">Spotlight · summary-ready priority pick</span>
+          )}
+          <div
+            class:list={["featured-body", "hd-cover-art", { "hd-hi": effectiveImportance(feat) === 3 }]}
+            data-p={featPattern}
+          >
+            <span class="hd-init" aria-hidden="true">{featInitial}</span>
+            <div class="featured-label hd-kicker">
+              <span>
+                <span class="i18n-ja">Spotlight · {featCatLabel} · {featImportance.ja}</span>
+                <span class="i18n-en" lang="en">Spotlight · {featCatLabel} · {featImportance.en}</span>
+              </span>
             </div>
+            {!featPhoto && share}
             <h2 class="featured-title">
               <a
                 href={featuredDestination?.href}
@@ -524,14 +539,34 @@ const homeJsonLd = {
               const rankAuthority = sourceAuthority(e.source, e.sourceType);
               const destination = entryDestination(e);
               const decisionTopic = decisionTopicKey(e);
+              const rankPhoto = hasUsablePhoto(e);
+              const rankSourceLabel = sourceLabel(e.source, e.url);
               return (
                 <li
                   class={`top-rank-item rank-${i + 1}`}
                   data-source={e.source}
                   data-decision-topic={decisionTopic ?? `entry:${e.id}`}
-                  style={`--cat-color:${meta?.color ?? "#8a847e"}`}
+                  data-card-kind={rankPhoto ? "photo" : "cover"}
+                  style={`--cat-color:${meta?.color ?? "#8a847e"};--c:${meta?.color ?? "#8a847e"}`}
                 >
-                  <span class="medal" aria-hidden="true">{medals[i]}</span>
+                  {/* The card's whole panel is its media: the stored photo when it
+                      passes the B1 rule, otherwise the category cover (the same
+                      media as the timeline cards). The cover is the base layer,
+                      so a photo that fails to load falls back to it in the same
+                      box, and a scrim keeps the text above it readable. */}
+                  <span class="rank-bg hd-cover-art" data-p={coverPattern(e.id)} aria-hidden="true">
+                    <span class="hd-init">{meta?.initial ?? e.category.slice(0, 2)}</span>
+                    {rankPhoto && (
+                      <img
+                        src={e.image!.src}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        onerror="this.remove()"
+                      />
+                    )}
+                  </span>
+                  <span class="medal" aria-hidden="true">{i + 1}</span>
                   <a
                     class="rank-content-link"
                     href={destination.href}
@@ -539,7 +574,6 @@ const homeJsonLd = {
                     rel={destination.rel}
                     data-detail-destination={destination.external ? "source" : "internal"}
                   >
-                    <span class="rank-cat" aria-hidden="true">{meta?.emoji ?? "\u{1F4C4}"}</span>
                     <span class="rank-title">
                       {(() => {
                         const ja = titleForLangWithFallback(e, "ja");
@@ -579,14 +613,14 @@ const homeJsonLd = {
                       </span>
                     </span>
                   </a>
+                  {/* Source name is plain text: the card itself is the link, and
+                      a second outbound control inside it competed with it. */}
                   <span class="rank-meta">
-                    <SourceDisclosure
+                    <span
                       class="rank-source"
-                      label={sourceLabel(e.source, e.url)}
-                      href={canonicalSourceUrl(e.url)}
-                      authorityJa={rankAuthority.ja}
-                      authorityEn={rankAuthority.en}
-                    />
+                      data-source-authority={rankAuthority.kind}
+                      title={`${rankSourceLabel} · ${rankAuthority.en}`}
+                    >{rankSourceLabel}</span>
                     <time class="rank-time mono" datetime={e.publishedAt} data-relative-time>{relativeTime(e.publishedAt, now)}</time>
                     {stale && (
                       <span class="rank-freshness stale">
@@ -607,14 +641,17 @@ const homeJsonLd = {
       )}
       </section>
 
-      <DailySummary
-        entries={ALL_ENTRIES}
-        boardEntries={primaryEntries}
-        stats={STATS}
-        now={now}
-      />
-
-      <CategoryFilter />
+      <TimelineRightRail entries={primaryEntries} now={now} label="Timeline insights">
+        <DailySummary
+          entries={ALL_ENTRIES}
+          boardEntries={primaryEntries}
+          stats={STATS}
+          now={now}
+        />
+        {/* The filter follows the digest it also filters (board rows), so
+            folded below 1181px it still sits right above the article list. */}
+        <CategoryFilter />
+      </TimelineRightRail>
 
       <section
         class="timeline-section"
@@ -645,23 +682,49 @@ const homeJsonLd = {
             <a href="/status">Status</a>
           </div>
         ) : (
-          dayGroups.map(({ key, items }) => (
-            <>
-              <div class="day-header">
-                <span><span class="i18n-ja">{jstDayLabelI18n(key, now).ja}</span><span class="i18n-en" lang="en">{jstDayLabelI18n(key, now).en}</span></span>
-                <span class="day-count">{items.length} entries</span>
-              </div>
-              {items.map((entry) => (
-                <EntryCard entry={entry} />
-              ))}
-            </>
-          ))
+          <HybridTimeline entries={pageEntries} now={now} />
         )}
 
         <Pager currentPage={currentPage} totalPages={totalPages} baseHref="" />
       </section>
     </main>
-
-    <TimelineRightRail entries={primaryEntries} now={now} label="Timeline insights" />
   </div>
+
+  <script>
+    // Whole-lead click: a click anywhere on the Spotlight lead (photo or panel)
+    // follows the title link, which stays the only link and the only focus
+    // stop. A CSS stretched link cannot reach the photo here because the panel
+    // (.featured-body.hd-cover-art) is itself the positioned box that anchors
+    // the cover pattern and initials. Controls inside the lead (share button,
+    // source disclosure, any link) keep their own behaviour, and a click that
+    // ends a text selection does not navigate.
+    const lead = document.querySelector<HTMLElement>("article.featured.hd-lead");
+    const link = lead?.querySelector<HTMLAnchorElement>(".featured-title a[href]");
+    if (lead && link) {
+      const OWN_CONTROLS = "a, button, summary, details, input, select, textarea, label, [role='button']";
+      const isPanelClick = (event: MouseEvent): boolean => {
+        if (event.defaultPrevented) return false;
+        const target = event.target;
+        if (!(target instanceof Element) || target.closest(OWN_CONTROLS)) return false;
+        const selection = window.getSelection();
+        return !selection || selection.isCollapsed || selection.toString().trim() === "";
+      };
+      const openInNewTab = (): void => {
+        window.open(link.href, "_blank", "noopener");
+      };
+      lead.dataset.leadClickable = "";
+      lead.addEventListener("click", (event) => {
+        if (event.button !== 0 || !isPanelClick(event)) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey) {
+          openInNewTab();
+          return;
+        }
+        link.click();
+      });
+      lead.addEventListener("auxclick", (event) => {
+        if (event.button !== 1 || !isPanelClick(event)) return;
+        openInNewTab();
+      });
+    }
+  </script>
 </Portal>

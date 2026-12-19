@@ -12,6 +12,7 @@ import {
   type NormalizedEntry,
   type RawIndexEntry,
 } from "./data.ts";
+import { withoutLowQualityImage } from "./image-quality.ts";
 import { SITE_PUBLICATION_GATE } from "./publication-gate-data.ts";
 
 export const ARCHIVE_TIER_SUMMARY = {
@@ -78,7 +79,7 @@ export const ARCHIVE_BY_MONTH: Readonly<Record<string, ArchiveMonthFile>> = (() 
       else if (entry.archiveTier === "warm") warm++;
       else if (entry.archiveTier === "cold") cold++;
     }
-    const entries = applyPublicationGate(payload.entries, SITE_PUBLICATION_GATE)
+    const entries = applyPublicationGate(payload.entries.map(withoutLowQualityImage), SITE_PUBLICATION_GATE)
       .filter(isPublishableEntry);
     out[m] = {
       ...payload,

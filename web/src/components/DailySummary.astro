@@ -406,6 +406,7 @@ const catColorOf = (slug: string): string =>
                   <span
                     class="b-title i18n-ja"
                     lang={jaResult.fallbackLang === "en" ? "en" : "ja"}
+                    title={jaResult.text}
                   >
                     {jaResult.isFallback && jaResult.fallbackLang && (
                       <LanguageFallbackBadge fallbackLang={jaResult.fallbackLang} variant="title" />
@@ -416,6 +417,7 @@ const catColorOf = (slug: string): string =>
                   <span
                     class="b-title i18n-en"
                     lang={enResult.fallbackLang === "ja" ? "ja" : "en"}
+                    title={enResult.text}
                   >
                     {enResult.isFallback && enResult.fallbackLang && (
                       <LanguageFallbackBadge fallbackLang={enResult.fallbackLang} variant="title" />
@@ -452,8 +454,8 @@ const catColorOf = (slug: string): string =>
           })}
         </ol>
         <p class="empty board-filtered-empty" data-board-filtered-empty>
-          <span class="i18n-ja">表示中のカテゴリに該当する主要な更新はありません。上のフィルターでカテゴリを有効にすると表示されます。</span>
-          <span class="i18n-en" lang="en">No top stories in the categories you are showing. Enable a category in the filter above to see them.</span>
+          <span class="i18n-ja">表示中のカテゴリに該当する主要な更新はありません。カテゴリフィルターで有効にすると表示されます。</span>
+          <span class="i18n-en" lang="en">No top stories in the categories you are showing. Enable a category in the category filter to see them.</span>
         </p>
       )}
     </div>
@@ -461,7 +463,14 @@ const catColorOf = (slug: string): string =>
 </section>
 
 <style>
+  /* The digest lays itself out by its own width (container queries), not the
+     viewport: it sits in the narrow home side column from 1181px and folds
+     into the full-width main column below that.
+       > 560px  chart + categories side by side, LED rows on one line
+       <= 560px one panel per row, two-line LED rows (also phones)
+       <= 300px side column: stacked head, one category per row */
   .digest {
+    container: digest / inline-size;
     border: 1px solid var(--border);
     border-radius: 12px;
     background: linear-gradient(180deg, rgba(94,234,212,0.035), transparent 34%), var(--surface);
@@ -521,7 +530,7 @@ const catColorOf = (slug: string): string =>
   .digest-body .updates {
     grid-column: 1 / -1;
   }
-  @media (max-width: 720px) {
+  @container digest (max-width: 560px) {
     .digest-body { grid-template-columns: 1fr; }
   }
   .panel {
@@ -818,6 +827,8 @@ const catColorOf = (slug: string): string =>
   @media (max-width: 720px) {
     /* Let the LED panel use as much horizontal space as possible. */
     .digest { padding: 12px 10px; border-radius: 12px; }
+  }
+  @container digest (max-width: 560px) {
     .digest-head { gap: 10px; margin-bottom: 10px; }
     .kpis {
       display: grid;
@@ -825,7 +836,7 @@ const catColorOf = (slug: string): string =>
       gap: 8px;
       width: 100%;
     }
-    .kpi .v { font-size: 18px; }
+    .kpi .v { font-size: 18px; margin-top: auto; }
     .panel { padding: 9px 10px; }
     .digest-body { gap: 10px; }
     .updates.panel {
@@ -876,6 +887,81 @@ const catColorOf = (slug: string): string =>
       line-height: 1.4;
       font-size: 13.5px;
     }
+  }
+
+  /* Side column (home, from 1181px): heading and counts stack, the category
+     index becomes one ranked row per lane, and panels hug the column edge. */
+  @container digest (max-width: 300px) {
+    .digest-head {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    /* Counts as label -> value rows: three columns do not fit ~190px. */
+    .kpis {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .kpi {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 8px;
+      align-items: baseline;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed color-mix(in srgb, var(--border) 70%, transparent);
+    }
+    .kpi .k,
+    .kpi-date { grid-column: 1; }
+    .kpi .v {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      margin-top: 0;
+      font-size: 17px;
+    }
+    .kpi-date { font-size: 12px; line-height: 1.3; }
+    /* Seven date labels collide at this width; keep the first, the middle
+       and today (every bar keeps its own title and the sr-only table). */
+    .spark .axis span:not(:first-child):not(:nth-child(4)):not(:last-child) {
+      visibility: hidden;
+    }
+    .panel { padding: 9px 9px; }
+    .cat-list { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .updates.panel { padding-inline: 0; }
+    .updates .panel-title { padding-inline: 9px; }
+    .board .b-row { padding: 6px 9px; font-size: 12.5px; row-gap: 1px; }
+    /* A one-line title cut off almost every story at ~200px. Wrap to two
+       lines and ellipsize the rest; the full title stays in its tooltip. */
+    .board .b-title {
+      font-size: 12.5px;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      white-space: normal;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      text-overflow: ellipsis;
+      line-height: 1.35;
+    }
+    /* Thin meta line: the category chip shrinks to a colour dot that keeps
+       the lane name as its tooltip and accessible text. */
+    .board .b-cat {
+      width: 8px;
+      height: 8px;
+      max-width: none;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: var(--cat-color, #7cff9a);
+      box-shadow: 0 0 4px color-mix(in srgb, var(--cat-color, #7cff9a) 60%, transparent);
+      color: transparent;
+      text-shadow: none;
+      font-size: 0;
+      line-height: 0;
+    }
+    .board .b-num { font-size: 10px; line-height: 1.2; }
+    .board .b-tags .t-tag { font-size: 9px; line-height: 1.2; padding: 0 4px; }
   }
 
   /* Electronic-signboard (LED ticker) */

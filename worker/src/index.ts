@@ -29,8 +29,14 @@ import {
   hasSufficientBodySourceGrounding,
   hasSufficientSourceGrounding,
 } from "../../harness/pipeline/source-grounding.ts";
-import { canonicalUrlKey, normalizeMediaUrl } from "../../harness/pipeline/url.ts";
+import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
 import { applyDeterministicContentFallback } from "./content-fallback.ts";
+import {
+  DEFAULT_OG_BUDGET_PER_RUN,
+  enrichOgImages,
+  OG_CACHE_KEY,
+  type OgCacheBlob,
+} from "./og-image.ts";
 import {
   buildSummaryQueueTelemetry,
   needsGeneratedContent,
@@ -157,7 +163,8 @@ export interface PublisherEnv extends GithubRepositoryEnv {
   // stay under Cloudflare's Worker subrequest budgets once the fallback
   // backlog grows. See LL-042 follow-up.
   KV_LOOKUP_CAP?: string;
-  // Max number of missing thumbnails to fetch from article pages per cron.
+  // Max number of og:image lookup pages to fetch per run
+  // (default DEFAULT_OG_BUDGET_PER_RUN in worker/src/og-image.ts).
   OG_BUDGET_PER_RUN?: string;
   // Optional Queue producer for the body Worker (body-file Phase B, LL-115).
   // When ENABLE_BODY_QUEUE !== "1" the whole body pipeline is a no-op, so the
@@ -1070,72 +1077,6 @@ function dedupeTags(tags: string[]): string[] {
   return normalizeTags(tags, 10);
 }
 
-// ---------- OG image extraction ---------------------------------------------
-
-/**
- * Fetch the article URL with a 5s timeout, look for <meta property="og:image">
- * (or twitter:image as a fallback), and return an absolute URL or null.
- * Reads only the first 64 KB to avoid downloading the whole page.
- */
-async function fetchOgImage(url: string): Promise<string | null> {
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(url, {
-      headers: {
-        "user-agent": "Mozilla/5.0 (compatible; tech-dashboard-bot/0.1)",
-        accept: "text/html,application/xhtml+xml",
-      },
-      redirect: "follow",
-      signal: ctrl.signal,
-    });
-    clearTimeout(timer);
-    if (!res.ok || !res.body) return null;
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    while (total < 65536) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      total += value.byteLength;
-    }
-    try { await reader.cancel(); } catch { /* ignore */ }
-    const buf = new Uint8Array(total);
-    let offset = 0;
-    for (const c of chunks) { buf.set(c, offset); offset += c.byteLength; }
-    const html = new TextDecoder("utf-8", { fatal: false, ignoreBOM: false }).decode(buf);
-    const og = matchMetaContent(html, "og:image") ?? matchMetaContent(html, "twitter:image");
-    if (!og) return null;
-    return absolutizeUrl(og, url);
-  } catch {
-    return null;
-  }
-}
-
-function matchMetaContent(html: string, prop: string): string | null {
-  const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    new RegExp(`<meta[^>]+property\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']+)["']`, "i"),
-    new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']+)["'][^>]*property\\s*=\\s*["']${escaped}["']`, "i"),
-    new RegExp(`<meta[^>]+name\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']+)["']`, "i"),
-    new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']+)["'][^>]*name\\s*=\\s*["']${escaped}["']`, "i"),
-  ];
-  for (const re of patterns) {
-    const m = html.match(re);
-    if (m && m[1]) return m[1].trim();
-  }
-  return null;
-}
-
-function absolutizeUrl(src: string, base: string): string | null {
-  try {
-    return new URL(normalizeMediaUrl(src), base).toString();
-  } catch {
-    return null;
-  }
-}
-
 // ---------- Pipeline ---------------------------------------------------------
 
 async function runSource(
@@ -1721,73 +1662,36 @@ export async function runHarness(
     console.warn("[worker] no Copilot token — skipping summarization");
   }
 
-  // 4.5) OG image enrichment — fetch <meta property="og:image"> for entries
-  //      that still lack a thumbnail. Cached in KV under "og.v1" as a single
-  //      blob keyed by URL. Capped per run to stay within Worker subrequest
-  //      and CPU budgets.
-  const OG_KEY = "og.v1";
-  const OG_BUDGET_PER_RUN = Math.max(0, Number(env.OG_BUDGET_PER_RUN ?? "1"));
-  const ogBlob =
-    (await env.SUMMARY_CACHE.get<Record<string, { src: string | null; checkedAt: string }>>(OG_KEY, "json")) ?? {};
-
-  // Apply already-cached og hits.
-  for (let i = 0; i < afterCache.length; i++) {
-    const e = afterCache[i]!;
-    if (e.image) continue;
-    const cached = ogBlob[e.url];
-    if (cached?.src) {
-      const src = normalizeMediaUrl(cached.src);
-      cached.src = src;
-      afterCache[i] = {
-        ...e,
-        image: { src, origSrc: src, alt: e.title, width: 0, height: 0, source: "og" },
-      };
+  // 4.5) OG image enrichment (worker/src/og-image.ts): drop placeholder
+  //      thumbnails, derive YouTube thumbnails, resolve GitHub Releases to the
+  //      repository social card, and fetch og:image for the rest. Cached in KV
+  //      under "og.v1" as a single blob; failures are typed and retried on a
+  //      back-off schedule. Capped per run and per host.
+  const ogBudgetRaw = Number(env.OG_BUDGET_PER_RUN ?? DEFAULT_OG_BUDGET_PER_RUN);
+  if (!Number.isFinite(ogBudgetRaw) || ogBudgetRaw < 0) {
+    throw new Error(`OG_BUDGET_PER_RUN must be a non-negative number, got ${JSON.stringify(env.OG_BUDGET_PER_RUN)}`);
+  }
+  const ogBlob = (await env.SUMMARY_CACHE.get<OgCacheBlob>(OG_CACHE_KEY, "json")) ?? {};
+  const ogLane = await enrichOgImages(afterCache, ogBlob, {
+    budget: ogBudgetRaw,
+    now: new Date(),
+  });
+  afterCache.splice(0, afterCache.length, ...ogLane.entries);
+  const ogFound = ogLane.stats.newHits;
+  if (ogLane.blobChanged) {
+    try {
+      await env.SUMMARY_CACHE.put(OG_CACHE_KEY, JSON.stringify(ogBlob));
+    } catch (err) {
+      // LL-043: KV writes have a 1000/day free-tier cap. Swallow this
+      // particular failure so the publish + Queue enqueue path still
+      // completes — the OG blob can refresh on a later cron when the
+      // daily allowance resets at UTC midnight.
+      console.warn(`[worker] og kv put skipped: ${err}`);
     }
   }
-
-  // Pick fresh URLs to fetch (no entry.image after cache; not in ogBlob yet).
-  const ogTargets = afterCache
-    .filter((e) => !e.image && !(e.url in ogBlob))
-    .slice(0, OG_BUDGET_PER_RUN);
-
-  let ogFound = 0;
-  if (ogTargets.length > 0) {
-    console.log(`[worker] og fetch ${ogTargets.length} entries`);
-    const ogResults = await runWithConcurrency(
-      ogTargets,
-      async (e) => {
-        const src = await fetchOgImage(e.url);
-        ogBlob[e.url] = { src, checkedAt: new Date().toISOString() };
-        if (src) ogFound++;
-        return { url: e.url, src };
-      },
-      4,
-    );
-    const byUrl = new Map(ogResults.filter((r) => r.src).map((r) => [r.url, r.src as string]));
-    for (let i = 0; i < afterCache.length; i++) {
-      const e = afterCache[i]!;
-      const rawSrc = byUrl.get(e.url);
-      const src = rawSrc ? normalizeMediaUrl(rawSrc) : "";
-      if (src && !e.image) {
-        afterCache[i] = {
-          ...e,
-          image: { src, origSrc: src, alt: e.title, width: 0, height: 0, source: "og" },
-        };
-      }
-    }
-    if (ogTargets.length > 0) {
-      try {
-        await env.SUMMARY_CACHE.put(OG_KEY, JSON.stringify(ogBlob));
-      } catch (err) {
-        // LL-043: KV writes have a 1000/day free-tier cap. Swallow this
-        // particular failure so the publish + Queue enqueue path still
-        // completes — the OG blob can refresh on a later cron when the
-        // daily allowance resets at UTC midnight.
-        console.warn(`[worker] og kv put skipped: ${err}`);
-      }
-    }
-  }
-  console.log(`[worker] og: cached=${Object.keys(ogBlob).length}, new hits=${ogFound}`);
+  console.log(
+    `[worker] og: cached=${Object.keys(ogBlob).length}, fetched=${ogLane.stats.fetched}/${ogBudgetRaw}, new hits=${ogFound}, failures=${JSON.stringify(ogLane.stats.failures)}, stripped=${ogLane.stats.stripped}, youtube=${ogLane.stats.youtube}, deferred=${ogLane.stats.deferred}`,
+  );
 
   const failedSources = settled.filter((s) => !s.result.ok).map((s) => s.result.sourceId);
   const queueCap = Math.max(1, Number(env.ENQUEUE_MAX_NEW ?? 30));

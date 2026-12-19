@@ -119,6 +119,20 @@ article.featured.hd-lead .featured-label::before { display: none; }
 article.featured.hd-lead .featured-title { font-family: var(--hd-heavy); font-weight: 800; overflow-wrap: anywhere; }
 article.featured.hd-lead .featured-title a { color: inherit; text-decoration: none; }
 article.featured.hd-lead .featured-title a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* Whole lead is clickable through the title link (index.astro script sets
+ * data-lead-clickable). The title stays the single link and focus stop; its
+ * focus ring is drawn around the whole lead, as for .hd-card. */
+article.featured.hd-lead[data-lead-clickable] { cursor: pointer; }
+article.featured.hd-lead[data-lead-clickable]:hover .featured-title a {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+article.featured.hd-lead .featured-title a:focus-visible { outline: none; }
+article.featured.hd-lead:has(.featured-title a:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
 article.featured.hd-lead .featured-sum { color: inherit; }
 article.featured.hd-lead .featured-meta { color: inherit; }
 article.featured.hd-lead .featured-meta .badge {
@@ -133,6 +147,14 @@ article.featured.hd-lead-text .article-share[data-share-variant="featured"] {
   inset-inline-end: 10px;
 }
 article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
+/* Phones: the compact panel is only a few text rows tall, so the cover
+   pattern's lines (data-p 0/3: rules every 14px or every third of the
+   height, plus a 6px edge bar) land between the title, meta and summary
+   rows and read as dividers. The panel stays one plain surface; the
+   initials keep the cover identity. Photo and cover leads alike. */
+@media (max-width: 720px) {
+  article.featured.hd-lead .featured-body.hd-cover-art::before { display: none; }
+}
 
 @media (min-width: 721px) {
   article.featured.hd-lead {
@@ -146,7 +168,9 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     min-height: 400px;
     padding: 0;
     overflow: hidden;
-    margin-bottom: 16px;
+    /* 8px (was 16px, then 12px): part of the first-view budget that keeps
+       the Top-3 heading above the fixed footer (smoke.spec.ts desktop contracts). */
+    margin-bottom: 8px;
   }
   article.featured.hd-lead.hd-lead-text { grid-template-columns: minmax(0, 1fr); min-height: 340px; }
   article.featured.hd-lead .featured-thumb {
@@ -156,7 +180,11 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     border-radius: 0;
     background: var(--surface);
   }
-  article.featured.hd-lead .featured-body { padding: 24px 26px 26px; gap: 0; }
+  /* The panel content is bounded (title 3 lines, summary 3 lines, compact
+     spacing) so the lead stays at its 400px minimum for any article instead
+     of growing with a long title or summary and pushing the Top-3 heading
+     below the fixed footer on 900px-high desktops. */
+  article.featured.hd-lead .featured-body { padding: 20px 24px 22px; gap: 0; }
   article.featured.hd-lead .featured-label {
     display: flex;
     order: 0;
@@ -165,24 +193,26 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
   }
   article.featured.hd-lead .featured-title {
     order: 1;
-    display: block;
-    -webkit-line-clamp: unset;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
     font-size: clamp(22px, 3.3cqi, 32px);
     line-height: 1.28;
     letter-spacing: -0.02em;
-    margin: 22px 0 auto;
+    margin: 16px 0 auto;
   }
   article.featured.hd-lead.hd-lead-text .featured-title { font-size: clamp(26px, 4.6cqi, 46px); max-width: 18em; }
   article.featured.hd-lead .featured-sum {
     order: 2;
-    margin: 20px 0 0;
-    padding-top: 12px;
+    margin: 14px 0 0;
+    padding-top: 10px;
     border-top: 2px solid currentColor;
     font-size: 14px;
     line-height: 1.8;
     max-width: none;
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -260,70 +290,110 @@ article.card.hd-card {
 }
 article.card.hd-card:hover { transform: none; border-color: transparent; }
 .hd-card.hd-w2 { grid-column: span 2; }
-.hd-card .hd-media {
-  position: relative;
+/* Media: one stacking grid for photo and cover. Every layer (pattern, photo,
+ * fallback, initials, overlay) sits in the single cell, so nothing in the
+ * media needs `position` -- the media is deliberately NOT a containing block
+ * and the stretched title link (`.hd-t a::after`) covers the whole card. */
+.hd-card .hd-media,
+.hd-card .hd-media.hd-cover-art {
+  position: static;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   height: var(--hd-media-h);
+  padding: 0;
   border-radius: 6px;
   overflow: hidden;
+  isolation: isolate;
 }
+.hd-card .hd-media > *,
+.hd-card .hd-media::before,
+.hd-card .hd-media::after { grid-area: 1 / 1; min-width: 0; }
+.hd-card .hd-media.hd-cover-art::before { position: static; z-index: 0; }
 .hd-photo .hd-media { background: var(--surface); }
-.hd-card.hd-cover .hd-media { padding: 14px 16px 16px; }
 .hd-photo .hd-media img {
-  position: absolute;
-  inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* the photo never sizes the media (it only fills it) */
+  contain: size;
 }
 .hd-photo .hd-media::after {
   content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  z-index: 2;
+  align-self: start;
   height: 4px;
   background: var(--c);
-  z-index: 2;
 }
-.hd-flag {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  z-index: 2;
-  padding: 4px 9px;
-  border-radius: 4px;
-  background: var(--c);
-  color: var(--hd-ink-on-color);
-  font: 800 11.5px/1.2 var(--hd-heavy);
-}
-/* Photo that failed to load: the cover fill takes the same media box. */
-.hd-card .hd-fallback { display: none; position: absolute; inset: 0; border-radius: 0; }
+/* Photo that failed to load: the cover fill takes the same media cell. */
+.hd-card .hd-fallback { display: none; z-index: 0; border-radius: 0; }
 .hd-card.is-img-failed .hd-media img { display: none; }
 .hd-card.is-img-failed .hd-fallback { display: flex; }
-
-.hd-cover .hd-t {
-  font-size: 17px;
-  margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.hd-card .hd-media > .hd-init {
+  position: static;
+  z-index: 0;
+  align-self: end;
+  justify-self: end;
+  margin: 0 -0.04em -0.2em 0;
 }
-.hd-cover.hd-w2 .hd-t { font-size: 24px; -webkit-line-clamp: 3; }
 .hd-card .hd-init { font-size: 120px; }
 .hd-card.hd-w2 .hd-init { font-size: 170px; }
 
-.hd-card .hd-text { padding-top: 10px; min-width: 0; }
-.hd-photo .hd-t {
-  font-size: 16.5px;
-  margin: 6px 0 0;
-  color: var(--text);
+/* Overlay, identical for photo and cover:
+ *   kicker chips  top 12px, inset 14px
+ *   title band    full media width, flush to the bottom, fixed height
+ *                 (--hd-band-h) on every card, single and double width.
+ * The band is a translucent dark plate with a light blur, so the title reads
+ * the same over a bright photo, a dark photo or a category cover. */
+.hd-card {
+  --hd-band-pad-y: 10px;
+  --hd-band-pad-x: 14px;
+  --hd-band-fs: 16px;
+  --hd-band-lh: 1.32;
+  /* three title lines (w1) fill the band exactly; w2 uses two larger lines */
+  --hd-band-h: calc(var(--hd-band-fs) * var(--hd-band-lh) * 3 + var(--hd-band-pad-y) * 2);
+}
+.hd-card .hd-over {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+/* `.hd-media` in the selector outranks `.hd-cover-art.hd-hi .hd-kicker`
+   (dark ink), which would vanish on the dark chip. */
+.hd-card .hd-media .hd-kicker {
+  margin: 12px var(--hd-band-pad-x) 0;
+  color: color-mix(in srgb, var(--c, #8a847e) 45%, #fff);
+}
+.hd-card .hd-kicker > span {
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: rgba(14, 12, 10, 0.66);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hd-card .hd-t {
+  box-sizing: border-box;
+  height: var(--hd-band-h);
+  margin: 0;
+  padding: var(--hd-band-pad-y) var(--hd-band-pad-x);
+  background: rgba(14, 12, 10, 0.68);
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
+  color: #fff;
+  font-size: var(--hd-band-fs);
+  line-height: var(--hd-band-lh);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.hd-photo.hd-w2 .hd-t { font-size: 22px; -webkit-line-clamp: 2; }
+.hd-card.hd-w2 .hd-t { font-size: 22px; -webkit-line-clamp: 2; }
+
+.hd-card .hd-text { padding-top: 10px; min-width: 0; }
 .hd-sum {
   margin: 0;
   color: var(--muted);
@@ -335,6 +405,23 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   overflow: hidden;
 }
 .hd-sum-pending { color: var(--muted-2); }
+/* Shared `.summary-state` (portal.css) draws a dashed box for EntryCard; in the
+   hybrid text row it stays a quiet muted line, with the badge in muted tone. */
+.hd-card .hd-sum-pending.summary-state {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+}
+.hd-card .hd-sum-pending .summary-pending-badge {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted-2);
+}
+.hd-card .hd-sum-pending .summary-pending-badge::before { background: var(--muted-2); }
 .hd-card .hd-foot {
   display: flex;
   flex-wrap: wrap;
@@ -350,6 +437,10 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 
 /* portal.css clamps `.card .title a` to two lines for the old EntryCard; the
  * hybrid title's line count is set on `.hd-t` alone. */
+.hd-card .hd-t a,
+.hd-card .hd-t a:hover {
+  color: inherit;
+}
 .hd-card .hd-t a {
   display: inline;
   overflow: visible;
@@ -379,17 +470,283 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 /* Phones: one column, as in the sample (≤600px viewport). A 360px threshold
  * left 390px phones on two ~170px columns with clamped titles. In one column
  * no card shares a row, so titles show in full (the mobile no-clip contract
- * in smoke.spec.ts) and a cover's media grows with its title instead of
- * clipping it. */
+ * in smoke.spec.ts): the band keeps its height as a minimum and grows with a
+ * long title, and the media grows with the band instead of clipping it. */
 @container hd-days (max-width: 560px) {
   .hd-grid { --hd-cols: 1; --hd-media-h: 180px; }
   .hd-card.hd-w2 { grid-column: auto; }
   .hd-card .hd-t,
-  .hd-cover.hd-w2 .hd-t,
-  .hd-photo.hd-w2 .hd-t {
+  .hd-card.hd-w2 .hd-t {
     display: block;
+    height: auto;
+    min-height: var(--hd-band-h);
     -webkit-line-clamp: none;
     overflow: visible;
   }
-  .hd-card.hd-cover .hd-media { height: auto; min-height: var(--hd-media-h); }
+  .hd-card .hd-media,
+  .hd-card .hd-media.hd-cover-art { height: auto; min-height: var(--hd-media-h); }
+  /* One article = one surface: media, summary and source/share row sit on a
+     single plate, and the space between plates separates articles. Padding
+     goes on the text rows (not the card) so media and text keep the full
+     card width; the hairline is an inset shadow, not a border, for the same
+     reason. The title band contract (inside the media, flush to its bottom)
+     is unchanged. */
+  article.card.hd-card,
+  article.card.hd-card:hover {
+    background: var(--surface);
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--border);
+    margin-bottom: 14px;
+  }
+  .hd-card .hd-media,
+  .hd-card .hd-media.hd-cover-art { border-radius: 8px 8px 0 0; }
+  .hd-card .hd-text { padding: 10px 12px 0; }
+  .hd-card .hd-foot { padding: 8px 12px 12px; }
+  .hd-card:has(.hd-t a:focus-visible) { border-radius: 8px; }
+}
+
+/* ---------- Home "次に見る Top 3" ----------
+ * Overrides the text-only Top-3 layout in portal.css (selectors start with
+ * `.top-rank` so they outrank its `.top-rank-item …` rules at every width;
+ * every grid placement portal.css sets per breakpoint is restated here).
+ *
+ * Each card is one picture panel: the stored photo (B1 rule) or, without
+ * one, the category cover fills the whole card behind a scrim, and the text
+ * sits on top of it:
+ *   rank numeral (top-left corner of the picture)
+ *   title (up to 4 lines, large)       } anchored to the bottom,
+ *   summary (1 line)                   } full card width
+ *   source (plain text) · time         }
+ * Phones (<=720px) stack the cards and move the numeral into a left track
+ * beside the text, which keeps each card short.
+ * The three cards share one grid row with one min-height, so width, height
+ * and every part's offset inside the card are equal by construction. The
+ * title link is stretched over the card, so the whole panel opens the entry. */
+.top-rank {
+  padding-bottom: 12px;
+}
+.top-rank .top-rank-list {
+  gap: 8px;
+}
+.top-rank .top-rank-item {
+  --rk-scrim: rgba(12, 11, 9, 0.86);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  align-items: end;
+  column-gap: 6px;
+  row-gap: 6px;
+  min-height: 196px;
+  padding: 10px 12px 11px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--cat-color) 26%, var(--border));
+  background: #15130f;
+  transition: border-color 0.15s ease;
+}
+.top-rank .top-rank-item.rank-1 { border-color: color-mix(in srgb, #f2c14e 42%, var(--border)); }
+/* Scrim between the picture and the text: light at the top so the picture
+   reads, dense behind the text block at the bottom. */
+.top-rank .top-rank-item::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(12, 11, 9, 0.3) 0%, rgba(12, 11, 9, 0.6) 34%, var(--rk-scrim) 62%, rgba(12, 11, 9, 0.95) 100%);
+}
+.top-rank .top-rank-item[data-card-kind="cover"] {
+  --rk-scrim: rgba(12, 11, 9, 0.66);
+}
+.top-rank .top-rank-item:hover {
+  border-color: color-mix(in srgb, var(--cat-color) 55%, var(--border));
+}
+.top-rank .top-rank-item:has(.rank-content-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.top-rank .top-rank-item .rank-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 0;
+}
+.top-rank .top-rank-item .rank-bg img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.top-rank .top-rank-item:hover .rank-bg img {
+  transform: scale(1.03);
+}
+/* Cover initials sit top-right, away from the text block at the bottom. */
+.top-rank .top-rank-item .rank-bg .hd-init {
+  top: -0.12em;
+  bottom: auto;
+  font-size: 150px;
+  opacity: 0.4;
+}
+.top-rank .top-rank-item .medal {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  padding-top: 1px;
+  font: 800 26px/1 var(--hd-heavy);
+  text-align: center;
+  color: var(--text-2);
+  filter: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+.top-rank .top-rank-item.rank-1 .medal { color: #f2c14e; }
+.top-rank .top-rank-item.rank-2 .medal { color: #c8ccd2; }
+.top-rank .top-rank-item.rank-3 .medal { color: #d58d55; }
+.top-rank .top-rank-item .rank-content-link {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  row-gap: 6px;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.top-rank .top-rank-item .rank-content-link:focus-visible {
+  outline: none;
+}
+/* Stretched link: the whole picture panel opens the entry. */
+.top-rank .top-rank-item .rank-content-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.top-rank .top-rank-item .rank-title {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  padding: 0;
+  font: 800 17px/1.38 var(--hd-heavy);
+  font-feature-settings: "palt" 1;
+  color: #fbf8f2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.top-rank .top-rank-item .rank-content-link:hover .rank-title {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.top-rank .top-rank-item .rank-summary {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  color: rgba(251, 248, 242, 0.78);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+/* One summary line at every width: the title carries the decision, the
+   summary only confirms it. */
+.top-rank .top-rank-item .rank-summary > span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: unset;
+}
+.top-rank .top-rank-item .rank-meta {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 11.5px;
+  color: rgba(251, 248, 242, 0.7);
+}
+.top-rank .top-rank-item .rank-source {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(251, 248, 242, 0.82);
+  font-weight: 600;
+}
+.top-rank .top-rank-item .rank-time {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: rgba(251, 248, 242, 0.62);
+}
+.top-rank .top-rank-item .rank-freshness {
+  flex: 0 0 auto;
+}
+/* Narrowest three-up cards (901-1028px: left rail on, right rail off) trim
+   the inline padding so the one-line summary keeps a useful measure. */
+@media (min-width: 901px) and (max-width: 1028px) {
+  .top-rank .top-rank-item {
+    padding-inline: 6px;
+  }
+}
+/* Phones stack the cards, so each one is compact: the card is as tall as
+   its text (minimum = a two-line title, so a one-line title keeps the
+   rhythm), tighter padding and gaps. The title keeps its 3-line clamp
+   (smoke.spec.ts "mobile article titles are not clipped mid-title"). The
+   picture still fills the whole card behind the scrim, and the whole panel
+   fits between the header and the tabbar on a 667px screen (smoke.spec.ts
+   "Top 3 stays above the mobile tabbar"). */
+@media (max-width: 720px) {
+  .top-rank .top-rank-list { gap: 6px; }
+  .top-rank .top-rank-item {
+    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 100px;
+    row-gap: 4px;
+    padding: 8px 12px 8px 8px;
+  }
+  .top-rank .top-rank-item .medal {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    font-size: 20px;
+  }
+  .top-rank .top-rank-item .rank-content-link {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .top-rank .top-rank-item .rank-meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .top-rank .top-rank-item .rank-content-link { row-gap: 2px; }
+  .top-rank .top-rank-item .rank-title {
+    font-size: 16px;
+    line-height: 1.34;
+    -webkit-line-clamp: 3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-rank .top-rank-item .rank-bg img { transition: none; }
+  .top-rank .top-rank-item:hover .rank-bg img { transform: none; }
 }

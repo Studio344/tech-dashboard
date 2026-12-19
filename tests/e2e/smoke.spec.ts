@@ -561,8 +561,11 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.getByRole("link", { name: /TECH Dashboard/i })).toBeVisible();
     await expect(page.locator("section.banner h1")).toHaveCount(1);
     await expect(page.locator("section.banner h1 > .i18n-ja")).toBeVisible();
-    await expect(page.locator(".dynamic-orbit")).toBeVisible();
-    await expect(page.locator(".signal-node")).toHaveCount(4);
+    // Since 2026-12-15 the Routing diagram tile is replaced by banner-wide
+    // decorative motion (.banner-flow), hidden from assistive technology.
+    // The source coverage it repeated stays in the "Sources" fact tile.
+    await expect(page.locator(".dynamic-orbit")).toHaveCount(0);
+    await expect(page.locator("section.banner > .banner-flow[aria-hidden='true'] .flow-lane")).toHaveCount(7);
     await expect(page.locator(".tb-slide.is-active").first()).toHaveAttribute("aria-hidden", "false");
     await expect(page.locator(".fallback-src-mark")).toHaveCount(0);
     const featuredHref = await page.locator("article.featured .featured-title a").getAttribute("href");
@@ -614,7 +617,6 @@ test.describe("TECH Dashboard smoke", () => {
       ).toBeGreaterThan(0);
     }
     await expect(page.locator(".banner-fact")).toHaveCount(3);
-    await expect(page.locator(".signal-node.node-source")).toContainText(/sources with live entries/i);
     // The rail is three figure tiles plus one run-health line. Each tile leads
     // with a number and names the population it counts; cadence lives in the
     // status line, not in a fourth card.
@@ -628,12 +630,10 @@ test.describe("TECH Dashboard smoke", () => {
       page.locator('.banner-fact[data-metric-scope="registry-live-sources"] .fact-scope'),
     ).toContainText(/registry sources with live entries/i);
     await expect(page.locator(".banner-facts-status")).toContainText(/(更新|updated)/);
+    // Top-3 source names are plain text since 2026-12-15 (the card itself is
+    // the link; the source disclosure button inside it was removed).
     await page.locator(".top-rank-item .rank-source").first().evaluate((source) => {
-      const fullLabel = "Microsoft Foundry Engineering and AI Platform Updates";
-      const label = source.querySelector("[data-source-disclosure-label]");
-      if (label) label.textContent = fullLabel;
-      const full = source.querySelector("[data-source-disclosure-full]");
-      if (full) full.textContent = fullLabel;
+      source.textContent = "Microsoft Foundry Engineering and AI Platform Updates";
     });
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -653,9 +653,7 @@ test.describe("TECH Dashboard smoke", () => {
         topRankHead: box(".top-rank .top-rank-head"),
         rankMeta: box(".top-rank-item .rank-meta"),
         rankSourceClipped: (() => {
-          const label = document.querySelector<HTMLElement>(
-            ".top-rank-item .rank-source [data-source-disclosure-label]",
-          );
+          const label = document.querySelector<HTMLElement>(".top-rank-item .rank-source");
           return !!label
             && label.scrollWidth > label.clientWidth
             && getComputedStyle(label).textOverflow === "ellipsis";
@@ -753,12 +751,32 @@ test.describe("TECH Dashboard smoke", () => {
       return {
         featuredTop: featured.getBoundingClientRect().top,
         topRankTop: topRank.getBoundingClientRect().top,
-        digestTop: digest.getBoundingClientRect().top,
+        topRankRight: topRank.getBoundingClientRect().right,
+        digestLeft: digest.getBoundingClientRect().left,
+        digestInSideColumn: !!digest.closest("main.home-main > aside.home-right"),
+        filterInSideColumn: !!document.querySelector("main.home-main > aside.home-right > [data-category-filter]"),
+        filterUnderDigest: (() => {
+          const filter = document.querySelector<HTMLElement>("[data-category-filter]");
+          if (!filter) return false;
+          const filterBox = filter.getBoundingClientRect();
+          const digestBox = digest.getBoundingClientRect();
+          return filterBox.top >= digestBox.bottom - 1
+            && Math.abs(filterBox.left - digestBox.left) <= 1
+            && Math.abs(filterBox.right - digestBox.right) <= 1;
+        })(),
       };
     });
     expect(order, "featured / top-3 / daily summary sections are present").not.toBeNull();
     expect(order!.featuredTop, "featured appears before top-3").toBeLessThan(order!.topRankTop);
-    expect(order!.topRankTop, "top-3 appears before daily summary").toBeLessThan(order!.digestTop);
+    // Since 2026-12-15 the Daily Summary lives in the side column: at 1440px
+    // it sits beside the decision list instead of below the Top-3.
+    expect(order!.digestInSideColumn, "daily summary is rendered in the home side column").toBe(true);
+    expect(order!.digestLeft, "daily summary sits to the right of the decision list").toBeGreaterThan(
+      order!.topRankRight,
+    );
+    // The category filter follows it into the side column (same width, below).
+    expect(order!.filterInSideColumn, "category filter is rendered in the home side column").toBe(true);
+    expect(order!.filterUnderDigest, "category filter sits under the daily summary in the side column").toBe(true);
 
     const decisionLinks = await page.evaluate(() => {
       const featuredHref = (document.querySelector("article.featured .featured-title a") as HTMLAnchorElement | null)?.getAttribute("href");
@@ -1254,8 +1272,8 @@ test.describe("TECH Dashboard smoke", () => {
       };
     });
     expect(desktop.cols).toBe(3);
-    expect(desktop.layoutW, "wide canvas should stop at the 1480px limit").toBeGreaterThanOrEqual(1470);
-    expect(desktop.layoutW, "wide canvas should not stretch past the 1480px limit").toBeLessThanOrEqual(1480);
+    expect(desktop.layoutW, "wide canvas should stop at the 1560px limit").toBeGreaterThanOrEqual(1550);
+    expect(desktop.layoutW, "wide canvas should not stretch past the 1560px limit").toBeLessThanOrEqual(1560);
     expect(desktop.railW).toBeGreaterThanOrEqual(200);
     expect(desktop.mainW, "capped canvas should keep the article column useful").toBeGreaterThan(740);
     expect(desktop.noScroll).toBe(true);
@@ -1336,18 +1354,47 @@ test.describe("TECH Dashboard smoke", () => {
       expect(compact.noScroll, `${width}px keeps the page within the viewport`).toBe(true);
     }
 
+    // Since 2026-12-15 the home side column also carries the Daily Summary,
+    // so below 1181px it folds into the main column (between the decision
+    // list and the article list) instead of disappearing; only its insight
+    // cards stay hidden, as the whole rail used to be.
+    // Since 2026-12-16 (reader request) the folded column is split visually:
+    // the category filter stays right above the article list it filters and
+    // the Daily Summary moves after the list. The DOM still keeps both in the
+    // side column, so the aside has no box of its own here (display:
+    // contents); measure the filter and the digest instead.
+    const expectFoldedRail = async (width: number) => {
+      await expect(rail.locator(":scope > .side-card").first(), `${width}px hides the insight cards`).toBeHidden();
+      await expect(rail.locator("[data-daily-summary]"), `${width}px keeps the Daily Summary`).toBeVisible();
+      await expect(rail.locator("[data-category-filter]"), `${width}px keeps the category filter`).toBeVisible();
+      const folded = await page.evaluate(() => {
+        const filterBox = document.querySelector("[data-category-filter]")!.getBoundingClientRect();
+        const digestBox = document.querySelector("[data-daily-summary]")!.getBoundingClientRect();
+        const timelineBox = document.querySelector("#timeline")!.getBoundingClientRect();
+        const sameColumn = (box: DOMRect) =>
+          Math.abs(box.left - timelineBox.left) <= 1 && Math.abs(box.right - timelineBox.right) <= 1;
+        return {
+          sameColumn: sameColumn(filterBox) && sameColumn(digestBox),
+          filterAboveArticles: filterBox.bottom <= timelineBox.top + 1,
+          digestAfterArticles: digestBox.top >= timelineBox.bottom - 1,
+        };
+      });
+      expect(folded.sameColumn, `${width}px folds the side column into the main column`).toBe(true);
+      expect(folded.filterAboveArticles, `${width}px keeps the category filter above the article list`).toBe(true);
+      expect(folded.digestAfterArticles, `${width}px shows the Daily Summary after the article list`).toBe(true);
+    };
     await page.setViewportSize({ width: 1180, height: 900 });
     await settleLayout();
-    await expect(rail).toBeHidden();
+    await expectFoldedRail(1180);
     const collapsedCols = await page.locator(".layout").evaluate((layout) =>
       getComputedStyle(layout).gridTemplateColumns.split(" ").filter(Boolean).length,
     );
     expect(collapsedCols).toBe(2);
 
-    // Mobile: rail hidden, no horizontal scroll.
+    // Mobile: rail folded, no horizontal scroll.
     await page.setViewportSize({ width: 390, height: 844 });
     await settleLayout();
-    await expect(rail).toBeHidden();
+    await expectFoldedRail(390);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -1360,8 +1407,9 @@ test.describe("TECH Dashboard smoke", () => {
   });
 
   // One shared canvas: the timeline, list pages and article pages (/e/<id>/)
-  // all stop at 1480px, and the header follows that canvas on every page.
-  test("timeline and article pages share the 1480px canvas", async ({ page }) => {
+  // and lane pages (arXiv, Knowledge) all stop at 1560px, and the header
+  // follows that canvas on every page.
+  test("timeline, article and lane pages share the 1560px canvas", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: { id: string }[];
     };
@@ -1386,25 +1434,39 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${articleEntry!.id}/`);
     await expect(page.locator(".layout.entry-layout")).toBeVisible();
     const article = await measureCanvas(".layout.entry-layout");
-    expect(article.contentMax, "article pages use the shared canvas").toBe("1480px");
+    expect(article.contentMax, "article pages use the shared canvas").toBe("1560px");
     const articleLayout = requirePresent(article.layout, "article canvas geometry is unavailable");
     const articleHeader = requirePresent(article.header, "article header geometry is unavailable");
-    expect(articleLayout.width, "article canvas uses the 1480px limit").toBeGreaterThanOrEqual(1470);
-    expect(articleLayout.width, "article canvas does not stretch past 1480px").toBeLessThanOrEqual(1480);
+    expect(articleLayout.width, "article canvas uses the 1560px limit").toBeGreaterThanOrEqual(1550);
+    expect(articleLayout.width, "article canvas does not stretch past 1560px").toBeLessThanOrEqual(1560);
     expect(Math.abs(articleHeader.left - articleLayout.left), "article header follows the article canvas")
       .toBeLessThanOrEqual(1);
     expect(article.noScroll).toBe(true);
 
     await page.goto("/");
     const home = await measureCanvas(".layout");
-    expect(home.contentMax, "the timeline uses the shared 1480px canvas").toBe("1480px");
+    expect(home.contentMax, "the timeline uses the shared 1560px canvas").toBe("1560px");
     const homeLayout = requirePresent(home.layout, "timeline canvas geometry is unavailable");
     const homeHeader = requirePresent(home.header, "timeline header geometry is unavailable");
-    expect(homeLayout.width, "timeline canvas stops at 1480px").toBeLessThanOrEqual(1480);
-    expect(homeLayout.width, "timeline canvas uses the 1480px limit").toBeGreaterThanOrEqual(1470);
+    expect(homeLayout.width, "timeline canvas stops at 1560px").toBeLessThanOrEqual(1560);
+    expect(homeLayout.width, "timeline canvas uses the 1560px limit").toBeGreaterThanOrEqual(1550);
     expect(Math.abs(homeHeader.left - homeLayout.left), "timeline header follows the shared canvas")
       .toBeLessThanOrEqual(1);
     expect(home.noScroll).toBe(true);
+
+    // Lane pages no longer keep a narrower 1240px grid: their rail starts on
+    // the same left edge as the header, crumb and page hero.
+    for (const path of ["/arxiv/", "/knowledge/"]) {
+      await page.goto(path);
+      const lane = await measureCanvas(".layout.lane-layout");
+      const laneLayout = requirePresent(lane.layout, `${path} canvas geometry is unavailable`);
+      const laneHeader = requirePresent(lane.header, `${path} header geometry is unavailable`);
+      expect(laneLayout.width, `${path} canvas uses the 1560px limit`).toBeGreaterThanOrEqual(1550);
+      expect(laneLayout.width, `${path} canvas does not stretch past 1560px`).toBeLessThanOrEqual(1560);
+      expect(Math.abs(laneHeader.left - laneLayout.left), `${path} header follows the shared canvas`)
+        .toBeLessThanOrEqual(1);
+      expect(lane.noScroll).toBe(true);
+    }
   });
 
   test("low desktop height keeps timeline and status rails in normal flow", async ({ page }) => {
@@ -1413,9 +1475,10 @@ test.describe("TECH Dashboard smoke", () => {
     for (const path of ["/", "/status/"]) {
       await page.goto(path);
       const left = page.locator(".layout > aside.left");
-      const right = page.locator(
-        path === "/" ? ".layout > aside.right.home-right" : ".layout > aside.right.status-insights",
-      );
+      // The home side column is rendered inside main.home-main since
+      // 2026-12-15, so it is no longer a direct child of .layout.
+      const rightSelector = path === "/" ? ".layout aside.right.home-right" : ".layout > aside.right.status-insights";
+      const right = page.locator(rightSelector);
       await expect(left, `${path} left rail is visible`).toBeVisible();
       await expect(right, `${path} right rail is visible`).toBeVisible();
       await expect
@@ -1425,27 +1488,27 @@ test.describe("TECH Dashboard smoke", () => {
         .poll(() => right.evaluate((element) => getComputedStyle(element).position))
         .toBe("static");
 
-      const before = await page.evaluate(() => {
+      const before = await page.evaluate((selector) => {
         const left = document.querySelector(".layout > aside.left");
-        const right = document.querySelector(".layout > aside.right");
+        const right = document.querySelector(selector);
         if (!left || !right) return null;
         return {
           leftTop: left.getBoundingClientRect().top,
           rightTop: right.getBoundingClientRect().top,
         };
-      });
+      }, rightSelector);
       await page.evaluate(() => window.scrollTo(0, 320));
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
-      const after = await page.evaluate(() => {
+      const after = await page.evaluate((selector) => {
         const left = document.querySelector(".layout > aside.left");
-        const right = document.querySelector(".layout > aside.right");
+        const right = document.querySelector(selector);
         if (!left || !right) return null;
         return {
           leftTop: left.getBoundingClientRect().top,
           rightTop: right.getBoundingClientRect().top,
           noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
         };
-      });
+      }, rightSelector);
       const requiredBefore = requirePresent(before, `${path} initial rail geometry is unavailable`);
       const requiredAfter = requirePresent(after, `${path} scrolled rail geometry is unavailable`);
       expect(requiredAfter.leftTop, `${path} left rail scrolls with content`).toBeLessThan(
@@ -1565,14 +1628,16 @@ test.describe("TECH Dashboard smoke", () => {
         const right = rect(document.querySelector(".banner-right"));
         const orbit = rect(document.querySelector(".dynamic-orbit"));
         const facts = rect(document.querySelector(".banner-facts"));
-        const orbitElement = document.querySelector<HTMLElement>(".dynamic-orbit");
+        const flowElement = document.querySelector<HTMLElement>("section.banner > .banner-flow");
         const factCards = Array.from(document.querySelectorAll(".banner-fact")).map((fact) => rect(fact));
         return {
           banner,
           copy,
           right,
           orbit,
-          orbitVisible: orbitElement ? getComputedStyle(orbitElement).display !== "none" : false,
+          flow: flowElement
+            ? { ...rect(flowElement)!, position: getComputedStyle(flowElement).position }
+            : null,
           facts,
           factCards,
           noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
@@ -1593,25 +1658,17 @@ test.describe("TECH Dashboard smoke", () => {
       expect(copy.right, `width ${width}: hero copy does not overlap the information rail`).toBeLessThanOrEqual(
         right.x - 8,
       );
-      if (width < 1240) {
-        expect(desktop.orbitVisible, `width ${width}: narrow desktop prioritizes facts over decoration`).toBe(false);
-        expect(facts.width, `width ${width}: facts use the full information rail`).toBeGreaterThanOrEqual(
-          right.width - 1,
-        );
-      } else {
-        const orbit = requirePresent(
-          desktop.orbit,
-          `width ${width}: banner orbit geometry is unavailable`,
-        );
-        expect(desktop.orbitVisible, `width ${width}: wide desktop keeps the orbit`).toBe(true);
-        expect(orbit.height, `width ${width}: desktop orbit remains visually substantial`).toBeGreaterThanOrEqual(
-          200,
-        );
-        expect(orbit.width, `width ${width}: orbit labels retain usable space`).toBeGreaterThanOrEqual(231);
-        expect(orbit.right, `width ${width}: orbit and facts remain distinct columns`).toBeLessThanOrEqual(
-          facts.x - 6,
-        );
-      }
+      // Since 2026-12-15 the Routing diagram tile is gone at every width (its
+      // role moved to the banner-wide .banner-flow motion), so the facts use
+      // the full information rail from 1101px up.
+      expect(desktop.orbit, `width ${width}: no Routing diagram tile remains`).toBeNull();
+      expect(facts.width, `width ${width}: facts use the full information rail`).toBeGreaterThanOrEqual(
+        right.width - 1,
+      );
+      const flow = requirePresent(desktop.flow, `width ${width}: banner flow geometry is unavailable`);
+      expect(flow.position, `width ${width}: banner motion is an overlay, not a layout box`).toBe("absolute");
+      expect(Math.abs(flow.width - banner.width), `width ${width}: banner motion spans the whole banner`).toBeLessThanOrEqual(1);
+      expect(Math.abs(flow.height - banner.height), `width ${width}: banner motion spans the whole banner`).toBeLessThanOrEqual(1);
       for (const card of desktop.factCards) {
         const requiredCard = requirePresent(
           card,
@@ -1843,6 +1900,11 @@ test.describe("TECH Dashboard smoke", () => {
         await page.locator(".featured-src, .top-rank-item .rank-source").evaluateAll((sources) => {
           const fullLabel = "Microsoft Foundry Engineering and AI Platform Updates";
           for (const source of sources) {
+            // Top-3 source names are plain text (no disclosure) since 2026-12-15.
+            if (source.matches(".rank-source")) {
+              source.textContent = fullLabel;
+              continue;
+            }
             const label = source.querySelector("[data-source-disclosure-label]");
             if (label) label.textContent = fullLabel;
             const full = source.querySelector("[data-source-disclosure-full]");
@@ -1872,6 +1934,8 @@ test.describe("TECH Dashboard smoke", () => {
           && railRect.width > 0
           && railRect.height > 0;
         const rightRailCards = rightRail?.querySelectorAll(".side-card").length ?? 0;
+        const visibleRightRailCards = Array.from(rightRail?.querySelectorAll<HTMLElement>(":scope > .side-card") ?? [])
+          .filter((card) => getComputedStyle(card).display !== "none").length;
 
         const items = Array.from(document.querySelectorAll<HTMLElement>(".top-rank-item"));
         const rankList = document.querySelector<HTMLElement>(".top-rank-list");
@@ -1908,7 +1972,15 @@ test.describe("TECH Dashboard smoke", () => {
           if (!medal || !meta) return true;
           const medalRect = medal.getBoundingClientRect();
           const metaRect = meta.getBoundingClientRect();
-          return metaRect.left < medalRect.right - 1 || metaRect.width <= medalRect.width + 8;
+          // Picture cards (2026-12-15): from 721px the numeral sits on the
+          // picture's top-left corner above a full-width text block, so the
+          // meta row may start at the card's left edge; it must still never
+          // collide with the numeral or be squeezed to the numeral's width.
+          const collides = metaRect.left < medalRect.right - 1
+            && metaRect.right > medalRect.left + 1
+            && metaRect.top < medalRect.bottom - 1
+            && metaRect.bottom > medalRect.top + 1;
+          return collides || metaRect.width <= medalRect.width + 8;
         });
 
         const freshness = Array.from(
@@ -1957,9 +2029,7 @@ test.describe("TECH Dashboard smoke", () => {
           .map((item) => requiredChildRect(item, ".rank-summary").height);
         const rankContentHeights = items
           .map((item) => requiredChildRect(item, ".rank-content-link").height);
-        const firstRankSource = items[0]?.querySelector<HTMLElement>(
-          ".rank-source [data-source-disclosure-label]",
-        );
+        const firstRankSource = items[0]?.querySelector<HTMLElement>(".rank-source");
         const rankMetaGeometry = items.map((item) => {
           const visibleRect = (element: HTMLElement | null) => {
             if (!element) return null;
@@ -1982,11 +2052,11 @@ test.describe("TECH Dashboard smoke", () => {
               height: rect.height,
             };
           };
-          const source = visibleRect(item.querySelector<HTMLElement>("[data-source-disclosure-trigger]"));
+          const source = visibleRect(item.querySelector<HTMLElement>(".rank-source"));
           const time = visibleRect(item.querySelector<HTMLElement>(".rank-time"));
           const freshness = visibleRect(item.querySelector<HTMLElement>(".rank-freshness"));
           if (!source) {
-            throw new Error("Top-3 source disclosure geometry is unavailable");
+            throw new Error("Top-3 source label geometry is unavailable");
           }
           const visible = [source, time, freshness].filter((rect) => rect !== null);
           const overlaps = visible.some((rect, index) =>
@@ -2011,6 +2081,7 @@ test.describe("TECH Dashboard smoke", () => {
           rankGridCols: getComputedStyle(rankList).gridTemplateColumns.split(" ").filter(Boolean).length,
           rightRailVisible,
           rightRailCards,
+          visibleRightRailCards,
           rankCount: items.length,
           maxRankHeight,
           metaInMedalTrack,
@@ -2086,18 +2157,22 @@ test.describe("TECH Dashboard smoke", () => {
         expect(metrics.rightRailVisible, `width ${width}: right rail should be visible and populated`).toBe(true);
         expect(metrics.rightRailCards, `width ${width}: right rail should have cards`).toBeGreaterThan(0);
       } else {
-        expect(metrics.rightRailVisible, `width ${width}: right rail should be hidden`).toBe(false);
+        // Since 2026-12-15 the side column folds into the main column here
+        // (it carries the Daily Summary); its insight cards stay hidden.
+        expect(metrics.visibleRightRailCards, `width ${width}: right-rail insight cards should be hidden`).toBe(0);
       }
 
       if (width <= 1359 && width >= 1181) {
         expect(metrics.gridCols, `width ${width}: compact desktop should keep both supporting rails`).toBe(3);
-        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(180);
+        // Picture cards (2026-12-15): the photo/cover fills each card and the
+        // title runs up to 4 large lines, so the bound moved from 180px to 220px.
+        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(220);
         expect(metrics.featuredBodyWidth, `width ${width}: featured body should remain readable`).toBeGreaterThan(300);
       }
 
       if (width <= 1180 && width >= 901) {
         expect(metrics.gridCols, `width ${width}: small desktop should keep only the category rail`).toBe(2);
-        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(180);
+        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(220);
         expect(metrics.featuredThumbWidth, `width ${width}: featured thumb should keep width`).toBeGreaterThan(120);
         expect(metrics.featuredThumbHeight, `width ${width}: featured thumb should keep height`).toBeGreaterThan(95);
         expect(metrics.featuredBodyWidth, `width ${width}: featured body should keep readable width`).toBeGreaterThan(350);
@@ -2130,14 +2205,17 @@ test.describe("TECH Dashboard smoke", () => {
           `width ${width}: Top-3 summaries should remain useful at tablet widths`,
         ).toBeGreaterThanOrEqual(150);
       }
+      // The Top-3 source is plain text since 2026-12-15 (its disclosure
+      // button and the 44px target that came with it were removed); it only
+      // has to stay visible next to the time.
       expect(
         metrics.minRankSourceTriggerWidth,
-        `width ${width}: source disclosure should keep a 44px inline target`,
-      ).toBeGreaterThanOrEqual(43.5);
+        `width ${width}: Top-3 source name stays visible`,
+      ).toBeGreaterThan(20);
       expect(
         metrics.minRankSourceTriggerHeight,
-        `width ${width}: source disclosure should keep a 44px block target`,
-      ).toBeGreaterThanOrEqual(43.5);
+        `width ${width}: Top-3 source name stays visible`,
+      ).toBeGreaterThan(8);
       if (width >= 721) {
         expect(metrics.rankGridCols, `width ${width}: Top-3 should use three compact columns`).toBe(3);
         expect(metrics.featuredMetaHeight, `width ${width}: Featured metadata should stay within two rows`).toBeLessThanOrEqual(50);
@@ -2189,20 +2267,13 @@ test.describe("TECH Dashboard smoke", () => {
           metrics.minRankSummaryWidth,
           `width ${width}: Top-3 summaries should remain useful on wide layouts`,
         ).toBeGreaterThanOrEqual(180);
-        expect(
-          metrics.maxRankSummaryHeight,
-          `width ${width}: wide desktop should show up to two summary lines`,
-        ).toBeGreaterThan(20);
-        expect(
-          metrics.maxRankSummaryHeight,
-          `width ${width}: wide desktop summaries should remain clamped`,
-        ).toBeLessThanOrEqual(38);
-      } else {
-        expect(
-          metrics.maxRankSummaryHeight,
-          `width ${width}: narrower layouts should keep summaries to one line`,
-        ).toBeLessThanOrEqual(20);
       }
+      // Top-3 info cleanup (2026-12-15): the picture and the large title carry
+      // the decision, so the summary is one line at every width.
+      expect(
+        metrics.maxRankSummaryHeight,
+        `width ${width}: Top-3 summaries stay on one line`,
+      ).toBeLessThanOrEqual(20);
     }
   });
 
@@ -2220,16 +2291,15 @@ test.describe("TECH Dashboard smoke", () => {
     expect(count, "timeline has cards").toBeGreaterThan(0);
     // Every card carries real summary text OR an explicit pending state — no
     // empty summary area (which the JA view showed before the fallback fix).
-    // Hybrid design: photo cards show image + title only (no summary row), so
-    // the summary contract applies to cover cards; every card still declares
-    // its summary state for the pending styling and the filter.
+    // Hybrid design (title-unify, 2026-12-15): photo and cover cards both
+    // carry the title inside the media and the summary row below it, so the
+    // summary contract applies to every card kind.
     for (let i = 0; i < Math.min(count, 30); i++) {
       const card = cards.nth(i);
       await expect(card).toHaveAttribute("data-summary-state", /^(ready|pending)$/);
-      if ((await card.getAttribute("data-card-kind")) !== "cover") continue;
       const hasSummary = (await card.locator(".hd-sum:not(.hd-sum-pending)").count()) > 0;
       const hasPending = (await card.locator(".hd-sum-pending").count()) > 0;
-      expect(hasSummary || hasPending, `cover card ${i} has summary or pending state`).toBe(true);
+      expect(hasSummary || hasPending, `card ${i} has summary or pending state`).toBe(true);
       if (hasPending) {
         await expect(card).toHaveAttribute("data-summary-state", "pending");
       }
@@ -2433,7 +2503,9 @@ test.describe("TECH Dashboard smoke", () => {
       // The digest summarises the day, so it must not sit below a run of
       // Timeline cards -- those are ordered newest-day-first and pushed
       // yesterday's articles above it. It now renders once, directly after the
-      // "today's decision list" section and before the article list.
+      // "today's decision list" section and before the article list, in
+      // source order. These source-order checks hold at every width; the
+      // visual order differs once the side column folds (checked below).
       const placement = await digest.evaluate((element) => ({
         timelineCardsBefore: Array.from(document.querySelectorAll("main article.card"))
           .filter((card) => Boolean(card.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING))
@@ -2461,12 +2533,32 @@ test.describe("TECH Dashboard smoke", () => {
       ).toBe(true);
       expect(
         placement.beforeFilter,
-        `${viewport.width}px keeps the digest above the category filter`,
+        `${viewport.width}px keeps the digest before the category filter in source order`,
       ).toBe(true);
       expect(
         placement.beforeTimeline,
-        `${viewport.width}px keeps the digest above the article list`,
+        `${viewport.width}px keeps the digest before the article list in source order`,
       ).toBe(true);
+      if (viewport.width <= 1180) {
+        // Folded side column (reader request, 2026-12-16): the Daily Summary
+        // is shown after the article list, and the category filter stays
+        // right above the list it filters.
+        const visual = await page.evaluate(() => {
+          const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+          const digestBox = box("[data-daily-summary]");
+          const filterBox = box("[data-category-filter]");
+          const timelineBox = box("#timeline");
+          const topRankBox = box(".top-rank");
+          return {
+            digestAfterArticles: digestBox.top >= timelineBox.bottom - 1,
+            filterAboveArticles: filterBox.bottom <= timelineBox.top + 1,
+            filterAfterTopRank: filterBox.top >= topRankBox.bottom - 1,
+          };
+        });
+        expect(visual.digestAfterArticles, `${viewport.width}px shows the digest after the article list`).toBe(true);
+        expect(visual.filterAboveArticles, `${viewport.width}px keeps the category filter above the article list`).toBe(true);
+        expect(visual.filterAfterTopRank, `${viewport.width}px keeps the category filter after the Top 3`).toBe(true);
+      }
 
       const metrics = await digest.evaluate((element) => {
         const spark = element.querySelector<HTMLElement>(".spark");
@@ -2484,6 +2576,7 @@ test.describe("TECH Dashboard smoke", () => {
         };
         return {
           digestHeight: element.getBoundingClientRect().height,
+          digestWidth: element.getBoundingClientRect().width,
           sparkTop: sparkRect.top,
           sparkHeight: sparkRect.height,
           categoryTop: categoryRect.top,
@@ -2512,7 +2605,19 @@ test.describe("TECH Dashboard smoke", () => {
       // mobile total-height budget.
       expect(metrics.sparkUnclipped, `${viewport.width}px chart panel grows instead of clipping`).toBe(true);
       expect(metrics.categoryUnclipped, `${viewport.width}px category panel grows instead of clipping`).toBe(true);
-      if (viewport.width >= 721) {
+      // Since 2026-12-15 the digest sits in the home side column from 1181px
+      // and lays itself out by its own width: in that narrow column the chart
+      // and category panels stack and the category index is one lane per
+      // row. Folded into the main column (721-1180px) the side-by-side
+      // overview and two-column index still hold.
+      const inSideColumn = viewport.width >= 1181;
+      if (inSideColumn) {
+        expect(metrics.digestWidth, `${viewport.width}px digest sits in the narrow side column`).toBeLessThanOrEqual(320);
+        expect(
+          metrics.categoryTop,
+          `${viewport.width}px category panel stacks under the chart in the side column`,
+        ).toBeGreaterThanOrEqual(metrics.sparkTop + metrics.sparkHeight - 1);
+      } else if (viewport.width >= 721) {
         expect(
           Math.abs(metrics.sparkTop - metrics.categoryTop),
           `${viewport.width}px chart and category panels sit side by side`,
@@ -2523,7 +2628,7 @@ test.describe("TECH Dashboard smoke", () => {
         ).toBeLessThanOrEqual(1);
       }
       expect(metrics.barsHeight, `${viewport.width}px bar area has a bounded height`).toBeLessThanOrEqual(66);
-      expect(metrics.categoryColumns, `${viewport.width}px category overview uses two columns`).toBe(2);
+      expect(metrics.categoryColumns, `${viewport.width}px category overview column count`).toBe(inSideColumn ? 1 : 2);
       expect(
         metrics.clippedCategoryLabels,
         `${viewport.width}px category labels remain readable`,
@@ -2584,7 +2689,11 @@ test.describe("TECH Dashboard smoke", () => {
   });
 
   test("Daily Summary bars reveal once and reduced motion shows them immediately", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Since 2026-12-15 the digest sits in the desktop side column, inside the
+    // first viewport, so it reveals on load there. The phone layout folds it
+    // below the Top 3, which keeps the "idle until scrolled into view" path
+    // observable.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const digest = page.locator("[data-daily-summary]");
     const firstFill = digest.locator(".spark .fill").first();
@@ -2623,6 +2732,113 @@ test.describe("TECH Dashboard smoke", () => {
     });
   });
 
+  // Top-3 picture cards (2026-12-15): each card's photo or category cover
+  // fills the whole panel behind a scrim, the three cards share one size, the
+  // source is plain text, and a click anywhere on the card opens the entry.
+  test("top-3 cards are equal picture panels that open the entry anywhere", async ({ page }) => {
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await expect(page.locator(".top-rank .source-disclosure")).toHaveCount(0);
+      await expect(page.locator(".top-rank-item a")).toHaveCount(3);
+      const items = page.locator(".top-rank-item");
+      await expect(items).toHaveCount(3);
+      const geometry = [];
+      for (let index = 0; index < 3; index += 1) {
+        const item = items.nth(index);
+        geometry.push(await item.evaluate((card) => {
+          card.scrollIntoView({ block: "center", behavior: "instant" });
+          const cardRect = card.getBoundingClientRect();
+          const bg = card.querySelector<HTMLElement>(".rank-bg");
+          const bgRect = bg?.getBoundingClientRect();
+          const meta = card.querySelector<HTMLElement>(".rank-meta")!.getBoundingClientRect();
+          const hit = (x: number, y: number) =>
+            !!document.elementFromPoint(x, y)?.closest(".top-rank-item .rank-content-link");
+          return {
+            width: cardRect.width,
+            height: cardRect.height,
+            bgCovers: !!bgRect
+              && Math.abs(bgRect.left - cardRect.left) <= 1.5
+              && Math.abs(bgRect.top - cardRect.top) <= 1.5
+              && Math.abs(bgRect.right - cardRect.right) <= 1.5
+              && Math.abs(bgRect.bottom - cardRect.bottom) <= 1.5,
+            bgPosition: bg ? getComputedStyle(bg).position : "",
+            metaOpensEntry: hit(meta.left + meta.width / 2, meta.top + meta.height / 2),
+            cornerOpensEntry: hit(cardRect.right - 12, cardRect.top + 12),
+            titleSize: parseFloat(getComputedStyle(card.querySelector(".rank-title")!).fontSize),
+          };
+        }));
+      }
+      for (const [index, card] of geometry.entries()) {
+        const label = `${viewport.width}px card ${index + 1}`;
+        expect(card.bgPosition, `${label}: media is a background layer`).toBe("absolute");
+        expect(card.bgCovers, `${label}: media fills the whole card`).toBe(true);
+        expect(card.metaOpensEntry, `${label}: source/time row opens the entry`).toBe(true);
+        expect(card.cornerOpensEntry, `${label}: picture area opens the entry`).toBe(true);
+        expect(card.titleSize, `${label}: title is set large`).toBeGreaterThanOrEqual(16);
+        expect(Math.abs(card.width - geometry[0]!.width), `${label}: same width as card 1`).toBeLessThanOrEqual(1);
+        if (viewport.width >= 721) {
+          expect(Math.abs(card.height - geometry[0]!.height), `${label}: same height as card 1`).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  // Phone grouping (2026-12-16, user report on a 390px device):
+  //  - the lead panel is one plain surface: the cover pattern (lines every
+  //    third of the height / every 14px) is off, so no rule crosses the text;
+  //  - Top 3 cards are compact (no fixed 132px floor; 3-line clamp kept);
+  //  - each timeline article (media + summary + source/share row) is one
+  //    surface, separated from the next one by page background.
+  test("phone lead, Top 3 and timeline cards read as compact single surfaces", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const leadPattern = await page.locator("article.featured.hd-lead .featured-body").evaluate(
+      (body) => getComputedStyle(body, "::before").display,
+    );
+    expect(leadPattern, "lead panel draws no cover-pattern lines on a phone").toBe("none");
+
+    const rank = await page.locator(".top-rank-item").evaluateAll((items) => items.map((item) => {
+      const card = item.getBoundingClientRect();
+      const title = item.querySelector<HTMLElement>(".rank-title")!;
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+      return {
+        height: card.height,
+        titleLines: Math.round(title.getBoundingClientRect().height / lineHeight),
+      };
+    }));
+    expect(rank).toHaveLength(3);
+    for (const [index, card] of rank.entries()) {
+      // padding 16 + title lines + gaps/summary/meta ~44: 2 lines ~103px,
+      // 3 lines ~124px; a 1-line title sits on the 100px card floor.
+      const budget = Math.max(100.5, 16 + card.titleLines * 21.5 + 50);
+      expect(card.height, `Top 3 card ${index + 1} stays compact for ${card.titleLines} title lines`)
+        .toBeLessThanOrEqual(budget);
+    }
+
+    const cards = page.locator('article.card.hd-card:not([data-catvis="muted"])');
+    await expect(cards.first()).toBeVisible();
+    const surfaces = await cards.evaluateAll((nodes) => nodes.slice(0, 2).map((node) => {
+      const rect = node.getBoundingClientRect();
+      const foot = node.querySelector<HTMLElement>(".hd-foot")!.getBoundingClientRect();
+      return {
+        top: rect.top,
+        bottom: rect.bottom,
+        footBottom: foot.bottom,
+        background: getComputedStyle(node).backgroundColor,
+        pageBackground: getComputedStyle(document.body).backgroundColor,
+      };
+    }));
+    expect(surfaces).toHaveLength(2);
+    for (const [index, surface] of surfaces.entries()) {
+      expect(surface.background, `timeline card ${index + 1} is a filled surface`).not.toBe("rgba(0, 0, 0, 0)");
+      expect(surface.background, `timeline card ${index + 1} differs from the page`).not.toBe(surface.pageBackground);
+      expect(surface.footBottom, `timeline card ${index + 1} source/share row sits on the card`)
+        .toBeLessThanOrEqual(surface.bottom + 0.5);
+    }
+    expect(surfaces[1]!.top - surfaces[0]!.bottom, "page background separates two articles").toBeGreaterThanOrEqual(10);
+  });
+
   test("featured hero and top-3 are not low-signal release builds", async ({ page }) => {
     await page.goto("/");
     // A nightly / pre-release / RC / staging / per-commit CI build must never
@@ -2645,11 +2861,17 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
 
-    const orbit = page.locator(".dynamic-orbit");
-    await expect(orbit).toBeVisible();
-    const orbitBox = await orbit.boundingBox();
-    expect(orbitBox, "dynamic orbit has a desktop box").not.toBeNull();
-    expect(orbitBox!.height, "dynamic orbit is visually substantial on desktop").toBeGreaterThan(180);
+    // Since 2026-12-15 the motion is banner-wide (.banner-flow), replacing the
+    // Routing diagram tile: packets run along lanes across the whole banner.
+    const flow = page.locator("section.banner > .banner-flow");
+    const packetAnimation = () =>
+      page.locator(".banner-flow .flow-lane").first().evaluate((el) => getComputedStyle(el, "::after").animationName);
+    await expect(flow).toHaveCount(1);
+    const flowBox = await flow.boundingBox();
+    const bannerBox = await page.locator("section.banner").boundingBox();
+    expect(flowBox, "banner motion has a desktop box").not.toBeNull();
+    expect(Math.abs(flowBox!.height - bannerBox!.height), "banner motion covers the whole banner").toBeLessThanOrEqual(1);
+    await expect.poll(packetAnimation).toBe("flow-packet");
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -2657,7 +2879,13 @@ test.describe("TECH Dashboard smoke", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await expect(orbit, "dynamic orbit is hidden on mobile to keep first-view dense").toBeHidden();
+    // The banner motion is an absolute overlay, so it costs no first-view
+    // height on mobile (the first-decision check below still holds it).
+    await expect
+      .poll(() => flow.evaluate((el) => getComputedStyle(el).position), {
+        message: "banner motion stays out of the mobile layout flow",
+      })
+      .toBe("absolute");
     const firstArticle = page.locator("article.featured").first();
     await expectMobileFirstDecisionNearViewport(page);
     const firstArticleBox = await firstArticle.boundingBox();
@@ -2701,9 +2929,12 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.reload();
     await expect(page.locator("[data-reveal]").first()).toBeVisible();
-    await expect
-      .poll(() => page.locator(".scan-beam").evaluate((el) => getComputedStyle(el).animationName))
-      .toBe("none");
+    // Reduced motion: packets stop at their resting points (still composition).
+    await expect.poll(packetAnimation).toBe("none");
+    expect(
+      await page.locator(".banner-flow .flow-lane").first().evaluate((el) => getComputedStyle(el, "::after").transform),
+      "reduced-motion packets rest at a fixed point on their lane",
+    ).not.toBe("none");
     if ((await page.locator(".tb-live-dot").count()) > 0) {
       await expect
         .poll(() => page.locator(".tb-live-dot").evaluate((el) => getComputedStyle(el).animationName))
@@ -3017,7 +3248,7 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("#article-share-status")).toHaveText("Title and URL copied.");
   });
 
-  test("wide screens keep the article reading column centered with section headings", async ({ page }) => {
+  test("wide screens start the article reading column on the title and summary edge", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: Array<{ id: string; title?: string; contentSnippet?: string }>;
     };
@@ -3049,30 +3280,42 @@ test.describe("TECH Dashboard smoke", () => {
       expect(tocLabels.length, `width ${width}: paragraph TOC entries`).toBeGreaterThanOrEqual(3);
       for (const label of tocLabels) expect(label.trim().length).toBeGreaterThan(0);
 
-      // Centered measure: the line-length-capped reading column sits centered
-      // inside the article body instead of hugging the left edge and leaving
-      // a dead gutter before the right rail.
+      // Start-aligned measure: the line-length-capped reading column keeps its
+      // 40em measure but starts on the same left edge as the title block and
+      // the AI summary above it, so the article column has one left edge.
       const geometry = await page.evaluate(() => {
         const bodyEl = document.querySelector(".ed-body");
         const para = document.querySelector(".ed-body-prose.i18n-ja p");
-        if (!bodyEl || !para) return null;
+        const head = document.querySelector(".ed-head");
+        const tldr = document.querySelector<HTMLElement>(".ed-tldr");
+        if (!bodyEl || !para || !head) return null;
         const bodyRect = bodyEl.getBoundingClientRect();
-        const style = getComputedStyle(bodyEl);
-        const innerLeft = bodyRect.left + Number.parseFloat(style.paddingLeft);
-        const innerRight = bodyRect.right - Number.parseFloat(style.paddingRight);
+        const innerLeft = bodyRect.left + Number.parseFloat(getComputedStyle(bodyEl).paddingLeft);
+        const headRect = head.getBoundingClientRect();
+        const headContentLeft = headRect.left + Number.parseFloat(getComputedStyle(head).paddingLeft);
         const paraRect = para.getBoundingClientRect();
         return {
           leftGap: paraRect.left - innerLeft,
-          rightGap: innerRight - paraRect.right,
+          headContentLeft,
+          tldrLeft: tldr && tldr.getClientRects().length > 0 ? tldr.getBoundingClientRect().left : null,
+          paraLeft: paraRect.left,
           paraWidth: paraRect.width,
           overflow: document.documentElement.scrollWidth - window.innerWidth,
         };
       });
       const g = requirePresent(geometry, `width ${width}: body geometry is unavailable`);
+      expect(Math.abs(g.leftGap), `width ${width}: prose starts at the body gutter`).toBeLessThanOrEqual(1);
       expect(
-        Math.abs(g.leftGap - g.rightGap),
-        `width ${width}: reading column is centered (leftGap ${g.leftGap} vs rightGap ${g.rightGap})`,
-      ).toBeLessThanOrEqual(2);
+        Math.abs(g.paraLeft - g.headContentLeft),
+        `width ${width}: prose shares the title block's left edge`,
+      ).toBeLessThanOrEqual(1);
+      if (g.tldrLeft !== null) {
+        expect(
+          Math.abs(g.paraLeft - g.tldrLeft),
+          `width ${width}: prose shares the AI summary's left edge`,
+        ).toBeLessThanOrEqual(1);
+      }
+      expect(g.paraWidth, `width ${width}: prose keeps a real measure`).toBeGreaterThan(400);
       expect(g.paraWidth).toBeLessThanOrEqual(707);
       expect(g.overflow).toBeLessThanOrEqual(0);
     }
@@ -4372,43 +4615,14 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(featuredDisclosure).not.toHaveAttribute("open", "");
     await expect(featuredPanel).toBeHidden();
 
-    const rankedDisclosure = page.locator(".rank-source.source-disclosure").first();
-    const rankedTrigger = rankedDisclosure.locator("[data-source-disclosure-trigger]");
-    const rankedTabletTarget = await rankedTrigger.boundingBox();
-    expect(rankedTabletTarget, "tablet ranked source disclosure target should exist").not.toBeNull();
-    expect(rankedTabletTarget!.width).toBeGreaterThanOrEqual(44);
-    expect(rankedTabletTarget!.height).toBeGreaterThanOrEqual(44);
-    const rankedFullLabel = (
-      await rankedDisclosure.locator("[data-source-disclosure-label]").textContent()
-    )?.trim();
-    expect(rankedFullLabel).toBeTruthy();
-    const rankedPanel = rankedDisclosure.locator(".source-disclosure-panel");
-    await expect(rankedPanel).toBeHidden();
-    await rankedTrigger.click();
-    await expect(rankedDisclosure).toHaveAttribute("open", "");
-    await expect(rankedPanel).toBeVisible();
-    await expect(rankedDisclosure.locator("[data-source-disclosure-full]")).toHaveText(
-      rankedFullLabel ?? "",
-    );
-    const rankedPanelPosition = await rankedPanel.evaluate((panel) => {
-      const rect = panel.getBoundingClientRect();
-      return {
-        centerX: rect.left + rect.width / 2,
-        bottomGap: window.innerHeight - rect.bottom,
-        viewportCenterX: window.innerWidth / 2,
-      };
-    });
-    expect(
-      Math.abs(rankedPanelPosition.centerX - rankedPanelPosition.viewportCenterX),
-      "tablet ranked disclosure should stay horizontally viewport-centered",
-    ).toBeLessThanOrEqual(1);
-    expect(rankedPanelPosition.bottomGap, "tablet ranked disclosure should keep its viewport bottom offset")
-      .toBeGreaterThanOrEqual(53);
-    expect(rankedPanelPosition.bottomGap, "tablet ranked disclosure should keep its viewport bottom offset")
-      .toBeLessThanOrEqual(55);
-    await rankedTrigger.click();
-    await expect(rankedDisclosure).not.toHaveAttribute("open", "");
-    await expect(rankedPanel).toBeHidden();
+    // Top-3 source names are plain text since 2026-12-15: the card itself is
+    // the entry link, so the ranked source disclosure (and its outbound link)
+    // was removed. The full name stays available as the label's title.
+    await expect(page.locator(".top-rank .source-disclosure")).toHaveCount(0);
+    const rankedSource = page.locator(".top-rank-item .rank-source").first();
+    const rankedSourceLabel = (await rankedSource.textContent())?.trim();
+    expect(rankedSourceLabel, "tablet ranked source name is rendered").toBeTruthy();
+    await expect(rankedSource).toHaveAttribute("title", new RegExp(`^${rankedSourceLabel!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · `));
 
     for (const lang of ["ja", "en"] as const) {
       await page.locator(`.lang-btn[data-lang="${lang}"]`).click();
@@ -4416,9 +4630,15 @@ test.describe("TECH Dashboard smoke", () => {
         () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
       );
       const metrics = await page.evaluate(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
         const banner = document.querySelector(".banner-inner")?.getBoundingClientRect();
         const main = document.querySelector(".layout main")?.getBoundingClientRect();
-        const topRank = document.querySelector(".top-rank")?.getBoundingClientRect();
+        // The ranked source disclosure this test used to click (which also
+        // scrolled the panel into view) was removed on 2026-12-15, so the
+        // panel is brought into view explicitly before it is measured.
+        const topRankElement = document.querySelector(".top-rank");
+        topRankElement?.scrollIntoView({ block: "center", behavior: "instant" });
+        const topRank = topRankElement?.getBoundingClientRect();
         const footer = document.querySelector(".footer-bar")?.getBoundingClientRect();
         const featuredMeta = document.querySelector(".featured-meta")?.getBoundingClientRect();
         const featuredSource = document.querySelector<HTMLElement>(
@@ -4430,6 +4650,7 @@ test.describe("TECH Dashboard smoke", () => {
         return {
           bannerHeight: banner?.height ?? Number.POSITIVE_INFINITY,
           mainY: main?.y ?? Number.POSITIVE_INFINITY,
+          topRankTop: topRank?.top ?? Number.NEGATIVE_INFINITY,
           topRankBottom: topRank?.bottom ?? Number.POSITIVE_INFINITY,
           visibleBottom: Math.min(window.innerHeight, footer?.top ?? window.innerHeight),
           footerHeight: footer?.height ?? Number.POSITIVE_INFINITY,
@@ -4452,6 +4673,9 @@ test.describe("TECH Dashboard smoke", () => {
       expect(metrics.featuredMetaHeight, `${lang}: tablet Featured metadata stays within two rows`).toBeLessThanOrEqual(50);
       expect(metrics.featuredSourceClipped, `${lang}: long Featured source labels use ellipsis instead of adding rows`).toBe(true);
       expect(metrics.sourceLabelsRecoverable, `${lang}: truncated source labels expose their full value`).toBe(true);
+      // The picture-card Top-3 (2026-12-15) still fits one tablet viewport,
+      // clear of the fixed footer, once it is scrolled into view.
+      expect(metrics.topRankTop, `${lang}: tablet ranked Top-3 starts inside the viewport`).toBeGreaterThanOrEqual(0);
       expect(metrics.topRankBottom, `${lang}: tablet ranked Top-3 keeps a safe gap above the fixed footer`).toBeLessThanOrEqual(
         metrics.visibleBottom - 8,
       );
@@ -9437,8 +9661,12 @@ test.describe("TECH Dashboard smoke", () => {
     });
     expect(Number(fixedClampContracts.hero), "Spotlight title keeps at least 3 lines")
       .toBeGreaterThanOrEqual(3);
-    expect(Number(fixedClampContracts.topRank), "Top 3 title keeps its compact two-line contract")
-      .toBe(2);
+    // Since 2026-12-15 the Top 3 are large picture cards whose titles were
+    // enlarged on request so they are no longer cut short: up to 4 lines from
+    // 721px and 3 on phones (hybrid.css). 3 is the phone budget — the cards
+    // keep one shared height, and the first-view contract above still holds.
+    expect(Number(fixedClampContracts.topRank), "Top 3 title keeps its three-line phone clamp")
+      .toBe(3);
   });
 
 
@@ -13542,7 +13770,9 @@ test.describe("TECH Dashboard smoke", () => {
       const notes = node.querySelector(".ed-chat-notes")!.getBoundingClientRect();
       return {
         chat: node.getBoundingClientRect().width,
+        chatLeft: node.getBoundingClientRect().left,
         prose: prose?.width ?? null,
+        proseLeft: prose?.left ?? null,
         header: header.width,
         notes: notes.width,
         leftGap: notes.left - header.left,
@@ -13550,6 +13780,10 @@ test.describe("TECH Dashboard smoke", () => {
     });
     expect(wide.chat, "a wide page does not stretch the dialogue past 40em").toBeCloseTo(640, 0);
     if (wide.prose !== null) expect(Math.abs(wide.chat - wide.prose)).toBeLessThanOrEqual(1);
+    if (wide.proseLeft !== null) {
+      expect(Math.abs(wide.chatLeft - wide.proseLeft), "the dialogue starts on the prose edge")
+        .toBeLessThanOrEqual(1);
+    }
     expect(Math.abs(wide.notes - wide.header)).toBeLessThanOrEqual(1);
     expect(Math.abs(wide.leftGap)).toBeLessThanOrEqual(1);
 

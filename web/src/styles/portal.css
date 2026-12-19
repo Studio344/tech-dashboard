@@ -26,10 +26,10 @@
   --tutorial-bg: #4d2d0a;
   --layer-verification: 140;
   --layer-toast: 150;
-  /* Every page shares one 1480px canvas: article pages fit the 640px prose,
-     its gutters and both rails, and the timeline and list pages match it.
+  /* Every page shares one 1560px canvas: article pages fit the 640px prose,
+     its gutters and both rails, and the timeline, list and lane pages match it.
      Header, crumb and footer follow the same canvas. */
-  --content-max: 1480px;
+  --content-max: 1560px;
   --page-gutter: 24px;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
 }
@@ -1172,127 +1172,97 @@ html:not([data-lang="en"]) .i18n-en {
   display: grid;
   gap: 6px;
   min-width: 0;
-  grid-column: 2;
+  grid-column: 1;
   align-content: stretch;
 }
 
+/* The facts fill the information rail; the Routing diagram tile that used
+   to share it became the banner-wide .banner-flow motion. */
 .banner-right {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 8px;
   align-items: stretch;
 }
 
-.dynamic-orbit {
-  position: relative;
-  grid-column: 1;
-  min-height: 218px;
+/* Banner-wide routing motion (index.astro .banner-flow). Seven signal lanes
+ * are pinned at their right end to one point at the vertical middle of the
+ * information rail and rotated, so they fan out to the left across the
+ * whole banner and converge on the facts: sources in, one ranked feed out.
+ * A packet runs along each lane toward the rail.
+ *   - Only transform and opacity animate (compositor-only); the layer is
+ *     absolutely positioned, so it never changes the banner height.
+ *   - The mask keeps the lanes faint behind the headline and copy on the
+ *     left and lets them strengthen toward the rail, so the copy, CTAs and
+ *     fact tiles stay as legible as on the plain banner.
+ *   - Under prefers-reduced-motion the packets rest at fixed points along
+ *     their lanes (a still composition); see the reduce block below. */
+.banner-flow {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(94, 234, 212, 0.18), transparent 34%),
-    linear-gradient(135deg, rgba(94, 234, 212, 0.08), rgba(244, 114, 182, 0.06) 56%, rgba(251, 191, 36, 0.06)),
-    color-mix(in srgb, var(--surface) 68%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 24px 80px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  /* Distance of the meeting point from the banner's right edge: ~240px
+     inside the right edge of the centred content box (into the facts rail).
+     Resolved on .flow-lane / ::after, where 100% is the banner width. */
+  --flow-anchor-x: calc(max(var(--page-gutter), (100% - var(--content-max)) / 2 + var(--page-gutter)) + 240px);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.42) 42%, #000 78%);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.42) 42%, #000 78%);
 }
 
-.dynamic-orbit::before {
+/* Soft node where the lanes meet, behind the facts rail. */
+.banner-flow::after {
   content: "";
   position: absolute;
-  inset: -40%;
-  background:
-    conic-gradient(from 90deg, transparent 0 30%, rgba(94, 234, 212, 0.18), transparent 42% 100%);
-  opacity: 0.52;
-}
-
-.orbit-ring,
-.scan-beam,
-.signal-node,
-.orbit-core {
-  position: absolute;
-}
-
-.orbit-ring {
-  inset: 28px;
-  border: 1px solid rgba(94, 234, 212, 0.22);
-  border-radius: 999px;
-}
-
-.orbit-ring-a {
-  transform: rotate(12deg) scaleX(1.12);
-}
-
-.orbit-ring-b {
-  inset: 50px 36px;
-  border-color: rgba(251, 191, 36, 0.20);
-  transform: rotate(-18deg) scaleX(0.82);
-}
-
-.orbit-core {
-  left: 50%;
+  right: calc(var(--flow-anchor-x) - 90px);
   top: 50%;
-  width: 112px;
-  height: 112px;
-  display: grid;
-  place-items: center;
-  translate: -50% -50%;
-  border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--border));
-  border-radius: 24px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent),
-    color-mix(in srgb, var(--bg-2) 74%, transparent);
-  text-align: center;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36), 0 0 42px rgba(94, 234, 212, 0.14);
-}
-
-.orbit-core span,
-.orbit-core small {
-  color: var(--muted);
-  font-family: ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.orbit-core strong {
-  color: var(--text);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
-}
-
-.signal-node {
-  padding: 6px 9px;
-  border: 1px solid rgba(94, 234, 212, 0.26);
+  width: 180px;
+  height: 180px;
+  translate: 0 -50%;
   border-radius: 999px;
-  background: rgba(10, 15, 14, 0.72);
-  color: var(--text-2);
-  font-family: ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  background: radial-gradient(circle, rgba(94, 234, 212, 0.22), transparent 66%);
+  opacity: 0.6;
 }
 
-.node-source { left: 18px; top: 28px; }
-.node-rank { right: 34px; top: 44px; }
-.node-summary { left: 28px; bottom: 42px; }
-.node-publish { right: 22px; bottom: 26px; }
+.flow-lane {
+  position: absolute;
+  top: 50%;
+  left: -6%;
+  right: var(--flow-anchor-x);
+  height: 2px;
+  overflow: hidden;
+  transform-origin: 100% 50%;
+  rotate: var(--lane-angle, 0deg);
+  /* The lane itself: a hairline that brightens toward the rail. */
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lane-color) 26%, transparent) 70%, color-mix(in srgb, var(--lane-color) 40%, transparent));
+}
 
-.scan-beam {
+/* The packet: a short bright head with a trail, drawn at the end of a
+   lane-length box that slides from off the left edge to the meeting point. */
+.flow-lane::after {
+  content: "";
+  position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 0 42%, rgba(94, 234, 212, 0.22) 50%, transparent 58% 100%);
-  mix-blend-mode: screen;
-  opacity: 0.58;
-  transform: translateX(-120%);
+  background: linear-gradient(90deg, transparent 0 82%, color-mix(in srgb, var(--lane-color) 70%, transparent) 97%, #fff 99.4%, transparent 100%);
+  transform: translateX(var(--packet-rest, -50%));
 }
+
+/* Where the facts rail is hidden (same queries as .banner-right below), the
+   copy spans the banner: meet at the right edge instead of behind the copy. */
+@media (max-width: 1100px), (min-width: 901px) and (max-height: 860px) {
+  .banner-flow {
+    --flow-anchor-x: 4%;
+  }
+}
+
+.flow-lane:nth-child(1) { --lane-angle: 7deg;    --lane-color: #5eead4; --packet-rest: -62%; --packet-dur: 6.4s; --packet-delay: -0.6s; }
+.flow-lane:nth-child(2) { --lane-angle: 4.4deg;  --lane-color: #fbbf24; --packet-rest: -28%; --packet-dur: 8.2s; --packet-delay: -3.9s; }
+.flow-lane:nth-child(3) { --lane-angle: 2deg;    --lane-color: #93c5fd; --packet-rest: -80%; --packet-dur: 7.1s; --packet-delay: -2.2s; }
+.flow-lane:nth-child(4) { --lane-angle: 0deg;    --lane-color: #5eead4; --packet-rest: -44%; --packet-dur: 5.6s; --packet-delay: -4.8s; }
+.flow-lane:nth-child(5) { --lane-angle: -2.2deg; --lane-color: #f472b6; --packet-rest: -14%; --packet-dur: 7.8s; --packet-delay: -1.4s; }
+.flow-lane:nth-child(6) { --lane-angle: -4.6deg; --lane-color: #c4b5fd; --packet-rest: -70%; --packet-dur: 6.8s; --packet-delay: -5.6s; }
+.flow-lane:nth-child(7) { --lane-angle: -7deg;   --lane-color: #5eead4; --packet-rest: -36%; --packet-dur: 9s;   --packet-delay: -3.1s; }
 
 /* Hero rail tiles. Figure beside caption, in the same figure / caption / scope
  * ramp the PageHero metric tiles use, so the home hero reads as the same
@@ -1473,29 +1443,13 @@ html.motion-ready [data-reveal].is-visible {
     animation: glow-float 10s ease-in-out -3s infinite alternate-reverse;
   }
 
-  .dynamic-orbit::before {
-    animation: orbit-spin 18s linear infinite;
+  .flow-lane::after {
+    animation: flow-packet var(--packet-dur, 7s) cubic-bezier(0.45, 0, 0.25, 1) var(--packet-delay, 0s) infinite;
   }
 
-  .orbit-ring-a {
-    animation: ring-drift 9s ease-in-out infinite alternate;
+  .banner-flow::after {
+    animation: flow-node 3.6s ease-in-out infinite alternate;
   }
-
-  .orbit-ring-b {
-    animation: ring-drift 11s ease-in-out -2s infinite alternate-reverse;
-  }
-
-  .scan-beam {
-    animation: scan-pass 7.2s ease-in-out infinite;
-  }
-
-  .signal-node {
-    animation: node-float 6.8s ease-in-out infinite;
-  }
-
-  .node-rank { animation-delay: -1.1s; }
-  .node-summary { animation-delay: -2.2s; }
-  .node-publish { animation-delay: -3.3s; }
 
   .side-card,
   .stat {
@@ -1517,34 +1471,26 @@ html.motion-ready [data-reveal].is-visible {
   to { transform: translate3d(12px, -8px, 0) scale(1.04); }
 }
 
-@keyframes orbit-spin {
-  to { transform: rotate(1turn); }
+/* A packet enters off the left edge, runs the lane and fades into the
+   meeting point at the rail. */
+@keyframes flow-packet {
+  0% { transform: translateX(-100%); opacity: 0; }
+  12% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { transform: translateX(0); opacity: 0; }
 }
 
-@keyframes ring-drift {
-  from { rotate: -2deg; scale: 0.98; }
-  to { rotate: 3deg; scale: 1.02; }
-}
-
-@keyframes scan-pass {
-  0%, 42% { transform: translateX(-120%); opacity: 0; }
-  52% { opacity: 0.58; }
-  72%, 100% { transform: translateX(120%); opacity: 0; }
-}
-
-@keyframes node-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+@keyframes flow-node {
+  from { opacity: 0.38; transform: scale(0.92); }
+  to { opacity: 0.72; transform: scale(1.06); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .banner-bg-grid,
   .banner::before,
   .banner::after,
-  .dynamic-orbit::before,
-  .orbit-ring,
-  .scan-beam,
-  .signal-node,
+  .banner-flow::after,
+  .flow-lane::after,
   .badge.new {
     animation: none !important;
   }
@@ -1819,7 +1765,8 @@ html.motion-ready [data-reveal].is-visible {
    .layout media queries (3-col :has(aside.right), 200px sidebar) never apply
    here (LL-091). */
 .layout.lane-layout {
-  max-width: 1240px;
+  /* No own max-width: lane pages sit on the shared --content-max canvas so the
+     rail starts on the same left edge as the header, crumb and page hero. */
   grid-template-columns: 264px minmax(0, 1fr);
 }
 @media (max-width: 1180px) and (min-width: 981px) {
@@ -2247,8 +2194,33 @@ main {
 
 @media (min-width: 901px) and (max-height: 900px) {
   .priority-section .section-header.primary {
-    margin: 2px 0 10px;
+    margin: 0 0 8px;
     padding-bottom: 6px;
+  }
+
+  /* First-view budget (smoke.spec.ts desktop Top-3 heading contracts): the
+     home decision column starts 8px under the ticker instead of 16px. */
+  .layout:has(> main > .priority-section) {
+    padding-top: 8px;
+  }
+}
+
+/* Desktop: the priority note sits on the heading's row (it wraps under the
+   heading only when the column is too narrow), which returns ~26px of the
+   first viewport to the Top-3 heading. <=980px already hides the note. */
+@media (min-width: 981px) {
+  .priority-section .section-header.primary.section-header-stacked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    column-gap: 14px;
+    row-gap: 2px;
+  }
+
+  .priority-section .section-header-stacked .section-note {
+    margin-top: 0;
+    min-width: 0;
   }
 }
 
@@ -2300,20 +2272,6 @@ main {
     justify-self: end;
     flex-wrap: nowrap;
     margin-top: 6px;
-  }
-}
-
-@media (min-width: 1101px) and (max-width: 1239px) {
-  .banner-right {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dynamic-orbit {
-    display: none;
-  }
-
-  .banner-facts {
-    grid-column: 1;
   }
 }
 
@@ -4369,10 +4327,6 @@ body {
     display: none;
   }
 
-  .dynamic-orbit {
-    min-height: 218px;
-  }
-
   .banner-facts {
     grid-template-columns: 1fr;
     align-content: start;
@@ -4581,7 +4535,6 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .dynamic-orbit,
   .banner-facts {
     grid-column: 1;
   }
@@ -4653,28 +4606,30 @@ body {
     }
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .side-card {
+  /* The home page keeps its side column inside main.home-main (see HOME SIDE
+     COLUMN below), so it is matched alongside the direct-rail pages. */
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .side-card {
     padding: 10px;
     margin-bottom: 8px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .side-item {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .side-item {
     column-gap: 6px;
     row-gap: 3px;
     padding: 4px 6px;
     font-size: 12px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .side-group-label {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .side-group-label {
     font-size: 9.5px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .tag {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .tag {
     padding: 2px 6px;
     font-size: 10px;
   }
 
-  .layout:not(.lane-layout):has(> aside.right:not(:empty)) .paper-controls {
+  .layout:not(.lane-layout):is(:has(> aside.right:not(:empty)), :has(> main.home-main)) .paper-controls {
     padding: 12px;
   }
 }
@@ -4724,6 +4679,182 @@ body {
     min-width: 0;
     max-width: none;
     padding: 0;
+  }
+}
+
+/* ============ HOME SIDE COLUMN ============
+ * The home page renders its side column (Daily Summary, the category filter
+ * and the Timeline insight cards, aside.home-right) inside main.home-main,
+ * between the decision list
+ * and the article list (index.astro). The selectors above key on a direct
+ * aside.right child of .layout, so the home layout restates the same track
+ * widths here, keyed on main.home-main instead.
+ *
+ *   >= 1181px  .layout keeps the same three tracks as the other timeline
+ *              pages (status), and main stays in the content track so every
+ *              route shares one main width. main is a two-column grid whose
+ *              second track overflows its own box into the (empty) rail
+ *              track: the side column lines up with the rail and sits beside
+ *              the decision list and articles, and still adds to main's
+ *              height instead of escaping it.
+ *   <= 1180px  the side column folds into the main column: decision list ->
+ *              category filter -> articles -> Daily Summary (visual order
+ *              only, see the max-width: 1180px block below); the insight
+ *              cards stay hidden there, as the rail did before. */
+.layout:has(> main.home-main) {
+  /* Must match the base .layout rail track and gap (and the 1181-1359px
+     override below), so the overflowing track lands on the rail track. */
+  --home-rail-w: clamp(232px, 16vw, 252px);
+  --home-rail-gap: 20px;
+}
+
+main.home-main > aside.home-right {
+  position: static;
+  top: auto;
+  align-self: start;
+  min-width: 0;
+}
+
+main.home-main > aside.home-right > .digest {
+  margin-bottom: 12px;
+}
+
+@media (min-width: 1181px) and (max-width: 1359px) {
+  .layout:not(.lane-layout):has(> main.home-main) {
+    --home-rail-w: 220px;
+    --home-rail-gap: 16px;
+    grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr) var(--home-rail-w);
+    gap: var(--home-rail-gap);
+    padding: 12px 16px 42px;
+  }
+
+  .layout:not(.lane-layout):has(> main.home-main) > aside.left {
+    top: 72px;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 1181px) {
+  .layout > main.home-main {
+    grid-column: 2;
+    display: grid;
+    /* 100% is main's own width; the rail track overflows to the right. */
+    grid-template-columns: 100% var(--home-rail-w);
+    column-gap: var(--home-rail-gap);
+    align-content: start;
+    row-gap: 0;
+    min-width: 0;
+  }
+
+  main.home-main > :not(aside.home-right) {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  main.home-main > aside.home-right {
+    grid-column: 2;
+    /* Beside the decision list and the article list. */
+    grid-row: 1 / span 2;
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Category filter in the ~220-252px rail: the compact index chips the
+     phone layout uses (see the max-width: 768px rules), one lane per row
+     like the Daily Summary category index above it. Two columns would cut
+     long labels (OpenHands/OpenCode, Papers/Benchmarks) to ~70px, and
+     wrapped pills would ragged-wrap in a column this narrow. */
+  main.home-main > aside.home-right > .cat-filter {
+    padding: 9px 9px 10px;
+  }
+
+  main.home-main > aside.home-right .cat-filter-header {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  main.home-main > aside.home-right .cat-filter-note {
+    margin-left: 0;
+  }
+
+  main.home-main > aside.home-right .cat-filter-chips {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  main.home-main > aside.home-right .cat-filter-chip {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 6px;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    text-align: left;
+  }
+
+  main.home-main > aside.home-right .cat-filter-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1180px) {
+  .layout:not(.lane-layout):has(> main.home-main) {
+    grid-template-columns: clamp(228px, 24vw, 236px) minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px 16px 42px;
+  }
+
+  .layout:not(.lane-layout):has(> main.home-main) > aside.left {
+    top: 72px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1180px) {
+  main.home-main > aside.right.home-right {
+    display: block;
+    width: auto;
+    max-width: none;
+    padding: 0;
+  }
+
+  main.home-main > aside.home-right > .side-card {
+    display: none;
+  }
+
+  /* Folded, the Daily Summary follows the article list (reader request,
+     2026-12-16) while the category filter stays right above the list it
+     filters. Only the visual order changes: the DOM keeps the digest inside
+     aside.home-right and inside [data-category-filter-scope], so the desktop
+     rail and the filter wiring are untouched. main becomes one flex column
+     and the side column hands its children to it (display: contents), so
+     the digest can take order: 1 and land after #timeline. */
+  main.home-main {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main.home-main > * {
+    min-width: 0;
+  }
+
+  main.home-main > aside.right.home-right {
+    display: contents;
+  }
+
+  main.home-main > aside.home-right > .digest {
+    order: 1;
+    /* The same 12px the folded blocks keep between each other. */
+    margin-top: 12px;
   }
 }
 
@@ -4964,13 +5095,6 @@ html, body {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.top-rank-item .rank-cat {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: 16px;
-  line-height: 1;
-  text-align: center;
-}
 .top-rank-item .rank-title {
   grid-column: 2;
   grid-row: 1;
@@ -5053,12 +5177,6 @@ html, body {
     column-gap: 8px;
   }
 
-  .top-rank-item .rank-cat {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: start;
-  }
-
   .top-rank-item .rank-title {
     grid-column: 2;
     grid-row: 1;
@@ -5109,10 +5227,6 @@ html, body {
     grid-column: 2;
     grid-row: 1;
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .top-rank-item .rank-cat {
-    display: none;
   }
 
   .top-rank-item .rank-freshness {
@@ -5749,7 +5863,6 @@ html, body {
     grid-row: 1;
     grid-template-columns: minmax(0, 1fr);
   }
-  .top-rank-item .rank-cat { display: none; }
   .top-rank-item .rank-title {
     grid-column: 1;
     grid-row: 1;
@@ -6238,15 +6351,15 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   --poko-nose: #534d43;
   --poko-pouch: #dfa21d;
   --poko-pouch-shadow: #a87717;
-  /* Same measure and gutters as .ed-body-prose (40em JA, 68ch EN at 16px), so
-     the divider and the bubbles line up with the text above them. */
+  /* Same measure and start gutter as .ed-body-prose (40em JA, 68ch EN at 16px),
+     so the divider and the bubbles line up with the text above them. */
   --chat-measure: 40em;
   --chat-gutter: 32px;
   box-sizing: border-box;
   inline-size: min(100% - 2 * var(--chat-gutter), var(--chat-measure));
   /* No outer panel: a hairline alone separates the dialogue from the prose,
      which already ends with its own spacing. */
-  margin: 8px auto 30px;
+  margin: 8px var(--chat-gutter) 30px;
   padding: 24px 0 0;
   border-top: 1px solid var(--border);
   font-size: 16px;

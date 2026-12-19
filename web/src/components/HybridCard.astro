@@ -3,13 +3,16 @@
  * HybridCard — home timeline card of the hybrid design.
  *
  * Two kinds, decided only by the B1 image rule (hasUsablePhoto):
- *   - photo card: the stored image, then kicker + title below it
- *   - cover card: category-colour typographic cover carrying the title
+ *   - photo card: the stored image as the media
+ *   - cover card: category-colour typographic cover as the media
+ * Both kinds carry one overlay inside the media (kicker chips on top, the
+ * title on a fixed-height translucent band at the bottom), so the title sits
+ * at the same position on every card, over photo or cover alike.
  *
  * Alignment contract (measured by the coordinator): every card spans three
  * rows of its day grid through `grid-template-rows: subgrid`, as
  *   row 1 `.hd-media`  fixed height (same for photo and cover, w1 and w2)
- *   row 2 `.hd-text`   photo: kicker + title / cover: summary
+ *   row 2 `.hd-text`   summary (or the shared `.summary-state` pending badge)
  *   row 3 `.hd-foot`   source + time + share
  * so media, text and foot rows start at the same y for every card in a grid
  * row, and card bottoms line up.
@@ -23,8 +26,12 @@ import {
   relativeTime,
   summaryForLangWithFallback,
   titleForLangWithFallback,
+  WORKER_HEALTH,
   type NormalizedEntry,
 } from "../lib/data.ts";
+import { DASHBOARD_METRICS } from "../lib/metrics.ts";
+import { deriveQueueDisplay, summaryQueueCardCopy } from "../lib/queue-health.ts";
+import { deriveWorkerRunStatus } from "../lib/run-health.ts";
 import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
 import { effectiveImportance } from "../lib/release-signal.ts";
 import { entryDestination, EXTERNAL_ENTRY_REL } from "../lib/entry-destination.ts";
@@ -61,6 +68,22 @@ const hasSummary = Boolean(summaryJa.text || summaryEn.text);
 const typeLabel = SOURCE_TYPE_LABEL[entry.sourceType];
 const rel = relativeTime(entry.publishedAt, now);
 const imageSrc = photo ? entry.image!.src : "";
+
+// Pending cards share the summary queue state with EntryCard and the footer
+// run link (same derivation), so a reader sees one consistent state badge.
+const workerRun = deriveWorkerRunStatus({
+  workerHealth: WORKER_HEALTH,
+  fallbackPercent: DASHBOARD_METRICS.fallbackPercent,
+  pendingSummaryEntries: DASHBOARD_METRICS.fallbackEntries,
+});
+const summaryQueue = deriveQueueDisplay({
+  mode: DASHBOARD_METRICS.summaryQueueMode,
+  backlog: DASHBOARD_METRICS.summaryQueueBacklog,
+  drainEstimateHours: DASHBOARD_METRICS.summaryQueueDrainEstimateHours,
+  runTone: workerRun.tone,
+  runState: workerRun.state,
+});
+const queueCopy = summaryQueueCardCopy(summaryQueue.state);
 ---
 
 <article
@@ -98,16 +121,13 @@ const imageSrc = photo ? entry.image!.src : "";
         <div class="hd-fallback hd-cover-art" data-p={pattern} aria-hidden="true">
           <span class="hd-init">{catInitial}</span>
         </div>
-        {hi && (
-          <span class="hd-flag">
-            <span class="i18n-ja">重要度 高</span>
-            <span class="i18n-en" lang="en">High priority</span>
-          </span>
-        )}
       </>
     ) : (
-      <>
-        <span class="hd-init" aria-hidden="true">{catInitial}</span>
+      <span class="hd-init" aria-hidden="true">{catInitial}</span>
+    )}
+    {/* One overlay for photo and cover: kicker chips on top, the title on a
+        translucent band of fixed height at the bottom of the media. */}
+    <div class="hd-over">
         <span class="hd-kicker">
           <span>{catLabel}</span>
           <span>
@@ -124,9 +144,6 @@ const imageSrc = photo ? entry.image!.src : "";
             )}
           </span>
         </span>
-      </>
-    )}
-    {!photo && (
       <h3 class="title hd-t">
         <a href={destination.href} target={destination.target} rel={destination.rel}>
           <span class="i18n-ja" lang={titleJa.fallbackLang === "en" ? "en" : "ja"}>
@@ -145,39 +162,11 @@ const imageSrc = photo ? entry.image!.src : "";
           </span>
         </a>
       </h3>
-    )}
+    </div>
   </div>
 
   <div class="hd-text">
-    {photo ? (
-      <>
-        <span class="hd-kicker">
-          <span>{catLabel}</span>
-          <span>
-            <span class="i18n-ja">{typeLabel.ja}</span>
-            <span class="i18n-en" lang="en">{typeLabel.en}</span>
-          </span>
-        </span>
-        <h3 class="title hd-t">
-          <a href={destination.href} target={destination.target} rel={destination.rel}>
-            <span class="i18n-ja" lang={titleJa.fallbackLang === "en" ? "en" : "ja"}>
-              {titleJa.isFallback && titleJa.fallbackLang && (
-                <LanguageFallbackBadge fallbackLang={titleJa.fallbackLang} variant="title" />
-              )}
-              {titleJa.text}
-              {external && <ExternalLinkHint lang="ja" />}
-            </span>
-            <span class="i18n-en" lang={titleEn.fallbackLang === "ja" ? "ja" : "en"}>
-              {titleEn.isFallback && titleEn.fallbackLang && (
-                <LanguageFallbackBadge fallbackLang={titleEn.fallbackLang} variant="title" />
-              )}
-              {titleEn.text}
-              {external && <ExternalLinkHint lang="en" />}
-            </span>
-          </a>
-        </h3>
-      </>
-    ) : hasSummary ? (
+    {hasSummary ? (
       <>
         {summaryJa.text && (
           <p class="hd-sum i18n-ja" lang={summaryJa.fallbackLang === "en" ? "en" : "ja"}>{summaryJa.text}</p>
@@ -187,9 +176,15 @@ const imageSrc = photo ? entry.image!.src : "";
         )}
       </>
     ) : (
-      <p class="hd-sum hd-sum-pending">
-        <span class="i18n-ja">AI 要約 準備中</span>
-        <span class="i18n-en" lang="en">Summary pending</span>
+      <p
+        class="hd-sum hd-sum-pending summary-state"
+        data-summary-queue-mode={summaryQueue.mode}
+        data-summary-queue-state={summaryQueue.state}
+      >
+        <span class="summary-pending-badge">
+          <span class="i18n-ja" data-summary-queue-badge-ja>{queueCopy.badgeJa}</span>
+          <span class="i18n-en" lang="en" data-summary-queue-badge-en>{queueCopy.badgeEn}</span>
+        </span>
       </p>
     )}
   </div>

@@ -46,6 +46,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
+- Home の Daily Summary「今日 / 直近の主要な更新」が記事なしにならないようにしました。対象日の記事がすべて既定ミュートのレーン (例: Local Models の 1 件だけ) だと、カテゴリフィルターで全行が隠れて案内文だけの空パネルになっていました。対象日の行を先頭に置いたまま、表示中のレーンの行が 10 件に満たない間は、記事のある前の日から新しい順に補います (対象日の行は押し出しません)。補った行には出典の後ろに日付 (例: 12/19) を付け、見出しはすべて今日の記事のときだけ「今日の主要な更新」、それ以外は「直近の主要な更新」にします。同シリーズのリリースの「+N」まとめは同じ日の中だけで行います。あわせて右カラム (1181px 以上) では、このパネルを Daily Summary のグラフとカテゴリより上に移しました (CSS の order だけで、ホバー展開の動作は変わりません)。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
 - GitHub Releases の記事は、投稿者アバターの代わりにリポジトリのソーシャルカード (リポジトリページの og:image) を使うようにしました。取得はリポジトリごとに 1 回で、同じリポジトリのリリースすべてで共有します。
 - Publisher の og:image 取得を `worker/src/og-image.ts` に移して改修しました。1 回の実行あたりの上限 `OG_BUDGET_PER_RUN` を 1 から 24 に上げています (同じホストへは 4 件まで)。取得の失敗は種類 (blocked / timeout / no-image / low-quality / http-error / network) ごとに `og.v1` へ記録し、種類に応じた待ち時間 (最初の再試行は 6 時間〜30 日後で、失敗するたびに倍、上限 30 日) の後で再取得します。一度失敗した URL を二度と取得しない以前の動作はなくなりました。YouTube 記事には動画 ID から組み立てた `i.ytimg.com` のサムネイルを使い、arXiv の記事ページは取得しません。データを壊す恐れのあった `npm run ogp:backfill` (`scripts/fetch-missing-ogp.mjs`) は廃止しました。

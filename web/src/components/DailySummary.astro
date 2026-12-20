@@ -14,6 +14,8 @@ import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
 import {
   dailyBoardBaseDayKey,
   dailyBoardEmptyReason,
+  dailyBoardScope,
+  pickDailyBoardRows,
   dailyDisplayCount,
   dailyEntryCount,
 } from "../lib/daily-summary.ts";
@@ -172,60 +174,68 @@ function releaseStem(title: string): string {
   return stem;
 }
 
-const publishableBaseDayEntries = baseDayBoardEntries.filter(isPublishableEntry);
-const sortedToday = [...publishableBaseDayEntries].sort((a, b) => {
-  const imp = effectiveImportance(b) - effectiveImportance(a);
-  if (imp !== 0) return imp;
-  const tw = typeWeight(b.sourceType) - typeWeight(a.sourceType);
-  if (tw !== 0) return tw;
-  return (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "");
-});
+const rankBoardEntries = (dayEntries: readonly NormalizedEntry[]): NormalizedEntry[] =>
+  dayEntries.filter(isPublishableEntry).sort((a, b) => {
+    const imp = effectiveImportance(b) - effectiveImportance(a);
+    if (imp !== 0) return imp;
+    const tw = typeWeight(b.sourceType) - typeWeight(a.sourceType);
+    if (tw !== 0) return tw;
+    return (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "");
+  });
 
-// Group successive release/changelog rows that share (source, stem).
 // The board honors the Timeline category filter: rows in default-muted lanes
 // are rendered but hidden (CSS), so a reader who enables that lane sees them
 // in rank order. The visible cap therefore counts only unmuted rows, and the
 // muted ones get their own smaller cap so the markup stays bounded.
+// The base day ranks first; when it has fewer than VISIBLE_BOARD_LIMIT rows
+// outside muted lanes, earlier days with stories fill in (newest first) so
+// the filter, or a quiet day, can never leave the board empty while older
+// stories exist. The picker stops at the first day that fills the board.
 const VISIBLE_BOARD_LIMIT = 10;
 const MUTED_BOARD_LIMIT = 8;
-type BoardItem = { entry: NormalizedEntry; siblingCount: number; muted: boolean };
-const seenStems = new Map<string, number>(); // key -> first index in topUpdates
-const sourceRows = new Map<string, number>();
-const topUpdates: BoardItem[] = [];
-let visibleRows = 0;
-let mutedRows = 0;
-for (const e of sortedToday) {
-  const isRel = e.sourceType === "release" || e.sourceType === "changelog";
-  let releaseKey = "";
-  if (isRel) {
-    releaseKey = `${e.source}::${releaseStem(e.title) || e.source}`;
-    const idx = seenStems.get(releaseKey);
-    if (idx !== undefined) {
-      topUpdates[idx]!.siblingCount += 1;
-      continue;
-    }
-  }
-  if ((sourceRows.get(e.source) ?? 0) >= 2) continue;
-  const muted = isDefaultMutedCategory(e.category);
-  // Each lane fills its own budget; a full muted budget must not stop the scan
-  // for further visible rows (and vice versa).
-  if (muted ? mutedRows >= MUTED_BOARD_LIMIT : visibleRows >= VISIBLE_BOARD_LIMIT) {
-    continue;
-  }
-  if (releaseKey) seenStems.set(releaseKey, topUpdates.length);
-  topUpdates.push({ entry: e, siblingCount: 0, muted });
-  sourceRows.set(e.source, (sourceRows.get(e.source) ?? 0) + 1);
-  if (muted) mutedRows += 1;
-  else visibleRows += 1;
-  if (visibleRows >= VISIBLE_BOARD_LIMIT && mutedRows >= MUTED_BOARD_LIMIT) break;
+const boardEntriesByDay = new Map<string, NormalizedEntry[]>();
+for (const entry of boardEntries) {
+  const key = jstDateKey(entry.publishedAt);
+  if (key >= baseDayKey) continue;
+  const bucket = boardEntriesByDay.get(key) ?? [];
+  bucket.push(entry);
+  boardEntriesByDay.set(key, bucket);
 }
-
-const boardItems = topUpdates;
-const boardVisibleCount = visibleRows;
+const boardDays = [
+  { dayKey: baseDayKey, entries: rankBoardEntries(baseDayBoardEntries) },
+  ...[...boardEntriesByDay.keys()]
+    .sort()
+    .reverse()
+    .map((dayKey) => ({ dayKey, entries: rankBoardEntries(boardEntriesByDay.get(dayKey) ?? []) })),
+];
+const boardItems = pickDailyBoardRows(
+  boardDays,
+  {
+    sourceOf: (entry) => entry.source,
+    // Group successive release/changelog rows that share (source, stem).
+    releaseKeyOf: (entry) =>
+      entry.sourceType === "release" || entry.sourceType === "changelog"
+        ? `${entry.source}::${releaseStem(entry.title) || entry.source}`
+        : null,
+    isMuted: (entry) => isDefaultMutedCategory(entry.category),
+    visibleLimit: VISIBLE_BOARD_LIMIT,
+    mutedLimit: MUTED_BOARD_LIMIT,
+    maxPerSource: 2,
+  },
+);
+const boardVisibleCount = boardItems.filter((item) => !item.muted).length;
+const boardScope = dailyBoardScope(
+  boardItems.map((item) => item.dayKey),
+  todayKey,
+  baseDayKey,
+);
 const boardEmptyReason = dailyBoardEmptyReason(
   baseDayBoardEntries.length,
   boardItems.length,
 );
+// Rows backfilled from an earlier day carry their date (M/D, JST).
+const boardRowDayLabel = (dayKey: string): string | null =>
+  dayKey === baseDayKey ? null : `${Number(dayKey.slice(5, 7))}/${Number(dayKey.slice(8, 10))}`;
 
 const catColorOf = (slug: string): string =>
   CATEGORY_META.find((c) => c.slug === slug)?.color ?? "#8a847e";
@@ -336,10 +346,10 @@ const catColorOf = (slug: string): string =>
       </ul>
     </div>
 
-    <div class="panel updates ticker-panel">
+    <div class="panel updates ticker-panel" data-board-scope={boardScope}>
       <div class="panel-title">
-        <span class="i18n-ja">{baseDayIsToday ? "今日の主要な更新" : "直近の主要な更新"}</span>
-        <span class="i18n-en" lang="en">{baseDayIsToday ? "Today's top stories" : "Latest top stories"}</span>
+        <span class="i18n-ja">{boardScope === "today" ? "今日の主要な更新" : "直近の主要な更新"}</span>
+        <span class="i18n-en" lang="en">{boardScope === "today" ? "Today's top stories" : "Latest top stories"}</span>
         <span class="panel-sub">
           <span class="i18n-ja"><span data-board-count>{boardVisibleCount}</span> 件</span>
           <span class="i18n-en" lang="en"><span data-board-count>{boardVisibleCount}</span> items</span>
@@ -379,11 +389,13 @@ const catColorOf = (slug: string): string =>
             const summaryJa = summaryForLangWithFallback(e, "ja");
             const summaryEn = summaryForLangWithFallback(e, "en");
             const destination = entryDestination(e);
+            const dayLabel = boardRowDayLabel(item.dayKey);
             return (
               <li
                 style={`--cat-color:${catColorOf(e.category)}`}
                 data-summary-state="ready"
                 data-board-row
+                data-board-day={item.dayKey}
                 data-category={e.category}
                 data-catvis={item.muted ? "muted" : "visible"}
               >
@@ -447,7 +459,7 @@ const catColorOf = (slug: string): string =>
                       {summaryEn.text}
                     </span>
                   )}
-                  <span class="b-src">[{sourceLabel(e.source, e.url)}]</span>
+                  <span class="b-src">[{sourceLabel(e.source, e.url)}{dayLabel && <> · <time class="b-day" datetime={item.dayKey}>{dayLabel}</time></>}]</span>
                 </a>
                 {/* Side column (home, from 1181px) only: the row becomes a
                     disclosure — a one-line title that opens in place to the
@@ -495,7 +507,7 @@ const catColorOf = (slug: string): string =>
                       </p>
                     )}
                     <p class="b-detail-meta">
-                      <span class="b-detail-src">{sourceLabel(e.source, e.url)}</span>
+                      <span class="b-detail-src">{sourceLabel(e.source, e.url)}{dayLabel && <> · <time class="b-day" datetime={item.dayKey}>{dayLabel}</time></>}</span>
                       <a
                         class="b-open"
                         href={destination.href}
@@ -988,6 +1000,9 @@ const catColorOf = (slug: string): string =>
       visibility: hidden;
     }
     .panel { padding: 9px 9px; }
+    /* The top stories lead the side column: below the chart and the category
+       index they started ~1070px down the page, out of the first screen. */
+    .digest-body .updates { order: -1; }
     .cat-list { grid-template-columns: minmax(0, 1fr); gap: 3px; }
     .updates.panel { padding-inline: 0; }
     .updates .panel-title { padding-inline: 9px; }

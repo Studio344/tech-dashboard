@@ -370,7 +370,7 @@ const catColorOf = (slug: string): string =>
         </p>
       ) : (
         <ol class="board">
-          {boardItems.map((item) => {
+          {boardItems.map((item, index) => {
             const e = item.entry;
             const isRel = e.sourceType === "release" || e.sourceType === "changelog";
             const isImp = effectiveImportance(e) === 3;
@@ -449,6 +449,68 @@ const catColorOf = (slug: string): string =>
                   )}
                   <span class="b-src">[{sourceLabel(e.source, e.url)}]</span>
                 </a>
+                {/* Side column (home, from 1181px) only: the row becomes a
+                    disclosure — a one-line title that opens in place to the
+                    full title, a two-line summary, the source and an explicit
+                    link. Hidden everywhere else; the script below enables it. */}
+                <button
+                  type="button"
+                  class="b-face"
+                  aria-expanded="false"
+                  aria-controls={`board-detail-${index}`}
+                  data-board-face
+                >
+                  <span class="b-num" aria-hidden="true"></span>
+                  <span class="b-cat" title={categoryLabel(e.category)}>{categoryLabel(e.category)}</span>
+                  <span class="b-tags">
+                    {isImp && <span class="t-tag imp">★</span>}
+                    {isRel && <span class="t-tag rel">REL</span>}
+                    {item.siblingCount > 0 && (
+                      <span class="t-tag more">+{item.siblingCount}</span>
+                    )}
+                  </span>
+                  <span class="b-title b-face-title i18n-ja" lang={jaResult.fallbackLang === "en" ? "en" : "ja"}>
+                    {jaResult.text}
+                  </span>
+                  <span class="b-title b-face-title i18n-en" lang={enResult.fallbackLang === "ja" ? "ja" : "en"}>
+                    {enResult.text}
+                  </span>
+                </button>
+                <div class="b-detail" id={`board-detail-${index}`} data-board-detail>
+                  <div class="b-detail-inner">
+                    <p class="b-detail-title i18n-ja" lang={jaResult.fallbackLang === "en" ? "en" : "ja"} aria-hidden="true">
+                      {jaResult.text}
+                    </p>
+                    <p class="b-detail-title i18n-en" lang={enResult.fallbackLang === "ja" ? "ja" : "en"} aria-hidden="true">
+                      {enResult.text}
+                    </p>
+                    {summaryJa.text && (
+                      <p class="b-detail-summary i18n-ja" lang={summaryJa.fallbackLang === "en" ? "en" : "ja"}>
+                        {summaryJa.text}
+                      </p>
+                    )}
+                    {summaryEn.text && (
+                      <p class="b-detail-summary i18n-en" lang={summaryEn.fallbackLang === "ja" ? "ja" : "en"}>
+                        {summaryEn.text}
+                      </p>
+                    )}
+                    <p class="b-detail-meta">
+                      <span class="b-detail-src">{sourceLabel(e.source, e.url)}</span>
+                      <a
+                        class="b-open"
+                        href={destination.href}
+                        target={destination.target}
+                        rel={destination.rel}
+                        data-detail-destination={destination.external ? "source" : "internal"}
+                      >
+                        <span class="i18n-ja">記事を開く →</span>
+                        <span class="i18n-en" lang="en">Open article →</span>
+                        {destination.external && <ExternalLinkHint lang="ja" />}
+                        {destination.external && <ExternalLinkHint lang="en" />}
+                      </a>
+                    </p>
+                  </div>
+                </div>
               </li>
             );
           })}
@@ -964,6 +1026,137 @@ const catColorOf = (slug: string): string =>
     .board .b-tags .t-tag { font-size: 9px; line-height: 1.2; padding: 0 4px; }
   }
 
+  /* Expandable rows (home side column only, 2026-12-20).
+     Closed: meta line + a one-line title. Hover (mouse), tap (touch) or
+     Enter/Space (keyboard) opens one row at a time in place: the full title,
+     a two-line summary, the source and an "open article" link inside the
+     expanded area, so moving onto the link keeps the row open.
+     Layout stability: every open row gets the same height (the tallest
+     detail, --board-detail-h, measured by the script), so when the open row
+     changes the pointer stays inside the row it just opened instead of
+     landing on a neighbour that shifted under it.
+     The script sets [data-board-expand] only at >= 1181px, where the digest
+     sits in the side column; everywhere else the plain link row
+     (a.b-row) is unchanged. */
+  .board .b-face,
+  .board .b-detail { display: none; }
+  @container digest (max-width: 300px) {
+    .board[data-board-expand] > li > .b-row { display: none; }
+    .board[data-board-expand] .b-face {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto;
+      grid-template-areas:
+        "num cat . tags"
+        "title title title title";
+      column-gap: 8px;
+      row-gap: 1px;
+      align-items: center;
+      width: 100%;
+      margin: 0;
+      padding: 6px 9px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #7cff9a;
+      text-shadow: 0 0 2px rgba(124,255,154,0.5), 0 0 6px rgba(124,255,154,0.2);
+      transition: background 0.12s;
+    }
+    .board[data-board-expand] .b-face:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .board[data-board-expand] > li:hover > .b-face,
+    .board[data-board-expand] > li[data-board-open] > .b-face {
+      background: rgba(124, 255, 154, 0.06);
+    }
+    .board[data-board-expand] .b-face .b-face-title {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    /* Open: the full title takes over in the detail area. The one-line copy
+       stays in the accessibility tree as the button's name. */
+    .board[data-board-expand] > li[data-board-open] .b-face .b-face-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .board[data-board-expand] .b-detail {
+      display: block;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+    .board[data-board-expand] > li[data-board-open] > .b-detail {
+      height: var(--board-detail-h, auto);
+      visibility: visible;
+      background: rgba(124, 255, 154, 0.06);
+    }
+    .b-detail-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 9px 8px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    .b-detail-title {
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #e8ffe9;
+      text-shadow: 0 0 2px rgba(232,255,233,0.6), 0 0 8px rgba(124,255,154,0.25);
+      overflow-wrap: anywhere;
+    }
+    .b-detail-summary {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #7cff9a;
+      opacity: 0.85;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    .b-detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px 8px;
+      font-size: 11px;
+    }
+    .b-detail-src {
+      min-width: 0;
+      color: #5ab075;
+      overflow-wrap: anywhere;
+    }
+    .b-open {
+      margin-left: auto;
+      color: #e8ffe9;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      white-space: nowrap;
+    }
+    .b-open:hover { color: #ffffff; }
+    .b-open:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+
   /* Electronic-signboard (LED ticker) */
   .ticker-panel .panel-title .panel-sub::before {
     content: "● ";
@@ -1122,5 +1315,119 @@ const catColorOf = (slug: string): string =>
       );
       observer.observe(digest);
     }
+  }
+
+  // Expandable rows in the home side column (see the CSS above). One row is
+  // open at a time. Mouse: hover opens, leaving the row closes. Touch and
+  // keyboard: the row's button toggles (aria-expanded); Escape closes.
+  const board = digest?.querySelector<HTMLOListElement>(".ticker-panel .board");
+  if (board) {
+    const sideColumn = window.matchMedia("(min-width: 1181px)");
+    let openRow: HTMLLIElement | null = null;
+    let lastPointerType = "";
+
+    const faceOf = (row: HTMLLIElement) =>
+      row.querySelector<HTMLButtonElement>(":scope > [data-board-face]");
+    const isActive = (row: HTMLLIElement) =>
+      board.dataset.boardExpand !== undefined && (faceOf(row)?.getClientRects().length ?? 0) > 0;
+
+    // Every open row gets the height of the tallest detail so switching rows
+    // never shifts the next row out from under the pointer.
+    const measure = () => {
+      let tallest = 0;
+      for (const detail of board.querySelectorAll<HTMLElement>(":scope > li > [data-board-detail]")) {
+        const inner = detail.firstElementChild as HTMLElement | null;
+        if (inner) tallest = Math.max(tallest, inner.scrollHeight);
+      }
+      board.style.setProperty("--board-detail-h", `${Math.ceil(tallest)}px`);
+    };
+
+    const close = (restoreFocus = false) => {
+      const row = openRow;
+      if (!row) return;
+      openRow = null;
+      delete row.dataset.boardOpen;
+      const face = faceOf(row);
+      face?.setAttribute("aria-expanded", "false");
+      if (face && (restoreFocus || row.querySelector("[data-board-detail]")?.contains(document.activeElement))) {
+        face.focus({ preventScroll: true });
+      }
+    };
+
+    const open = (row: HTMLLIElement) => {
+      if (openRow === row || !isActive(row)) return;
+      close();
+      measure();
+      openRow = row;
+      row.dataset.boardOpen = "";
+      faceOf(row)?.setAttribute("aria-expanded", "true");
+    };
+
+    const rowFrom = (target: EventTarget | null) =>
+      target instanceof Element
+        ? target.closest<HTMLLIElement>(".board > li[data-board-row]")
+        : null;
+
+    const sync = () => {
+      if (sideColumn.matches) {
+        board.dataset.boardExpand = "";
+      } else {
+        close();
+        delete board.dataset.boardExpand;
+      }
+    };
+    sync();
+    sideColumn.addEventListener("change", sync);
+
+    board.addEventListener("pointerdown", (event) => {
+      lastPointerType = event.pointerType;
+    });
+    board.addEventListener("pointerover", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const row = rowFrom(event.target);
+      if (row && row.parentElement === board) open(row);
+    });
+    board.addEventListener("pointerout", (event) => {
+      if (event.pointerType !== "mouse" || !openRow) return;
+      if (rowFrom(event.target) !== openRow) return;
+      const next = event.relatedTarget;
+      if (next instanceof Node && openRow.contains(next)) return;
+      close();
+    });
+    board.addEventListener("click", (event) => {
+      const face = event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("[data-board-face]")
+        : null;
+      const row = face ? rowFrom(face) : null;
+      if (!row) return;
+      // A mouse click on a row that hover already opened keeps it open; the
+      // link inside is the way through. Keyboard (detail 0) and touch toggle.
+      const keyboard = event.detail === 0;
+      if (openRow === row) {
+        if (keyboard || lastPointerType !== "mouse") close(keyboard);
+      } else {
+        open(row);
+      }
+      lastPointerType = "";
+    });
+    board.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !openRow) return;
+      if (!openRow.contains(event.target as Node)) return;
+      close(true);
+    });
+    board.addEventListener("focusout", (event) => {
+      if (!openRow) return;
+      const next = event.relatedTarget;
+      if (next instanceof Node && openRow.contains(next)) return;
+      // Hover-opened rows close on pointer leave; only close here when focus
+      // actually moved somewhere else (keyboard tabbing past the row).
+      if (next instanceof Node) close();
+    });
+    document.addEventListener("click", (event) => {
+      if (openRow && !openRow.contains(event.target as Node)) close();
+    });
+    window.addEventListener("resize", () => {
+      if (openRow) measure();
+    });
   }
 </script>

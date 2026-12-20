@@ -3602,6 +3602,109 @@ test.describe("TECH Dashboard smoke", () => {
     }
   });
 
+  test("side-column top stories open one row at a time in place without shifting rows", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const board = page.locator(".ticker-panel .board");
+    if ((await board.count()) === 0) test.skip(true, "no board on this data snapshot");
+    await expect(board).toHaveAttribute("data-board-expand", "");
+
+    const rows = board.locator('li[data-board-row][data-catvis="visible"]');
+    const rowCount = await rows.count();
+    if (rowCount < 3) test.skip(true, "needs at least three visible board rows");
+    const faces = rows.locator("[data-board-face]");
+
+    // Closed: the link row is replaced by a one-line title button.
+    await expect(rows.first().locator("a.b-row")).toBeHidden();
+    await expect(faces.first()).toHaveAttribute("aria-expanded", "false");
+    const titleLines = await faces.first().locator(".b-face-title:visible").evaluate((title) => {
+      const style = getComputedStyle(title);
+      return Math.round(title.getBoundingClientRect().height / parseFloat(style.lineHeight));
+    });
+    expect(titleLines, "closed rows show a single title line").toBe(1);
+    await expect(rows.first().locator("[data-board-detail]")).toBeHidden();
+
+    // Hover opens the row in place: full title, summary, source and the link.
+    const second = rows.nth(1);
+    await faces.nth(1).hover();
+    await expect(second).toHaveAttribute("data-board-open", "");
+    await expect(faces.nth(1)).toHaveAttribute("aria-expanded", "true");
+    const detail = second.locator("[data-board-detail]");
+    await expect(detail).toBeVisible();
+    await expect(detail.locator(".b-detail-title:visible")).toHaveCount(1);
+    await expect(detail.locator(".b-detail-src")).toBeVisible();
+    const openLink = detail.locator("a.b-open");
+    await expect(openLink).toBeVisible();
+    await expect(board.locator("li[data-board-open]")).toHaveCount(1);
+
+    // Moving onto the link inside the expanded area keeps the row open.
+    await openLink.hover();
+    await expect(second).toHaveAttribute("data-board-open", "");
+
+    // Moving down into the next row: the previous row closes, the next opens,
+    // and the pointer is still inside the row it opened (equal open heights).
+    const third = rows.nth(2);
+    const thirdFace = await faces.nth(2).boundingBox();
+    const point = { x: thirdFace!.x + 20, y: thirdFace!.y + 4 };
+    await page.mouse.move(point.x, point.y);
+    await expect(third).toHaveAttribute("data-board-open", "");
+    await expect(board.locator("li[data-board-open]")).toHaveCount(1);
+    const thirdBox = await third.boundingBox();
+    expect(point.y, "pointer stays inside the newly opened row").toBeGreaterThanOrEqual(thirdBox!.y);
+    expect(point.y).toBeLessThanOrEqual(thirdBox!.y + thirdBox!.height);
+    // Settle: a further small move must not hand the hover to another row.
+    await page.mouse.move(point.x + 2, point.y + 1);
+    await expect(third).toHaveAttribute("data-board-open", "");
+
+    // Leaving the board closes it.
+    await page.mouse.move(5, 5);
+    await expect(board.locator("li[data-board-open]")).toHaveCount(0);
+
+    // Keyboard: Enter toggles, Escape closes and keeps focus on the row.
+    await faces.first().focus();
+    await page.keyboard.press("Enter");
+    await expect(faces.first()).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Tab");
+    await expect(rows.first().locator("a.b-open")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(faces.first()).toHaveAttribute("aria-expanded", "false");
+    await expect(faces.first()).toBeFocused();
+
+    // Outside the side column (folded layout) the plain link rows are kept.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(board).not.toHaveAttribute("data-board-expand", "");
+    await expect(rows.first().locator("a.b-row")).toBeVisible();
+    await expect(faces.first()).toBeHidden();
+  });
+
+  test("side-column top stories toggle by tap on touch devices", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+      hasTouch: true,
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto("/");
+      const board = page.locator(".ticker-panel .board");
+      if ((await board.count()) === 0) test.skip(true, "no board on this data snapshot");
+      const rows = board.locator('li[data-board-row][data-catvis="visible"]');
+      if ((await rows.count()) < 2) test.skip(true, "needs at least two visible board rows");
+      const faces = rows.locator("[data-board-face]");
+
+      await faces.first().tap();
+      await expect(faces.first()).toHaveAttribute("aria-expanded", "true");
+      await expect(rows.first().locator("a.b-open")).toBeVisible();
+      await faces.nth(1).tap();
+      await expect(faces.nth(1)).toHaveAttribute("aria-expanded", "true");
+      await expect(faces.first()).toHaveAttribute("aria-expanded", "false");
+      await faces.nth(1).tap();
+      await expect(faces.nth(1)).toHaveAttribute("aria-expanded", "false");
+      await expect(board.locator("li[data-board-open]")).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("home decision slots never surface default-muted lanes", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");

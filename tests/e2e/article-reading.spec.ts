@@ -51,6 +51,8 @@ const hasFullArticleLayout = (entry: ArticleFixture) => {
 const layoutEntry =
   entries.find((entry) => entry.id === "60582ab80f6848d9" && hasFullArticleLayout(entry))
   ?? entries.find(hasFullArticleLayout);
+/** Floor of the article right rail's height (--entry-rail-min-h in portal.css), +1px rounding. */
+const RAIL_MIN_HEIGHT = 281;
 
 test("article prose retains natural Japanese spacing and a measured JA/EN reading column", async ({ page }) => {
   expect(bodyEntry, "an addressable article with bilingual headed prose").toBeTruthy();
@@ -509,12 +511,16 @@ test("article right rail stays inside the viewport, scrolls as one unit, and cle
           expect(state.scrolls, `${scope}: rail content scrolls inside the rail`).toBe(true);
           // The full-width hero sits above the layout, so before the rail
           // sticks it can start below the fold or under the fixed button. It
-          // must then add no height past either line (it grows as it scrolls
-          // up), instead of running its sticky-height scroller off screen.
+          // then adds no more than its floor (RAIL_MIN_HEIGHT, portal.css)
+          // past either line (it grows as it scrolls up), instead of running
+          // its sticky-height scroller off screen. Since 2026-12-20 it never
+          // collapses to 0px: a tall hero made the rail vanish at 1181px.
+          expect(state.bottom - state.top, `${scope}: rail is never collapsed`)
+            .toBeGreaterThan(0);
           expect(state.bottom, `${scope}: rail fits the viewport`)
-            .toBeLessThanOrEqual(Math.max(height, state.top));
+            .toBeLessThanOrEqual(Math.max(height, state.top + RAIL_MIN_HEIGHT));
           expect(state.bottom, `${scope}: rail ends above the fixed button`)
-            .toBeLessThanOrEqual(Math.max(state.fabTop, state.top));
+            .toBeLessThanOrEqual(Math.max(state.fabTop, state.top + RAIL_MIN_HEIGHT));
           if (fraction > 0 && fraction < 1) {
             expect(state.top, `${scope}: rail clears the sticky header`)
               .toBeGreaterThanOrEqual(state.headerBottom);

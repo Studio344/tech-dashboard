@@ -4918,16 +4918,27 @@ main.home-main > aside.home-right > .digest {
    height, and a 12px gap. Until it sticks, the rail starts lower than its
    sticky top (the full-width hero sits above the layout), so the height is
    taken from its live top (--entry-rail-live-top, set by the article script);
-   a rail that starts below the button is 0px tall until it scrolls up. */
+   Floor (2026-12-20): a tall hero can start the rail at or below the
+   viewport bottom (seen around 1181px), which made that height 0px and the
+   rail vanish. The rail now keeps at least --entry-rail-min-h (never more
+   than its stuck height) and scrolls inside; its lower part sits below the
+   fold until the page scrolls, like any other in-flow content. */
 @media (min-width: 1181px) {
   .layout.entry-layout:has(> aside.right:not(:empty)) > aside.right {
+    --entry-rail-min-h: min(
+      280px,
+      calc(100dvh - var(--entry-rail-top) - var(--entry-fab-bottom, 24px) - 64px)
+    );
     position: sticky;
     top: var(--entry-rail-top);
-    max-height: calc(
-      100dvh
-      - max(var(--entry-rail-top), var(--entry-rail-live-top, 0px))
-      - var(--entry-fab-bottom, 24px)
-      - 64px
+    max-height: max(
+      var(--entry-rail-min-h),
+      calc(
+        100dvh
+        - max(var(--entry-rail-top), var(--entry-rail-live-top, 0px))
+        - var(--entry-fab-bottom, 24px)
+        - 64px
+      )
     );
     overflow-y: auto;
     overscroll-behavior: contain;

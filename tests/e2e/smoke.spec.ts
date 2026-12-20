@@ -1272,8 +1272,8 @@ test.describe("TECH Dashboard smoke", () => {
       };
     });
     expect(desktop.cols).toBe(3);
-    expect(desktop.layoutW, "wide canvas should stop at the 1560px limit").toBeGreaterThanOrEqual(1550);
-    expect(desktop.layoutW, "wide canvas should not stretch past the 1560px limit").toBeLessThanOrEqual(1560);
+    expect(desktop.layoutW, "wide canvas should stop at the 1680px limit").toBeGreaterThanOrEqual(1670);
+    expect(desktop.layoutW, "wide canvas should not stretch past the 1680px limit").toBeLessThanOrEqual(1680);
     expect(desktop.railW).toBeGreaterThanOrEqual(200);
     expect(desktop.mainW, "capped canvas should keep the article column useful").toBeGreaterThan(740);
     expect(desktop.noScroll).toBe(true);
@@ -1407,9 +1407,9 @@ test.describe("TECH Dashboard smoke", () => {
   });
 
   // One shared canvas: the timeline, list pages and article pages (/e/<id>/)
-  // and lane pages (arXiv, Knowledge) all stop at 1560px, and the header
+  // and lane pages (arXiv, Knowledge) all stop at 1680px, and the header
   // follows that canvas on every page.
-  test("timeline, article and lane pages share the 1560px canvas", async ({ page }) => {
+  test("timeline, article and lane pages share the 1680px canvas", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: { id: string }[];
     };
@@ -1434,22 +1434,22 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${articleEntry!.id}/`);
     await expect(page.locator(".layout.entry-layout")).toBeVisible();
     const article = await measureCanvas(".layout.entry-layout");
-    expect(article.contentMax, "article pages use the shared canvas").toBe("1560px");
+    expect(article.contentMax, "article pages use the shared canvas").toBe("1680px");
     const articleLayout = requirePresent(article.layout, "article canvas geometry is unavailable");
     const articleHeader = requirePresent(article.header, "article header geometry is unavailable");
-    expect(articleLayout.width, "article canvas uses the 1560px limit").toBeGreaterThanOrEqual(1550);
-    expect(articleLayout.width, "article canvas does not stretch past 1560px").toBeLessThanOrEqual(1560);
+    expect(articleLayout.width, "article canvas uses the 1680px limit").toBeGreaterThanOrEqual(1670);
+    expect(articleLayout.width, "article canvas does not stretch past 1680px").toBeLessThanOrEqual(1680);
     expect(Math.abs(articleHeader.left - articleLayout.left), "article header follows the article canvas")
       .toBeLessThanOrEqual(1);
     expect(article.noScroll).toBe(true);
 
     await page.goto("/");
     const home = await measureCanvas(".layout");
-    expect(home.contentMax, "the timeline uses the shared 1560px canvas").toBe("1560px");
+    expect(home.contentMax, "the timeline uses the shared 1680px canvas").toBe("1680px");
     const homeLayout = requirePresent(home.layout, "timeline canvas geometry is unavailable");
     const homeHeader = requirePresent(home.header, "timeline header geometry is unavailable");
-    expect(homeLayout.width, "timeline canvas stops at 1560px").toBeLessThanOrEqual(1560);
-    expect(homeLayout.width, "timeline canvas uses the 1560px limit").toBeGreaterThanOrEqual(1550);
+    expect(homeLayout.width, "timeline canvas stops at 1680px").toBeLessThanOrEqual(1680);
+    expect(homeLayout.width, "timeline canvas uses the 1680px limit").toBeGreaterThanOrEqual(1670);
     expect(Math.abs(homeHeader.left - homeLayout.left), "timeline header follows the shared canvas")
       .toBeLessThanOrEqual(1);
     expect(home.noScroll).toBe(true);
@@ -1461,8 +1461,8 @@ test.describe("TECH Dashboard smoke", () => {
       const lane = await measureCanvas(".layout.lane-layout");
       const laneLayout = requirePresent(lane.layout, `${path} canvas geometry is unavailable`);
       const laneHeader = requirePresent(lane.header, `${path} header geometry is unavailable`);
-      expect(laneLayout.width, `${path} canvas uses the 1560px limit`).toBeGreaterThanOrEqual(1550);
-      expect(laneLayout.width, `${path} canvas does not stretch past 1560px`).toBeLessThanOrEqual(1560);
+      expect(laneLayout.width, `${path} canvas uses the 1680px limit`).toBeGreaterThanOrEqual(1670);
+      expect(laneLayout.width, `${path} canvas does not stretch past 1680px`).toBeLessThanOrEqual(1680);
       expect(Math.abs(laneHeader.left - laneLayout.left), `${path} header follows the shared canvas`)
         .toBeLessThanOrEqual(1);
       expect(lane.noScroll).toBe(true);

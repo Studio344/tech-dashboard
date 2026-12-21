@@ -1339,6 +1339,9 @@ const catColorOf = (slug: string): string =>
   if (board) {
     const sideColumn = window.matchMedia("(min-width: 1181px)");
     let openRow: HTMLLIElement | null = null;
+    // True while openRow was opened by mouse hover and not yet confirmed by a
+    // click, tap or key. Touch taps ignore hover-only state (see click below).
+    let openedByHover = false;
     let lastPointerType = "";
 
     const faceOf = (row: HTMLLIElement) =>
@@ -1369,11 +1372,16 @@ const catColorOf = (slug: string): string =>
       }
     };
 
-    const open = (row: HTMLLIElement) => {
-      if (openRow === row || !isActive(row)) return;
+    const open = (row: HTMLLIElement, byHover = false) => {
+      if (openRow === row) {
+        if (!byHover) openedByHover = false;
+        return;
+      }
+      if (!isActive(row)) return;
       close();
       measure();
       openRow = row;
+      openedByHover = byHover;
       row.dataset.boardOpen = "";
       faceOf(row)?.setAttribute("aria-expanded", "true");
     };
@@ -1404,14 +1412,28 @@ const catColorOf = (slug: string): string =>
       event.pointerType === "mouse"
       && event.timeStamp - lastNonMouseDownAt > TOUCH_HOVER_GUARD_MS;
 
+    // The time guard alone is not enough: when the next tap lands more than
+    // TOUCH_HOVER_GUARD_MS after the previous one, the emulated mouse can move
+    // its hover point to the new row (pointerover, typed "mouse") and open it
+    // before the tap's click arrives, which then toggled it shut. So a touch or
+    // pen click decides open/close from the state at its own press, counting a
+    // hover-only open as closed.
+    let pressFoundOpen: boolean | null = null;
+
     board.addEventListener("pointerdown", (event) => {
       lastPointerType = event.pointerType;
-      if (event.pointerType !== "mouse") lastNonMouseDownAt = event.timeStamp;
+      if (event.pointerType === "mouse") {
+        pressFoundOpen = null;
+        return;
+      }
+      lastNonMouseDownAt = event.timeStamp;
+      const row = rowFrom(event.target);
+      pressFoundOpen = row !== null && row === openRow && !openedByHover;
     });
     board.addEventListener("pointerover", (event) => {
       if (!isRealMouse(event)) return;
       const row = rowFrom(event.target);
-      if (row && row.parentElement === board) open(row);
+      if (row && row.parentElement === board) open(row, true);
     });
     board.addEventListener("pointerout", (event) => {
       if (!isRealMouse(event) || !openRow) return;
@@ -1427,14 +1449,25 @@ const catColorOf = (slug: string): string =>
       const row = face ? rowFrom(face) : null;
       if (!row) return;
       // A mouse click on a row that hover already opened keeps it open; the
-      // link inside is the way through. Keyboard (detail 0) and touch toggle.
+      // link inside is the way through. Keyboard (detail 0) toggles. Touch and
+      // pen toggle against the state at their press, where a row that only
+      // hover opened counts as closed, so the tap always opens it.
       const keyboard = event.detail === 0;
-      if (openRow === row) {
-        if (keyboard || lastPointerType !== "mouse") close(keyboard);
-      } else {
+      if (keyboard) {
+        if (openRow === row) close(true);
+        else open(row);
+      } else if (lastPointerType === "mouse") {
         open(row);
+      } else {
+        const wasOpen = pressFoundOpen ?? (openRow === row && !openedByHover);
+        if (wasOpen) {
+          if (openRow === row) close();
+        } else {
+          open(row);
+        }
       }
       lastPointerType = "";
+      pressFoundOpen = null;
     });
     board.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !openRow) return;

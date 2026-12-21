@@ -31,7 +31,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - トップ・一覧ページの枠幅 (`--content-max`) を 1360px から 1480px に広げ、記事詳細ページと同じ幅に揃えました。全ページが 1480px の枠を共有するため、記事詳細ページ用の幅の上書きは削除しました。Header、パンくず、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 全ページ共通の枠幅 (`--content-max`) を 1480px から 1680px に広げました (1560px を経て一段拡大)。左右レールは従来の上限幅のままで、増えた幅は本文列に入ります (1920px 画面の Home でカード 3 列の各幅が約 267px から約 307px)。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - arXiv・Knowledge・用語集のレーンページ (`.layout.lane-layout`) が独自の 1240px 上限を持ち、Header・パンくず・ページヒーローと左端がずれていた問題を直しました。レーンページも共通の枠幅を使い、左レールが他の要素と同じ左端から始まります。
-- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。本文の読み幅 (日本語 40em = 640px、英語 68ch) はそのままに、見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。
+- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。その後、本文の読み幅の上限 (日本語 40em = 640px、英語 68ch) も外し、本文・注記・記事対話 (ポコと TECH ガイド) は記事パネルの左右 32px ガターの間いっぱいに広がり、AI 要約と同じ幅になりました。
 - Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。
 - リポジトリを GitHub organization `Studio344` へ移したため、Publisher の実行元チェック、bridge の OIDC 検証 (`PUBLISHER_REPOSITORY` / `PUBLISHER_WORKFLOW_REF`)、「Deploy Workers」の実行条件、本番ヘルスチェックとサイトのリポジトリリンクを `Studio344/tech-dashboard` に合わせました。「Deploy Workers」は target `bridge` で `update_dispatch_token` を選ぶと、environment secret `DISPATCH_TOKEN` を bridge の `GITHUB_DISPATCH_TOKEN` として登録します。
 - bridge の OIDC 検証で、`sub` を GitHub の immutable subject 形式 (owner ID と repository ID 入り) で照合するようにしました。期待値は `PUBLISHER_OIDC_SUBJECT_PREFIX` で設定し、未設定の bridge は `/health` が `503 bridge-misconfigured` を返します。移管後のリポジトリが immutable subject を使っていたため、Publisher が bridge で 401 になっていた問題を直します。
@@ -46,6 +46,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
+- Home 右カラム (1181px 以上) の「主要な更新」で、タッチ操作のタップ直後にブラウザが送る擬似的なマウスのホバーを無視するようにしました。これがホバーとして扱われると、タップで開いた行がタップ自身のクリックですぐ閉じることがありました。マウスのホバー展開とキーボード操作の動作は変わりません。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - Home の Daily Summary「今日 / 直近の主要な更新」が記事なしにならないようにしました。対象日の記事がすべて既定ミュートのレーン (例: Local Models の 1 件だけ) だと、カテゴリフィルターで全行が隠れて案内文だけの空パネルになっていました。対象日の行を先頭に置いたまま、表示中のレーンの行が 10 件に満たない間は、記事のある前の日から新しい順に補います (対象日の行は押し出しません)。補った行には出典の後ろに日付 (例: 12/19) を付け、見出しはすべて今日の記事のときだけ「今日の主要な更新」、それ以外は「直近の主要な更新」にします。同シリーズのリリースの「+N」まとめは同じ日の中だけで行います。あわせて右カラム (1181px 以上) では、このパネルを Daily Summary のグラフとカテゴリより上に移しました (CSS の order だけで、ホバー展開の動作は変わりません)。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
 - GitHub Releases の記事は、投稿者アバターの代わりにリポジトリのソーシャルカード (リポジトリページの og:image) を使うようにしました。取得はリポジトリごとに 1 回で、同じリポジトリのリリースすべてで共有します。

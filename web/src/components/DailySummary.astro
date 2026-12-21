@@ -1394,16 +1394,27 @@ const catColorOf = (slug: string): string =>
     sync();
     sideColumn.addEventListener("change", sync);
 
+    // A tap can be followed by emulated mouse boundary events (the browser
+    // moves its hover point to the tap). Treating those as hover would open the
+    // row and the tap's own click would then close it again, so mouse
+    // hover is ignored briefly after a touch or pen press.
+    const TOUCH_HOVER_GUARD_MS = 800;
+    let lastNonMouseDownAt = Number.NEGATIVE_INFINITY;
+    const isRealMouse = (event: PointerEvent) =>
+      event.pointerType === "mouse"
+      && event.timeStamp - lastNonMouseDownAt > TOUCH_HOVER_GUARD_MS;
+
     board.addEventListener("pointerdown", (event) => {
       lastPointerType = event.pointerType;
+      if (event.pointerType !== "mouse") lastNonMouseDownAt = event.timeStamp;
     });
     board.addEventListener("pointerover", (event) => {
-      if (event.pointerType !== "mouse") return;
+      if (!isRealMouse(event)) return;
       const row = rowFrom(event.target);
       if (row && row.parentElement === board) open(row);
     });
     board.addEventListener("pointerout", (event) => {
-      if (event.pointerType !== "mouse" || !openRow) return;
+      if (!isRealMouse(event) || !openRow) return;
       if (rowFrom(event.target) !== openRow) return;
       const next = event.relatedTarget;
       if (next instanceof Node && openRow.contains(next)) return;

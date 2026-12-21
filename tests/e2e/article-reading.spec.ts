@@ -54,7 +54,7 @@ const layoutEntry =
 /** Floor of the article right rail's height (--entry-rail-min-h in portal.css), +1px rounding. */
 const RAIL_MIN_HEIGHT = 281;
 
-test("article prose retains natural Japanese spacing and a measured JA/EN reading column", async ({ page }) => {
+test("article prose retains natural Japanese spacing and fills the JA/EN article panel", async ({ page }) => {
   expect(bodyEntry, "an addressable article with bilingual headed prose").toBeTruthy();
   await page.goto(`/e/${bodyEntry!.id}/`);
 
@@ -97,9 +97,16 @@ test("article prose retains natural Japanese spacing and a measured JA/EN readin
             }
           }
         }
+        const body = prose.closest<HTMLElement>(".ed-body");
+        const bodyStyle = body ? getComputedStyle(body) : null;
         return {
           pageOverflow: document.documentElement.scrollWidth - innerWidth,
           proseWidth: proseRect.width,
+          bodyInnerWidth: body && bodyStyle
+            ? body.clientWidth
+              - Number.parseFloat(bodyStyle.paddingLeft)
+              - Number.parseFloat(bodyStyle.paddingRight)
+            : null,
           paragraphLeft: paraRect.left,
           paragraphRight: paraRect.right,
           headingLeft: headingRect.left,
@@ -120,7 +127,11 @@ test("article prose retains natural Japanese spacing and a measured JA/EN readin
       expect(geometry, `${width}px ${lang}: article body and heading`).not.toBeNull();
       const measured = geometry!;
       expect(measured.pageOverflow, `${width}px ${lang}: no page overflow`).toBeLessThanOrEqual(0);
-      expect(measured.proseWidth, `${width}px ${lang}: readable line measure`).toBeLessThanOrEqual(650);
+      expect(measured.bodyInnerWidth, `${width}px ${lang}: prose sits in .ed-body`).not.toBeNull();
+      expect(
+        Math.abs(measured.proseWidth - measured.bodyInnerWidth!),
+        `${width}px ${lang}: prose fills the .ed-body content box`,
+      ).toBeLessThanOrEqual(1);
       expect(measured.fontSize, `${width}px ${lang}: body font floor`).toBeGreaterThanOrEqual(16);
       expect(measured.lineHeight / measured.fontSize).toBeGreaterThanOrEqual(1.65);
       expect(measured.textAlign).toBe("start");
@@ -142,7 +153,7 @@ test("article prose retains natural Japanese spacing and a measured JA/EN readin
   }
 });
 
-test("article rails adapt to the CSS viewport without stretching the prose or dialogue", async ({
+test("article rails adapt to the CSS viewport with the prose, AI summary and dialogue on one width", async ({
   page,
 }) => {
   expect(layoutEntry, "an addressable article with bilingual prose and dialogue").toBeTruthy();
@@ -201,6 +212,7 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         right: rightRect,
         readingCard: box(".layout.entry-layout > aside.right .reading-card"),
         prose: box(".ed-body-prose.i18n-ja"),
+        summary: box(".ed-tldr"),
         headContentLeft: (() => {
           const head = document.querySelector<HTMLElement>(".ed-head");
           if (!head) return null;
@@ -255,9 +267,17 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       .toBeLessThanOrEqual(1);
     expect(Math.abs(chat.right - prose.right), `${scope}: dialogue ends at the JA prose edge`)
       .toBeLessThanOrEqual(1);
-    expect(prose.width, `${scope}: readable JA measure`).toBeLessThanOrEqual(641);
-    // The prose keeps its measure but starts on the title block's edge, so the
-    // title, AI summary and body share one left edge inside the article track.
+    // The prose fills the panel, so the AI summary, the JA body and the dialogue
+    // share one left and one right edge (and therefore one width).
+    expect(layout.summary, `${scope}: AI summary is rendered`).not.toBeNull();
+    const summary = layout.summary!;
+    expect(Math.abs(summary.left - prose.left), `${scope}: AI summary starts at the JA prose edge`)
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(summary.right - prose.right), `${scope}: AI summary ends at the JA prose edge`)
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(chat.width - prose.width), `${scope}: dialogue and JA prose share one width`)
+      .toBeLessThanOrEqual(1);
+    // The title, AI summary and body also share the title block's left edge.
     expect(layout.headContentLeft, `${scope}: title block geometry`).not.toBeNull();
     expect(Math.abs(prose.left - layout.headContentLeft!),
       `${scope}: prose starts on the title block edge`).toBeLessThanOrEqual(1);
@@ -335,7 +355,10 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
     await page.locator('.lang-btn[data-lang="en"]').click();
     const en = await page.evaluate(() => {
       const main = document.querySelector(".entry-main")!.getBoundingClientRect();
-      const prose = document.querySelector(".ed-body-prose.i18n-en")!.getBoundingClientRect();
+      const proseNode = document.querySelector<HTMLElement>(".ed-body-prose.i18n-en")!;
+      const prose = proseNode.getBoundingClientRect();
+      const body = proseNode.closest<HTMLElement>(".ed-body")!;
+      const bodyStyle = getComputedStyle(body);
       const chat = document.querySelector(".ed-chat")!.getBoundingClientRect();
       const controls = [
         ".header-inner .logo", ".header-inner .header-switcher",
@@ -354,6 +377,9 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
         proseLeft: prose.left,
         proseRight: prose.right,
         proseWidth: prose.width,
+        bodyInnerWidth: body.clientWidth
+          - Number.parseFloat(bodyStyle.paddingLeft)
+          - Number.parseFloat(bodyStyle.paddingRight),
         chatLeft: chat.left,
         chatRight: chat.right,
         leftRailWidth: document.querySelector(".layout.entry-layout > aside.left")!
@@ -367,7 +393,8 @@ test("article rails adapt to the CSS viewport without stretching the prose or di
       };
     });
     expect(en.proseWidth, `${width}px EN prose is visible`).toBeGreaterThan(195);
-    expect(en.proseWidth, `${width}px EN line measure`).toBeLessThanOrEqual(650);
+    expect(Math.abs(en.proseWidth - en.bodyInnerWidth), `${width}px EN prose fills the .ed-body content box`)
+      .toBeLessThanOrEqual(1);
     expect(Math.abs(en.proseLeft - en.headContentLeft), `${width}px EN prose starts on the title edge`)
       .toBeLessThanOrEqual(1);
     expect(Math.abs(en.chatLeft - en.proseLeft), `${width}px dialogue starts at the EN prose edge`)

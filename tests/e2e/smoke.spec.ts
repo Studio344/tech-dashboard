@@ -2410,11 +2410,26 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(digest.locator(".title h2.i18n-ja")).toHaveText(
       dayScope === "today" ? "今日の更新" : "直近の更新",
     );
-    await expect(digest.locator(".ticker-panel .panel-title > .i18n-en")).toHaveText(
-      dayScope === "today" ? "Today's top stories" : "Latest top stories",
-    );
     const digestDate = digest.locator(".digest-date");
     const currentDate = digest.locator(".kpi-date");
+    // The top-stories heading follows its own rows, not the digest's base day:
+    // older days backfill the board (9cb20e93), so it reads "today" only when
+    // every row is from the current JST day. With no rows it falls back to the
+    // base day's scope.
+    const boardPanel = digest.locator(".ticker-panel");
+    const boardScope = await boardPanel.getAttribute("data-board-scope");
+    expect(boardScope).toMatch(/^(today|latest)$/);
+    const currentDayKey = await currentDate.getAttribute("datetime");
+    const boardRowDays = await boardPanel.locator("[data-board-row]").evaluateAll((rows) =>
+      rows.map((row) => row.getAttribute("data-board-day") ?? ""));
+    const expectedBoardScope = boardRowDays.length === 0
+      ? dayScope
+      : boardRowDays.every((day) => day === currentDayKey) ? "today" : "latest";
+    expect(boardScope, `board scope follows its row days (${boardRowDays.join(",")})`)
+      .toBe(expectedBoardScope);
+    await expect(boardPanel.locator(".panel-title > .i18n-en")).toHaveText(
+      boardScope === "today" ? "Today's top stories" : "Latest top stories",
+    );
     await expect(digestDate).toHaveAttribute("data-date-scope", "article");
     await expect(digestDate).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
     await expect(digestDate.locator(":scope > .i18n-ja")).toContainText(/\d{4}年\d+月\d+日/);
@@ -3280,9 +3295,9 @@ test.describe("TECH Dashboard smoke", () => {
       expect(tocLabels.length, `width ${width}: paragraph TOC entries`).toBeGreaterThanOrEqual(3);
       for (const label of tocLabels) expect(label.trim().length).toBeGreaterThan(0);
 
-      // Start-aligned measure: the line-length-capped reading column keeps its
-      // 40em measure but starts on the same left edge as the title block and
-      // the AI summary above it, so the article column has one left edge.
+      // Full-panel prose: the reading column has no fixed measure; it fills the
+      // .ed-body content box and starts on the same left edge as the title block
+      // and the AI summary above it, so the article column has one left edge.
       const geometry = await page.evaluate(() => {
         const bodyEl = document.querySelector(".ed-body");
         const para = document.querySelector(".ed-body-prose.i18n-ja p");
@@ -3316,7 +3331,6 @@ test.describe("TECH Dashboard smoke", () => {
         ).toBeLessThanOrEqual(1);
       }
       expect(g.paraWidth, `width ${width}: prose keeps a real measure`).toBeGreaterThan(400);
-      expect(g.paraWidth).toBeLessThanOrEqual(707);
       expect(g.overflow).toBeLessThanOrEqual(0);
     }
   });
@@ -3790,6 +3804,9 @@ test.describe("TECH Dashboard smoke", () => {
   test("sidebar category labels stay readable and only marquee when needed", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
 
     const copilotItem = page.locator('a.side-item[href="/c/copilot"]').first();
     const opencodeItem = page.locator('a.side-item[href="/c/opencode"]').first();
@@ -3819,9 +3836,24 @@ test.describe("TECH Dashboard smoke", () => {
     expect(labelMetrics.height, "label should not wrap onto multiple lines").toBeLessThanOrEqual(
       labelMetrics.lineHeight + 2,
     );
+    // From 1360px the category rail is clamp(216px, 15vw, 220px) (48b10f12,
+    // 2026-12-21): the longest label may be ellipsised at rest. It must then
+    // carry data-marquee so hover/focus reveals it, and only then.
     const needsMarquee = marqueeScrollWidth - labelMetrics.clientWidth > 1;
-    expect(needsMarquee, "the standard desktop sidebar shows the longest label at rest").toBe(false);
-    expect(await opencodeItem.getAttribute("data-marquee")).toBeNull();
+    // The marquee is set up after the first frame and again after fonts load.
+    await expect
+      .poll(
+        async () => (await opencodeItem.getAttribute("data-marquee")) !== null,
+        { message: "data-marquee is set exactly when the label overflows" },
+      )
+      .toBe(needsMarquee);
+    if (needsMarquee) {
+      await expect(marquee).toHaveCSS("text-overflow", "ellipsis");
+      await opencodeItem.hover();
+      await expect(marquee).toHaveCSS("animation-name", "side-label-marquee");
+      await page.mouse.move(5, 5);
+    }
+    await expect(copilotItem, "a label that fits never marquees").not.toHaveAttribute("data-marquee");
     const sidebarGeometry = await opencodeItem.evaluate((item) => {
       const box = (selector: string) => {
         const rect = item.querySelector(selector)?.getBoundingClientRect();
@@ -3848,10 +3880,6 @@ test.describe("TECH Dashboard smoke", () => {
     expect(sidebarSpark.right).toBeLessThanOrEqual(sidebarCount.left + 1);
     expect(sidebarCount.right).toBeLessThanOrEqual(sidebarGeometry.item.right + 1);
 
-    expect(
-      marqueeScrollWidth,
-      "the expanded sidebar should show the longest category label without clipping",
-    ).toBeLessThanOrEqual(labelMetrics.clientWidth + 1);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -9407,10 +9435,11 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(hits.first().locator(".search-hit-title")).toContainText(LOCALIZED_TITLE);
   });
 
-  test("detail body prose keeps a readable line measure on wide screens", async ({ page }) => {
-    // 実測 2026-08-08: measure 制限なしでは本文の行長が 1440px で約 52 全角字、
-    // 1920px で約 66 字に達していた (日本語の快適域は 35〜45 字)。流し込み
-    // テキストは 706px (≈45.5 字 @15.5px) を上限に固定する。
+  test("detail body prose fills the article panel on wide screens", async ({ page }) => {
+    // 2026-12-21: 40em / 706px の measure 上限を廃止し、本文は .ed-body の
+    // 内側幅（タイトル・AI 要約・対話と同じ 32px ガター間）いっぱいに流す。
+    // 1680px canvas と左右レールが記事パネル自体の幅を抑えるため、
+    // 本文幅は .ed-body の content box と一致することを確かめる。
     // 最新 entry は本文が queue 未生成のことが多く、Timeline 先頭へ飛ぶと
     // .ed-body-prose が存在せず検証が空振りする。live index と bodies.json の
     // 積集合から本文持ち entry をデータ導出する (live ID は pin しない)。
@@ -9442,8 +9471,17 @@ test.describe("TECH Dashboard smoke", () => {
     // 可視の JA prose に限定する。
     const prose = page.locator(".ed-body-prose.i18n-ja p").first();
     await expect(prose, "body-bearing entry renders prose").toBeVisible();
-    const width = await prose.evaluate((el) => el.getBoundingClientRect().width);
-    expect(width, "prose line measure stays readable").toBeLessThanOrEqual(710);
+    const { width, bodyInnerWidth } = await prose.evaluate((el) => {
+      const body = el.closest<HTMLElement>(".ed-body")!;
+      const style = getComputedStyle(body);
+      return {
+        width: el.getBoundingClientRect().width,
+        bodyInnerWidth: body.clientWidth
+          - Number.parseFloat(style.paddingLeft)
+          - Number.parseFloat(style.paddingRight),
+      };
+    });
+    expect(Math.abs(width - bodyInnerWidth), "prose fills the .ed-body content box").toBeLessThanOrEqual(1);
     expect(width, "prose does not collapse").toBeGreaterThan(400);
   });
 
@@ -13881,8 +13919,10 @@ test.describe("TECH Dashboard smoke", () => {
         leftGap: notes.left - header.left,
       };
     });
-    expect(wide.chat, "a wide page does not stretch the dialogue past 40em").toBeCloseTo(640, 0);
-    if (wide.prose !== null) expect(Math.abs(wide.chat - wide.prose)).toBeLessThanOrEqual(1);
+    // The dialogue fills the panel exactly as the prose does (no fixed measure).
+    if (wide.prose !== null) {
+      expect(Math.abs(wide.chat - wide.prose), "the dialogue spans the prose width").toBeLessThanOrEqual(1);
+    }
     if (wide.proseLeft !== null) {
       expect(Math.abs(wide.chatLeft - wide.proseLeft), "the dialogue starts on the prose edge")
         .toBeLessThanOrEqual(1);

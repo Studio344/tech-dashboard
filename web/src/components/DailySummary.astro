@@ -1420,8 +1420,19 @@ const catColorOf = (slug: string): string =>
     // hover-only open as closed.
     let pressFoundOpen: boolean | null = null;
 
+    // True from a pointer press inside the board until its click (or a cancel
+    // or key). A tap's emulated mousedown moves focus to the tapped row's
+    // button before mouseup and click; if focusout closed the open row there,
+    // the rows above would collapse and the click would land on a row further
+    // down. During a press the click decides instead (see focusout below).
+    let pressInBoard = false;
+    board.addEventListener("pointercancel", () => {
+      pressInBoard = false;
+    });
+
     board.addEventListener("pointerdown", (event) => {
       lastPointerType = event.pointerType;
+      pressInBoard = true;
       if (event.pointerType === "mouse") {
         pressFoundOpen = null;
         return;
@@ -1470,6 +1481,7 @@ const catColorOf = (slug: string): string =>
       pressFoundOpen = null;
     });
     board.addEventListener("keydown", (event) => {
+      pressInBoard = false;
       if (event.key !== "Escape" || !openRow) return;
       if (!openRow.contains(event.target as Node)) return;
       close(true);
@@ -1479,10 +1491,14 @@ const catColorOf = (slug: string): string =>
       const next = event.relatedTarget;
       if (next instanceof Node && openRow.contains(next)) return;
       // Hover-opened rows close on pointer leave; only close here when focus
-      // actually moved somewhere else (keyboard tabbing past the row).
+      // actually moved somewhere else (keyboard tabbing past the row). Focus
+      // moved to another row by a pointer press is left to that press's click,
+      // so the layout does not shift between mousedown and click.
+      if (pressInBoard && next instanceof Node && board.contains(next)) return;
       if (next instanceof Node) close();
     });
     document.addEventListener("click", (event) => {
+      pressInBoard = false;
       if (openRow && !openRow.contains(event.target as Node)) close();
     });
     window.addEventListener("resize", () => {

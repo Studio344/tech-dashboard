@@ -843,11 +843,15 @@ test.describe("TECH Dashboard smoke", () => {
     expect(expectedTone, "featured importance level should map to an explicit tone").toBe(decisionLinks.importanceTone);
     expect(decisionLinks.importanceClass).toContain("importance-badge");
     expect(decisionLinks.importanceClass).toContain(expectedTone);
+    // Hybrid lead kicker since 2026-12-10 (2ab6b861): "Spotlight · <category>
+    // · <importance>" replaced the "summary-ready priority pick" phrase. The
+    // same contract is asserted in "Spotlight copy describes priority without
+    // claiming newest".
     await expect(page.locator(".featured-label .i18n-ja")).toContainText(
-      "Spotlight · 要約済みの優先候補",
+      /^Spotlight · .+ · 重要度 (High|Medium|Info)$/,
     );
     await expect(page.locator(".featured-label .i18n-en")).toContainText(
-      "Spotlight · summary-ready priority pick",
+      /^Spotlight · .+ · (High priority|Medium priority|Informational)$/,
     );
     await expect(page.locator(".featured-label")).not.toContainText(/編集部選定|editor pick/i);
     await expect(page.locator(".top-rank-title .i18n-ja")).toContainText("次に見る Top 3");
@@ -855,8 +859,10 @@ test.describe("TECH Dashboard smoke", () => {
       "Next 3 to review",
     );
     await expect(page.locator(".featured-freshness:not(.stale)")).toHaveCount(0);
+    // The kicker names the importance level ("重要度 High" / "High priority")
+    // but still carries no ranking claim, selection rationale or authority.
     await expect(page.locator(".featured-label")).not.toContainText(
-      /優先度トップ|top priority update|選定根拠|Selection basis|公式|Official|重要度|importance/i,
+      /優先度トップ|top priority update|選定根拠|Selection basis|公式|Official|importance/i,
     );
     await expect(page.locator(".top-rank-sub .i18n-ja")).toContainText(
       "話題と source の重複を抑制",
@@ -909,8 +915,11 @@ test.describe("TECH Dashboard smoke", () => {
       };
     });
     expect(featuredTrustOrder, "Spotlight title, trust metadata, and summary are rendered").not.toBeNull();
-    expect(featuredTrustOrder!.titleTop).toBeLessThan(featuredTrustOrder!.metaTop);
-    expect(featuredTrustOrder!.metaTop).toBeLessThan(featuredTrustOrder!.summaryTop);
+    // Hybrid lead (2ab6b861, hybrid.css `.hd-lead` order 1/2/3 from 721px):
+    // title, then the ruled summary, then the trust metadata as the panel's
+    // footer row. Before the hybrid lead the metadata sat above the summary.
+    expect(featuredTrustOrder!.titleTop).toBeLessThan(featuredTrustOrder!.summaryTop);
+    expect(featuredTrustOrder!.summaryTop).toBeLessThan(featuredTrustOrder!.metaTop);
     expect(featuredTrustOrder!.metaBottom, "Spotlight trust metadata stays inside the 900px fold").toBeLessThanOrEqual(featuredTrustOrder!.viewportHeight);
   });
 

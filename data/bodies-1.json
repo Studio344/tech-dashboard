@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T22:30:49.506Z",
+  "generatedAt": "2026-12-22T22:46:33.239Z",
   "count": 454,
   "bodies": {
     "6dc2b77d59f9e2ab": {
@@ -16650,7 +16650,39 @@
       "bodyJa": "## SARIFアップロードの完了通知\n\nGitHubのコードスキャンで、SARIFアップロードの処理が終わったタイミングをWebhookで把握できるようになった。これまでのようにAPIをポーリングして状態を確認する必要がなく、連携ツールの実装を簡素化できる。\n\n## completedイベントの動作\n\n通知を担うのは code_scanning_analysis Webhook である。処理が終了すると completed イベントが送信され、これは処理が成功した場合も失敗した場合も同様に発行される。\n\n連携側はこのイベントを待つことで、アップロードが完了する前に個々のアラートへ反応してしまう事態を避けられる。処理の完了を起点に後続の動作を組み立てられる点が、この機能の使いどころといえる。\n\n## 成功時と失敗時のペイロード\n\n処理が成功した場合、ペイロードにはそのアップロードに対応する analyses を参照するための API URL が含まれる。処理の結果として生成されたアラートは、API経由でも取得できる。\n\n処理が失敗した場合、ペイロードにはサニタイズされたエラーメッセージが含まれる。失敗の理由を連携側で受け取れる形になっている。\n\nさらに、アップロードが GitHub Actions から行われたものであれば、ペイロードに workflow run の詳細も含まれる。これにより、アップロードをそれを生成した実行と突き合わせられると説明されている。\n\n## 提供状況と始め方\n\nこのWebhookは GitHub.com で public preview として提供されている。利用するには、Webhook を設定し、code_scanning_analysis をサブスクライブする。",
       "bodyEn": "## Webhook for SARIF Processing\n\nGitHub code scanning now offers a way to learn when a SARIF upload has finished processing without polling the API. This matters for integrations that need to know when results are ready rather than reacting to alerts while an upload is still in progress.\n\nThe mechanism is the code_scanning_analysis webhook. According to the announcement, it sends a completed event when processing ends, whether it succeeds or fails.\n\n## Waiting for the Completed Event\n\nThe announcement says an integration can wait for this event instead of reacting to individual alerts before the upload has finished. That changes the pattern from checking status repeatedly to receiving a single notification at the end of processing.\n\nThe event fires on both outcomes, so a consumer receives a signal even when the upload does not process cleanly. The notification itself marks the end of processing, and the payload carries the details that depend on the result.\n\n## What the Payload Contains\n\nIf processing succeeds, the payload includes an API URL for the analyses from that upload. The announcement also notes that the resulting alerts are available through the API.\n\nIf processing fails, the payload includes sanitized error messages. The source does not describe what those messages contain beyond that they are sanitized.\n\nWhen the upload came from GitHub Actions, the payload includes workflow run details. The stated purpose is to let you match the upload to the run that produced it.\n\n## Availability and Setup\n\nThe webhook is in public preview on GitHub.com. To get started, set up a webhook and subscribe to code_scanning_analysis.\n\nIn short, the change replaces status polling with an event-driven signal that reports success or failure, links to the resulting analyses when processing succeeds, and ties Actions-based uploads back to their workflow runs.",
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-21T14:37:24.027Z"
+      "generatedAt": "2026-12-21T14:37:24.027Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、普段の作業だと何が変わるの？ コードスキャンを使っている人にはどう便利なのかな。",
+          "en": "So what changes in day-to-day work? How does this help people who use code scanning?"
+        },
+        {
+          "s": "b",
+          "ja": "SARIFアップロードの処理が終わったかを、APIに何度も確認しに行かなくても分かるようになります。処理が終わると completed イベントが届きます。",
+          "en": "You no longer have to keep polling the API to see if a SARIF upload is done. A completed event arrives when processing ends."
+        },
+        {
+          "s": "a",
+          "ja": "前は、終わったかどうかをどうやって知ってたの？ 成功も失敗も分かるのかな。",
+          "en": "How did people find out before? And does it tell us about both success and failure?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、従来はAPIをポーリングする必要があったと読めます。今回は成功でも失敗でも通知され、成功時は解析のAPI URL、失敗時は無害化されたエラーメッセージが付きます。",
+          "en": "This article implies you had to poll the API before. Now you're notified on success or failure, with an analyses API URL or sanitized error messages."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、終わりの合図を待ってから動けるってことだね。個別のアラートに反応しなくていいのかな。",
+          "en": "So the big win is waiting for the finish signal, right? No need to react to individual alerts."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。GitHub Actions経由なら、どの実行のアップロードかも照合できます。まだGitHub.comでパブリックプレビューなので、その点は注目です。",
+          "en": "Right. From GitHub Actions, you can also match an upload to its workflow run. It's in public preview on GitHub.com, so that's worth watching."
+        }
+      ]
     },
     "c716f7d528d76d08": {
       "bodyJa": "## GPT-Adaがプライベートプレビューに\n\nOpenAIのGPT-Adaが、GitHub Copilotでプライベートプレビューとして一部の顧客向けに提供開始された。複雑で長時間にわたるコーディング作業を想定したモデルとされ、利用可能になった顧客はモデルピッカーから選べる。\n\n## 長時間の作業を想定した設計\n\nGPT-Adaは、複雑で長期にわたるコーディング作業向けに作られていると説明されている。従来のやり方で行き詰まった場面では、前提を疑い、別の選択肢を探るという。\n\nまた、複数のエージェントを連携させ、大規模なコードベースにまたがる微妙な不具合の原因をたどり、修正案を比較できるとされる。さらに、実際の制約に照らしてアイデアを試し、その結果を次の試行に生かしながら、自律的に作業を続けられるという。\n\n## モデルピッカーと管理者設定\n\nプレビューへのアクセスを得た後は、GitHub Copilotの対応する各機能のモデルピッカーからGPT-Adaを選択できる。ただし、対応する機能の一覧は、元の告知では本文に示されていない。\n\nプレビューに参加する組織の管理者は、Copilot設定のモデルポリシーを通じて、ユーザーのアクセスを管理できる。\n\n## 対象はBusinessとEnterpriseの一部\n\n提供は、Copilot BusinessおよびEnterpriseの顧客から選ばれた一部のグループで始まる。この形で始める理由として、処理能力(キャパシティ)と安全対策(セーフガード)を慎重に拡大していくためと説明されている。\n\n現時点では限定的なプライベートプレビューであり、一般提供の時期や対象の拡大については示されていない。",

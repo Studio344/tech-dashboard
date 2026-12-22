@@ -1640,13 +1640,39 @@ const jsonLd = buildArticleJsonLd({
     max-height: 620px;
     border-radius: 6px;
     overflow: hidden;
-    background: var(--surface);
+    background: #0c0b0a;
+    /* Keeps the scrim's z-index inside the figure, below the title panel
+       that overlaps the lower edge. */
+    isolation: isolate;
   }
+  /* Dark, translucent photo so text baked into an image (white OGP cards
+     with large lettering) never competes with the title panel. contrast()
+     compresses the range toward mid-grey before brightness() lowers it:
+     white lands near 46% and black near 20%, so a white card sinks while an
+     already dark photo or logo keeps most of its value. saturate() keeps
+     the photo's colour, only muted. */
   .ed-hero-img {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
     object-fit: cover;
+    filter: saturate(0.85) contrast(0.6) brightness(0.72);
+    opacity: 0.9;
   }
+  /* Scrim: light at the top so the photo still reads, deepening toward the
+     lower edge the title panel overlaps. Sits under the caption (z-index 2). */
+  .hd-ahero-figure::after {
+    content: "";
+    position: absolute; inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(12, 11, 10, 0.15) 0%,
+      rgba(12, 11, 10, 0.35) 55%,
+      rgba(12, 11, 10, 0.8) 100%
+    );
+  }
+  .hd-ahero.is-img-failed .hd-ahero-figure::after { display: none; }
   .hd-ahero-figure figcaption {
     position: absolute; right: 12px; top: 10px; z-index: 2;
     font-size: 11px; color: #fff;
@@ -1880,23 +1906,16 @@ const jsonLd = buildArticleJsonLd({
 
   /* BODY */
   .ed-body { padding: 28px 32px 8px; }
-  /* Start-aligned, not centered: the prose keeps its 40em / 68ch measure but
-     starts on the same 32px gutter as the title block and the AI summary above,
-     so the whole article column shares one left edge on wide screens. */
+  /* The prose fills the panel between the same 32px gutters as the title block,
+     the AI summary above and the dialogue below, so every block in the article
+     panel shares one left and one right edge (no fixed measure, 2026-12-21). */
   .ed-body-prose {
-    max-width: 40em;
     margin-inline: 0;
     font-size: 16px;
     line-height: 1.85;
   }
   .ed-body-prose.i18n-en {
-    max-width: 68ch;
     line-height: 1.75;
-  }
-  .ed-body-note,
-  .ed-pullquote,
-  .ed-divider {
-    max-width: 640px;
   }
   .ed-sec-h {
     margin: 38px 0 16px;
@@ -1989,7 +2008,7 @@ const jsonLd = buildArticleJsonLd({
     border-radius: 10px; background: var(--bg-2);
     color: var(--muted); font-size: 13px;
   }
-  /* The prose and its supporting text share the same start-aligned measure. */
+  /* The prose and its supporting text share the same full panel width. */
   .ed-body-note,
   .ed-pullquote,
   .ed-divider {
@@ -2133,8 +2152,7 @@ const jsonLd = buildArticleJsonLd({
     color: var(--important);
   }
   .ed-disclaim {
-    max-width: 640px;
-    /* Same 32px start gutter as the AI summary above and the prose below. */
+    /* Same 32px gutters as the AI summary above and the prose below. */
     margin: 12px 32px 0;
     color: var(--muted);
     font-size: 12px;

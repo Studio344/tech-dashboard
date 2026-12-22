@@ -3,9 +3,111 @@ import { describe, expect, it } from "vitest";
 import {
   dailyBoardBaseDayKey,
   dailyBoardEmptyReason,
+  dailyBoardScope,
   dailyDisplayCount,
   dailyEntryCount,
+  pickDailyBoardRows,
+  type DailyBoardPolicy,
 } from "../web/src/lib/daily-summary.ts";
+
+type Story = { id: string; source: string; lane: string; release?: string };
+const policy = (overrides: Partial<DailyBoardPolicy<Story>> = {}): DailyBoardPolicy<Story> => ({
+  sourceOf: (story) => story.source,
+  releaseKeyOf: (story) => (story.release ? `${story.source}::${story.release}` : null),
+  isMuted: (story) => story.lane === "local-llm",
+  visibleLimit: 3,
+  mutedLimit: 2,
+  maxPerSource: 2,
+  ...overrides,
+});
+const story = (id: string, lane = "llm", source = id, release?: string): Story => ({
+  id,
+  source,
+  lane,
+  release,
+});
+const ids = (rows: ReturnType<typeof pickDailyBoardRows<Story>>) =>
+  rows.map((row) => `${row.dayKey}:${row.entry.id}${row.muted ? "(m)" : ""}`);
+
+describe("pickDailyBoardRows", () => {
+  it("keeps a full base day to itself", () => {
+    const rows = pickDailyBoardRows(
+      [
+        { dayKey: "12-20", entries: [story("a"), story("b"), story("c"), story("d")] },
+        { dayKey: "12-19", entries: [story("e")] },
+      ],
+      policy(),
+    );
+    expect(ids(rows)).toEqual(["12-20:a", "12-20:b", "12-20:c"]);
+  });
+
+  it("backfills older days when the base day only has muted-lane stories", () => {
+    // 2026-12-20 regression: the only story of the day was in Local Models,
+    // which the category filter hides by default, so the board showed nothing.
+    const rows = pickDailyBoardRows(
+      [
+        { dayKey: "12-20", entries: [story("ollama", "local-llm")] },
+        { dayKey: "12-19", entries: [story("x"), story("y")] },
+        { dayKey: "12-18", entries: [story("z"), story("w")] },
+      ],
+      policy(),
+    );
+    expect(ids(rows)).toEqual(["12-20:ollama(m)", "12-19:x", "12-19:y", "12-18:z"]);
+    expect(rows.filter((row) => !row.muted)).toHaveLength(3);
+  });
+
+  it("ranks the base day first and stops at the first day that fills the board", () => {
+    const rows = pickDailyBoardRows(
+      [
+        { dayKey: "12-20", entries: [story("a")] },
+        { dayKey: "12-19", entries: [story("b"), story("c"), story("m", "local-llm")] },
+        { dayKey: "12-18", entries: [story("d")] },
+      ],
+      policy(),
+    );
+    expect(ids(rows)).toEqual(["12-20:a", "12-19:b", "12-19:c", "12-19:m(m)"]);
+  });
+
+  it("folds release siblings only within one day and caps rows per source", () => {
+    const rows = pickDailyBoardRows(
+      [
+        {
+          dayKey: "12-20",
+          entries: [
+            story("r1", "llm", "gh", "cli"),
+            story("r2", "llm", "gh", "cli"),
+            story("s1", "llm", "blog"),
+          ],
+        },
+        {
+          dayKey: "12-19",
+          entries: [story("r3", "llm", "gh", "cli"), story("s2", "llm", "blog"), story("s3", "llm", "blog")],
+        },
+      ],
+      policy({ visibleLimit: 5 }),
+    );
+    expect(ids(rows)).toEqual(["12-20:r1", "12-20:s1", "12-19:r3", "12-19:s2"]);
+    expect(rows[0]!.siblingCount).toBe(1);
+    expect(rows[2]!.siblingCount).toBe(0);
+  });
+
+  it("returns no rows only when the whole window is empty", () => {
+    expect(pickDailyBoardRows([{ dayKey: "12-20", entries: [] }], policy())).toEqual([]);
+  });
+});
+
+describe("dailyBoardScope", () => {
+  it("reads 'today' only when every row is from the current day", () => {
+    expect(dailyBoardScope(["12-20", "12-20"], "12-20", "12-20")).toBe("today");
+    expect(dailyBoardScope(["12-20", "12-19"], "12-20", "12-20")).toBe("latest");
+    expect(dailyBoardScope(["12-19"], "12-20", "12-19")).toBe("latest");
+  });
+
+  it("falls back to the base day when nothing is picked", () => {
+    expect(dailyBoardScope([], "12-20", "12-20")).toBe("today");
+    expect(dailyBoardScope([], "12-20", "12-19")).toBe("latest");
+  });
+});
 
 describe("dailyEntryCount", () => {
   it("counts only entries in the requested day bucket", () => {

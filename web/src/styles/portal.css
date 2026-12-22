@@ -26,10 +26,12 @@
   --tutorial-bg: #4d2d0a;
   --layer-verification: 140;
   --layer-toast: 150;
-  /* Every page shares one 1560px canvas: article pages fit the 640px prose,
+  /* Every page shares one 1680px canvas: article pages fit the panel-wide prose,
      its gutters and both rails, and the timeline, list and lane pages match it.
-     Header, crumb and footer follow the same canvas. */
-  --content-max: 1560px;
+     Header, crumb and footer follow the same canvas. The rails stop at their
+     clamp() maximums well below this width, so the extra width goes to the
+     main column (home: 3 card columns ~307px wide at 1920px viewports). */
+  --content-max: 1680px;
   --page-gutter: 24px;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
 }
@@ -1749,10 +1751,13 @@ html.motion-ready [data-reveal].is-visible {
   max-width: var(--content-max);
   margin: 0 auto;
   display: grid;
+  /* Narrow category rail, wider right rail (2026-12-21): the right rail
+     carries the Daily Summary and the top-story titles, which read better
+     wide; the category list fits in 216-220px with its names ellipsised. */
   grid-template-columns:
-    clamp(236px, 17vw, 252px)
+    clamp(216px, 15vw, 220px)
     minmax(0, 1fr)
-    clamp(232px, 16vw, 252px);
+    clamp(240px, 18vw, 296px);
   gap: 20px;
   padding: 16px var(--page-gutter) 48px;
 }
@@ -4602,7 +4607,7 @@ body {
 
   @media (max-width: 1359px) and (min-width: 1101px) {
     .layout.categories-layout {
-      grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr);
+      grid-template-columns: 216px minmax(0, 1fr);
     }
   }
 
@@ -4648,7 +4653,7 @@ body {
 
 @media (max-width: 1359px) and (min-width: 1181px) {
   .layout:not(.lane-layout):has(> aside.right:not(:empty)) {
-    grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr);
+    grid-template-columns: 216px minmax(0, 1fr);
     gap: 16px;
     padding: 12px 16px 42px;
   }
@@ -4660,7 +4665,7 @@ body {
 
   .layout:not(.lane-layout):has(> aside.right.home-right),
   .layout:not(.lane-layout):has(> aside.right.status-insights) {
-    grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr) 220px;
+    grid-template-columns: 216px minmax(0, 1fr) 240px;
   }
 
   .layout:not(.lane-layout) > aside.right.home-right {
@@ -4704,7 +4709,7 @@ body {
 .layout:has(> main.home-main) {
   /* Must match the base .layout rail track and gap (and the 1181-1359px
      override below), so the overflowing track lands on the rail track. */
-  --home-rail-w: clamp(232px, 16vw, 252px);
+  --home-rail-w: clamp(240px, 18vw, 296px);
   --home-rail-gap: 20px;
 }
 
@@ -4721,9 +4726,9 @@ main.home-main > aside.home-right > .digest {
 
 @media (min-width: 1181px) and (max-width: 1359px) {
   .layout:not(.lane-layout):has(> main.home-main) {
-    --home-rail-w: 220px;
+    --home-rail-w: 240px;
     --home-rail-gap: 16px;
-    grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr) var(--home-rail-w);
+    grid-template-columns: 216px minmax(0, 1fr) var(--home-rail-w);
     gap: var(--home-rail-gap);
     padding: 12px 16px 42px;
   }
@@ -4761,7 +4766,7 @@ main.home-main > aside.home-right > .digest {
     padding: 0;
   }
 
-  /* Category filter in the ~220-252px rail: the compact index chips the
+  /* Category filter in the ~240-296px rail: the compact index chips the
      phone layout uses (see the max-width: 768px rules), one lane per row
      like the Daily Summary category index above it. Two columns would cut
      long labels (OpenHands/OpenCode, Papers/Benchmarks) to ~70px, and
@@ -4858,8 +4863,8 @@ main.home-main > aside.home-right > .digest {
   }
 }
 
-/* Article prose retains its reading measure; give long-form source context
-   the spare column instead of leaving it inside an oversized article panel. */
+/* Give long-form source context the spare column instead of leaving it
+   inside an oversized article panel; the prose fills the 960px panel. */
 @media (min-width: 901px) and (max-width: 1180px) {
   .layout.entry-layout:has(> aside.right:not(:empty)) {
     grid-template-columns: minmax(0, 1fr);
@@ -4878,7 +4883,7 @@ main.home-main > aside.home-right > .digest {
 
 @media (min-width: 1181px) and (max-width: 1359px) {
   .layout.entry-layout:has(> aside.right:not(:empty)) {
-    grid-template-columns: clamp(236px, 18vw, 244px) minmax(0, 1fr) 220px;
+    grid-template-columns: 216px minmax(0, 1fr) 240px;
   }
 
   .layout.entry-layout:has(> aside.right:not(:empty))
@@ -4889,10 +4894,13 @@ main.home-main > aside.home-right > .digest {
 
 @media (min-width: 1360px) {
   .layout.entry-layout {
+    /* The category rail matches the other pages; the right rail takes the
+       width the category rail gave up, so the article column (and the prose
+       that fills it) stays as wide as before (2026-12-21). */
     grid-template-columns:
-      clamp(236px, 17vw, 252px)
+      clamp(216px, 15vw, 220px)
       minmax(0, 1fr)
-      clamp(232px, 20vw, 360px);
+      clamp(256px, 22vw, 392px);
   }
 }
 
@@ -4918,16 +4926,27 @@ main.home-main > aside.home-right > .digest {
    height, and a 12px gap. Until it sticks, the rail starts lower than its
    sticky top (the full-width hero sits above the layout), so the height is
    taken from its live top (--entry-rail-live-top, set by the article script);
-   a rail that starts below the button is 0px tall until it scrolls up. */
+   Floor (2026-12-20): a tall hero can start the rail at or below the
+   viewport bottom (seen around 1181px), which made that height 0px and the
+   rail vanish. The rail now keeps at least --entry-rail-min-h (never more
+   than its stuck height) and scrolls inside; its lower part sits below the
+   fold until the page scrolls, like any other in-flow content. */
 @media (min-width: 1181px) {
   .layout.entry-layout:has(> aside.right:not(:empty)) > aside.right {
+    --entry-rail-min-h: min(
+      280px,
+      calc(100dvh - var(--entry-rail-top) - var(--entry-fab-bottom, 24px) - 64px)
+    );
     position: sticky;
     top: var(--entry-rail-top);
-    max-height: calc(
-      100dvh
-      - max(var(--entry-rail-top), var(--entry-rail-live-top, 0px))
-      - var(--entry-fab-bottom, 24px)
-      - 64px
+    max-height: max(
+      var(--entry-rail-min-h),
+      calc(
+        100dvh
+        - max(var(--entry-rail-top), var(--entry-rail-live-top, 0px))
+        - var(--entry-fab-bottom, 24px)
+        - 64px
+      )
     );
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -6351,12 +6370,11 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   --poko-nose: #534d43;
   --poko-pouch: #dfa21d;
   --poko-pouch-shadow: #a87717;
-  /* Same measure and start gutter as .ed-body-prose (40em JA, 68ch EN at 16px),
-     so the divider and the bubbles line up with the text above them. */
-  --chat-measure: 40em;
+  /* Same 32px gutters as .ed-body-prose, which fills the panel, so the divider
+     and the bubbles span the same width as the text above them. */
   --chat-gutter: 32px;
   box-sizing: border-box;
-  inline-size: min(100% - 2 * var(--chat-gutter), var(--chat-measure));
+  inline-size: calc(100% - 2 * var(--chat-gutter));
   /* No outer panel: a hairline alone separates the dialogue from the prose,
      which already ends with its own spacing. */
   margin: 8px var(--chat-gutter) 30px;
@@ -6364,8 +6382,6 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   border-top: 1px solid var(--border);
   font-size: 16px;
 }
-
-html[data-lang="en"] .ed-chat { --chat-measure: 68ch; }
 
 .ed-chat-sprite {
   position: absolute;

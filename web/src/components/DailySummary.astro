@@ -14,6 +14,8 @@ import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
 import {
   dailyBoardBaseDayKey,
   dailyBoardEmptyReason,
+  dailyBoardScope,
+  pickDailyBoardRows,
   dailyDisplayCount,
   dailyEntryCount,
 } from "../lib/daily-summary.ts";
@@ -172,60 +174,68 @@ function releaseStem(title: string): string {
   return stem;
 }
 
-const publishableBaseDayEntries = baseDayBoardEntries.filter(isPublishableEntry);
-const sortedToday = [...publishableBaseDayEntries].sort((a, b) => {
-  const imp = effectiveImportance(b) - effectiveImportance(a);
-  if (imp !== 0) return imp;
-  const tw = typeWeight(b.sourceType) - typeWeight(a.sourceType);
-  if (tw !== 0) return tw;
-  return (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "");
-});
+const rankBoardEntries = (dayEntries: readonly NormalizedEntry[]): NormalizedEntry[] =>
+  dayEntries.filter(isPublishableEntry).sort((a, b) => {
+    const imp = effectiveImportance(b) - effectiveImportance(a);
+    if (imp !== 0) return imp;
+    const tw = typeWeight(b.sourceType) - typeWeight(a.sourceType);
+    if (tw !== 0) return tw;
+    return (b.publishedAt ?? "").localeCompare(a.publishedAt ?? "");
+  });
 
-// Group successive release/changelog rows that share (source, stem).
 // The board honors the Timeline category filter: rows in default-muted lanes
 // are rendered but hidden (CSS), so a reader who enables that lane sees them
 // in rank order. The visible cap therefore counts only unmuted rows, and the
 // muted ones get their own smaller cap so the markup stays bounded.
+// The base day ranks first; when it has fewer than VISIBLE_BOARD_LIMIT rows
+// outside muted lanes, earlier days with stories fill in (newest first) so
+// the filter, or a quiet day, can never leave the board empty while older
+// stories exist. The picker stops at the first day that fills the board.
 const VISIBLE_BOARD_LIMIT = 10;
 const MUTED_BOARD_LIMIT = 8;
-type BoardItem = { entry: NormalizedEntry; siblingCount: number; muted: boolean };
-const seenStems = new Map<string, number>(); // key -> first index in topUpdates
-const sourceRows = new Map<string, number>();
-const topUpdates: BoardItem[] = [];
-let visibleRows = 0;
-let mutedRows = 0;
-for (const e of sortedToday) {
-  const isRel = e.sourceType === "release" || e.sourceType === "changelog";
-  let releaseKey = "";
-  if (isRel) {
-    releaseKey = `${e.source}::${releaseStem(e.title) || e.source}`;
-    const idx = seenStems.get(releaseKey);
-    if (idx !== undefined) {
-      topUpdates[idx]!.siblingCount += 1;
-      continue;
-    }
-  }
-  if ((sourceRows.get(e.source) ?? 0) >= 2) continue;
-  const muted = isDefaultMutedCategory(e.category);
-  // Each lane fills its own budget; a full muted budget must not stop the scan
-  // for further visible rows (and vice versa).
-  if (muted ? mutedRows >= MUTED_BOARD_LIMIT : visibleRows >= VISIBLE_BOARD_LIMIT) {
-    continue;
-  }
-  if (releaseKey) seenStems.set(releaseKey, topUpdates.length);
-  topUpdates.push({ entry: e, siblingCount: 0, muted });
-  sourceRows.set(e.source, (sourceRows.get(e.source) ?? 0) + 1);
-  if (muted) mutedRows += 1;
-  else visibleRows += 1;
-  if (visibleRows >= VISIBLE_BOARD_LIMIT && mutedRows >= MUTED_BOARD_LIMIT) break;
+const boardEntriesByDay = new Map<string, NormalizedEntry[]>();
+for (const entry of boardEntries) {
+  const key = jstDateKey(entry.publishedAt);
+  if (key >= baseDayKey) continue;
+  const bucket = boardEntriesByDay.get(key) ?? [];
+  bucket.push(entry);
+  boardEntriesByDay.set(key, bucket);
 }
-
-const boardItems = topUpdates;
-const boardVisibleCount = visibleRows;
+const boardDays = [
+  { dayKey: baseDayKey, entries: rankBoardEntries(baseDayBoardEntries) },
+  ...[...boardEntriesByDay.keys()]
+    .sort()
+    .reverse()
+    .map((dayKey) => ({ dayKey, entries: rankBoardEntries(boardEntriesByDay.get(dayKey) ?? []) })),
+];
+const boardItems = pickDailyBoardRows(
+  boardDays,
+  {
+    sourceOf: (entry) => entry.source,
+    // Group successive release/changelog rows that share (source, stem).
+    releaseKeyOf: (entry) =>
+      entry.sourceType === "release" || entry.sourceType === "changelog"
+        ? `${entry.source}::${releaseStem(entry.title) || entry.source}`
+        : null,
+    isMuted: (entry) => isDefaultMutedCategory(entry.category),
+    visibleLimit: VISIBLE_BOARD_LIMIT,
+    mutedLimit: MUTED_BOARD_LIMIT,
+    maxPerSource: 2,
+  },
+);
+const boardVisibleCount = boardItems.filter((item) => !item.muted).length;
+const boardScope = dailyBoardScope(
+  boardItems.map((item) => item.dayKey),
+  todayKey,
+  baseDayKey,
+);
 const boardEmptyReason = dailyBoardEmptyReason(
   baseDayBoardEntries.length,
   boardItems.length,
 );
+// Rows backfilled from an earlier day carry their date (M/D, JST).
+const boardRowDayLabel = (dayKey: string): string | null =>
+  dayKey === baseDayKey ? null : `${Number(dayKey.slice(5, 7))}/${Number(dayKey.slice(8, 10))}`;
 
 const catColorOf = (slug: string): string =>
   CATEGORY_META.find((c) => c.slug === slug)?.color ?? "#8a847e";
@@ -336,10 +346,10 @@ const catColorOf = (slug: string): string =>
       </ul>
     </div>
 
-    <div class="panel updates ticker-panel">
+    <div class="panel updates ticker-panel" data-board-scope={boardScope}>
       <div class="panel-title">
-        <span class="i18n-ja">{baseDayIsToday ? "今日の主要な更新" : "直近の主要な更新"}</span>
-        <span class="i18n-en" lang="en">{baseDayIsToday ? "Today's top stories" : "Latest top stories"}</span>
+        <span class="i18n-ja">{boardScope === "today" ? "今日の主要な更新" : "直近の主要な更新"}</span>
+        <span class="i18n-en" lang="en">{boardScope === "today" ? "Today's top stories" : "Latest top stories"}</span>
         <span class="panel-sub">
           <span class="i18n-ja"><span data-board-count>{boardVisibleCount}</span> 件</span>
           <span class="i18n-en" lang="en"><span data-board-count>{boardVisibleCount}</span> items</span>
@@ -370,7 +380,7 @@ const catColorOf = (slug: string): string =>
         </p>
       ) : (
         <ol class="board">
-          {boardItems.map((item) => {
+          {boardItems.map((item, index) => {
             const e = item.entry;
             const isRel = e.sourceType === "release" || e.sourceType === "changelog";
             const isImp = effectiveImportance(e) === 3;
@@ -379,11 +389,13 @@ const catColorOf = (slug: string): string =>
             const summaryJa = summaryForLangWithFallback(e, "ja");
             const summaryEn = summaryForLangWithFallback(e, "en");
             const destination = entryDestination(e);
+            const dayLabel = boardRowDayLabel(item.dayKey);
             return (
               <li
                 style={`--cat-color:${catColorOf(e.category)}`}
                 data-summary-state="ready"
                 data-board-row
+                data-board-day={item.dayKey}
                 data-category={e.category}
                 data-catvis={item.muted ? "muted" : "visible"}
               >
@@ -447,8 +459,70 @@ const catColorOf = (slug: string): string =>
                       {summaryEn.text}
                     </span>
                   )}
-                  <span class="b-src">[{sourceLabel(e.source, e.url)}]</span>
+                  <span class="b-src">[{sourceLabel(e.source, e.url)}{dayLabel && <> · <time class="b-day" datetime={item.dayKey}>{dayLabel}</time></>}]</span>
                 </a>
+                {/* Side column (home, from 1181px) only: the row becomes a
+                    disclosure — a one-line title that opens in place to the
+                    full title, a two-line summary, the source and an explicit
+                    link. Hidden everywhere else; the script below enables it. */}
+                <button
+                  type="button"
+                  class="b-face"
+                  aria-expanded="false"
+                  aria-controls={`board-detail-${index}`}
+                  data-board-face
+                >
+                  <span class="b-num" aria-hidden="true"></span>
+                  <span class="b-cat" title={categoryLabel(e.category)}>{categoryLabel(e.category)}</span>
+                  <span class="b-tags">
+                    {isImp && <span class="t-tag imp">★</span>}
+                    {isRel && <span class="t-tag rel">REL</span>}
+                    {item.siblingCount > 0 && (
+                      <span class="t-tag more">+{item.siblingCount}</span>
+                    )}
+                  </span>
+                  <span class="b-title b-face-title i18n-ja" lang={jaResult.fallbackLang === "en" ? "en" : "ja"}>
+                    {jaResult.text}
+                  </span>
+                  <span class="b-title b-face-title i18n-en" lang={enResult.fallbackLang === "ja" ? "ja" : "en"}>
+                    {enResult.text}
+                  </span>
+                </button>
+                <div class="b-detail" id={`board-detail-${index}`} data-board-detail>
+                  <div class="b-detail-inner">
+                    <p class="b-detail-title i18n-ja" lang={jaResult.fallbackLang === "en" ? "en" : "ja"} aria-hidden="true">
+                      {jaResult.text}
+                    </p>
+                    <p class="b-detail-title i18n-en" lang={enResult.fallbackLang === "ja" ? "ja" : "en"} aria-hidden="true">
+                      {enResult.text}
+                    </p>
+                    {summaryJa.text && (
+                      <p class="b-detail-summary i18n-ja" lang={summaryJa.fallbackLang === "en" ? "en" : "ja"}>
+                        {summaryJa.text}
+                      </p>
+                    )}
+                    {summaryEn.text && (
+                      <p class="b-detail-summary i18n-en" lang={summaryEn.fallbackLang === "ja" ? "ja" : "en"}>
+                        {summaryEn.text}
+                      </p>
+                    )}
+                    <p class="b-detail-meta">
+                      <span class="b-detail-src">{sourceLabel(e.source, e.url)}{dayLabel && <> · <time class="b-day" datetime={item.dayKey}>{dayLabel}</time></>}</span>
+                      <a
+                        class="b-open"
+                        href={destination.href}
+                        target={destination.target}
+                        rel={destination.rel}
+                        data-detail-destination={destination.external ? "source" : "internal"}
+                      >
+                        <span class="i18n-ja">記事を開く →</span>
+                        <span class="i18n-en" lang="en">Open article →</span>
+                        {destination.external && <ExternalLinkHint lang="ja" />}
+                        {destination.external && <ExternalLinkHint lang="en" />}
+                      </a>
+                    </p>
+                  </div>
+                </div>
               </li>
             );
           })}
@@ -926,6 +1000,9 @@ const catColorOf = (slug: string): string =>
       visibility: hidden;
     }
     .panel { padding: 9px 9px; }
+    /* The top stories lead the side column: below the chart and the category
+       index they started ~1070px down the page, out of the first screen. */
+    .digest-body .updates { order: -1; }
     .cat-list { grid-template-columns: minmax(0, 1fr); gap: 3px; }
     .updates.panel { padding-inline: 0; }
     .updates .panel-title { padding-inline: 9px; }
@@ -962,6 +1039,137 @@ const catColorOf = (slug: string): string =>
     }
     .board .b-num { font-size: 10px; line-height: 1.2; }
     .board .b-tags .t-tag { font-size: 9px; line-height: 1.2; padding: 0 4px; }
+  }
+
+  /* Expandable rows (home side column only, 2026-12-20).
+     Closed: meta line + a one-line title. Hover (mouse), tap (touch) or
+     Enter/Space (keyboard) opens one row at a time in place: the full title,
+     a two-line summary, the source and an "open article" link inside the
+     expanded area, so moving onto the link keeps the row open.
+     Layout stability: every open row gets the same height (the tallest
+     detail, --board-detail-h, measured by the script), so when the open row
+     changes the pointer stays inside the row it just opened instead of
+     landing on a neighbour that shifted under it.
+     The script sets [data-board-expand] only at >= 1181px, where the digest
+     sits in the side column; everywhere else the plain link row
+     (a.b-row) is unchanged. */
+  .board .b-face,
+  .board .b-detail { display: none; }
+  @container digest (max-width: 300px) {
+    .board[data-board-expand] > li > .b-row { display: none; }
+    .board[data-board-expand] .b-face {
+      display: grid;
+      grid-template-columns: auto auto 1fr auto;
+      grid-template-areas:
+        "num cat . tags"
+        "title title title title";
+      column-gap: 8px;
+      row-gap: 1px;
+      align-items: center;
+      width: 100%;
+      margin: 0;
+      padding: 6px 9px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: #7cff9a;
+      text-shadow: 0 0 2px rgba(124,255,154,0.5), 0 0 6px rgba(124,255,154,0.2);
+      transition: background 0.12s;
+    }
+    .board[data-board-expand] .b-face:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+    }
+    .board[data-board-expand] > li:hover > .b-face,
+    .board[data-board-expand] > li[data-board-open] > .b-face {
+      background: rgba(124, 255, 154, 0.06);
+    }
+    .board[data-board-expand] .b-face .b-face-title {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    /* Open: the full title takes over in the detail area. The one-line copy
+       stays in the accessibility tree as the button's name. */
+    .board[data-board-expand] > li[data-board-open] .b-face .b-face-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .board[data-board-expand] .b-detail {
+      display: block;
+      height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+    .board[data-board-expand] > li[data-board-open] > .b-detail {
+      height: var(--board-detail-h, auto);
+      visibility: visible;
+      background: rgba(124, 255, 154, 0.06);
+    }
+    .b-detail-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 9px 8px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    .b-detail-title {
+      font-size: 12.5px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #e8ffe9;
+      text-shadow: 0 0 2px rgba(232,255,233,0.6), 0 0 8px rgba(124,255,154,0.25);
+      overflow-wrap: anywhere;
+    }
+    .b-detail-summary {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #7cff9a;
+      opacity: 0.85;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    .b-detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 2px 8px;
+      font-size: 11px;
+    }
+    .b-detail-src {
+      min-width: 0;
+      color: #5ab075;
+      overflow-wrap: anywhere;
+    }
+    .b-open {
+      margin-left: auto;
+      color: #e8ffe9;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      white-space: nowrap;
+    }
+    .b-open:hover { color: #ffffff; }
+    .b-open:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
   }
 
   /* Electronic-signboard (LED ticker) */
@@ -1122,5 +1330,179 @@ const catColorOf = (slug: string): string =>
       );
       observer.observe(digest);
     }
+  }
+
+  // Expandable rows in the home side column (see the CSS above). One row is
+  // open at a time. Mouse: hover opens, leaving the row closes. Touch and
+  // keyboard: the row's button toggles (aria-expanded); Escape closes.
+  const board = digest?.querySelector<HTMLOListElement>(".ticker-panel .board");
+  if (board) {
+    const sideColumn = window.matchMedia("(min-width: 1181px)");
+    let openRow: HTMLLIElement | null = null;
+    // True while openRow was opened by mouse hover and not yet confirmed by a
+    // click, tap or key. Touch taps ignore hover-only state (see click below).
+    let openedByHover = false;
+    let lastPointerType = "";
+
+    const faceOf = (row: HTMLLIElement) =>
+      row.querySelector<HTMLButtonElement>(":scope > [data-board-face]");
+    const isActive = (row: HTMLLIElement) =>
+      board.dataset.boardExpand !== undefined && (faceOf(row)?.getClientRects().length ?? 0) > 0;
+
+    // Every open row gets the height of the tallest detail so switching rows
+    // never shifts the next row out from under the pointer.
+    const measure = () => {
+      let tallest = 0;
+      for (const detail of board.querySelectorAll<HTMLElement>(":scope > li > [data-board-detail]")) {
+        const inner = detail.firstElementChild as HTMLElement | null;
+        if (inner) tallest = Math.max(tallest, inner.scrollHeight);
+      }
+      board.style.setProperty("--board-detail-h", `${Math.ceil(tallest)}px`);
+    };
+
+    const close = (restoreFocus = false) => {
+      const row = openRow;
+      if (!row) return;
+      openRow = null;
+      delete row.dataset.boardOpen;
+      const face = faceOf(row);
+      face?.setAttribute("aria-expanded", "false");
+      if (face && (restoreFocus || row.querySelector("[data-board-detail]")?.contains(document.activeElement))) {
+        face.focus({ preventScroll: true });
+      }
+    };
+
+    const open = (row: HTMLLIElement, byHover = false) => {
+      if (openRow === row) {
+        if (!byHover) openedByHover = false;
+        return;
+      }
+      if (!isActive(row)) return;
+      close();
+      measure();
+      openRow = row;
+      openedByHover = byHover;
+      row.dataset.boardOpen = "";
+      faceOf(row)?.setAttribute("aria-expanded", "true");
+    };
+
+    const rowFrom = (target: EventTarget | null) =>
+      target instanceof Element
+        ? target.closest<HTMLLIElement>(".board > li[data-board-row]")
+        : null;
+
+    const sync = () => {
+      if (sideColumn.matches) {
+        board.dataset.boardExpand = "";
+      } else {
+        close();
+        delete board.dataset.boardExpand;
+      }
+    };
+    sync();
+    sideColumn.addEventListener("change", sync);
+
+    // A tap can be followed by emulated mouse boundary events (the browser
+    // moves its hover point to the tap). Treating those as hover would open the
+    // row and the tap's own click would then close it again, so mouse
+    // hover is ignored briefly after a touch or pen press.
+    const TOUCH_HOVER_GUARD_MS = 800;
+    let lastNonMouseDownAt = Number.NEGATIVE_INFINITY;
+    const isRealMouse = (event: PointerEvent) =>
+      event.pointerType === "mouse"
+      && event.timeStamp - lastNonMouseDownAt > TOUCH_HOVER_GUARD_MS;
+
+    // The time guard alone is not enough: when the next tap lands more than
+    // TOUCH_HOVER_GUARD_MS after the previous one, the emulated mouse can move
+    // its hover point to the new row (pointerover, typed "mouse") and open it
+    // before the tap's click arrives, which then toggled it shut. So a touch or
+    // pen click decides open/close from the state at its own press, counting a
+    // hover-only open as closed.
+    let pressFoundOpen: boolean | null = null;
+
+    // True from a pointer press inside the board until its click (or a cancel
+    // or key). A tap's emulated mousedown moves focus to the tapped row's
+    // button before mouseup and click; if focusout closed the open row there,
+    // the rows above would collapse and the click would land on a row further
+    // down. During a press the click decides instead (see focusout below).
+    let pressInBoard = false;
+    board.addEventListener("pointercancel", () => {
+      pressInBoard = false;
+    });
+
+    board.addEventListener("pointerdown", (event) => {
+      lastPointerType = event.pointerType;
+      pressInBoard = true;
+      if (event.pointerType === "mouse") {
+        pressFoundOpen = null;
+        return;
+      }
+      lastNonMouseDownAt = event.timeStamp;
+      const row = rowFrom(event.target);
+      pressFoundOpen = row !== null && row === openRow && !openedByHover;
+    });
+    board.addEventListener("pointerover", (event) => {
+      if (!isRealMouse(event)) return;
+      const row = rowFrom(event.target);
+      if (row && row.parentElement === board) open(row, true);
+    });
+    board.addEventListener("pointerout", (event) => {
+      if (!isRealMouse(event) || !openRow) return;
+      if (rowFrom(event.target) !== openRow) return;
+      const next = event.relatedTarget;
+      if (next instanceof Node && openRow.contains(next)) return;
+      close();
+    });
+    board.addEventListener("click", (event) => {
+      const face = event.target instanceof Element
+        ? event.target.closest<HTMLButtonElement>("[data-board-face]")
+        : null;
+      const row = face ? rowFrom(face) : null;
+      if (!row) return;
+      // A mouse click on a row that hover already opened keeps it open; the
+      // link inside is the way through. Keyboard (detail 0) toggles. Touch and
+      // pen toggle against the state at their press, where a row that only
+      // hover opened counts as closed, so the tap always opens it.
+      const keyboard = event.detail === 0;
+      if (keyboard) {
+        if (openRow === row) close(true);
+        else open(row);
+      } else if (lastPointerType === "mouse") {
+        open(row);
+      } else {
+        const wasOpen = pressFoundOpen ?? (openRow === row && !openedByHover);
+        if (wasOpen) {
+          if (openRow === row) close();
+        } else {
+          open(row);
+        }
+      }
+      lastPointerType = "";
+      pressFoundOpen = null;
+    });
+    board.addEventListener("keydown", (event) => {
+      pressInBoard = false;
+      if (event.key !== "Escape" || !openRow) return;
+      if (!openRow.contains(event.target as Node)) return;
+      close(true);
+    });
+    board.addEventListener("focusout", (event) => {
+      if (!openRow) return;
+      const next = event.relatedTarget;
+      if (next instanceof Node && openRow.contains(next)) return;
+      // Hover-opened rows close on pointer leave; only close here when focus
+      // actually moved somewhere else (keyboard tabbing past the row). Focus
+      // moved to another row by a pointer press is left to that press's click,
+      // so the layout does not shift between mousedown and click.
+      if (pressInBoard && next instanceof Node && board.contains(next)) return;
+      if (next instanceof Node) close();
+    });
+    document.addEventListener("click", (event) => {
+      pressInBoard = false;
+      if (openRow && !openRow.contains(event.target as Node)) close();
+    });
+    window.addEventListener("resize", () => {
+      if (openRow) measure();
+    });
   }
 </script>

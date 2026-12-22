@@ -29,9 +29,9 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - Home の補足文字 (右カラムの対象範囲の注記、Daily Summary の日付・バッジ凡例・保持期間の注記) を 12px に揃え、凡例は狭い幅で見出しの下へ折り返すようにしました。Ticker は Spotlight に加えて Top 3 と同じ記事も表示せず、右カラムの「過去7日」は英語表示で「Last 7 days」になります。
 - 記事詳細ページ (`/e/<id>/`) の枠幅 (`--content-max`) を 1680px から 1480px に狭めました。トップ・一覧ページの 1360px は変わりません。Header、パンくず、Footer は従来どおり各ページの枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - トップ・一覧ページの枠幅 (`--content-max`) を 1360px から 1480px に広げ、記事詳細ページと同じ幅に揃えました。全ページが 1480px の枠を共有するため、記事詳細ページ用の幅の上書きは削除しました。Header、パンくず、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- 全ページ共通の枠幅 (`--content-max`) を 1480px から 1680px に広げました (1560px を経て一段拡大)。左右レールは従来の上限幅のままで、増えた幅は本文列に入ります (1920px 画面の Home でカード 3 列の各幅が約 267px から約 307px)。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 全ページ共通の枠幅 (`--content-max`) を 1480px から 1560px に広げました。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - arXiv・Knowledge・用語集のレーンページ (`.layout.lane-layout`) が独自の 1240px 上限を持ち、Header・パンくず・ページヒーローと左端がずれていた問題を直しました。レーンページも共通の枠幅を使い、左レールが他の要素と同じ左端から始まります。
-- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。その後、本文の読み幅の上限 (日本語 40em = 640px、英語 68ch) も外し、本文・注記・記事対話 (ポコと TECH ガイド) は記事パネルの左右 32px ガターの間いっぱいに広がり、AI 要約と同じ幅になりました。
+- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。本文の読み幅 (日本語 40em = 640px、英語 68ch) はそのままに、見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。
 - Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。
 - リポジトリを GitHub organization `Studio344` へ移したため、Publisher の実行元チェック、bridge の OIDC 検証 (`PUBLISHER_REPOSITORY` / `PUBLISHER_WORKFLOW_REF`)、「Deploy Workers」の実行条件、本番ヘルスチェックとサイトのリポジトリリンクを `Studio344/tech-dashboard` に合わせました。「Deploy Workers」は target `bridge` で `update_dispatch_token` を選ぶと、environment secret `DISPATCH_TOKEN` を bridge の `GITHUB_DISPATCH_TOKEN` として登録します。
 - bridge の OIDC 検証で、`sub` を GitHub の immutable subject 形式 (owner ID と repository ID 入り) で照合するようにしました。期待値は `PUBLISHER_OIDC_SUBJECT_PREFIX` で設定し、未設定の bridge は `/health` が `503 bridge-misconfigured` を返します。移管後のリポジトリが immutable subject を使っていたため、Publisher が bridge で 401 になっていた問題を直します。
@@ -46,14 +46,32 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
-- Home 右カラム (1181px 以上) の「主要な更新」で、タッチ操作のタップ直後にブラウザが送る擬似的なマウスのホバーを無視するようにしました。これがホバーとして扱われると、タップで開いた行がタップ自身のクリックですぐ閉じることがありました。マウスのホバー展開とキーボード操作の動作は変わりません。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- Home の Daily Summary「今日 / 直近の主要な更新」が記事なしにならないようにしました。対象日の記事がすべて既定ミュートのレーン (例: Local Models の 1 件だけ) だと、カテゴリフィルターで全行が隠れて案内文だけの空パネルになっていました。対象日の行を先頭に置いたまま、表示中のレーンの行が 10 件に満たない間は、記事のある前の日から新しい順に補います (対象日の行は押し出しません)。補った行には出典の後ろに日付 (例: 12/19) を付け、見出しはすべて今日の記事のときだけ「今日の主要な更新」、それ以外は「直近の主要な更新」にします。同シリーズのリリースの「+N」まとめは同じ日の中だけで行います。あわせて右カラム (1181px 以上) では、このパネルを Daily Summary のグラフとカテゴリより上に移しました (CSS の order だけで、ホバー展開の動作は変わりません)。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
 - GitHub Releases の記事は、投稿者アバターの代わりにリポジトリのソーシャルカード (リポジトリページの og:image) を使うようにしました。取得はリポジトリごとに 1 回で、同じリポジトリのリリースすべてで共有します。
 - Publisher の og:image 取得を `worker/src/og-image.ts` に移して改修しました。1 回の実行あたりの上限 `OG_BUDGET_PER_RUN` を 1 から 24 に上げています (同じホストへは 4 件まで)。取得の失敗は種類 (blocked / timeout / no-image / low-quality / http-error / network) ごとに `og.v1` へ記録し、種類に応じた待ち時間 (最初の再試行は 6 時間〜30 日後で、失敗するたびに倍、上限 30 日) の後で再取得します。一度失敗した URL を二度と取得しない以前の動作はなくなりました。YouTube 記事には動画 ID から組み立てた `i.ytimg.com` のサムネイルを使い、arXiv の記事ページは取得しません。データを壊す恐れのあった `npm run ogp:backfill` (`scripts/fetch-missing-ogp.mjs`) は廃止しました。
 - 本番ヘルスチェック (`npm run health:prod`、Worker Health) が summary Queue の滞留を見るようにしました。`data/index.json` の `summaryQueueBacklog` が 1 回の上限 `queueCap` を超えると警告、2 倍以上で失敗にします。2026-11-27 に Cloudflare の Queue が Paused になり backlog が 66〜87 まで積み上がった状態を、どこにもエラーが出ないまま見逃していたためです。
 - 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
 - 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
+
+## 2026-12-23
+
+### 追加
+
+- Home 右カラム (1181px 以上) の「主要な更新」で、各行をその場で開けるようにしました。閉じた行は 1 行のタイトルだけを表示し、開くとタイトル全文、2 行の要約、出典、「記事を開く」リンクが出ます。開くのは同時に 1 行だけで、マウスはホバーで開いて行から離れると閉じ、タップと Enter / Space は行のボタン (`aria-expanded`) で開閉し、Escape で閉じます。開いた行の高さは最も長い内容に揃えるため、行を切り替えても次の行がポインターの下からずれません。1180px 以下は従来どおりリンクの行です。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+
+### 変更
+
+- 全ページ共通の枠幅 (`--content-max`) を 1560px から 1680px に広げました。増えた幅は本文列に入ります (1920px 画面の Home でカード 3 列の各幅が約 267px から約 307px)。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 左右レールの幅を配分し直しました。1680px の枠では左のカテゴリレールを 252px から 220px に狭め、右レールを 252px から 296px に広げて、Daily Summary と「主要な更新」のタイトルに幅を回します (Home、Status などレールのあるページ)。1181〜1359px は 216px / 240px で、本文列の幅は変わりません。記事詳細も同じカテゴリレールを使い、空いた幅は右レール (最大 360px から 392px) に入るため、記事の列幅は変わりません。
+- 記事詳細のヒーロー画像を暗く半透明に表示するようにしました。白地に大きな文字が入った OGP 画像 (Qiita など) が、画像の下端に重なるタイトルパネルと競合していたためです。もともと暗い写真やロゴの見え方はほぼ変わらず、ヒーローの大きさも変わりません。
+- 記事詳細の本文の読み幅の上限 (日本語 40em = 640px、英語 68ch) を外しました。本文・注記・記事対話 (ポコと TECH ガイド) は記事パネルの左右 32px ガターの間いっぱいに広がり、AI 要約と同じ幅になります。
+
+### 修正
+
+- Home の Daily Summary「今日 / 直近の主要な更新」が記事なしにならないようにしました。対象日の記事がすべて既定ミュートのレーン (例: Local Models の 1 件だけ) だと、カテゴリフィルターで全行が隠れて案内文だけの空パネルになっていました。対象日の行を先頭に置いたまま、表示中のレーンの行が 10 件に満たない間は、記事のある前の日から新しい順に補います (対象日の行は押し出しません)。補った行には出典の後ろに日付 (例: 12/19) を付け、見出しはすべて今日の記事のときだけ「今日の主要な更新」、それ以外は「直近の主要な更新」にします。同シリーズのリリースの「+N」まとめは同じ日の中だけで行います。あわせて右カラム (1181px 以上) では、このパネルを Daily Summary のグラフとカテゴリより上に移しました (CSS の order だけで、ホバー展開の動作は変わりません)。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- Home 右カラム (1181px 以上) の「主要な更新」で、タッチ操作のタップ直後にブラウザが送る擬似的なマウスのホバーを無視するようにしました。これがホバーとして扱われると、タップで開いた行がタップ自身のクリックですぐ閉じることがありました。あわせて、開いている行とは別の行をタップしたときに、その行が開かずに閉じたり、行が詰まって下の行が反応したりする問題も直しました。タップは必ず触れた行を開き、同じ行をもう一度タップすると閉じます。マウスのホバー展開とキーボード操作の動作は変わりません。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 記事詳細 (1181px 付近) で、ヒーローが縦に長いと右レールが高さ 0 になって消える問題を直しました。右レールは最低 280px (固定時の高さがそれより小さい場合はその高さ) を保って内側でスクロールし、ページをスクロールすると従来どおり固定時の高さまで伸びます。
+- 記事カードのフッターが 2 行に折り返したとき (先頭カードの 981px 付近)、シェアボタンの 44px の操作範囲が上の行の時刻に 4px 重なる問題を直しました。1 行のフッターは変わりません。
 
 ## 2026-09-17
 

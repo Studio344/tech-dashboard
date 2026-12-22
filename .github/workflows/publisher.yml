@@ -60,14 +60,21 @@ jobs:
         run: npm ci
 
       - name: Confirm clean checkout
+        id: clean-checkout
         run: |
           test -z "$(git status --porcelain --untracked-files=no)"
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
           git fetch --quiet origin main
-          test "$(git rev-parse origin/main)" = "${GITHUB_SHA}"
+          # A run queued behind another Publisher run keeps its trigger-time SHA;
+          # if main moved meanwhile, the newer main already carries the data.
+          if [ "$(git rev-parse origin/main)" != "${GITHUB_SHA}" ]; then
+            echo "::notice::main moved past ${GITHUB_SHA} while this run was queued; skipping, the next scheduled run will proceed"
+            echo "stale=true" >> "${GITHUB_OUTPUT}"
+          fi
 
       - name: Prepare publisher output
         id: publisher
+        if: steps.clean-checkout.outputs.stale != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -78,31 +85,31 @@ jobs:
           npm run publisher:run -- "${mode}"
 
       - name: Summarize incremental route impact
-        if: steps.publisher.outputs.changed == 'true'
+        if: steps.publisher.outputs.changed == 'true' && steps.clean-checkout.outputs.stale != 'true'
         env:
           IMPACT_PATH: ${{ steps.publisher.outputs.impact_path }}
         run: node --import tsx scripts/publisher-impact.ts --report "${IMPACT_PATH}" | tee -a "${GITHUB_STEP_SUMMARY}"
 
       - name: Install incremental verification dependencies
-        if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true' && env.PUBLISHER_FULL_RECONCILE != 'true'
+        if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true' && env.PUBLISHER_FULL_RECONCILE != 'true' && steps.clean-checkout.outputs.stale != 'true'
         run: npm --prefix web ci
 
       - name: Verify incremental data and invalidation plan
-        if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true' && env.PUBLISHER_FULL_RECONCILE != 'true'
+        if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true' && env.PUBLISHER_FULL_RECONCILE != 'true' && steps.clean-checkout.outputs.stale != 'true'
         run: |
           npm run secrets:scan
           npm test -- tests/data-schema.test.ts tests/publisher-impact.test.ts tests/publisher-runner.test.ts tests/publisher-updates.test.ts tests/major-update-ledger.test.ts
           git diff --check -- data
 
       - name: Install full reconciliation dependencies
-        if: env.PUBLISHER_FULL_RECONCILE == 'true' && env.PUBLISHER_DRY_RUN != 'true'
+        if: env.PUBLISHER_FULL_RECONCILE == 'true' && env.PUBLISHER_DRY_RUN != 'true' && steps.clean-checkout.outputs.stale != 'true'
         run: |
           npm --prefix worker ci
           npm --prefix web ci
           npx playwright install --with-deps chromium
 
       - name: Run full static reconciliation
-        if: env.PUBLISHER_FULL_RECONCILE == 'true' && env.PUBLISHER_DRY_RUN != 'true'
+        if: env.PUBLISHER_FULL_RECONCILE == 'true' && env.PUBLISHER_DRY_RUN != 'true' && steps.clean-checkout.outputs.stale != 'true'
         env:
           # The preceding build is the exact artifact under verification.
           # Rebuilding in Playwright doubles the static-generation cost and can
@@ -119,7 +126,7 @@ jobs:
 
       - name: Prepare detail-only incremental shadow snapshot
         id: incremental-shadow
-        if: env.PUBLISHER_INCREMENTAL_SHADOW == 'true'
+        if: env.PUBLISHER_INCREMENTAL_SHADOW == 'true' && steps.clean-checkout.outputs.stale != 'true'
         env:
           EXPECTED_PARENT: ${{ steps.publisher.outputs.expected_parent }}
         run: |
@@ -145,7 +152,7 @@ jobs:
 
       - name: Commit and push verified data
         id: publish
-        if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true'
+        if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true' && steps.clean-checkout.outputs.stale != 'true'
         env:
           EXPECTED_PARENT: ${{ steps.publisher.outputs.expected_parent }}
           FILES_JSON: ${{ steps.publisher.outputs.files_json }}
@@ -184,6 +191,7 @@ jobs:
         if: >-
           steps.publisher.outputs.effects_count != '0' &&
           env.PUBLISHER_DRY_RUN != 'true' &&
+          steps.clean-checkout.outputs.stale != 'true' &&
           (steps.publisher.outputs.changed != 'true' || steps.publish.outputs.published == 'true')
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -193,6 +201,7 @@ jobs:
       - name: Publish verified incremental shadow snapshot
         if: >-
           env.PUBLISHER_INCREMENTAL_SHADOW == 'true' &&
+          steps.clean-checkout.outputs.stale != 'true' &&
           (steps.publisher.outputs.changed != 'true' || steps.publish.outputs.published == 'true')
         env:
           BUNDLE_PATH: ${{ steps.incremental-shadow.outputs.bundle_path }}

@@ -18,13 +18,24 @@
  * Failure handling:
  *   - API timeout / error / missing key: throw -> Cloudflare Queues retries
  *     with exponential backoff (max_retries=2, see wrangler.toml).
- *   - Incomplete model output: retry once in-process with a compact JSON-only
- *     prompt before handing the message back to Cloudflare Queues.
+ *   - Incomplete model output: retry once in-process, telling the model what
+ *     the validators rejected. If the output is still empty or unparseable,
+ *     hand the message back to Cloudflare Queues.
+ *   - A well-formed summary that the validators still reject: ack and record a
+ *     "rejected" issue with the reason codes. The publisher re-enqueues the
+ *     entry on a later run; redelivery and the DLQ add nothing for it.
  *   - After max_retries, message goes to the DLQ for manual triage.
  */
 import type { NormalizedEntry } from "../../harness/types.ts";
-import { hasUsableGroundedBilingualSummary } from "../../harness/pipeline/summary-quality.ts";
-import { hasSufficientSourceGrounding } from "../../harness/pipeline/source-grounding.ts";
+import {
+  findVerbatimSourceReuse,
+  hasUsableBilingualSummary,
+  hasUsableGroundedBilingualSummary,
+} from "../../harness/pipeline/summary-quality.ts";
+import {
+  findSummaryGroundingIssues,
+  hasSufficientSourceGrounding,
+} from "../../harness/pipeline/source-grounding.ts";
 import { buildSummaryPrompt, parseResponse } from "../../worker/src/prompt.ts";
 import type { SummaryJob } from "../../worker/src/summary-queue.ts";
 import {
@@ -126,16 +137,98 @@ export function isSummaryComplete(
 ): boolean {
   return Boolean(
     entry.titleJa.trim() &&
-      hasUsableGroundedBilingualSummary(
-        source,
-        {
-          ...entry,
-          title: source.title,
-          titleJa: entry.titleJa || source.titleJa,
-          titleEn: source.titleEn,
-        },
-      ),
+      hasUsableGroundedBilingualSummary(source, validatedSummaryFields(entry, source)),
   );
+}
+
+function validatedSummaryFields(entry: CacheEntry, source: Partial<NormalizedEntry>) {
+  return {
+    ...entry,
+    title: source.title,
+    titleJa: entry.titleJa || source.titleJa,
+    titleEn: source.titleEn,
+  };
+}
+
+const REQUIRED_SUMMARY_FIELDS = ["titleJa", "summaryJa", "summaryEn"] as const;
+
+/**
+ * Why an answer failed isSummaryComplete, as stable codes for the issue marker
+ * and for the recovery prompt. `missing-*` means the model returned no usable
+ * JSON for that field (empty or unparseable output). Every other code means a
+ * well-formed summary was rejected by a validator.
+ */
+export function describeSummaryRejection(
+  entry: CacheEntry,
+  source: Partial<NormalizedEntry> = {},
+): string[] {
+  const missing = REQUIRED_SUMMARY_FIELDS.filter((field) => !entry[field].trim());
+  if (missing.length > 0) return missing.map((field) => `missing-${field}`);
+  const generated = validatedSummaryFields(entry, source);
+  const reasons = [
+    ...(hasUsableBilingualSummary(generated) ? [] : ["unusable-summary-text"]),
+    ...findSummaryGroundingIssues(source, generated).map((issue) => `${issue.code}:${issue.field}`),
+    ...findVerbatimSourceReuse(source, generated).map((issue) => `${issue.code}:${issue.field}`),
+  ];
+  return reasons.length > 0 ? reasons : ["unclassified"];
+}
+
+const REJECTION_GUIDANCE: ReadonlyArray<readonly [prefix: string, guidance: string]> = [
+  [
+    "missing-",
+    "The previous answer was empty or was not one parseable JSON object with non-empty titleJa, summaryJa and summaryEn.",
+  ],
+  [
+    "unusable-summary-text",
+    "A summary was a placeholder, only repeated the title, or contained feed boilerplate or a script other than Japanese and English.",
+  ],
+  [
+    "commercial-plan-conflict",
+    "The source describes a paid plan or pricing. Both summaries must name the plan or pricing, the market the plan targets when the source names one, and a price, payment method or cost detail from the source.",
+  ],
+  [
+    "platform-expansion-conflict",
+    "The source describes an existing product expanding to another platform. Both summaries must name that platform and present it as an expansion, not as a first launch.",
+  ],
+  [
+    "verbatim-source-reuse",
+    "A summary reproduced the source excerpt. Rewrite it in your own words.",
+  ],
+];
+
+/**
+ * The summary prompt plus what the validators rejected in the previous answer.
+ * Repeating the identical prompt after a validator rejection asked the model
+ * the same question again without telling it what was wrong.
+ */
+export function buildRecoveryPrompt(prompt: string, reasons: readonly string[]): string {
+  const guidance = REJECTION_GUIDANCE.filter(([prefix]) =>
+    reasons.some((reason) => reason.startsWith(prefix))
+  ).map(([, text]) => `- ${text}`);
+  if (guidance.length === 0) return prompt;
+  return [
+    prompt,
+    ``,
+    `Your previous answer was rejected by the automated validator (${reasons.join(", ")}):`,
+    ...guidance,
+    `Return a corrected JSON object that stays within the facts of the source.`,
+  ].join("\n");
+}
+
+/**
+ * The answer never satisfied isSummaryComplete. `validatorRejected` separates a
+ * well-formed summary that the validators refused (the same entry tends to fail
+ * the same way again) from an empty or unparseable output (transient).
+ */
+export class IncompleteSummaryError extends Error {
+  readonly reasons: readonly string[];
+  readonly validatorRejected: boolean;
+
+  constructor(url: string, reasons: readonly string[]) {
+    super(`incomplete summary for ${url} (${reasons.join(", ")})`);
+    this.reasons = reasons;
+    this.validatorRejected = !reasons.some((reason) => reason.startsWith("missing-"));
+  }
 }
 
 export interface SummaryLlmConfig {
@@ -191,7 +284,9 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
   // unchanged. Later attempts use the tighter recovery timeout: they exist to
   // rescue the entry, not to double the invocation's worst-case wall time.
   const attempts = chain.length === 1 ? [chain[0]!, chain[0]!] : chain;
+  const summaryPrompt = buildSummaryPrompt(job.entry);
   let entry: CacheEntry | undefined;
+  let rejection: string[] = [];
   let lastError: unknown;
   for (const [attemptIndex, attemptModel] of attempts.entries()) {
     if (attemptIndex > 0) {
@@ -203,10 +298,13 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
       entry = await callModel(
         config,
         attemptModel,
-        buildSummaryPrompt(job.entry),
+        // After a rejected answer, say what was rejected. After an API error
+        // there is nothing to report, so the plain prompt is sent again.
+        buildRecoveryPrompt(summaryPrompt, rejection),
         attemptIndex === 0 ? timeoutMs : Math.min(timeoutMs, RECOVERY_TIMEOUT_MS),
       );
       if (isSummaryComplete(entry, job.entry)) break;
+      rejection = describeSummaryRejection(entry, job.entry);
     } catch (err) {
       // A per-model API failure (unsupported model, 4xx/5xx, timeout) advances
       // the chain instead of failing the job: that is what the fallbacks are
@@ -214,6 +312,7 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
       // retry semantics stay exactly as before.
       lastError = err;
       entry = undefined;
+      rejection = [];
     }
   }
   if (!entry) throw lastError ?? new Error(`all summary models failed for ${job.url}`);
@@ -224,7 +323,7 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
   // a complete summary because the body truncated left most fallback entries
   // with no KV summary at all and was the real "stuck summaries" cause (LL-104).
   if (!isSummaryComplete(entry, job.entry)) {
-    throw new Error(`incomplete summary for ${job.url}`);
+    throw new IncompleteSummaryError(job.url, describeSummaryRejection(entry, job.entry));
   }
 
   await putCacheEntry(env.SUMMARY_CACHE, job.url, {
@@ -253,7 +352,7 @@ function issueScopeFromRecord(issue: Record<string, unknown> | null): IssueScope
 
 async function writeIssue(
   env: Env,
-  status: "retry" | "deferred",
+  status: "retry" | "deferred" | "rejected",
   job: SummaryJob,
   err: unknown,
 ): Promise<void> {
@@ -386,6 +485,17 @@ export default {
         if (summary.includes("KV put() limit exceeded")) {
           console.warn(`[summarizer] ack ${msg.body.url}: daily KV write cap reached, will retry tomorrow`);
           await writeIssue(env, "deferred", msg.body, summary);
+          msg.ack();
+        } else if (err instanceof IncompleteSummaryError && err.validatorRejected) {
+          // Every in-process attempt returned a well-formed summary that the
+          // validators refused, the last one after being told why. Redelivery
+          // repeats the same calls against the same source and validators, and
+          // the DLQ has no consumer (measured 2026-12-23: 72 messages reached
+          // it in 24 h against 3 successful deletes). Ack instead: the
+          // publisher re-enqueues the entry every hour while it still lacks a
+          // summary, after the cooldown it applies to this issue marker.
+          console.warn(`[summarizer] ack ${msg.body.url}: ${summary}; left to the publisher's next enqueue`);
+          await writeIssue(env, "rejected", msg.body, summary);
           msg.ack();
         } else {
           console.warn(`[summarizer] retry ${msg.body.url}: ${summary}`);

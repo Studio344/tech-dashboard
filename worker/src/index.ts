@@ -281,13 +281,20 @@ function setPreferredEntry(byUrl: Map<string, NormalizedEntry>, entry: Normalize
   byUrl.set(key, preferEntry(byUrl.get(key), entry));
 }
 
-function recentRetryCooldownUrls(
+/**
+ * The URL of a recent summarizer failure, kept out of this run's lookup and
+ * enqueue. "retry" is a job the Queue is still redelivering; "rejected" is a
+ * job the summarizer acked because the validators refused its summary, which
+ * only this publisher can enqueue again.
+ */
+export function recentRetryCooldownUrls(
   issue: SummarizerIssue | null,
   nowMs: number,
   cooldownMs: number,
 ): Set<string> {
   if (cooldownMs <= 0) return new Set();
-  if (issue?.status !== "retry" || typeof issue.url !== "string" || typeof issue.at !== "string") {
+  const cooling = issue?.status === "retry" || issue?.status === "rejected";
+  if (!cooling || typeof issue.url !== "string" || typeof issue.at !== "string") {
     return new Set();
   }
   const issueAt = Date.parse(issue.at);

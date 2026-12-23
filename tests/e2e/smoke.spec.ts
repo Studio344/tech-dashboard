@@ -683,7 +683,7 @@ test.describe("TECH Dashboard smoke", () => {
       desktopTopRankHead.y + desktopTopRankHead.height,
       "desktop Top-3 heading starts in the first viewport above the fixed footer",
     ).toBeLessThanOrEqual(desktopDensity.visibleBottom - 8);
-    await expect(page.getByRole("link", { name: /今日の重要記事/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /重要記事を見る/ })).toBeVisible();
     await expect(
       page.locator("button[data-search-trigger]:visible").and(
         page.getByRole("button", { name: /検索/ }),
@@ -696,19 +696,49 @@ test.describe("TECH Dashboard smoke", () => {
     const homeRail = page.locator(".layout aside.right.home-right");
     await expect(homeRail).toBeVisible();
     await expect(homeRail.locator(".home-side-metrics")).toBeVisible();
-    await expect(homeRail.locator('[data-rail-ranking="sources"]')).toBeVisible();
+    // 2026-12-23: "Most active sources" left the home rail (the /status link
+    // stays), and the rail no longer repeats the Daily Summary's 7-day count.
+    await expect(homeRail.locator('[data-rail-ranking="sources"]')).toHaveCount(0);
+    await expect(homeRail.locator("[data-activity-scope]")).toHaveCount(0);
+    await expect(homeRail.locator(".home-side-metric")).toHaveCount(1);
+    await expect(homeRail.locator('a.rail-action[href="/status"]')).toBeVisible();
     await expect(homeRail.locator('[data-rail-ranking="topics"]')).toBeVisible();
-    await expect(homeRail.locator(".home-ranked-list")).toHaveCount(2);
+    await expect(homeRail.locator(".home-ranked-list")).toHaveCount(1);
     await expect(homeRail.locator(".home-ranked-row").first()).toBeVisible();
     await expect(homeRail.locator(".home-ranked-meter").first()).toBeVisible();
-    const activityScope = homeRail.locator("[data-activity-scope='listed-entries']");
-    await expect(activityScope).toBeVisible();
-    await expect(activityScope.locator(".i18n-ja")).toContainText("表示中一覧");
-    await expect(activityScope.locator(".i18n-en")).toContainText(/listed view/i);
-    const rankingScope = homeRail.locator("[data-ranking-scope='first-200-listed-entries']");
+    // Trending topics rank by how many sources covered a topic in the last
+    // 7 days (web/src/lib/topic-tags.ts): every row shows "N sources" with
+    // N >= 2, in non-increasing order, and no format/venue tag is listed.
+    const rankingScope = homeRail.locator("[data-ranking-scope='topic-sources-7d']");
     await expect(rankingScope).toBeVisible();
-    await expect(rankingScope.locator(".i18n-ja")).toHaveText("表示中一覧の先頭200件");
-    await expect(rankingScope.locator(".i18n-en")).toHaveText("First 200 listed entries");
+    await expect(rankingScope.locator(".i18n-ja")).toHaveText("直近7日に取り上げたソース数（arXiv を除く）");
+    await expect(rankingScope.locator(".i18n-en")).toHaveText(
+      "Sources covering it in the last 7 days (arXiv excluded)",
+    );
+    const topicRows = await homeRail.locator('[data-rail-ranking="topics"] .home-ranked-row').evaluateAll(
+      (rows) =>
+        rows.map((row) => ({
+          tag: row.querySelector(".home-ranked-label")?.textContent?.trim() ?? "",
+          sources: Number(row.querySelector<HTMLElement>(".home-ranked-count")?.dataset.topicSources),
+          countText: row.querySelector<HTMLElement>(".home-ranked-count")?.innerText.trim() ?? "",
+        })),
+    );
+    expect(topicRows.length).toBeGreaterThan(0);
+    for (const [index, row] of topicRows.entries()) {
+      expect(row.sources, `${row.tag} needs at least two sources`).toBeGreaterThanOrEqual(2);
+      expect(row.countText, `${row.tag} shows its source count`).toBe(`${row.sources}ソース`);
+      if (index > 0) {
+        expect(row.sources, `${row.tag} keeps the source-count order`).toBeLessThanOrEqual(
+          topicRows[index - 1]!.sources,
+        );
+      }
+      expect(row.tag, "format and venue tags are not topics").not.toMatch(
+        /^#(release|releases|changelog|news|github|qiita|zenn|tutorial|bug-fix|pre-release|arxiv|paper|ai)$/,
+      );
+    }
+    expect(new Set(topicRows.map((row) => row.tag)).size, "merged synonyms never repeat a topic").toBe(
+      topicRows.length,
+    );
     // The old 2-column home-layout class must be gone (single canvas width source).
     await expect(page.locator(".home-layout")).toHaveCount(0);
     await expect(page.locator('script[src*="googlesyndication"]')).toHaveCount(0);
@@ -879,6 +909,108 @@ test.describe("TECH Dashboard smoke", () => {
       "topic-source-limited",
     );
     await expect(page.locator(".top-rank-item .rank-reason")).toHaveCount(0);
+    // 2026-12-23: the section is no longer framed as "today" (its stories can
+    // be days old); the note gives the selection basis and the period covered.
+    await expect(page.locator("#priority-heading .i18n-ja")).toHaveText("いま読むべき重要記事");
+    await expect(page.locator("#priority-heading .i18n-en")).toHaveText("Key articles to read now");
+    const windowDays = Number(
+      await page.locator("#priority-note-ja").getAttribute("data-decision-window-days"),
+    );
+    expect(windowDays, "the period note states a whole number of days").toBeGreaterThanOrEqual(1);
+    await expect(page.locator("#priority-note-ja")).toContainText(
+      `重要度・情報源・新しさで選定。AI 要約済み、直近${windowDays}日の公開分が対象です。`,
+    );
+    await expect(page.locator("#priority-note-en")).toContainText(
+      new RegExp(`^\\s*Ranked by importance, source and recency: summary-ready, from the last ${windowDays} days?\\.\\s*$`),
+    );
+    // The note shares the heading's row from 981px: wrapping under it would
+    // push the Top-3 heading out of the first viewport.
+    await page.setViewportSize({ width: 981, height: 844 });
+    const headingRow = await page.evaluate(() => {
+      const heading = document.querySelector("#priority-heading")!.getBoundingClientRect();
+      const note = document.querySelector("#priority-note-ja")!.getBoundingClientRect();
+      return { headingBottom: heading.bottom, noteTop: note.top, noteLeft: note.left, headingRight: heading.right };
+    });
+    expect(headingRow.noteTop, "the note starts on the heading's row").toBeLessThan(headingRow.headingBottom);
+    expect(headingRow.noteLeft, "the note follows the heading").toBeGreaterThanOrEqual(headingRow.headingRight);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Rank numerals are 01/02/03 in the right-rail number face, identical in
+    // size and in their offset inside each card; medals are gone. The
+    // "重要度 高" chip marks importance-3 cards only.
+    await expect(page.locator(".top-rank-item .medal")).toHaveCount(0);
+    await expect(page.locator(".top-rank-item .rank-num")).toHaveText(["01", "02", "03"]);
+    const rankParts = await page.evaluate(() => {
+      const face = (element: Element) => {
+        const style = getComputedStyle(element);
+        return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing].join("|");
+      };
+      const railNumber = document.querySelector(".home-right .home-rank-number");
+      return {
+        railFace: railNumber ? face(railNumber) : null,
+        cards: Array.from(document.querySelectorAll<HTMLElement>(".top-rank-item")).map((card) => {
+          const cardBox = card.getBoundingClientRect();
+          const num = card.querySelector<HTMLElement>(".rank-num")!;
+          const numBox = num.getBoundingClientRect();
+          const chip = card.querySelector<HTMLElement>(".rank-chip");
+          const chipBox = chip?.getBoundingClientRect();
+          return {
+            face: face(num),
+            numWidth: numBox.width,
+            numHeight: numBox.height,
+            numLeft: numBox.left - cardBox.left,
+            numTop: numBox.top - cardBox.top,
+            chip: chip && chipBox
+              ? {
+                  text: chip.innerText.trim(),
+                  level: chip.dataset.rankImportance,
+                  left: chipBox.left - cardBox.left,
+                  centerOffset: (chipBox.top + chipBox.height / 2) - (numBox.top + numBox.height / 2),
+                  width: chipBox.width,
+                  height: chipBox.height,
+                }
+              : null,
+          };
+        }),
+      };
+    });
+    expect(rankParts.cards).toHaveLength(3);
+    const [firstRankCard, ...otherRankCards] = rankParts.cards;
+    expect(rankParts.railFace, "the right rail shows ranking numbers at this width").not.toBeNull();
+    expect(firstRankCard!.face, "Top 3 numerals use the right-rail number face").toBe(rankParts.railFace);
+    for (const card of otherRankCards) {
+      expect(card.face).toBe(firstRankCard!.face);
+      expect(Math.abs(card.numWidth - firstRankCard!.numWidth), "numerals share one width").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(card.numHeight - firstRankCard!.numHeight), "numerals share one height").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(card.numLeft - firstRankCard!.numLeft), "numerals share one left offset").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(card.numTop - firstRankCard!.numTop), "numerals share one top offset").toBeLessThanOrEqual(0.5);
+    }
+    const rankChips = rankParts.cards.flatMap((card) => (card.chip ? [card.chip] : []));
+    for (const chip of rankChips) {
+      expect(chip.text).toBe("重要度 高");
+      expect(chip.level).toBe("3");
+      expect(Math.abs(chip.centerOffset), "chip is centred on the numeral's line").toBeLessThanOrEqual(1);
+      expect(Math.abs(chip.left - rankChips[0]!.left), "chips share one left offset").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(chip.width - rankChips[0]!.width), "chips share one width").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(chip.height - rankChips[0]!.height), "chips share one height").toBeLessThanOrEqual(0.5);
+    }
+    // The Daily Summary board does not repeat the Spotlight / Top 3 stories.
+    const shownAboveHrefs = await page
+      .locator("article.featured .featured-title a, .top-rank-item .rank-content-link")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    expect(shownAboveHrefs).toHaveLength(4);
+    const boardHrefs = await page
+      .locator("[data-daily-summary] .board a.b-row")
+      .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+    for (const href of shownAboveHrefs) {
+      expect(boardHrefs, `${href} is shown above, so the board skips it`).not.toContain(href);
+    }
+    const boardEmpty = page.locator("[data-daily-summary] .updates > .empty[data-empty-reason]");
+    if (boardHrefs.length === 0) {
+      await expect(boardEmpty).toHaveAttribute(
+        "data-empty-reason",
+        /^(shown-above|summary-pending|no-entries)$/,
+      );
+    }
     const rankedSummaries = await page.locator(".top-rank-item .rank-summary").evaluateAll((nodes) =>
       nodes.map((node) => {
         const ja = node.querySelector<HTMLElement>(".i18n-ja");
@@ -1247,14 +1379,16 @@ test.describe("TECH Dashboard smoke", () => {
       );
     const rail = page.locator(".layout aside.right.home-right");
     await expect(rail).toBeVisible();
-    await expect(rail.locator(":scope > .side-card > h3.right-title")).toHaveCount(3);
+    // Trending topics + Freshness (Most active sources left on 2026-12-23).
+    await expect(rail.locator(":scope > .side-card > h3.right-title")).toHaveCount(2);
     await expect(rail.locator(":scope > .side-card > div.right-title")).toHaveCount(0);
-    await expect(rail.locator("h3.right-title small")).toHaveCount(2);
-    await expect(rail.locator("h3.right-title small").first()).toHaveText("entries");
+    // The unit ("ソース" / "sources") is part of each row instead of the
+    // heading, so the accessible name states it in the display language.
+    await expect(rail.locator("h3.right-title small")).toHaveCount(0);
     const rankedLinks = rail.locator("a.home-ranked-row");
     for (let index = 0; index < await rankedLinks.count(); index += 1) {
       await expect(rankedLinks.nth(index)).not.toHaveAttribute("aria-label");
-      await expect(rankedLinks.nth(index)).toHaveAccessibleName(/entries/);
+      await expect(rankedLinks.nth(index)).toHaveAccessibleName(/^#\S+ \d+ソース$/);
     }
     const desktop = await page.evaluate(() => {
       const layout = document.querySelector(".layout");
@@ -1304,20 +1438,9 @@ test.describe("TECH Dashboard smoke", () => {
         `${requiredSurface.selector} aligns with the header`,
       ).toBeLessThanOrEqual(1);
     }
-    const sourceLabelMetrics = await rail.locator(".home-source-row .home-ranked-label").evaluateAll(
-      (labels) =>
-        labels.map((label) => ({
-          whiteSpace: getComputedStyle(label).whiteSpace,
-          clientWidth: label.clientWidth,
-          scrollWidth: label.scrollWidth,
-        })),
-    );
-    expect(sourceLabelMetrics.length).toBeGreaterThan(0);
-    expect(sourceLabelMetrics.every((metric) => metric.whiteSpace === "normal")).toBe(true);
-    expect(
-      sourceLabelMetrics.every((metric) => metric.scrollWidth <= metric.clientWidth + 1),
-      "source names should wrap without hidden clipping",
-    ).toBe(true);
+    // The source ranking left the home rail on 2026-12-23 (its wrapping
+    // source-name rows went with it).
+    await expect(rail.locator(".home-source-row")).toHaveCount(0);
 
     const rankedGeometry = await page.locator(".home-ranked-row").evaluateAll((rows) =>
       rows.map((row) => {
@@ -1976,7 +2099,7 @@ test.describe("TECH Dashboard smoke", () => {
         const itemHeights = items.map((item) => item.getBoundingClientRect().height);
         const maxRankHeight = itemHeights.length > 0 ? Math.max(...itemHeights) : 0;
         const metaInMedalTrack = items.some((item) => {
-          const medal = item.querySelector<HTMLElement>(".medal");
+          const medal = item.querySelector<HTMLElement>(".rank-num");
           const meta = item.querySelector<HTMLElement>(".rank-meta");
           if (!medal || !meta) return true;
           const medalRect = medal.getBoundingClientRect();
@@ -2670,20 +2793,39 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto("/");
     for (const selector of [
       ".home-right .rail-ranking-scope",
-      ".home-right .rail-scope-note",
-      ".home-right .right-title small",
       "[data-daily-summary] .kpi-date",
       "[data-daily-summary] .retention-note",
     ]) {
       await expect(page.locator(selector).first(), selector).toHaveCSS("font-size", "12px");
     }
 
-    const weekLabel = page.locator(".home-right .home-side-metric").last().locator(":scope > span");
-    await expect(weekLabel.locator(".i18n-ja")).toBeVisible();
+    // Labels follow the display language (2026-12-23): the rail headings and
+    // the Daily Summary KPI / panel labels switch; the eyebrow stays English.
+    const digestLabels = page.locator("[data-daily-summary]");
+    const switching: Array<{ locator: Locator; ja: string; en: string }> = [
+      { locator: page.locator(".home-right .home-side-metric > span"), ja: "最新記事", en: "Newest article" },
+      { locator: page.locator(".home-right .side-card > .right-title").first(), ja: "話題のトピック", en: "Trending topics" },
+      { locator: page.locator(".home-right .side-card > .right-title").last(), ja: "鮮度", en: "Freshness" },
+      { locator: digestLabels.locator(".kpi").nth(1), ja: "昨日", en: "Yesterday" },
+      { locator: digestLabels.locator(".kpi").nth(2), ja: "過去7日", en: "7-day" },
+      { locator: digestLabels.locator(".spark .panel-title"), ja: "過去7日", en: "Last 7 days" },
+      { locator: digestLabels.locator(".cats .panel-title"), ja: "カテゴリ・レーン別", en: "Top categories + lanes" },
+    ];
+    for (const { locator, ja } of switching) {
+      await expect(locator.locator(".i18n-ja").first()).toBeVisible();
+      await expect(locator.locator(".i18n-ja").first()).toHaveText(ja);
+      await expect(locator.locator(".i18n-en").first()).toBeHidden();
+    }
+    await expect(digestLabels.locator(".bars")).toHaveAccessibleName(/^過去7日の記事数、合計 \d+ 件$/);
+    await expect(digestLabels.locator(".eyebrow")).toHaveText("Daily Summary");
     await page.locator('.lang-btn[data-lang="en"]').click();
-    await expect(weekLabel.locator(".i18n-ja")).toBeHidden();
-    await expect(weekLabel.locator(".i18n-en")).toBeVisible();
-    await expect(weekLabel.locator(".i18n-en")).toHaveText("Last 7 days");
+    for (const { locator, en } of switching) {
+      await expect(locator.locator(".i18n-ja").first()).toBeHidden();
+      await expect(locator.locator(".i18n-en").first()).toBeVisible();
+      await expect(locator.locator(".i18n-en").first()).toHaveText(en);
+    }
+    await expect(digestLabels.locator(".bars")).toHaveAccessibleName(/^Last 7 days article counts, total \d+$/);
+    await expect(digestLabels.locator(".eyebrow")).toHaveText("Daily Summary");
 
     const legend = page.locator("[data-daily-summary] .badge-legend");
     // The legend is only rendered when the board has visible rows.
@@ -6274,8 +6416,33 @@ test.describe("TECH Dashboard smoke", () => {
       const sidebar = page.locator("aside.left");
       await expect(panel, `category panel visible at ${width}px`).toBeVisible();
       await expect(sidebar, `primary sidebar visible at ${width}px`).toBeVisible();
-      await expect(panel.locator(".category-side-scope")).toHaveCount(2);
+      // Top sources always states its sample; Trending tags (shared 7-day
+      // source ranking, topic-tags.ts) renders only when a topic qualifies.
       await expect(panel.locator(".category-side-scope").first()).toContainText(/先頭|First/);
+      const tagCard = panel.locator(".side-card:has(.category-side-tags)");
+      const tagCardCount = await tagCard.count();
+      await expect(panel.locator(".category-side-scope")).toHaveCount(1 + tagCardCount);
+      if (tagCardCount > 0) {
+        await expect(tagCard.locator("[data-ranking-scope='topic-sources-7d'] .i18n-ja")).toHaveText(
+          "数字は直近7日に取り上げたソース数",
+        );
+        const tagSources = await tagCard.locator(".tag .c").evaluateAll((counts) =>
+          counts.map((count) => Number.parseInt(count.textContent ?? "", 10)),
+        );
+        expect(tagSources.length).toBeGreaterThan(0);
+        expect(tagSources.every((count) => count >= 2), "category tags need two sources").toBe(true);
+        expect(
+          tagSources.every((count, index) => index === 0 || count <= tagSources[index - 1]!),
+          "category tags keep the source-count order",
+        ).toBe(true);
+        const tagNames = await tagCard.locator(".tag").evaluateAll((tags) =>
+          tags.map((tag) => (tag.textContent ?? "").trim().split(/\s+/)[0]),
+        );
+        expect(
+          tagNames.filter((name) => /^#(release|changelog|news|github)$/.test(name ?? "")),
+          "format and venue tags are not topics",
+        ).toEqual([]);
+      }
       const relatedMarker = panel.locator(".category-related-grid a > span").first();
       if (await relatedMarker.count()) {
         await expect(relatedMarker).not.toHaveText("Vs");

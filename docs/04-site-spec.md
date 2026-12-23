@@ -170,7 +170,7 @@ mockup-D に準拠。以下を補足:
 | Featured 選定     | `importance === 3` の最新 1 件。該当なしなら `importance === 2` の最新                    |
 | Timeline 表示件数 | 初期 14 件。無限スクロールで +20 件ずつ追加 (最大 100 件、それ以降はカテゴリページへ誘導) |
 | NEW バッジ        | `collectedAt` から 6 時間以内                                                             |
-| Trending タグ     | 過去 24h の出現頻度 Top 10                                                                |
+| Trending タグ     | 直近 7 日に取り上げたソース数の順 (2 ソース以上、arXiv と雑音タグを除外、同義タグを統合)。規則は `web/src/lib/topic-tags.ts` |
 
 ### 3.2 カテゴリ別 (`/category/:slug`) 🟡
 

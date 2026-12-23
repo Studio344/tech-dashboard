@@ -28,9 +28,10 @@ import {
   tagHref,
   titleForLang,
   titleForLangWithFallback,
-  trendingTags,
+  trendingTopicTags,
   type NormalizedEntry,
 } from "../../lib/data.ts";
+import { TOPIC_TAG_WINDOW_DAYS } from "../../lib/topic-tags.ts";
 import { articleBodyState, bodyForEntry } from "../../lib/bodies.ts";
 import { validateArticleChat } from "../../lib/article-chat.ts";
 import ArticleChat from "../../components/ArticleChat.astro";
@@ -183,7 +184,7 @@ const halfLifeLabel: Record<string, { ja: string; en: string }> = {
 
 const now = new Date();
 const rel = relativeTime(entry.publishedAt, now);
-const tags = trendingTags(12);
+const tags = trendingTopicTags(12, now);
 const { prev, next } = adjacentInCategory(entry);
 const adjacentIds = new Set(
   [prev?.id, next?.id].filter((id): id is string => Boolean(id)),
@@ -1388,19 +1389,25 @@ const jsonLd = buildArticleJsonLd({
         </div>
       )}
 
+      {tags.length > 0 && (
       <div class="side-card">
         <div class="rail-title">
           <span class="i18n-ja">注目のタグ</span>
           <span class="i18n-en" lang="en">Trending tags</span>
         </div>
+        <p class="rail-topic-scope" data-ranking-scope="topic-sources-7d">
+          <span class="i18n-ja">数字は直近{TOPIC_TAG_WINDOW_DAYS}日に取り上げたソース数（arXiv を除く）</span>
+          <span class="i18n-en" lang="en">Numbers are sources covering the tag in the last {TOPIC_TAG_WINDOW_DAYS} days (arXiv excluded)</span>
+        </p>
         <div class="tag-cloud">
           {tags.map((t) => (
             <a class="tag" href={tagHref(t.tag)}>
-              #{t.tag} <span class="c">{t.count}</span>
+              #{t.tag} <span class="c">{t.sourceCount}<span class="visually-hidden"><span class="i18n-ja">ソース</span><span class="i18n-en" lang="en"> sources</span></span></span>
             </a>
           ))}
         </div>
       </div>
+      )}
 
       <div class="side-card cat-jump" style={`--cat-color:${catColor}`}>
         <div class="rail-title">
@@ -2311,6 +2318,12 @@ const jsonLd = buildArticleJsonLd({
     display: flex; align-items: center; gap: 6px;
     font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em;
     color: var(--muted-2); font-weight: 700; margin-bottom: 10px;
+  }
+  .rail-topic-scope {
+    margin: -2px 0 10px;
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.55;
   }
   .reading-card {
     background:

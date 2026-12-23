@@ -16,6 +16,7 @@ import { DASHBOARD_METRICS } from "../lib/metrics.ts";
 import { sourceFaviconUrl } from "../lib/favicon.ts";
 import {
   decisionTopicKey,
+  decisionWindowDaysOf,
   selectDiverseDecisionEntries,
 } from "../lib/ranking.ts";
 import {
@@ -121,6 +122,12 @@ const topThree = selectDiverseDecisionEntries(rankedPool, {
   limit: 3,
   nowMs: now.getTime(),
 });
+// Period note for the section heading: how far back the stories shown in the
+// lead and the Top 3 actually reach (whole days, at least 1).
+const decisionWindowDays = decisionWindowDaysOf(
+  [...(feat ? [feat] : []), ...topThree].map((entry) => entry.publishedAt),
+  now.getTime(),
+);
 const homeJsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -178,8 +185,8 @@ const homeJsonLd = {
         <p class="tagline tagline-compact i18n-en" lang="en">One batch hourly; each source about every 6 hours.</p>
         <div class="banner-actions" aria-label="First actions">
           <a class="banner-cta primary" href="#today-priority">
-            <span class="i18n-ja">今日の重要記事を見る</span>
-            <span class="i18n-en" lang="en">View today's priorities</span>
+            <span class="i18n-ja">重要記事を見る</span>
+            <span class="i18n-en" lang="en">View key articles</span>
           </a>
           <button type="button" class="banner-cta" data-search-trigger>
             <span class="i18n-ja">検索する</span>
@@ -340,14 +347,18 @@ const homeJsonLd = {
         >
         <div class="section-header primary section-header-stacked">
           <h2 id="priority-heading">
-            <span class="i18n-ja">今日見るべきもの</span>
-            <span class="i18n-en" lang="en">Today's decision list</span>
+            <span class="i18n-ja">いま読むべき重要記事</span>
+            <span class="i18n-en" lang="en">Key articles to read now</span>
           </h2>
-          <p class="section-note i18n-ja" id="priority-note-ja">
-            AI 要約が利用できる記事だけを選び、同じ話題と source の重複を抑えて比較します。
+          {/* One line: why these were picked, and the period they cover. It
+              must fit on the heading's row from 981px (about 539px there):
+              a second line pushes the Top-3 heading out of the first
+              viewport. The repeat-limiting rule is stated by .top-rank-sub. */}
+          <p class="section-note i18n-ja" id="priority-note-ja" data-decision-window-days={decisionWindowDays}>
+            重要度・情報源・新しさで選定。AI 要約済み{decisionWindowDays !== null && <>、直近{decisionWindowDays}日の公開分</>}が対象です。
           </p>
           <p class="section-note i18n-en" id="priority-note-en" lang="en">
-            Only summary-ready articles appear here, with repeated topics and sources limited for comparison.
+            Ranked by importance, source and recency: summary-ready{decisionWindowDays !== null && <>, from the last {decisionWindowDays} {decisionWindowDays === 1 ? "day" : "days"}</>}.
           </p>
         </div>
 
@@ -566,7 +577,13 @@ const homeJsonLd = {
                       />
                     )}
                   </span>
-                  <span class="medal" aria-hidden="true">{i + 1}</span>
+                  <span class="rank-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                  {effectiveImportance(e) === 3 && (
+                    <span class="badge importance-badge high rank-chip" data-rank-importance="3">
+                      <span class="i18n-ja">重要度 高</span>
+                      <span class="i18n-en" lang="en">High priority</span>
+                    </span>
+                  )}
                   <a
                     class="rank-content-link"
                     href={destination.href}
@@ -641,10 +658,11 @@ const homeJsonLd = {
       )}
       </section>
 
-      <TimelineRightRail entries={primaryEntries} now={now} label="Timeline insights">
+      <TimelineRightRail entries={primaryEntries} now={now} label="タイムラインの補足情報 / Timeline insights">
         <DailySummary
           entries={ALL_ENTRIES}
           boardEntries={primaryEntries}
+          excludeEntryIds={[...(featuredId ? [featuredId] : []), ...topThree.map((entry) => entry.id)]}
           stats={STATS}
           now={now}
         />

@@ -47,6 +47,7 @@ import { isDefaultMutedCategory } from "./category-visibility.ts";
 import { sourceAuthority } from "./source-meta.ts";
 import { normalizeTagKey } from "./tag-normalize.ts";
 import { TAG_PAGE_MIN_ENTRIES } from "./route-inventory.ts";
+import { rankTopicTags, type RankedTopicTag } from "./topic-tags.ts";
 import { SITE_PUBLICATION_GATE } from "./publication-gate-data.ts";
 import type { PublicationGate } from "./publication-gate.ts";
 import type { NormalizedEntry, RawIndexEntry } from "./entry-types.ts";
@@ -453,22 +454,24 @@ export function leadEntry(): NormalizedEntry | undefined {
   return withPhoto ?? featured();
 }
 
-/** Top tags from the most recent 200 entries. */
-export function trendingTags(
-  n = 10,
-  opts: { exclude?: ReadonlySet<string> } = {},
-): Array<{ tag: string; count: number }> {
-  const recent = ALL_ENTRIES.slice(0, 200);
-  const counts = new Map<string, number>();
-  for (const e of recent) {
-    for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+const TRENDING_TOPIC_CACHE = new Map<number, RankedTopicTag[]>();
+
+/**
+ * Site-wide trending topics (ranking rules: topic-tags.ts). Every page of one
+ * build asks with nearly the same clock, so the ranking is computed once per
+ * minute instead of once per article page.
+ */
+export function trendingTopicTags(n: number, now: Date): RankedTopicTag[] {
+  const minute = Math.floor(now.getTime() / 60_000);
+  let ranked = TRENDING_TOPIC_CACHE.get(minute);
+  if (!ranked) {
+    ranked = rankTopicTags(ALL_ENTRIES, {
+      nowMs: minute * 60_000,
+      limit: Number.MAX_SAFE_INTEGER,
+    });
+    TRENDING_TOPIC_CACHE.set(minute, ranked);
   }
-  const exclude = opts.exclude;
-  return [...counts.entries()]
-    .filter(([tag]) => !exclude?.has(tag.toLowerCase()))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, n)
-    .map(([tag, count]) => ({ tag, count }));
+  return ranked.slice(0, Math.max(0, n));
 }
 
 export const RECENT_COLLECTION_WINDOW_HOURS = 6;

@@ -354,3 +354,20 @@ export function selectDiverseDecisionEntries(
   }
   return picked;
 }
+
+/**
+ * How many days back the shown decision entries reach: whole days from the
+ * oldest publish time to `nowMs`, at least 1. Null when nothing is shown or
+ * no publish time parses, so the caller omits the period note instead of
+ * printing a made-up one.
+ */
+export function decisionWindowDaysOf(
+  publishedAts: readonly string[],
+  nowMs: number,
+): number | null {
+  const times = publishedAts
+    .map((value) => Date.parse(value))
+    .filter((time) => Number.isFinite(time));
+  if (times.length === 0) return null;
+  return Math.max(1, Math.ceil((nowMs - Math.min(...times)) / 86_400_000));
+}

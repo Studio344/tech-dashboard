@@ -1,20 +1,19 @@
 ---
 import {
-  trendingTags,
+  trendingTopicTags,
   relativeTime,
-  CATEGORY_META,
   tagHref,
   type NormalizedEntry,
 } from "../lib/data.ts";
-import { SOURCE_META } from "../lib/source-meta.ts";
+import { TOPIC_TAG_WINDOW_DAYS } from "../lib/topic-tags.ts";
 
 interface Props {
-  /** Entries used to compute the rankings/freshness for this surface. */
+  /** Entries listed on this surface; they drive the freshness card. */
   entries: readonly NormalizedEntry[];
   now?: Date;
-  /** How many trending tags to show. */
+  /** How many trending topics to show. */
   tagCount?: number;
-  /** Accessible label for the landmark (varies per surface). */
+  /** Accessible label for the landmark (varies per surface), "日本語 / English". */
   label?: string;
 }
 
@@ -22,102 +21,24 @@ const {
   entries,
   now = new Date(),
   tagCount = 7,
-  label = "Timeline insights",
+  label = "タイムラインの補足情報 / Timeline insights",
 } = Astro.props as Props;
 
-// Platform / feed-origin tags describe *where* an item came from, not *what*
-// it is about. Drop them so the rail surfaces real topics (mcp, agent, cursor)
-// instead of qiita/zenn (persona R-05).
-const PLATFORM_TAGS: ReadonlySet<string> = new Set([
-  "qiita",
-  "zenn",
-  "github",
-  "hacker-news",
-  "hackernews",
-  "reddit",
-  "youtube",
-  "note",
-  "medium",
-  "dev-to",
-  "devto",
-  "x",
-  "twitter",
-  "rss",
-  "blog",
-]);
-
-// Entry-type tags (release / changelog / news / bug-fix ...) describe the KIND
-// of item, not its topic, and they crowd out real subjects when they rank
-// (site audit: "Trending topics" read as #release #changelog #news #bug-fix).
-const ENTRY_TYPE_TAGS: ReadonlySet<string> = new Set([
-  "release",
-  "releases",
-  "changelog",
-  "changelogs",
-  "news",
-  "bug-fix",
-  "bugfix",
-  "bug-fixes",
-  "update",
-  "updates",
-  "prerelease",
-  "pre-release",
-  "announcement",
-  "announcements",
-  "tutorial",
-]);
-const TRENDING_EXCLUDED_TAGS: ReadonlySet<string> = new Set([...PLATFORM_TAGS, ...ENTRY_TYPE_TAGS]);
-
-const sourceMetaById = new Map(SOURCE_META.map((s) => [s.id, s]));
-const categoryMetaBySlug = new Map(CATEGORY_META.map((c) => [c.slug, c]));
-
-/** Tidy a feed display name for rail use (e.g. "Qiita MCP tag" -> "Qiita MCP"). */
-const cleanSourceLabel = (id: string): string => {
-  const name = sourceMetaById.get(id)?.displayName ?? id;
-  return name.replace(/\s+(?:tag|feed)$/i, "");
-};
-
-// Most active sources within the recent window of this surface, linked to the
-// source's category so each row is a real destination (persona R-04).
-const recent = entries.slice(0, 200);
-const sourceCounts = new Map<string, number>();
-for (const e of recent) {
-  sourceCounts.set(e.source, (sourceCounts.get(e.source) ?? 0) + 1);
-}
-const topSources = [...sourceCounts.entries()]
-  .sort((a, b) => b[1] - a[1])
-  .slice(0, 5)
-  .map(([id, count]) => {
-    const cat = sourceMetaById.get(id)?.category;
-    const catMeta = cat ? categoryMetaBySlug.get(cat) : undefined;
-    return {
-      id,
-      label: cleanSourceLabel(id),
-      count,
-      catSlug: cat,
-      catLabel: catMeta?.shortLabel ?? catMeta?.name,
-      catColor: catMeta?.color ?? "var(--paper)",
-    };
-  });
-
-const tags = trendingTags(tagCount, { exclude: TRENDING_EXCLUDED_TAGS });
-const maxTagCount = Math.max(1, ...tags.map((tag) => tag.count));
-const maxSourceCount = Math.max(1, ...topSources.map((source) => source.count));
+// Ranking rules (7-day window, arXiv and noise tags out, synonyms merged,
+// ranked by how many sources cover the topic) live in topic-tags.ts and are
+// shared with the article rail and the category side panel.
+const tags = trendingTopicTags(tagCount, now);
+const maxSourceCount = Math.max(1, ...tags.map((tag) => tag.sourceCount));
 
 // Freshness for THIS surface, derived from the same entries that drive the
 // adjacent timeline/DailySummary. This avoids the global-vs-timeline "today"
 // contradiction that arose from DASHBOARD_METRICS (persona R-01).
-const nowMs = now.getTime();
 const newestMs = entries.reduce((max, e) => {
   const t = Date.parse(e.publishedAt);
   return Number.isNaN(t) ? max : Math.max(max, t);
 }, 0);
 const updatedLabel =
   newestMs > 0 ? relativeTime(new Date(newestMs).toISOString(), now) : "不明";
-const last7d = entries.filter((e) => {
-  const t = Date.parse(e.publishedAt);
-  return !Number.isNaN(t) && nowMs - t <= 7 * 86_400_000;
-}).length;
 ---
 
 <aside class="right home-right" aria-label={label}>
@@ -125,20 +46,27 @@ const last7d = entries.filter((e) => {
   <slot />
   {tags.length > 0 && (
     <div class="side-card">
-      <h3 class="right-title">Trending topics <small>entries</small></h3>
+      <h3 class="right-title">
+        <span class="i18n-ja">話題のトピック</span>
+        <span class="i18n-en" lang="en">Trending topics</span>
+      </h3>
+      <p class="rail-ranking-scope" data-ranking-scope="topic-sources-7d">
+        <span class="i18n-ja">直近{TOPIC_TAG_WINDOW_DAYS}日に取り上げたソース数（arXiv を除く）</span>
+        <span class="i18n-en" lang="en">Sources covering it in the last {TOPIC_TAG_WINDOW_DAYS} days (arXiv excluded)</span>
+      </p>
       <div class="home-ranked-list" data-rail-ranking="topics">
         {tags.map((t, index) => (
           <a
             class="home-ranked-row"
             href={tagHref(t.tag)}
-            style={`--rail-color:var(--accent);--rail-level:${Math.max(10, Math.round((t.count / maxTagCount) * 100))}%`}
+            style={`--rail-color:var(--accent);--rail-level:${Math.max(10, Math.round((t.sourceCount / maxSourceCount) * 100))}%`}
           >
             <span class="home-rank-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
             <span class="home-ranked-copy">
               <span class="home-ranked-label">#{t.tag}</span>
             </span>
-            <strong class="home-ranked-count">
-              {t.count}<span class="visually-hidden"> entries</span>
+            <strong class="home-ranked-count" data-topic-sources={t.sourceCount}>
+              {t.sourceCount}<span class="home-ranked-unit"><span class="i18n-ja">ソース</span><span class="i18n-en" lang="en"> sources</span></span>
             </strong>
             <span class="home-ranked-meter" aria-hidden="true"><i></i></span>
           </a>
@@ -147,56 +75,11 @@ const last7d = entries.filter((e) => {
     </div>
   )}
 
-  {topSources.length > 0 && (
-    <div class="side-card">
-      <h3 class="right-title">Most active sources <small>entries</small></h3>
-      <p class="rail-ranking-scope" data-ranking-scope="first-200-listed-entries">
-        <span class="i18n-ja">表示中一覧の先頭200件</span>
-        <span class="i18n-en" lang="en">First 200 listed entries</span>
-      </p>
-      <div class="home-ranked-list home-source-list" data-rail-ranking="sources">
-        {topSources.map((s, index) =>
-          s.catSlug ? (
-            <a
-              class="home-ranked-row home-source-row"
-              href={`/c/${s.catSlug}`}
-              style={`--rail-color:${s.catColor};--rail-level:${Math.max(10, Math.round((s.count / maxSourceCount) * 100))}%`}
-            >
-              <span class="home-rank-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-              <span class="home-ranked-copy">
-                <span class="home-ranked-label">{s.label}</span>
-                {s.catLabel && <span class="home-ranked-meta">{s.catLabel}</span>}
-              </span>
-              <strong class="home-ranked-count">
-                {s.count}<span class="visually-hidden"> entries</span>
-              </strong>
-              <span class="home-ranked-meter" aria-hidden="true"><i></i></span>
-            </a>
-          ) : (
-            <div
-              class="home-ranked-row home-source-row is-static"
-              style={`--rail-color:${s.catColor};--rail-level:${Math.max(10, Math.round((s.count / maxSourceCount) * 100))}%`}
-            >
-              <span class="home-rank-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-              <span class="home-ranked-copy">
-                <span class="home-ranked-label">{s.label}</span>
-              </span>
-              <strong class="home-ranked-count">{s.count}</strong>
-              <span class="home-ranked-meter" aria-hidden="true"><i></i></span>
-            </div>
-          ),
-        )}
-      </div>
-      <a class="side-action rail-action" href="/status"><span class="i18n-ja">配信元の稼働状況 →</span><span class="i18n-en" lang="en">Source health →</span></a>
-    </div>
-  )}
-
   <div class="side-card">
-    <h3 class="right-title">Freshness</h3>
-    <p class="rail-scope-note" data-activity-scope="listed-entries">
-      <span class="i18n-ja">過去7日は表示中一覧を基準に集計。</span>
-      <span class="i18n-en" lang="en">The 7-day count uses this listed view.</span>
-    </p>
+    <h3 class="right-title">
+      <span class="i18n-ja">鮮度</span>
+      <span class="i18n-en" lang="en">Freshness</span>
+    </h3>
     <div class="home-side-metrics">
       <div class="home-side-metric">
         <span><span class="i18n-ja">最新記事</span><span class="i18n-en" lang="en">Newest article</span></span>
@@ -205,29 +88,22 @@ const last7d = entries.filter((e) => {
           data-datetime={newestMs > 0 ? new Date(newestMs).toISOString() : undefined}
         >{updatedLabel}</strong>
       </div>
-      <div class="home-side-metric">
-        <span><span class="i18n-ja">過去7日</span><span class="i18n-en" lang="en">Last 7 days</span></span>
-        <strong>{last7d}</strong>
-      </div>
     </div>
+    <a class="side-action rail-action" href="/status"><span class="i18n-ja">配信元の稼働状況 →</span><span class="i18n-en" lang="en">Source health →</span></a>
   </div>
 </aside>
 
 <style>
-  .rail-ranking-scope,
-  .rail-scope-note {
+  .rail-ranking-scope {
     margin: -2px 0 10px;
     color: var(--muted-2);
     font-size: 12px;
     line-height: 1.55;
   }
 
-  .right-title small {
-    margin-left: 5px;
-    color: var(--muted-2);
-    font-size: 12px;
+  .home-ranked-unit {
+    margin-left: 1px;
+    font-size: 9.5px;
     font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
   }
 </style>

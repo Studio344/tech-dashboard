@@ -10,6 +10,7 @@ import {
 import { entryDestination } from "../lib/entry-destination.ts";
 import { sourceLabel } from "../lib/source-meta.ts";
 import { ARXIV_SOURCE_INFO } from "../lib/arxiv-meta.ts";
+import { rankTopicTags, TOPIC_TAG_WINDOW_DAYS } from "../lib/topic-tags.ts";
 import LanguageFallbackBadge from "./LanguageFallbackBadge.astro";
 import ExternalLinkHint from "./ExternalLinkHint.astro";
 
@@ -30,7 +31,9 @@ const countMap = <T extends string>(items: readonly T[]): Array<{ key: T; count:
 };
 
 const topSources = countMap(entries.slice(0, 160).map((entry) => entry.source)).slice(0, 5);
-const topTags = countMap(entries.slice(0, 160).flatMap((entry) => entry.tags)).slice(0, 12);
+// Same ranking as the timeline and article rails (topic-tags.ts), scoped to
+// this category's entries.
+const topTags = rankTopicTags(entries, { nowMs: now.getTime(), limit: 12 });
 const rankingSampleCount = Math.min(entries.length, 160);
 const relatedCategories = CATEGORY_META.filter(
   (item) => item.group === category.group && item.slug !== category.slug,
@@ -42,10 +45,13 @@ const latestDestination = latest ? entryDestination(latest) : null;
 const categoryInitial = category.initial;
 ---
 
-<aside class="right category-side-panel" aria-label={`${category.name} insights`}>
+<aside class="right category-side-panel" aria-label={`${category.name} の補足情報 / ${category.name} insights`}>
   {category.slug === "research" && (
     <div class="side-card category-side-note">
-      <div class="right-title">Research split</div>
+      <div class="right-title">
+        <span class="i18n-ja">研究レーンの分割</span>
+        <span class="i18n-en" lang="en">Research split</span>
+      </div>
       <p class="i18n-ja">arXiv 論文は件数が多いため、通常の研究カテゴリとは別に専用ページで確認できます。</p>
       <p class="i18n-en">High-volume arXiv papers are available in a dedicated lane separate from the Research timeline.</p>
       <div class="category-side-note-stats">
@@ -60,12 +66,18 @@ const categoryInitial = category.initial;
   )}
 
   <div class="side-card category-focus-card" style={`--cat-color:${category.color}`}>
-    <div class="right-title">Category focus</div>
+    <div class="right-title">
+      <span class="i18n-ja">このカテゴリ</span>
+      <span class="i18n-en" lang="en">Category focus</span>
+    </div>
     <div class="category-focus-row">
       <span class="category-focus-mark">{categoryInitial}</span>
       <div>
         <strong>{category.name}</strong>
-        <span>{entries.length} total entries</span>
+        <span>
+          <span class="i18n-ja">全 {entries.length} 件</span>
+          <span class="i18n-en" lang="en">{entries.length} total entries</span>
+        </span>
       </div>
     </div>
     {latest ? (
@@ -76,7 +88,7 @@ const categoryInitial = category.initial;
         rel={latestDestination?.rel}
         data-detail-destination={latestDestination?.external ? "source" : "internal"}
       >
-        <span>Latest</span>
+        <span><span class="i18n-ja">最新</span><span class="i18n-en" lang="en">Latest</span></span>
         <strong class="i18n-ja" lang={latestTitleJa?.fallbackLang === "en" ? "en" : "ja"}>
           {latestTitleJa?.isFallback && latestTitleJa.fallbackLang && (
             <LanguageFallbackBadge fallbackLang={latestTitleJa.fallbackLang} variant="title" />
@@ -103,7 +115,10 @@ const categoryInitial = category.initial;
 
   {topSources.length > 0 && (
     <div class="side-card">
-      <div class="right-title">Top sources</div>
+      <div class="right-title">
+        <span class="i18n-ja">主なソース</span>
+        <span class="i18n-en" lang="en">Top sources</span>
+      </div>
       <p class="category-side-scope">
         <span class="i18n-ja">新着順の先頭 {rankingSampleCount} 件</span>
         <span class="i18n-en" lang="en">First {rankingSampleCount} entries by recency</span>
@@ -112,7 +127,7 @@ const categoryInitial = category.initial;
         {topSources.map((source) => (
           <div class="category-source-row">
             <span>{sourceLabel(source.key)}</span>
-            <strong title={`${source.count} entries`}>{source.count}<small> entries</small></strong>
+            <strong>{source.count}<small><span class="i18n-ja"> 件</span><span class="i18n-en" lang="en"> entries</span></small></strong>
           </div>
         ))}
       </div>
@@ -121,15 +136,18 @@ const categoryInitial = category.initial;
 
   {topTags.length > 0 && (
     <div class="side-card">
-      <div class="right-title">Trending tags</div>
-      <p class="category-side-scope">
-        <span class="i18n-ja">同じ先頭 {rankingSampleCount} 件</span>
-        <span class="i18n-en" lang="en">The same first {rankingSampleCount} entries</span>
+      <div class="right-title">
+        <span class="i18n-ja">注目のタグ</span>
+        <span class="i18n-en" lang="en">Trending tags</span>
+      </div>
+      <p class="category-side-scope" data-ranking-scope="topic-sources-7d">
+        <span class="i18n-ja">数字は直近{TOPIC_TAG_WINDOW_DAYS}日に取り上げたソース数</span>
+        <span class="i18n-en" lang="en">Numbers are sources covering the tag in the last {TOPIC_TAG_WINDOW_DAYS} days</span>
       </p>
       <div class="tag-cloud category-side-tags">
         {topTags.map((tag) => (
-          <a class="tag" href={tagHref(tag.key)} aria-label={`${tag.key}, ${tag.count} entries`}>
-            #{tag.key} <span class="c">{tag.count}</span>
+          <a class="tag" href={tagHref(tag.tag)}>
+            #{tag.tag} <span class="c">{tag.sourceCount}<span class="visually-hidden"><span class="i18n-ja">ソース</span><span class="i18n-en" lang="en"> sources</span></span></span>
           </a>
         ))}
       </div>
@@ -138,7 +156,10 @@ const categoryInitial = category.initial;
 
   {category.slug === "research" && (
     <div class="side-card">
-      <div class="right-title">arXiv codes</div>
+      <div class="right-title">
+        <span class="i18n-ja">arXiv 分類</span>
+        <span class="i18n-en" lang="en">arXiv codes</span>
+      </div>
       <div class="arxiv-code-list">
         {ARXIV_SOURCE_INFO.map((info) => (
           <a class="arxiv-code-item" href={`/arxiv/#source=${info.id}`}>
@@ -153,7 +174,10 @@ const categoryInitial = category.initial;
 
   {relatedCategories.length > 0 && (
     <div class="side-card">
-      <div class="right-title">Related categories</div>
+      <div class="right-title">
+        <span class="i18n-ja">関連カテゴリ</span>
+        <span class="i18n-en" lang="en">Related categories</span>
+      </div>
       <div class="category-related-grid">
         {relatedCategories.map((item) => (
           <a href={`/c/${item.slug}`} style={`--cat-color:${item.color}`}>

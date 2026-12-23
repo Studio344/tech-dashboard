@@ -1,4 +1,4 @@
-export type DailyBoardEmptyReason = "summary-pending" | "no-entries" | null;
+export type DailyBoardEmptyReason = "summary-pending" | "shown-above" | "no-entries" | null;
 
 export function dailyEntryCount<T>(
   entries: readonly T[],
@@ -115,10 +115,18 @@ export function dailyBoardScope(
   return rowDayKeys.every((key) => key === todayKey) ? "today" : "latest";
 }
 
+/**
+ * Why the board has no rows. `shownAboveCount` is the number of board-ready
+ * stories of the base day that were left out because the Spotlight / Top 3
+ * above already show them: in that case the day is not "pending", its stories
+ * are simply further up the page.
+ */
 export function dailyBoardEmptyReason(
   dayEntryCount: number,
   readyEntryCount: number,
+  shownAboveCount = 0,
 ): DailyBoardEmptyReason {
   if (readyEntryCount > 0) return null;
+  if (shownAboveCount > 0) return "shown-above";
   return dayEntryCount > 0 ? "summary-pending" : "no-entries";
 }

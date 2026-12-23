@@ -181,4 +181,15 @@ describe("dailyBoardEmptyReason", () => {
     expect(dailyBoardEmptyReason(4, 0)).toBe("summary-pending");
     expect(dailyBoardEmptyReason(0, 0)).toBe("no-entries");
   });
+
+  it("says the stories are shown above when deduplication emptied the board", () => {
+    // Every board-ready story is already in the Spotlight / Top 3.
+    expect(dailyBoardEmptyReason(3, 0, 3)).toBe("shown-above");
+    // The base day itself has no entries, but older ready stories were shown above.
+    expect(dailyBoardEmptyReason(0, 0, 1)).toBe("shown-above");
+    // Rows remain: no empty state, whatever was deduplicated.
+    expect(dailyBoardEmptyReason(5, 2, 3)).toBeNull();
+    // Nothing was deduplicated: the earlier reasons are unchanged.
+    expect(dailyBoardEmptyReason(4, 0, 0)).toBe("summary-pending");
+  });
 });

@@ -29,11 +29,23 @@ export interface Props {
   entries: readonly NormalizedEntry[];
   /** Main Timeline candidates used for the decision board. */
   boardEntries?: readonly NormalizedEntry[];
+  /**
+   * Entries the page already shows above the board (home Spotlight + Top 3).
+   * They stay in every count, but the board does not repeat them.
+   */
+  excludeEntryIds?: readonly string[];
   stats?: StatsPayload;
   now?: Date;
 }
 
-const { entries, boardEntries = entries, stats, now = new Date() } = Astro.props;
+const {
+  entries,
+  boardEntries = entries,
+  excludeEntryIds = [],
+  stats,
+  now = new Date(),
+} = Astro.props;
+const shownAboveIds = new Set(excludeEntryIds);
 
 // Last 7 days window (JST).
 const days: string[] = [];
@@ -175,7 +187,7 @@ function releaseStem(title: string): string {
 }
 
 const rankBoardEntries = (dayEntries: readonly NormalizedEntry[]): NormalizedEntry[] =>
-  dayEntries.filter(isPublishableEntry).sort((a, b) => {
+  dayEntries.filter((entry) => isPublishableEntry(entry) && !shownAboveIds.has(entry.id)).sort((a, b) => {
     const imp = effectiveImportance(b) - effectiveImportance(a);
     if (imp !== 0) return imp;
     const tw = typeWeight(b.sourceType) - typeWeight(a.sourceType);
@@ -232,6 +244,7 @@ const boardScope = dailyBoardScope(
 const boardEmptyReason = dailyBoardEmptyReason(
   baseDayBoardEntries.length,
   boardItems.length,
+  boardEntries.filter((entry) => shownAboveIds.has(entry.id) && isPublishableEntry(entry)).length,
 );
 // Rows backfilled from an earlier day carry their date (M/D, JST).
 const boardRowDayLabel = (dayKey: string): string | null =>
@@ -269,11 +282,13 @@ const catColorOf = (slug: string): string =>
         <span class="v">{todayCount}</span>
       </div>
       <div class="kpi">
-        <span class="k">Yesterday</span>
+        <span class="k i18n-ja">昨日</span>
+        <span class="k i18n-en" lang="en">Yesterday</span>
         <span class="v">{yesterdayCount}</span>
       </div>
       <div class="kpi">
-        <span class="k">7-day</span>
+        <span class="k i18n-ja">過去7日</span>
+        <span class="k i18n-en" lang="en">7-day</span>
         <span class="v">{weekCount}</span>
       </div>
     </div>
@@ -282,10 +297,20 @@ const catColorOf = (slug: string): string =>
   <div class="digest-body">
     <div class="panel spark">
       <div class="panel-title">
-        <span>Last 7 days</span>
-        <span class="panel-sub">{weekCount} total</span>
+        <span class="i18n-ja">過去7日</span>
+        <span class="i18n-en" lang="en">Last 7 days</span>
+        <span class="panel-sub">
+          <span class="i18n-ja">計 {weekCount} 件</span>
+          <span class="i18n-en" lang="en">{weekCount} total</span>
+        </span>
       </div>
-      <div class="bars" role="group" aria-label={`Last 7 days article counts, total ${weekCount}`}>
+      {/* The group is named by the element below so its name follows the
+          display language (an aria-label attribute cannot switch). */}
+      <span class="sr-only" id="digest-bars-label">
+        <span class="i18n-ja">過去7日の記事数、合計 {weekCount} 件</span>
+        <span class="i18n-en" lang="en">Last 7 days article counts, total {weekCount}</span>
+      </span>
+      <div class="bars" role="group" aria-labelledby="digest-bars-label">
         {perDay.map((d, i) => (
           <div class="bar" title={`${d.key}: ${d.count}`} style={`--bar-index:${i}`}>
             <div class="fill" style={`height:${Math.round((d.count / maxDay) * 100)}%`}></div>
@@ -305,9 +330,15 @@ const catColorOf = (slug: string): string =>
         <span class="i18n-en" lang="en">Today uses live JST; past days use archive totals. Research includes arXiv. Retention may shrink past counts.</span>
       </p>
       <table class="sr-only">
-        <caption>Last 7 days article counts</caption>
+        <caption>
+          <span class="i18n-ja">過去7日の記事数</span>
+          <span class="i18n-en" lang="en">Last 7 days article counts</span>
+        </caption>
         <thead>
-          <tr><th scope="col">Date</th><th scope="col">Count</th></tr>
+          <tr>
+            <th scope="col"><span class="i18n-ja">日付</span><span class="i18n-en" lang="en">Date</span></th>
+            <th scope="col"><span class="i18n-ja">件数</span><span class="i18n-en" lang="en">Count</span></th>
+          </tr>
         </thead>
         <tbody>
           {perDay.map((d) => (
@@ -319,8 +350,12 @@ const catColorOf = (slug: string): string =>
 
     <div class="panel cats">
       <div class="panel-title">
-        <span>Top categories + lanes</span>
-        <span class="panel-sub">7d</span>
+        <span class="i18n-ja">カテゴリ・レーン別</span>
+        <span class="i18n-en" lang="en">Top categories + lanes</span>
+        <span class="panel-sub">
+          <span class="i18n-ja">過去7日</span>
+          <span class="i18n-en" lang="en">7d</span>
+        </span>
       </div>
       <ul class="cat-list">
         {catRows.map((c) => (
@@ -329,7 +364,7 @@ const catColorOf = (slug: string): string =>
               class="cat-link"
               href={c.href}
               style={`--cat-color:${c.color}`}
-              title={c.slug === "research" ? "Combined Research and arXiv activity" : c.name}
+              title={c.slug === "research" ? "Research と arXiv の合計 / Combined Research and arXiv activity" : c.name}
             >
               <span class="dot"></span>
               <span class="name">{c.displayName.split("/").map((part, index, parts) => (index < parts.length - 1 ? <Fragment>{part}/<wbr /></Fragment> : part))}</span>
@@ -366,7 +401,12 @@ const catColorOf = (slug: string): string =>
           class="empty"
           data-empty-reason={boardEmptyReason}
         >
-          {boardEmptyReason === "summary-pending" ? (
+          {boardEmptyReason === "shown-above" ? (
+            <>
+              <span class="i18n-ja">主要な更新は上の「いま読むべき重要記事」に表示しています。</span>
+              <span class="i18n-en" lang="en">The top stories are shown above under "Key articles to read now".</span>
+            </>
+          ) : boardEmptyReason === "summary-pending" ? (
             <>
               <span class="i18n-ja">AI 要約済みの主要記事はまだありません。新着は下のタイムラインで確認できます。</span>
               <span class="i18n-en" lang="en">No summarized top stories yet. New entries remain available in the timeline below.</span>

@@ -125,6 +125,7 @@ const {
 const {
   decisionRankScore,
   decisionTopicKey,
+  decisionWindowDaysOf,
   selectDiverseDecisionEntries,
 } = await import("../web/src/lib/ranking.ts");
 
@@ -1446,5 +1447,28 @@ describe("isOffTopicForHero", () => {
     expect(isOffTopicForHero(t("Nvidia says its AI data center design runs hotter to use less water"))).toBe(false);
     expect(isOffTopicForHero(t("Midjourney goes from generating cat images to full-body ultrasound"))).toBe(false);
     expect(isOffTopicForHero(t("Introducing Claude Opus 4.8"))).toBe(false);
+  });
+});
+
+describe("decisionWindowDaysOf (period note of the decision section)", () => {
+  const nowMs = Date.parse("2026-12-23T12:00:00Z");
+
+  it("counts whole days back to the oldest shown entry", () => {
+    expect(decisionWindowDaysOf(
+      ["2026-12-23T09:00:00Z", "2026-12-20T13:00:00Z", "2026-12-22T00:00:00Z"],
+      nowMs,
+    )).toBe(3);
+    expect(decisionWindowDaysOf(["2026-12-20T11:59:59Z"], nowMs)).toBe(4);
+  });
+
+  it("never reports less than one day, including for future timestamps", () => {
+    expect(decisionWindowDaysOf(["2026-12-23T11:30:00Z"], nowMs)).toBe(1);
+    expect(decisionWindowDaysOf(["2026-12-24T00:00:00Z"], nowMs)).toBe(1);
+  });
+
+  it("returns null when there is nothing to describe", () => {
+    expect(decisionWindowDaysOf([], nowMs)).toBeNull();
+    expect(decisionWindowDaysOf(["not-a-date"], nowMs)).toBeNull();
+    expect(decisionWindowDaysOf(["not-a-date", "2026-12-22T12:00:00Z"], nowMs)).toBe(1);
   });
 });

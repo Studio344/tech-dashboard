@@ -110,7 +110,7 @@ Runtime は **Workflow**、Dev-time は **Agent** (原則 3)。
 | Site generator | **Astro**                                                                          | Island architecture で JS 最小、静的配信で高速・低コスト |
 | UI             | Astro components + vanilla client scripts                                           | JS 最小の静的 UI、Pagefind 検索                          |
 | Harness        | Node.js 22 + TypeScript + GitHub Actions + Cloudflare Workers Free bridge         | 重い処理を Node job、認証済み Queue/KV 転送を軽量 bridge に分離 |
-| LLM            | **Claude Sonnet 4.6** (Queue consumer) / ローカル backfill は Sonnet 4.6 または Opus 4.7 | Worker CPU 制約を避けつつ品質を維持                      |
+| LLM            | **Anthropic Claude API**。Queue consumer のモデルは各 `wrangler.toml` の `SUMMARIZE_MODEL` / `BODY_MODEL`、ローカル collector と backfill の既定は `DEFAULT_ANTHROPIC_MODEL` (`worker/src/anthropic-client.ts`) | Worker CPU 制約を避けつつ品質を維持                      |
 | Data store     | **Git** (JSON + Markdown)                                                          | DB 不要、差分可視、バージョン管理、$0                    |
 | 検索           | Pagefind (静的)                                                                    | ビルド時インデックス、クライアント検索、サーバ不要       |
 | デプロイ       | **Cloudflare Pages**                                                               | CDN / DDoS / 無料枠、ユーザ指定                          |
@@ -229,9 +229,9 @@ data/
    - clusterId 付与
    │
    ▼
-[4] Fallback + Queue summarize (Claude Sonnet 4.6)
+[4] Fallback + Queue summarize (Claude、モデルは `SUMMARIZE_MODEL`)
    - Publisher は deterministic fallback で空欄を防ぎ、Queue job を遅延 effects bundle に保存
-   - worker-summarizer が 1 message/invocation で Copilot 要約を生成
+   - worker-summarizer が 1 message/invocation で Claude 要約を生成
    - Article excerpt lane (`worker/src/article-excerpt.ts`): フィード説明文が 450 字未満の entry は元記事ページを取得し、主要テキストを 900 字に揃えて `contentSnippet` に採用する(毎時 `ARTICLE_FETCH_CAP`=40 件、その実行で本文 job になる記事(live 集合の確定後に本文パイプラインと同じ入力で先に選定し、KV に本文が既にあるものを除いて取得、`preferredCandidateIds` として pin する)→新着→要約済みだが抜粋が薄く本文の根拠ゲートを通れない記事→既存 backfill、いずれも新しい順、`bodyBoundExcerptPriority`、`excerptOrigin` で試行を一度だけ記録)。要約・本文の生成とグラウンディング検査はこの抜粋を材料にする
    - Hook: JSON schema, summary/body 欠落検出、per-URL KV cache 再利用
    - Verifier: generated body と summary の欠落、model error、cache 不整合を run metadata に記録
@@ -275,7 +275,7 @@ Arize 提言: **agent needs telemetry comparable to human developers**。
 
 ## 6. セキュリティ / プライバシー
 
-- Copilot token は Queue consumer の Wrangler Secrets / `.env.local` のみ。bridge は GitHub Actions OIDC、Publisher commit は built-in `GITHUB_TOKEN` を使い、ログ出力しない
+- `ANTHROPIC_API_KEY` は Queue consumer の Wrangler Secrets / `.env.local` のみ。bridge は GitHub Actions OIDC、Publisher commit は built-in `GITHUB_TOKEN` を使い、ログ出力しない
 - 外部ソース取得は `User-Agent: tech-dashboard-bot/1.0` を明示、`robots.txt` を尊重
 - Reddit / HN 等はレート制限を遵守 (指数バックオフ)
 - サイトにはユーザ追跡 Cookie を設置しない (アクセス解析は Cloudflare Web Analytics のみ)

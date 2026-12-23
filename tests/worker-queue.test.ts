@@ -7,7 +7,7 @@ import {
   type CacheEntry,
   UNVERSIONED_JOB_FINGERPRINT,
 } from "../worker/src/kv-cache.ts";
-import { evaluateHarnessHealth } from "../worker/src/index.ts";
+import { evaluateHarnessHealth, recentRetryCooldownUrls } from "../worker/src/index.ts";
 import {
   buildSummaryQueueTelemetry,
   needsGeneratedContent,
@@ -18,7 +18,12 @@ import {
   selectSummaryJobs,
   selectSummaryLookupEntries,
 } from "../worker/src/summary-queue.ts";
-import summarizerWorker, { isCompleteCacheEntry, isSummaryComplete } from "../worker-summarizer/src/index.ts";
+import summarizerWorker, {
+  buildRecoveryPrompt,
+  describeSummaryRejection,
+  isCompleteCacheEntry,
+  isSummaryComplete,
+} from "../worker-summarizer/src/index.ts";
 
 const baseEntry: NormalizedEntry = {
   id: "entry-1",
@@ -1132,6 +1137,183 @@ describe("worker summarizer queue consumer", () => {
     expect(stored.summaryEn).toBe("A concise English summary.");
 
     vi.unstubAllGlobals();
+  });
+
+  describe("validator rejections (2026-12-23 DLQ incident)", () => {
+    const planJob = {
+      url: "https://cursor.com/changelog/cursor-start",
+      entry: {
+        id: "plan-entry",
+        url: "https://cursor.com/changelog/cursor-start",
+        title: "Cursor Start",
+        category: "cursor" as const,
+        source: "cursor-changelog",
+        sourceType: "changelog" as const,
+        contentSnippet:
+          "We're introducing Cursor Start, a new ₹649 monthly plan for developers in India, making daily agentic development accessible and payment easy with local pricing and UPI.",
+      },
+    };
+    const contradicted = JSON.stringify({
+      titleJa: "Cursor Start",
+      summaryJa: "Cursorに新機能「Cursor Start」が追加され、プロジェクトの初期セットアップや起動フローが改善された。",
+      summaryEn: "Cursor introduced Cursor Start, a feature streamlining project initialization and onboarding flows.",
+      importance: 1,
+      extraTags: [],
+    });
+    const grounded = JSON.stringify({
+      titleJa: "インド向け料金プラン「Cursor Start」",
+      summaryJa: "Cursorはインドの開発者向けに月額₹649のCursor Startプランを開始し、UPIと現地価格に対応した。",
+      summaryEn: "Cursor launched the Cursor Start plan for developers in India at ₹649 per month with local pricing and UPI payments.",
+      importance: 2,
+      extraTags: [],
+    });
+
+    async function runPlanJob(answers: string[]) {
+      const puts = new Map<string, unknown>();
+      const kv = {
+        get: vi.fn(async () => null),
+        put: vi.fn(async (key: string, value: string) => {
+          puts.set(key, JSON.parse(value));
+        }),
+        delete: vi.fn(async () => undefined),
+      } as unknown as KVNamespace;
+      const ack = vi.fn();
+      const retry = vi.fn();
+      const prompts: string[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+          const request = input instanceof Request ? input : new Request(input, init);
+          const body = (await request.json()) as {
+            messages?: Array<{ role: string; content: string }>;
+          };
+          prompts.push(body.messages?.find((message) => message.role === "user")?.content ?? "");
+          return anthropicMessage(answers[prompts.length - 1] ?? "");
+        }),
+      );
+      try {
+        await summarizerWorker.queue!(
+          { messages: [{ body: planJob, ack, retry }] } as unknown as MessageBatch,
+          { SUMMARY_CACHE: kv, ANTHROPIC_API_KEY: "sk-ant-test", SUMMARIZE_MODEL: "claude-sonnet-5-5" },
+          {} as ExecutionContext,
+        );
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      const issue = puts.get("summarizer.issue.v1") as Record<string, unknown> | undefined;
+      const cacheWrites = [...puts.keys()].filter((key) => key.startsWith("s:"));
+      return { ack, retry, prompts, issue, cacheWrites };
+    }
+
+    it("tells the recovery attempt what the validators rejected and stores the corrected summary", async () => {
+      const result = await runPlanJob([contradicted, grounded]);
+
+      expect(result.prompts).toHaveLength(2);
+      expect(result.prompts[0]).not.toContain("rejected by the automated validator");
+      expect(result.prompts[1]).toContain(result.prompts[0]);
+      expect(result.prompts[1]).toContain(
+        "rejected by the automated validator (commercial-plan-conflict:summaryJa, commercial-plan-conflict:summaryEn)",
+      );
+      expect(result.prompts[1]).toContain("The source describes a paid plan or pricing.");
+      expect(result.cacheWrites).toHaveLength(1);
+      expect(result.ack).toHaveBeenCalledTimes(1);
+      expect(result.retry).not.toHaveBeenCalled();
+    });
+
+    it("acks a summary the validators keep rejecting instead of sending it to the DLQ, without storing it", async () => {
+      const result = await runPlanJob([contradicted, contradicted]);
+
+      expect(result.prompts).toHaveLength(2);
+      expect(result.cacheWrites).toEqual([]);
+      expect(result.ack).toHaveBeenCalledTimes(1);
+      expect(result.retry).not.toHaveBeenCalled();
+      expect(result.issue).toMatchObject({
+        ok: true,
+        status: "rejected",
+        scope: "entry",
+        url: planJob.url,
+        repeatCount: 1,
+        error:
+          `Error: incomplete summary for ${planJob.url} (commercial-plan-conflict:summaryJa, commercial-plan-conflict:summaryEn)`,
+      });
+    });
+
+    it("keeps the Queue retry for output that stays empty or unparseable", async () => {
+      const result = await runPlanJob(["", "not json"]);
+
+      expect(result.prompts).toHaveLength(2);
+      expect(result.prompts[1]).toContain("was empty or was not one parseable JSON object");
+      expect(result.cacheWrites).toEqual([]);
+      expect(result.ack).not.toHaveBeenCalled();
+      expect(result.retry).toHaveBeenCalledTimes(1);
+      expect(result.issue).toMatchObject({
+        status: "retry",
+        scope: "entry",
+        error:
+          `Error: incomplete summary for ${planJob.url} (missing-titleJa, missing-summaryJa, missing-summaryEn)`,
+      });
+    });
+
+    it("reports a rejected issue on /health as a warning, not an outage", async () => {
+      const response = await summarizerWorker.fetch!(
+        new Request("https://tech-dashboard-summarizer.example/health"),
+        {
+          SUMMARY_CACHE: mockKv({
+            ok: true,
+            status: "rejected",
+            scope: "entry",
+            at: new Date().toISOString(),
+            url: planJob.url,
+            repeatCount: 5,
+            error: `Error: incomplete summary for ${planJob.url} (verbatim-source-reuse:summaryEn)`,
+          }),
+          ANTHROPIC_API_KEY: "sk-ant-test",
+          SUMMARIZE_MODEL: "claude-sonnet-5-5",
+        },
+        {} as ExecutionContext,
+      );
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        ok: true,
+        recentIssue: true,
+        issueSeverity: "warn",
+        issueScope: "entry",
+        issue: { status: "rejected" },
+      });
+    });
+
+    it("names each validator that refused a summary", () => {
+      const source = { ...baseEntry, title: "Example Paper on agent planning reliability" };
+      expect(describeSummaryRejection({ ...realCache, summaryEn: "" }, source)).toEqual([
+        "missing-summaryEn",
+      ]);
+      expect(
+        describeSummaryRejection({ ...realCache, summaryJa: "AI 要約未生成" }, source),
+      ).toEqual(["unusable-summary-text"]);
+      expect(
+        describeSummaryRejection({ ...realCache, summaryEn: source.contentSnippet }, source),
+      ).toEqual(["verbatim-source-reuse:summaryEn"]);
+      expect(buildRecoveryPrompt("PROMPT", [])).toBe("PROMPT");
+      expect(buildRecoveryPrompt("PROMPT", ["verbatim-source-reuse:summaryEn"])).toContain(
+        "A summary reproduced the source excerpt.",
+      );
+    });
+
+    it("cools down a rejected URL in the publisher exactly like a retried one", () => {
+      const now = Date.parse("2026-12-23T03:00:00.000Z");
+      const at = "2026-12-23T02:11:39.000Z";
+      const twoHours = 2 * 60 * 60_000;
+      for (const status of ["retry", "rejected"]) {
+        expect(
+          [...recentRetryCooldownUrls({ status, at, url: planJob.url }, now, twoHours)],
+          status,
+        ).toEqual([planJob.url]);
+      }
+      expect(recentRetryCooldownUrls({ status: "deferred", at, url: planJob.url }, now, twoHours).size).toBe(0);
+      expect(recentRetryCooldownUrls({ status: "rejected", at, url: planJob.url }, now + twoHours, twoHours).size).toBe(0);
+      expect(recentRetryCooldownUrls({ status: "rejected", at, url: planJob.url }, now, 0).size).toBe(0);
+    });
   });
 
   it("identifies missing body fields as incomplete cache entries", () => {

@@ -119,6 +119,21 @@ const REGIONS: readonly NamedAnchor[] = [
   },
 ] as const;
 
+/**
+ * A region name is evidence of a plan's target market only when it stands as a
+ * place and sits next to the plan or pricing wording. Measured on
+ * data/index.json (2,000 entries, 2026-12-22): the bare region patterns above
+ * matched six commercial-plan sources. Two name a real target market
+ * ("インド向け新プラン", "インド市場向けの新料金プラン"). The other four matched
+ * only a language, a currency, a time zone or an unrelated mention ("日本語で",
+ * "日本円で", "米国太平洋時間", "日本のCEO本人のnote記事"). No faithful summary
+ * names such a region, so the gate rejected every generation for those four
+ * and their Queue jobs went to the DLQ every hour.
+ */
+const REGION_COMPOUND_AFTER_RE =
+  /^(?:語|円|ルピー|ドル|時間|標準時|(?:太平洋|東部|中部|山岳)(?:標準|夏)?時間?|\s?\$|\s+dollars?\b)/iu;
+const REGION_PLAN_WINDOW_CHARS = 48;
+
 const PLATFORMS: readonly NamedAnchor[] = [
   { key: "windows", source: /\bwindows\b/iu, generated: /\bwindows\b/iu },
   {
@@ -275,11 +290,49 @@ function extractAmounts(value: string): string[] {
   ))];
 }
 
+function anchorMatches(
+  evidence: string,
+  anchor: NamedAnchor,
+): IterableIterator<RegExpMatchArray> {
+  const flags = anchor.source.flags.includes("g")
+    ? anchor.source.flags
+    : `${anchor.source.flags}g`;
+  return evidence.matchAll(new RegExp(anchor.source.source, flags));
+}
+
+function isPlanRegionOccurrence(
+  evidence: string,
+  index: number,
+  matchLength: number,
+): boolean {
+  const end = index + matchLength;
+  if (REGION_COMPOUND_AFTER_RE.test(evidence.slice(end, end + 12))) return false;
+  const nearby = evidence.slice(
+    Math.max(0, index - REGION_PLAN_WINDOW_CHARS),
+    end + REGION_PLAN_WINDOW_CHARS,
+  );
+  return PLAN_SOURCE_RE.test(nearby) || COMMERCIAL_SOURCE_RE.test(nearby);
+}
+
+function planRegions(evidence: string): NamedAnchor[] {
+  return REGIONS.filter((region) => {
+    for (const match of anchorMatches(evidence, region)) {
+      if (
+        match.index !== undefined &&
+        isPlanRegionOccurrence(evidence, match.index, match[0].length)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  });
+}
+
 function commercialPlanProfile(
   source: SourceGroundingInput,
 ): CommercialPlanProfile | null {
   const evidence = sourceEvidence(source);
-  const regions = REGIONS.filter((region) => region.source.test(evidence));
+  const regions = planRegions(evidence);
   const amounts = extractAmounts(evidence);
   const hasStrongCommercialAnchor =
     regions.length > 0 || amounts.length > 0 || UPI_RE.test(evidence);
@@ -326,16 +379,6 @@ function explicitCommercialTitleConflict(
   return SETUP_TOPIC_RE.test(title) && commercialPlanConflict(profile, title);
 }
 
-function platformMatches(
-  evidence: string,
-  platform: NamedAnchor,
-): IterableIterator<RegExpMatchArray> {
-  const flags = platform.source.flags.includes("g")
-    ? platform.source.flags
-    : `${platform.source.flags}g`;
-  return evidence.matchAll(new RegExp(platform.source.source, flags));
-}
-
 function isPriorPlatformOccurrence(
   evidence: string,
   index: number,
@@ -351,7 +394,7 @@ function expansionPhraseTargets(
   expansionPattern: RegExp = EXPANSION_RE,
 ): NamedAnchor[] {
   return PLATFORMS.filter((platform) => {
-    for (const match of platformMatches(evidence, platform)) {
+    for (const match of anchorMatches(evidence, platform)) {
       if (match.index === undefined) continue;
       if (isPriorPlatformOccurrence(evidence, match.index, match[0].length)) {
         continue;
@@ -369,7 +412,7 @@ function expansionPhraseTargets(
 
 function priorPlatforms(evidence: string): NamedAnchor[] {
   return PLATFORMS.filter((platform) => {
-    for (const match of platformMatches(evidence, platform)) {
+    for (const match of anchorMatches(evidence, platform)) {
       if (
         match.index !== undefined &&
         isPriorPlatformOccurrence(evidence, match.index, match[0].length)
@@ -386,7 +429,7 @@ function hasExplicitProductExpansionTarget(
   targets: readonly NamedAnchor[],
 ): boolean {
   return targets.some((target) => {
-    for (const match of platformMatches(evidence, target)) {
+    for (const match of anchorMatches(evidence, target)) {
       if (match.index === undefined) continue;
       if (isPriorPlatformOccurrence(evidence, match.index, match[0].length)) {
         continue;

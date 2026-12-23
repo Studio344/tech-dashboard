@@ -164,6 +164,88 @@ describe("source grounding contract", () => {
     );
   });
 
+  it("does not require a region that the source names only as a language, currency, time zone or aside", () => {
+    // Shapes of the four live entries whose Queue jobs reached the DLQ every
+    // hour (2026-12-23): a faithful summary never names these "regions".
+    const incidental = [
+      {
+        title: "AIが安くなった——GPT-5.6の衝撃",
+        contentSnippet:
+          "OpenAIがGPT-5.6の提供価格を大幅に引き下げた。Luna・Terraという2つの新しい価格プランを設けた。1トークンは日本語でおよそ1〜2文字。このコストが下がるほど、長い文章を安く処理できる。今回の価格戦略の目玉は2段構えのプランだ。",
+      },
+      {
+        title: "Copilot一強時代は終わった？AI開発ツール月額$100時代の価格戦争を徹底解説",
+        contentSnippet:
+          "もっちー「えー、月額100ドルって日本円で1万5000円でしょ？$20のPlusプランで十分じゃないの？」",
+      },
+      {
+        title: "Fable5はなぜ高額請求になるのか、「節約」は実測で逆効果だった",
+        contentSnippet:
+          "11日間で約$165,000。片方はBun作者本人のブログ、もう片方は日本のCEO本人のnote記事だ。こうした高額利用が積み重なり、AnthropicはFable 5を完全な従量課金へ移行する。なお料金体系は入力$10・出力$50で、対象はPro/Max/Team/Enterpriseの各プランだ。7月12日(米国太平洋時間)23:59:59でサブスクリプション内包分が終了する。",
+      },
+      {
+        title: "Team plan pricing update",
+        contentSnippet:
+          "The Team plan now costs US$20 per month per seat, billed annually.",
+      },
+    ];
+    for (const source of incidental) {
+      expect(
+        findSummaryGroundingIssues(source, {
+          titleJa: source.title,
+          titleEn: "Pricing analysis",
+          summaryJa: "新しい料金プランの価格と仕組みを整理し、コストを抑えたい開発者に判断材料を示す。",
+          summaryEn: "The article breaks down the new plan pricing and what it costs developers in practice.",
+        }),
+        source.title,
+      ).toEqual([]);
+    }
+
+    // The plan and pricing requirements themselves still apply to them.
+    expect(
+      findSummaryGroundingIssues(incidental[2]!, {
+        titleJa: incidental[2]!.title,
+        titleEn: "Fable 5 billing",
+        summaryJa: "Fable 5の新機能で初期セットアップが簡単になった。",
+        summaryEn: "Fable 5 adds a feature that simplifies project setup.",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "commercial-plan-conflict", field: "summaryJa" }),
+        expect.objectContaining({ code: "commercial-plan-conflict", field: "summaryEn" }),
+      ]),
+    );
+  });
+
+  it("still requires a region named as the plan's target market in Japanese sources", () => {
+    const source = {
+      title: "Cursorがインド向け新プラン「Cursor Start」発表、月額₹649で始めるAI開発",
+      contentSnippet:
+        "Cursorは2026年7月28日、インド市場向けの新料金プラン「Cursor Start」を発表しました。月額₹649（インドルピー建て・税込）で、UPI決済に対応します。",
+    };
+    expect(
+      findSummaryGroundingIssues(source, {
+        titleJa: source.title,
+        titleEn: "Cursor Start plan",
+        summaryJa: "Cursorは月額₹649の新料金プランCursor Startを発表し、UPI決済に対応した。",
+        summaryEn: "Cursor announced the ₹649 monthly Cursor Start plan with UPI payments.",
+      }),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: "commercial-plan-conflict", field: "summaryJa" }),
+        expect.objectContaining({ code: "commercial-plan-conflict", field: "summaryEn" }),
+      ]),
+    );
+    expect(
+      findSummaryGroundingIssues(source, {
+        titleJa: source.title,
+        titleEn: "Cursor Start plan for India",
+        summaryJa: "Cursorはインド向けに月額₹649の新料金プランCursor Startを発表し、UPI決済に対応した。",
+        summaryEn: "Cursor announced the ₹649 monthly Cursor Start plan for India with UPI payments.",
+      }),
+    ).toEqual([]);
+  });
+
   it("rejects setup-topic generated titles for a commercial plan", () => {
     const issues = findSummaryGroundingIssues(cursorStartSource, {
       titleJa: "Cursor Startのプロジェクト初期セットアップ",

@@ -3330,3 +3330,9 @@ console.log('no summaryJa:', noSumJa, 'no body:', noBody);
 - **根本原因**: 記事のmergeはcanonical URLを主キーとするが、本文の保持とpruneは記事IDだけで判断した。migrationは旧IDから新IDへ本文だけを`NewBody`として渡し、chatを落としていた。単に旧IDを残しても新IDで本文を読めず、別IDに異なる有効記録があると先着順に片方を捨てる危険がある。
 - **対策**: 前回indexと今回のretention対象のcanonical URLからaliasを作り、Queue候補選択より前と最終shard反映時に共通helperで既存body/chat/model/generatedAtを検証して移す。両IDの有効な記録が異なれば例外でpublishを停止し、同内容で片方にだけchatがある場合は検証済みのchatだけを補う。migrationも同じhelperを使い、保持対象外・別URLは従来どおりpruneする。GitHub/OpenAIのfeed交代を2run・双方向で再現し、現行shardの会話を保持する。
 - **教訓**: 収集側がURLで同一性を決め保存側がIDで保持するなら、勝者ID変更はstorage migrationを伴う。破壊的pruneより前にimmutableな前回→最終snapshotのaliasを作り、保存済みrecordのprovenanceと衝突を確認する。凍結した旧sourceへのfallbackや再生成を既存本文の引き継ぎとして扱わず、Queue停止・復旧対象外・複数feedの往復を回帰fixtureに含める。
+
+### LL-503: 検証で必ず落ちる要約jobをQueue retryとDLQに回さず、落ちた理由を残す
+- **事象**: summary DLQが296件で、24時間にDLQ送り72件・成功3件だった (2026-12-23、Diagnose Cloudflare)。`/health`は`incomplete summary for <URL>`だけを返し、どの検証で落ちたかは分からなかった。`data/index.json` (2,000件) を検証関数に通すと、要約待ちでgrounding済みの4記事すべてが`commercial-plan-conflict`に該当した。
+- **根本原因**: `commercialPlanProfile`の地域判定が出典全文の`日本`・`米国`を拾い、「日本語」「日本円」「米国太平洋時間」「日本のCEO」をプランの対象地域として要約にも要求した。忠実な要約はその国名を書かないため毎回落ちた。地域を要求された6記事のうち、実際に対象地域を持つインド向け2記事だけが通っていた。consumerは同じプロンプトで2回試し、Queueが2回redeliverした後DLQへ送り、Publisherは毎時同じ記事を再enqueueした (cooldownはissue markerの1 URLだけ)。
+- **対策**: 地域は言語・通貨・時間帯の複合語を除き、プラン・料金語の前後48文字にあるときだけ対象地域とする。consumerは落ちた検証のコードをerrorと作り直しのプロンプトに入れ、作り直しても検証で落ちる要約は保存せずackして`status: "rejected"`を記録する。Publisherのcooldownは`rejected`も対象にする。空・parse不能の出力とAPIエラーは従来どおりretryとDLQに残す。
+- **教訓**: 決定的な検証で落ちるjobをredeliverしても結果は変わらず、consumerのいないDLQは誰も読まない。落ちた理由をコードで残し、再試行の経路を1つ (Publisherの再enqueue) に絞る。語の一致だけで事実profileを作る検証は、実データで「要求された件数」と「通った件数」を数えて誤検知を確かめる。

@@ -80,8 +80,11 @@
 ### 2.3 手動トリガ
 
 ```bash
-# production publisher
+# production publisher (毎時と同じ増分run。full_reconcileの既定値はfalse)
 gh workflow run publisher.yml -f dry_run=false
+
+# full reconciliationは明示する
+gh workflow run publisher.yml -f dry_run=false -f full_reconcile=true
 
 # data、Queue、KV、GitHub refを変更しない確認
 gh workflow run publisher.yml -f dry_run=true

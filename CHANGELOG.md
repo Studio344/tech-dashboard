@@ -22,6 +22,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 変更
 
+- 毎時の Publisher run が full reconciliation (typecheck、全 unit、Astro + Pagefind build、E2E、約 7 分) になっていた問題を直しました。bridge の Cron dispatch が input を送らず、`full_reconcile` の既定値 `true` を引き継いでいたためです。dispatch は `dry_run=false` と `full_reconcile` を毎回明示し、毎時は増分 gate だけ、02:17 UTC 以降の最初の dispatch だけ full reconciliation にします (同日に reconcile run が既にあれば繰り返さず、起動できなければ 08:17 UTC まで次の tick へ持ち越します)。`workflow_dispatch` の `full_reconcile` の既定値は `false` になり、手動の full reconciliation は `-f full_reconcile=true` の明示が必要です。収集・変更検知・data commit・effects flush はどちらの mode でも同じです。`.github/workflows/publisher.yml` と `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。毎時 run は main への反映時点で増分になります (既定値の変更による)。bridge が full reconciliation を dispatch するのは bridge の deploy 後で、それまでの毎日の full reconciliation は GitHub 側の `17 2 * * *` schedule だけが担います。
 - 「話題のトピック」(Home・タグページの右カラム) と「注目のタグ」(記事詳細、カテゴリページ) の順位を、直近 7 日に何ソースが取り上げたかで決めるようにしました。2 ソース以上が取り上げたタグだけを載せ、arXiv 論文は数えず、`mcp-server` と `mcp` のような同義のタグは 1 つにまとめます。`release`・`github`・`changelog`・`news` など記事の種類や掲載元を表すタグは出しません。件数の代わりに「8ソース」のようにソース数を表示し、対象期間を見出しの下に書いています。1 つのソースが同じタグを大量に投稿しても順位は上がりません (同数のときの比較でも 1 ソース 3 件まで)。
 - Home と一覧ページの右カラムから「Most active sources」を外しました。配信元の稼働状況 (`/status`) へのリンクは「鮮度」カードに残しています。カテゴリページの「主なソース」は変わりません。
 - Home の「今日見るべきもの」を「いま読むべき重要記事」に改めました (数日前の記事も載るため)。見出しの横に、選定の基準 (重要度・情報源・新しさ、AI 要約済み) と掲載記事の対象期間 (直近 N 日) を 1 行で示します。バナーのボタンは「重要記事を見る」になりました。

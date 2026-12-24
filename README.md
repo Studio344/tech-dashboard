@@ -436,7 +436,7 @@ npx wrangler deploy
 
 Publisher workflow は `0 * * * *` (毎時) で起動し、`17 2 * * *` (毎日 02:17 UTC / 11:17 JST) にfull reconciliationを追加実行します。registry の有効 source を 6 バッチでローテーション収集するため、**個別 source の再収集はおおむね 6 時間周期**です。runner は開始時に checkout と remote main の HEAD SHA を一致確認し、その immutable SHA から publisher contract、index、bodies、archive、stats を読みます。生成後に main が進んでいれば stale snapshot の commit と effects flushを中止し、次 run へ持ち越します。
 
-**起動は Cloudflare Cron Trigger から行います。** GitHub の `schedule` イベントはこのリポジトリで大きく遅延・間引きされ(2026-08-30〜09-13 は 1 日 24 回中 5〜9 回、開始時刻は 0〜59 分に均等に分散)、サイトの更新が平均 3 時間おきになっていました。bridge Worker (`tech-dashboard-harness`) の `*/30 * * * *` Cron が `worker/src/publisher-dispatch.ts` を実行し、最新の Publisher run(event 問わず)が実行中・待機中でなく、かつ 50 分以上前に作成されていれば `workflow_dispatch` で main を起動します。GitHub 側の遅れた schedule run はタイマーをリセットするだけなので実行が積み重ならず、約 1 時間に 1 回に揃います。この Cron は HTTP 呼び出し最大 2 回だけで KV / Queue / harness を使わないため、Workers Free の 10ms CPU 上限(LL-200)内に収まります。
+**起動は Cloudflare Cron Trigger から行います。** GitHub の `schedule` イベントはこのリポジトリで大きく遅延・間引きされ(2026-08-30〜09-13 は 1 日 24 回中 5〜9 回、開始時刻は 0〜59 分に均等に分散)、サイトの更新が平均 3 時間おきになっていました。bridge Worker (`tech-dashboard-harness`) の `*/30 * * * *` Cron が `worker/src/publisher-dispatch.ts` を実行し、最新の Publisher run(event 問わず)が実行中・待機中でなく、かつ 50 分以上前に作成されていれば `workflow_dispatch` で main を起動します。GitHub 側の遅れた schedule run はタイマーをリセットするだけなので実行が積み重ならず、約 1 時間に 1 回に揃います。dispatch は毎回 `dry_run=false` と `full_reconcile` を明示して送ります。毎時は `full_reconcile=false` (data 差分 gate だけ) で、02:17 UTC 以降の最初の dispatch だけ `full_reconcile=true` (full reconciliation) にします。その日の 02:17 UTC 以降に `Publisher / reconcile` の run (GitHub 側の `17 2 * * *` schedule や手動実行を含む) が既にあれば繰り返しません。lookup 失敗・dispatch 失敗・実行中 run で起動できなかった場合は 08:17 UTC まで次の tick へ持ち越します。input なしの `workflow_dispatch` は増分 run です (`full_reconcile` の既定値は `false`)。この Cron は HTTP 呼び出し最大 2 回だけで KV / Queue / harness を使わないため、Workers Free の 10ms CPU 上限(LL-200)内に収まります。
 
 有効化には GitHub の fine-grained personal access token が必要です(Resource owner は `Studio344`、このリポジトリのみ、Repository permissions の **Actions: Read and write**)。発行した token を environment `cloudflare-production` の secret `DISPATCH_TOKEN` に登録し (GitHub は `GITHUB_` で始まる secret 名を受け付けないため。bridge 側には workflow が `GITHUB_DISPATCH_TOKEN` の名前で登録します)、GitHub Actions「Deploy Workers」を target `bridge`、`update_dispatch_token` にチェックで main から手動実行します (手元なら `worker/` で `npx wrangler secret put GITHUB_DISPATCH_TOKEN`)。リポジトリの owner が変わると以前の token は届かなくなるため、発行し直します。未登録の間、各 tick は何もしません(ログに `skipped (no-token)`)。token の期限切れ時も同じ状態になり、Worker Health の `publisher run is stale` で検知できます。
 
@@ -455,6 +455,9 @@ Claude API の要約は `worker-summarizer/` が 1 message / invocation で生�
 **手動トリガ** (緊急で回したい時):
 
 ```bash
+# 増分 run (毎時と同じ。full_reconcile の既定値は false)
+gh workflow run publisher.yml -f dry_run=false
+# full reconciliation (typecheck、全unit、Astro + Pagefind build、Publisher E2E) は明示する
 gh workflow run publisher.yml -f dry_run=false -f full_reconcile=true
 # 全buildを省略して書き込みを行わないimpact/data確認
 gh workflow run publisher.yml -f dry_run=true -f full_reconcile=false

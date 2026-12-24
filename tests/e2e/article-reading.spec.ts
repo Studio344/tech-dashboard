@@ -1274,6 +1274,113 @@ test("article sticky rails, contents links, and mobile controls remain reachable
   }
 });
 
+test("at 1180px and below the hidden rails' contents and trending topics stay reachable", async ({
+  page,
+}) => {
+  expect(layoutEntry, "an addressable article with a contents rail").toBeTruthy();
+  await page.goto(`/e/${layoutEntry!.id}/`);
+  const inlineToc = page.locator(".entry-toc-inline");
+  const railItems = await page.locator("#toc-list-ja a").evaluateAll((links) =>
+    links.map((link) => ({ href: link.getAttribute("href"), label: link.textContent?.trim() })));
+  expect(railItems.length, "the article has a contents list").toBeGreaterThan(0);
+
+  // Above 1180px the rail TOC is the one contents list (no change there).
+  for (const width of [1181, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(inlineToc, `${width}px has no folded contents`).toBeHidden();
+    await expect(page.locator("#toc-list-ja"), `${width}px keeps the rail contents`).toBeVisible();
+  }
+
+  for (const width of [1180, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: width <= 720 ? 844 : 900 });
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(page.locator("#toc-list-ja"), `${width}px hides the rail contents`).toBeHidden();
+    await expect(inlineToc, `${width}px folds the contents above the body`).toBeVisible();
+    await expect(inlineToc, `${width}px starts closed`).not.toHaveAttribute("open", "");
+    const summary = inlineToc.locator("summary");
+    expect((await summary.boundingBox())!.height, `${width}px summary target`).toBeGreaterThanOrEqual(44);
+    const order = await page.evaluate(() => {
+      const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+      return { toc: top(".entry-toc-inline"), body: top(".ed-body") };
+    });
+    expect(order.toc, `${width}px contents sit before the body`).toBeLessThan(order.body);
+
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(inlineToc, `${width}px opens from the keyboard`).toHaveAttribute("open", "");
+    const inlineItems = await inlineToc.locator(".entry-toc-list.i18n-ja a").evaluateAll((links) =>
+      links.map((link) => ({ href: link.getAttribute("href"), label: link.textContent?.trim() })));
+    expect(inlineItems, `${width}px lists the rail's contents`).toEqual(railItems);
+    for (const box of await inlineToc.locator(".entry-toc-list.i18n-ja a").evaluateAll((links) =>
+      links.map((link) => link.getBoundingClientRect().toJSON() as DOMRect))) {
+      expect(box.height, `${width}px contents link target`).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      `${width}px open contents overflow`).toBeLessThanOrEqual(0);
+
+    await page.keyboard.press("Tab");
+    const firstLink = inlineToc.locator(".entry-toc-list.i18n-ja a").first();
+    await expect(firstLink, `${width}px Tab reaches the first contents link`).toBeFocused();
+    await page.keyboard.press("Enter");
+    const target = railItems[0]!.href!.slice(1);
+    await expect(page).toHaveURL(new RegExp(`#${target}$`));
+    await expect.poll(() => page.evaluate((id) => {
+      const rect = document.getElementById(id)!.getBoundingClientRect();
+      return rect.top >= 0 && rect.top < innerHeight;
+    }, target), `${width}px jumps to the section`).toBe(true);
+    await summary.evaluate((node) => (node.parentElement as HTMLDetailsElement).open = false);
+  }
+
+  await page.goto("/");
+  const narrowTopics = page.locator("main.home-main .narrow-topics");
+  const railTopics = await page
+    .locator('[data-rail-ranking="topics"] .home-ranked-label')
+    .allTextContents();
+  expect(railTopics.length, "home has trending topics").toBeGreaterThan(0);
+  for (const width of [1181, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(narrowTopics, `${width}px keeps topics in the rail only`).toBeHidden();
+    await expect(page.locator('[data-rail-ranking="topics"]')).toBeVisible();
+  }
+  for (const width of [1180, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: width <= 720 ? 844 : 900 });
+    await expect(page.locator('[data-rail-ranking="topics"]'), `${width}px hides the rail card`).toBeHidden();
+    await expect(narrowTopics, `${width}px shows the topic chips`).toBeVisible();
+    const chips = narrowTopics.locator("a.narrow-topic-chip");
+    const chipData = await chips.evaluateAll((links) => links.map((link) => {
+      const rect = link.getBoundingClientRect();
+      return {
+        tag: link.firstChild?.textContent?.trim() ?? "",
+        href: link.getAttribute("href") ?? "",
+        width: rect.width,
+        height: rect.height,
+      };
+    }));
+    expect(chipData.map((chip) => chip.tag), `${width}px chips follow the rail ranking`)
+      .toEqual(railTopics.map((tag) => tag.trim()));
+    for (const chip of chipData) {
+      expect(chip.href, `${chip.tag} links to its tag page`).toMatch(/^\/t\//);
+      expect(chip.height, `${width}px ${chip.tag} target height`).toBeGreaterThanOrEqual(44);
+      expect(chip.width, `${width}px ${chip.tag} target width`).toBeGreaterThanOrEqual(44);
+    }
+    const placement = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        filterBottom: box("main.home-main .cat-filter").bottom,
+        topicsTop: box("main.home-main .narrow-topics").top,
+        topicsBottom: box("main.home-main .narrow-topics").bottom,
+        timelineTop: box("#timeline").top,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    expect(placement.topicsTop, `${width}px chips follow the category filter`)
+      .toBeGreaterThanOrEqual(placement.filterBottom);
+    expect(placement.topicsBottom, `${width}px chips precede the article list`)
+      .toBeLessThanOrEqual(placement.timelineTop);
+    expect(placement.overflow, `${width}px home overflow`).toBeLessThanOrEqual(0);
+  }
+});
+
 test("article-only width rules do not change Home or category layouts", async ({ page }) => {
   for (const route of ["/", "/categories/"]) {
     await page.setViewportSize({ width: 1280, height: 900 });

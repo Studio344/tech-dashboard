@@ -3,6 +3,8 @@
  *
  * Receives one entry per invocation from the SUMMARY_QUEUE producer
  * (tech-dashboard-harness). For each message:
+ *   0. Ack without generating when KV already holds a summary the publisher
+ *      would use, or when the daily KV write cap is known to be reached.
  *   1. Call the Anthropic Claude API (worker/src/anthropic-client.ts) with the
  *      compact bilingual summary prompt. The key is the ANTHROPIC_API_KEY
  *      secret; without it the job fails with an explicit setup error.
@@ -24,6 +26,10 @@
  *   - A well-formed summary that the validators still reject: ack and record a
  *     "rejected" issue with the reason codes. The publisher re-enqueues the
  *     entry on a later run; redelivery and the DLQ add nothing for it.
+ *   - Every retry and rejection is added to the marker's recentFailures list;
+ *     the publisher keeps those URLs out of the Queue for its cooldown.
+ *   - KV daily write cap: ack, and stop generating in this isolate until the
+ *     cap resets at 00:00 UTC, because nothing generated could be stored.
  *   - After max_retries, message goes to the DLQ for manual triage.
  */
 import type { NormalizedEntry } from "../../harness/types.ts";
@@ -37,9 +43,16 @@ import {
   hasSufficientSourceGrounding,
 } from "../../harness/pipeline/source-grounding.ts";
 import { buildSummaryPrompt, parseResponse } from "../../worker/src/prompt.ts";
-import type { SummaryJob } from "../../worker/src/summary-queue.ts";
+import { isUsableSummaryCacheEntry, type SummaryJob } from "../../worker/src/summary-queue.ts";
+import {
+  MAX_SUMMARY_FAILURES,
+  readSummaryFailures,
+  SUMMARIZER_ISSUE_KEY as ISSUE_KEY,
+  SUMMARY_FAILURE_RETENTION_MS,
+} from "../../worker/src/summary-cooldown.ts";
 import {
   type CacheEntry,
+  getCacheEntry,
   putCacheEntry,
   UNVERSIONED_JOB_FINGERPRINT,
 } from "../../worker/src/kv-cache.ts";
@@ -80,12 +93,33 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 // max_tokens covers thinking + the visible answer on current Claude models.
 const DEFAULT_MAX_TOKENS = 16_000;
 const DEFAULT_EFFORT: AnthropicEffort = "medium";
-const ISSUE_KEY = "summarizer.issue.v1";
-const ISSUE_TTL_SECONDS = 6 * 60 * 60;
+const ISSUE_TTL_SECONDS = SUMMARY_FAILURE_RETENTION_MS / 1000;
 const RECENT_ISSUE_MS = 60 * 60_000;
 const ERROR_REPEAT_THRESHOLD = 3;
 type IssueScope = "entry" | "runtime";
 const RECOVERY_TIMEOUT_MS = 90_000;
+
+const DAY_MS = 24 * 60 * 60_000;
+const WRITE_CAP_RESET_GRACE_MS = 10 * 60_000;
+/**
+ * No generation before this time, because KV refused a write for the day.
+ * Isolate memory on purpose: once the cap is reached no marker can be written
+ * to KV. A new isolate starts at 0 and pays for one generation to find out.
+ */
+let generationPausedUntilMs = 0;
+
+function isKvWriteCapError(err: unknown): boolean {
+  return issueSummary(err).includes("KV put() limit exceeded");
+}
+
+/** Pause until the cap resets at 00:00 UTC; briefly if it should just have. */
+function pauseGenerationForWriteCap(nowMs: number): void {
+  const dayStart = Math.floor(nowMs / DAY_MS) * DAY_MS;
+  generationPausedUntilMs =
+    nowMs - dayStart < WRITE_CAP_RESET_GRACE_MS
+      ? nowMs + WRITE_CAP_RESET_GRACE_MS
+      : dayStart + DAY_MS;
+}
 
 async function callModel(
   config: SummaryLlmConfig,
@@ -261,15 +295,24 @@ export function resolveSummaryLlmConfig(env: Env): SummaryLlmConfig {
 
 async function processJob(env: Env, job: SummaryJob): Promise<void> {
   // Per-URL KV (LL-038): single KV.put per entry, no read-modify-write.
-  // The producer (harness Worker) already filters out cached entries before
-  // enqueuing, so duplicate work is rare. Each key is independent so parallel
-  // consumer invocations can never clobber each other's writes.
+  // Each key is independent so parallel consumer invocations can never clobber
+  // each other's writes.
 
   const config = resolveSummaryLlmConfig(env);
   const { chain } = config;
   const timeoutMs = Number(env.SUMMARIZE_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS);
   if (!hasSufficientSourceGrounding(job.entry)) {
     throw new Error(`insufficient source grounding for ${job.url}`);
+  }
+
+  // The publisher checks KV for a bounded window only, and the same URL can be
+  // queued twice before the first job is done, so check again before paying. A
+  // failed read throws: without KV the new summary could not be stored either.
+  const stored = await getCacheEntry(env.SUMMARY_CACHE, job.url);
+  if (isUsableSummaryCacheEntry(stored, job.entry, job.publisherContractFingerprint)) {
+    console.log(`[summarizer] skip ${job.url}: a usable summary is already stored`);
+    await clearIssue(env, job.url);
+    return;
   }
 
   // Summary-only prompt (LL-106). the Claude fallback emits opaque reasoning
@@ -367,22 +410,32 @@ async function writeIssue(
       sameIssue && typeof existing?.repeatCount === "number" && Number.isFinite(existing.repeatCount)
         ? existing.repeatCount + 1
         : 1;
+    const nowMs = Date.now();
+    const at = new Date(nowMs).toISOString();
+    const recentFailures = [
+      ...(status === "deferred" ? [] : [{ url: job.url, status, at }]),
+      ...readSummaryFailures(existing, nowMs, SUMMARY_FAILURE_RETENTION_MS).filter(
+        ({ url }) => url !== job.url,
+      ),
+    ].slice(0, MAX_SUMMARY_FAILURES);
     await env.SUMMARY_CACHE.put(
       ISSUE_KEY,
       JSON.stringify({
         ok: status === "deferred" || scope === "entry" || repeatCount < ERROR_REPEAT_THRESHOLD,
         status,
         scope,
-        at: new Date().toISOString(),
+        at,
         url: job.url,
         source: job.entry.source,
         category: job.entry.category,
         repeatCount,
         error: issueSummary(err),
+        recentFailures,
       }),
       { expirationTtl: ISSUE_TTL_SECONDS },
     );
   } catch (issueErr) {
+    if (isKvWriteCapError(issueErr)) pauseGenerationForWriteCap(Date.now());
     console.warn("[summarizer] issue heartbeat write failed:", issueErr);
   }
 }
@@ -390,8 +443,20 @@ async function writeIssue(
 async function clearIssue(env: Env, url: string): Promise<void> {
   try {
     const existing = await env.SUMMARY_CACHE.get<Record<string, unknown>>(ISSUE_KEY, "json");
-    if (existing?.url === url) {
+    // Any other success leaves the marker alone: the publisher looks cooling
+    // URLs up in KV anyway, so a stale record only costs one read.
+    if (existing?.url !== url) return;
+    const recentFailures = readSummaryFailures(
+      existing,
+      Date.now(),
+      SUMMARY_FAILURE_RETENTION_MS,
+    ).filter((failure) => failure.url !== url);
+    if (recentFailures.length === 0) {
       await env.SUMMARY_CACHE.delete(ISSUE_KEY);
+    } else {
+      await env.SUMMARY_CACHE.put(ISSUE_KEY, JSON.stringify({ recentFailures }), {
+        expirationTtl: ISSUE_TTL_SECONDS,
+      });
     }
   } catch (issueErr) {
     console.warn("[summarizer] issue heartbeat clear failed:", issueErr);
@@ -404,9 +469,17 @@ export default {
     if (url.pathname === "/health" && req.method === "GET") {
       const cache = env.SUMMARY_CACHE;
       const cacheBinding = Boolean(cache);
-      const issue = cache
+      const marker = cache
         ? await cache.get<Record<string, unknown>>(ISSUE_KEY, "json")
         : null;
+      const recentFailureCount = readSummaryFailures(
+        marker,
+        Date.now(),
+        SUMMARY_FAILURE_RETENTION_MS,
+      ).length;
+      // The latest failure only; a marker without one just carries the list.
+      const { recentFailures: _list, ...latest } = marker ?? {};
+      const issue = Object.keys(latest).length > 0 ? latest : null;
       const issueAt = typeof issue?.at === "string" ? Date.parse(issue.at) : Number.NaN;
       const recentIssue = Number.isFinite(issueAt) && Date.now() - issueAt <= RECENT_ISSUE_MS;
       const issueStatus = typeof issue?.status === "string" ? issue.status : null;
@@ -452,6 +525,7 @@ export default {
           recentIssue,
           issueSeverity,
           issueScope,
+          recentFailureCount,
           issue,
         },
         {
@@ -471,6 +545,13 @@ export default {
 
   async queue(batch: MessageBatch<SummaryJob>, env: Env): Promise<void> {
     for (const msg of batch.messages) {
+      if (Date.now() < generationPausedUntilMs) {
+        console.warn(
+          `[summarizer] ack ${msg.body.url}: daily KV write cap reached, not generating before ${new Date(generationPausedUntilMs).toISOString()}`,
+        );
+        msg.ack();
+        continue;
+      }
       try {
         await processJob(env, msg.body);
         msg.ack();
@@ -481,8 +562,10 @@ export default {
         // max_retries and pushes the message to the DLQ — which is exactly
         // what we don't want for a transient daily-rate problem. Ack instead;
         // the next cron run after UTC midnight will re-enqueue any still-
-        // fallback entry.
-        if (summary.includes("KV put() limit exceeded")) {
+        // fallback entry. The runs before that enqueue it too, so stop
+        // generating until then.
+        if (isKvWriteCapError(err)) {
+          pauseGenerationForWriteCap(Date.now());
           console.warn(`[summarizer] ack ${msg.body.url}: daily KV write cap reached, will retry tomorrow`);
           await writeIssue(env, "deferred", msg.body, summary);
           msg.ack();
@@ -492,8 +575,8 @@ export default {
           // repeats the same calls against the same source and validators, and
           // the DLQ has no consumer (measured 2026-12-23: 72 messages reached
           // it in 24 h against 3 successful deletes). Ack instead: the
-          // publisher re-enqueues the entry every hour while it still lacks a
-          // summary, after the cooldown it applies to this issue marker.
+          // publisher re-enqueues the entry while it still lacks a summary,
+          // after the cooldown it applies to every URL in the issue marker.
           console.warn(`[summarizer] ack ${msg.body.url}: ${summary}; left to the publisher's next enqueue`);
           await writeIssue(env, "rejected", msg.body, summary);
           msg.ack();

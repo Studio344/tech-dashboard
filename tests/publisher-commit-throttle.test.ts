@@ -11,6 +11,7 @@ import {
   type PublisherCommitFile,
   type PublisherEnv,
 } from "../worker/src/index.ts";
+import { cacheKeyForUrl } from "../worker/src/kv-cache.ts";
 import { listSources } from "../harness/registry.ts";
 import { BODY_SHARD_PATHS, serializeBodyShards } from "../web/src/lib/body-shards.ts";
 import { bodyShardDigests } from "../web/src/lib/body-shard-integrity.ts";
@@ -196,6 +197,8 @@ function createMain() {
     sinkCalls: [] as Array<{ paths: string[]; parentSha: string }>,
     summaryJobs: [] as string[][],
     heartbeats: [] as Heartbeat[],
+    kv: new Map<string, unknown>(),
+    kvReads: [] as string[],
   };
   const sha = () => String(state.head).padStart(40, "0");
 
@@ -246,7 +249,10 @@ function createMain() {
     GITHUB_REPO: "tech-dashboard",
     GITHUB_BRANCH: "main",
     SUMMARY_CACHE: {
-      get: async () => null,
+      get: async (key: string) => {
+        state.kvReads.push(key);
+        return state.kv.get(key) ?? null;
+      },
       put: async (key: string, value: string) => {
         if (key === "heartbeat.v1") state.heartbeats.push(JSON.parse(value) as Heartbeat);
       },
@@ -294,7 +300,7 @@ function createMain() {
     entries: Array<{ url: string; sourceId: string }>;
   };
   const urls = () => index().entries.map(({ url }) => url).sort();
-  return { state, runAt, index, urls };
+  return { state, runAt, index, urls, env };
 }
 
 const item = (slug: string, offsetMs: number): FeedItem => ({ slug, publishedMs: T0 + offsetMs });
@@ -343,6 +349,91 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.state.heartbeats.length).toBeGreaterThan(heartbeatsBefore);
     expect(finalHeartbeat.status).toBe("checked");
     expect(finalHeartbeat.changed).toBe(false);
+  });
+
+  it("keeps every recently failed summary out of the Queue, not only the latest one", async () => {
+    main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
+    const failure = (slug: string, agoMs: number) => ({
+      url: urlOf(slug),
+      status: "rejected",
+      at: new Date(T0 + HOUR - agoMs).toISOString(),
+    });
+    main.state.kv.set("summarizer.issue.v1", {
+      ...failure("beta", 5 * MINUTE),
+      recentFailures: [failure("beta", 5 * MINUTE), failure("alpha", 20 * MINUTE)],
+    });
+    const jobsBefore = main.state.summaryJobs.length;
+
+    await main.runAt(HOUR);
+
+    expect(main.state.summaryJobs.slice(jobsBefore).flat()).toEqual([urlOf("gamma")]);
+    const health = main.state.heartbeats.at(-1)!;
+    expect(health.summaryQueueCooldownCount).toBe(2);
+    expect(health.summaryQueueBacklog).toBe(1);
+
+    // The cooldown ends two hours after each failure.
+    await main.runAt(3 * HOUR + MINUTE);
+    expect(main.state.summaryJobs.at(-1)).toEqual(
+      expect.arrayContaining([urlOf("alpha"), urlOf("beta"), urlOf("gamma")]),
+    );
+  });
+
+  it("does not hand the Queue slots of cooling summaries to the body lane", async () => {
+    Object.assign(main.env, {
+      ENABLE_BODY_QUEUE: "1",
+      BODY_QUEUE: { sendBatch: async () => {} },
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: "3",
+      BODY_ENQUEUE_MAX_NEW: "3",
+    });
+    main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
+    const at = new Date(T0 + 55 * MINUTE).toISOString();
+    main.state.kv.set("summarizer.issue.v1", {
+      recentFailures: ["alpha", "beta"].map((slug) => ({ url: urlOf(slug), status: "rejected", at })),
+    });
+    await main.runAt(HOUR);
+    expect(main.state.heartbeats.at(-1)!.bodyEnqueueCap).toBe(0);
+  });
+
+  it("still enqueues when the failure marker cannot be read", async () => {
+    const cache = main.env.SUMMARY_CACHE as unknown as { get(key: string): Promise<unknown> };
+    const read = cache.get;
+    cache.get = async (key) => {
+      if (key === "summarizer.issue.v1") throw new Error("KV GET failed");
+      return read(key);
+    };
+    const jobsBefore = main.state.summaryJobs.length;
+    await main.runAt(HOUR);
+    expect(main.state.summaryJobs.slice(jobsBefore).flat()).toContain(urlOf("alpha"));
+  });
+
+  it("merges a stored summary at once even while its URL is still marked as failed", async () => {
+    main.state.feed = [item("alpha", -30 * MINUTE)];
+    main.state.kv.set("summarizer.issue.v1", {
+      recentFailures: [
+        { url: urlOf("alpha"), status: "retry", at: new Date(T0 + 170 * MINUTE).toISOString() },
+      ],
+    });
+    main.state.kv.set(await cacheKeyForUrl(urlOf("alpha")), {
+      titleJa: "開発者向けalphaの発表",
+      summaryJa: "開発者がAPIでエージェントを作るための新しいリリースで、移行手順も示された。",
+      summaryEn: "A new API release helps teams build agents and explains how to migrate.",
+      bodyJa: "",
+      bodyEn: "",
+      importance: 2,
+      extraTags: [],
+      model: "claude-sonnet-5-5",
+      cachedAt: new Date(T0 + 175 * MINUTE).toISOString(),
+    });
+
+    const result = await main.runAt(3 * HOUR);
+
+    expect(result.changed).toBe(true);
+    expect(main.index().entries[0]).toMatchObject({
+      url: urlOf("alpha"),
+      summaryEn: "A new API release helps teams build agents and explains how to migrate.",
+    });
+    expect(main.state.heartbeats.at(-1)!.summaryQueueCooldownCount).toBe(0);
+    expect(main.state.kvReads).toContain(await cacheKeyForUrl(urlOf("alpha")));
   });
 
   it("commits the deferred entry on the next eligible run even though its batch is no longer the natural one", async () => {

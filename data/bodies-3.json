@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T14:30:58.565Z",
-  "count": 431,
+  "generatedAt": "2026-12-24T17:30:56.996Z",
+  "count": 427,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -1823,44 +1823,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。最大2.4倍という結果と、A19向けの具体的な最適化手法が見どころじゃな。",
           "en": "Exactly. The key points are the up-to-2.4× speedup and the concrete optimization techniques designed for the A19."
-        }
-      ]
-    },
-    "0860665e36b5d994": {
-      "bodyJa": "複数のMCP(Model Context Protocol)サーバーをClaude Codeに接続した際、登録したはずのツールの一部が読み込まれず利用できなくなる「未ロードツール」問題を取り上げた解説記事が公開された。多数のツールを扱う開発環境で見落とされがちな課題であり、対処法として「ツール検索による遅延ロード方式」の実装手順と、実装時に陥りやすい3つの落とし穴が紹介されている。\n\nMCPは、AIモデルと外部ツールやデータソースを接続するためにAnthropicが提唱したオープンな規格で、各サーバーが提供するツール定義をクライアント側が受け取って利用する仕組みになっている。ところが、サーバーを複数つなぐとツール定義の総量が増え、コンテキストウィンドウやトークン消費を圧迫する。結果として、すべてのツールを一度に扱いきれず、一部が実質的に使えない状態になることがあると見られる。\n\n記事が示す遅延ロード(lazy loading)方式は、起動時にすべてのツールを一括で読み込むのではなく、必要になったタイミングで検索して呼び出すアプローチである。あらかじめツールの一覧やメタ情報だけを軽量に保持しておき、タスクに応じて該当するツールを動的に解決することで、初期ロードの負荷を抑えつつ多数のツールを扱えるようにする狙いがあるとされる。\n\n一方で、こうした仕組みには実装上の注意点も伴う。記事では代表的な3つのハマりどころが挙げられており、ツールの検索精度や名前解決、キャッシュの扱いといった点が関わってくると考えられる。検索がうまくヒットしなければ、本来使えるはずのツールが呼び出されず、かえって問題が再発する可能性があるため、動作検証が欠かせない。\n\nMCPは公開以降、対応するクライアントやサーバー実装が急速に増えており、複数サーバーを併用する構成も一般的になりつつある。同様のコンテキスト肥大化やツール選択の課題は他のAIエージェント環境でも指摘されており、今回のような遅延ロードの発想は、ツール数のスケールに対応する現実的な手法の一つとして参考になりそうだ。実際に導入を検討する際は、自身の利用するサーバー構成やツール数に応じて効果を見極めることが望ましい。",
-      "bodyEn": "The Model Context Protocol (MCP) has become a common way to extend Claude Code with external capabilities, but developers who wire up several MCP servers at once often discover an awkward side effect: some of the tools they expected to be available never appear to load. This matters because a coding agent that cannot see a tool cannot call it, and silent gaps in tool availability can be difficult to diagnose during real work.\n\nMCP is an open standard, originally published by Anthropic, that defines how language-model clients talk to external servers exposing tools, resources, and prompts. Claude Code, Anthropic's terminal-based agentic coding assistant, acts as an MCP client, and each server it connects to advertises a list of tools along with their names, descriptions, and parameter schemas. Those definitions are normally injected into the model's context so it knows what actions are possible.\n\nThe trouble starts when the number of connected servers grows. Every tool definition consumes context tokens before any real work begins, and a handful of feature-rich servers can collectively register dozens or hundreds of tools. The article describes a situation where, past a certain point, not all tool definitions are loaded, leaving portions of the toolset invisible to the model. Beyond the raw token cost, a large, flat list of tools can also make it harder for the model to choose the correct one, which can degrade reliability even when everything technically loads.\n\nThe proposed remedy is a lazy-loading approach built around tool search. Rather than exposing every tool upfront, the setup keeps definitions out of the initial context and provides a discovery mechanism that lets the agent query for tools by intent or keyword, then load only the ones it needs for the task at hand. This trades a small amount of latency and an extra step for a much smaller baseline context footprint, and it appears to scale better as more servers are added. The general pattern mirrors work elsewhere in the ecosystem on tool retrieval and on-demand loading, where searching a catalog of tools is treated much like retrieval-augmented generation over documents.\n\nThe article then walks through three pitfalls that are easy to hit when implementing this. The specifics are worth reading in full, but the categories will be familiar to anyone who has built retrieval systems. The first tends to involve discoverability: if tool names and descriptions are sparse or ambiguous, search will not surface them, so the metadata that was previously \"free\" in the context now has to be written carefully enough to be found. The second commonly concerns state and lifecycle, since a tool that is loaded on demand needs to remain available across the turns where it is used, and mishandling that persistence can cause tools to disappear again mid-task. The third often relates to naming and routing across servers, where collisions or inconsistent identifiers make it ambiguous which server should handle a call.\n\nSome background helps put this in perspective. Context windows, though large, are finite and shared with the user's actual code and conversation, so anything that competes for that space carries a real cost. Anthropic and others have been moving toward mechanisms that reduce upfront tool bloat, including tool-search style features and server-side filtering, and the broader agent tooling space appears to be converging on the idea that not every capability should be resident in memory at all times. Configuration in Claude Code is typically handled through project- or user-level files that declare which MCP servers to launch, which makes it straightforward to attach many servers but also easy to overshoot practical limits.\n\nFor teams building on Claude Code, the practical takeaway appears to be that connecting more MCP servers is not free, and that a discovery-based loading strategy can restore access to tools that would otherwise be crowded out. As with other retrieval-driven designs, the quality of the outcome is likely to depend heavily on how well the underlying tool metadata is written and maintained. Readers planning a similar setup would do well to treat the three pitfalls as a checklist rather than an afterthought, testing that each expected tool is both discoverable and callable once several servers are running together.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-25T15:18:16.266Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "MCPサーバーを何個もつなぐと、使えていたツールが急に呼べなくなるって、どういうこと？",
-          "en": "What does it mean when connecting several MCP servers suddenly makes a tool that worked before unavailable?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、Claude Codeなどで複数を同時接続すると、一部のツールが未ロードになることがあるそうじゃ。つまり、必要なツールが使える状態になっておらんのじゃな。",
-          "en": "According to the article, connecting multiple servers at once can leave some tools unloaded in Claude Code. Simply put, the tool you need may not be ready to use."
-        },
-        {
-          "s": "a",
-          "ja": "そこで使う「ツール検索による遅延ロード」って何？ 何が嬉しいの？",
-          "en": "So what is “lazy loading through tool search,” and why is that useful?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、必要なツールを検索して、そのときに読み込む方式じゃな。記事では、この方式の実装手順を紹介しておるよ。",
-          "en": "Simply put, it searches for the needed tool and loads it only when required. The article walks through how to implement that approach."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 最初から全部を読み込むのではなく、必要なツールを探して後から使えるようにするんだね。",
-          "en": "Got it! Instead of loading everything upfront, it finds the tool you need and makes it available later."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事では陥りやすい落とし穴も3つ紹介しているので、実装時はそこが注意点じゃな。",
-          "en": "Exactly. The article also highlights three common pitfalls, so those are the key things to watch when implementing it."
         }
       ]
     },
@@ -8704,44 +8666,6 @@
         }
       ]
     },
-    "c8bd93796f696549": {
-      "bodyJa": "## EMAが安定版に\n\nMCPのEnterprise-Managed Authorization（EMA）拡張が安定版となった。組織がMCPサーバーへの認可を一元管理し、エンドユーザーは1回のログインで接続済みのMCPサーバーへアクセスできる仕組みだ。\n\n## 認可を一元管理\n\nEMAでは、組織が信頼するIDプロバイダーを通じて、MCPサーバーへのアクセスを中央で制御できる。ITチームはサーバーアクセスを一元的にプロビジョニングできるため、アプリごとに個別の認証手続きを設定するのではなく、組織側で接続対象を管理できる。\n\n## 繰り返す同意を解消\n\n企業環境で接続性を管理する際、接続されたMCPサーバーから繰り返し求められる認可や同意の確認は、大きな課題の一つとされている。EMAはこの問題に対応し、従業員が初回ログイン時からサーバーへ接続できるようにする。各アプリケーションで個別にOAuthフローを進める必要がなくなり、複数のMCPサーバーを利用する際の認証手続きを簡素化する。\n\n## 採用の広がり\n\nこの拡張はAnthropic、Microsoft、Oktaに採用されており、対応するMCPサーバーも増えている。認可をIDプロバイダー経由でまとめて扱い、ユーザー側のログインと同意の反復を減らすことで、企業におけるMCP接続の展開を簡素化するものと説明されている。",
-      "bodyEn": "## Enterprise-Managed Authorization\n\nThe Enterprise-Managed Authorization extension for MCP has reached stable status. It matters for enterprise environments because it addresses authorization and repeated consent prompts from connected MCP servers, which the announcement describes as one of the community’s biggest connectivity-management pain points.\n\nThe extension is intended to simplify enterprise deployment by moving MCP server access management to the organization rather than requiring separate authorization for each connected application.\n\n## Trusted Identity Provider\n\nEnterprise-Managed Authorization allows organizations to control MCP server access centrally through their trusted identity provider. IT teams can use that identity provider to provision access to MCP servers for employees and other end-users.\n\nThis central approach means authorization can be managed at the organizational level. Access to connected MCP servers no longer depends on each user completing an individual authorization process for every application.\n\n## A Single Log In\n\nEnd-users can access all connected MCP servers through a single log in. Employees can receive immediate server connectivity from their first login, without going through separate per-application OAuth flows.\n\nThe result is a zero-touch OAuth experience for users whose access has already been provisioned by their organization. Instead of encountering repeated consent prompts from connected MCP servers, they can connect using the authorization managed centrally through the organization’s identity provider.\n\n## Growing Number of MCP Servers\n\nThe extension is being adopted by Anthropic, Microsoft and Okta, as well as a growing number of MCP servers. Its stable status establishes Enterprise-Managed Authorization as a centrally managed option for organizations that need to provision MCP server access while reducing repeated authentication and consent steps for end-users.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "1回のログインで、接続済みのMCPサーバー全部にアクセスできるようになったの？ これって大きいこと？",
-          "en": "One login can now unlock access to every connected MCP server? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、繰り返す同意確認が企業の大きな悩みだったとしておる。安定版になり、AnthropicやMicrosoft、Oktaなども採用中なのは大きな前進じゃな。",
-          "en": "The article calls repeated consent prompts a major enterprise pain point. Reaching stable status, with adoption by Anthropic, Microsoft, Okta, and more MCP servers, marks meaningful progress."
-        },
-        {
-          "s": "a",
-          "ja": "「ゼロタッチOAuth」って何？ アプリごとの認証がなくなるって、つまりどういうこと？",
-          "en": "What is “zero-touch OAuth”? What does it mean to eliminate authentication for each app?"
-        },
-        {
-          "s": "b",
-          "ja": "OAuthは、アクセスを許可するための仕組みじゃ。ここでは各アプリで個別に手続きせず、信頼するIDプロバイダー経由で組織が権限をまとめて管理する形を指しておるよ。",
-          "en": "OAuth is a way to grant access. Here, it means the organization manages permissions centrally through its trusted identity provider, instead of employees completing a separate flow in every app."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、仕事で複数のMCPサーバーを使うなら、最初にログインするだけでそのままつながれるのは助かりそう！",
-          "en": "Nice! If I used several MCP servers at work, connecting right after my first login sounds really convenient."
-        },
-        {
-          "s": "b",
-          "ja": "そう感じられそうじゃな。ただし対象は組織が一元設定した接続済みサーバーで、アクセス権は信頼するIDプロバイダーを通じて管理される仕組みじゃよ。",
-          "en": "It could feel that smooth. Still, the article limits this to connected servers centrally provisioned by the organization, with access controlled through its trusted identity provider."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-18T16:55:19.510Z"
-    },
     "68ef013789c466f8": {
       "bodyJa": "## SSHリモート作業\n\nCline Desktop v0.0.31では、アプリ本体と画面を手元のPCに置いたまま、SSH接続先のマシンで作業できるようになった。エージェント機能やGit情報、セッションをリモート側で扱いつつ、操作や進行状況の確認はデスクトップ側で行える点が中心となる。\n\n## 接続と切り替え\n\n接続先は「Settings → Remote」でホストを追加し、テストできる。実際に使用する際は、ウェルカム画面にあるワークスペース選択の横の環境セレクターから対象ホストを選ぶ。プロファイルを保存したり接続テストを実行したりしただけでは、その接続先は有効にならない。\n\n接続を開始すると、最初にリモートユーザーのホームディレクトリが開く。ワークスペース選択にある「Add project…」を使えば、接続先マシン内を参照してプロジェクトを選択できる。「Local」を選ぶとリモート接続が切断される。\n\n## ホスト側の処理\n\nエージェントツール、ワークスペースの検出、Gitメタデータ、セッションの永続化は、いずれも接続先ホストで動作する。一方、承認操作と実行中セッションのイベントはデスクトップへ返される。\n\nトンネルを通じて転送されるのは、認証済みのCline Hubプロトコルのみと説明されている。これにより、開発者は手元の画面から遠隔環境を安全に利用できるとされる。\n\n## SSH設定エイリアス\n\nSSH設定のエイリアスにも対応する。Port欄を空白にすると、エイリアス側に設定された構成が使用される。Port欄へ値を入力した場合は、その指定によってエイリアス側のポート設定を上書きできる。",
       "bodyEn": "## SSH-based remote development\n\nCline Desktop v0.0.31 adds SSH-based remote development while keeping the app and its interface on the local machine. This lets developers use agent, Git, and session features on another host while approvals and live session events return to the desktop.\n\n## Add and test a host\n\nA remote host can be added and tested under Settings → Remote. Saving or testing a profile does not activate the connection.\n\nTo begin using a configured host, select it from the environment selector beside the workspace picker on the welcome screen. When the connection opens, it starts in the remote user’s home directory.\n\nThe workspace picker’s Add project… option browses the remote machine for a project. Selecting Local disconnects from the remote host and returns the environment to the local machine.\n\n## Tools run on the host\n\nWhile the desktop interface remains local, agent tools run on the connected host. Workspace discovery, Git metadata, and session persistence also operate on that machine.\n\nApprovals and live session events are sent back to the desktop. The connection forwards only the authenticated Cline Hub protocol through the SSH tunnel, allowing the remote environment to handle the workspace and session operations while interaction stays in the local app.\n\n## SSH config aliases\n\nThe remote connection setup supports SSH config aliases. When an alias already contains its own port configuration, the Port field can be left blank so that configuration is used.\n\nEntering a value in the Port field overrides the port defined by the alias. This allows a saved SSH configuration to control the connection by default while still permitting a different port to be selected in the remote host profile.",
@@ -10183,82 +10107,6 @@
           "s": "b",
           "ja": "そうですね。次は、共通のレビュー観点とプロジェクト固有の判断基準を分け、知識を育て続けられるかに注目です。",
           "en": "Exactly. Next, watch how shared review criteria stay separate from project-specific rules, while the knowledge continues to grow."
-        }
-      ]
-    },
-    "2f6c0ada957fb123": {
-      "bodyJa": "Anthropicが提供するデスクトップアプリ「Claude Desktop」のLinux版ベータを使い、仮想マシン(VM)へSSH接続する手順を解説した技術記事が公開された。ローカルの開発環境とAIアシスタントを橋渡しする実用的なワークフローとして注目される。\n\nClaude Desktopは、対話型AIであるClaudeをブラウザではなくネイティブアプリとして扱えるようにしたもので、これまで主にmacOSやWindows向けに提供されてきた。Linux版は比較的新しくベータ段階にあり、環境によっては挙動が安定しない可能性がある点に留意が必要だ。\n\n今回のテーマの中心にあるのは、外部ツールやデータソースとClaudeを接続する仕組みであるMCP(Model Context Protocol)と見られる。MCPはAnthropicが公開したオープンな規格で、ファイルシステムやデータベース、各種APIなどをClaudeから扱えるようにする。SSHを介したVM接続も、こうした拡張の一環として構成できると考えられる。\n\n記事では、ローカルまたはリモートのVMに対してSSHで接続し、Claudeから開発環境を操作する設定方法が示されているとされる。これにより、コードの確認や実行、ファイル操作などをAIとの対話の中で進めやすくなる。ホスト側とVM側を分離することで、実験的なコマンドを隔離された環境で試せる利点もある。\n\n背景として、AIコーディング支援ツールの多くが実行環境との連携を強化している流れがある。GitHub CopilotやCursor、あるいはコマンドライン志向のClaude Codeなど、開発フローに直接踏み込むツールが増えており、デスクトップアプリからVMへ接続する構成もその潮流に沿ったものといえる。\n\n一方で、SSHやMCPの設定にはネットワークや鍵管理の基礎知識が前提となる。ベータ機能ゆえに仕様が今後変わる可能性もあり、本番環境よりも検証用途から試すのが無難だろう。ローカル開発とAIの距離を縮める一歩として、参考になる内容だ。",
-      "bodyEn": "Anthropic's Claude Desktop has gradually expanded from macOS and Windows to Linux, where it now exists as a beta release, and a recent walkthrough demonstrates how to point the application at a virtual machine over SSH. The topic matters because it moves Claude closer to functioning as a hands-on assistant inside a developer's actual working environment, rather than a chat window that operates in isolation from the code and systems a user maintains.\n\nAt the center of this workflow is the Model Context Protocol, or MCP, the open standard Anthropic introduced to let Claude Desktop communicate with external tools, data sources, and local processes. Instead of hardcoding integrations, MCP defines a client-server pattern in which Claude Desktop acts as the client and a small server exposes capabilities such as file access, shell commands, or network operations. Connecting to a virtual machine over SSH typically fits this model: an MCP server, or a command-line tool invoked through one, handles the SSH session while Claude issues instructions and reads results. This design keeps the language model separate from the execution layer, which is where credentials and connection details live.\n\nThe practical setup described in the article centers on configuring Claude Desktop's underlying settings so it can reach a VM. On Linux, Claude Desktop reads a JSON configuration file that registers MCP servers and their launch commands, and the tutorial appears to walk through editing this file to add an SSH-capable server or wrapper. From there, the workflow generally involves ensuring the host machine has the SSH client available, that key-based authentication is configured so sessions can open without repeated password prompts, and that the target VM is reachable on the network. Because the beta status of the Linux build can mean rougher edges than the more mature macOS and Windows versions, small differences in file paths, permissions, or packaging formats such as AppImage, Flatpak, or a distribution package may require adjustment.\n\nThe reason this combination is useful becomes clear when you consider common development patterns. Many engineers run services, databases, or test environments inside virtual machines, whether local instances managed by tools like VirtualBox, QEMU, Multipass, or Vagrant, or cloud-hosted VMs reached over SSH. By bridging Claude Desktop to such a machine, a user can ask the assistant to inspect logs, run diagnostic commands, edit configuration files, or reproduce a build in an environment that mirrors production more closely than the local desktop. This is a form of the agentic behavior that Anthropic has been promoting, where Claude carries out multi-step tasks against real systems rather than only generating text.\n\nIt is worth placing this in the broader industry context. The idea of coding assistants that act on a live environment has gained momentum across the sector, with Anthropic's own Claude Code command-line tool, GitHub Copilot's agent features, and various editor integrations all pushing in a similar direction. MCP in particular has attracted adoption beyond Anthropic, with a growing ecosystem of community-built servers for tasks ranging from database queries to browser automation. An SSH bridge slots naturally into that ecosystem, and the general approach shown here is likely transferable to other MCP-aware clients, not just Claude Desktop.\n\nSecurity deserves emphasis, because granting an AI assistant the ability to open SSH sessions and run commands introduces real risk. Anyone following this kind of tutorial should consider scoping access to a disposable or non-critical VM, using dedicated SSH keys, limiting the commands the assistant can execute where possible, and reviewing actions before they run against anything important. Beta software adds a further reason for caution, since behavior and configuration formats may change between releases.\n\nFor readers who want to try it, the prerequisites are modest but specific: a working Linux installation of Claude Desktop's beta, a virtual machine that accepts SSH connections, correctly configured keys, and familiarity with editing the MCP configuration. The payoff is a tighter loop between conversational AI and the machines developers already rely on, and the article serves as a concrete example of how the still-evolving Linux client can be extended today rather than a finished, officially supported feature.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:37:53.526Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Linux版ベータが出て、Ubuntuで使えるようになったんだね。これって大きい変化？",
-          "en": "The Linux beta now works on Ubuntu. Is that a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、Claude DesktopからQEMU/KVM上のVMへSSH接続する使い方まで試しているよ。ローカル開発との連携が広がる変化だね。",
-          "en": "The article goes as far as connecting Claude Desktop to a QEMU/KVM virtual machine over SSH. That expands how it can work with a local dev environment."
-        },
-        {
-          "s": "a",
-          "ja": "IPアドレスじゃなくて「VMの名前でSSH接続」って、どういうこと？",
-          "en": "What does it mean to connect over SSH using a VM name instead of an IP address?"
-        },
-        {
-          "s": "b",
-          "ja": "接続先を数字のIPアドレスではなく、覚えやすいVM名で指定する形だよ。名前を使えるようにする設定がポイントなんだ。",
-          "en": "You specify the destination with a memorable VM name rather than a numeric IP address. The key is configuring that name-based connection."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら、Claude Desktopから名前でVMに入って、ローカル開発の作業につなげてみたいな。",
-          "en": "I’d try opening the VM by name from Claude Desktop and use it as part of my local development workflow."
-        },
-        {
-          "s": "b",
-          "ja": "記事の手順では、Linux版はベータで、Ubuntuにaptリポジトリから導入してサインインするよ。「SSHホストを追加」はSSH鍵認証が前提のようだね。",
-          "en": "In this workflow, the Linux app is beta software installed on Ubuntu through an apt repository, followed by sign-in. “Add SSH host” also appears to require SSH key authentication."
-        }
-      ]
-    },
-    "14e2fd98f714d898": {
-      "bodyJa": "## 繰り返すミス\n\nClaude Codeが同じミスを繰り返す問題を、CLAUDE.mdへの追記だけで防ぎきれない理由から捉え直す実践的なガイドだ。すでにClaude Codeを日常的に使い、毎回同じ指摘をしている利用者を対象としている。\n\n## 効果を測る運用\n\n中心となるのは、「指摘を記録して、資産に変えて、効いているか測る」運用への組み替えだ。実在のリポジトリ、実測のトークンデータ、失敗の記録を示し、指示の効果を定量的に測りながら継続的に改善する。各章末には、自分の環境で同じ仕組みを作る最小手順も置かれている。",
-      "bodyEn": "## Why Rules Alone Fail\n\nThis guide examines why adding rules to CLAUDE.md alone does not prevent Claude Code from repeating mistakes. It matters for people who already use Claude Code daily and find themselves making the same corrections repeatedly.\n\nThe guide analyzes the structure through which CLAUDE.md becomes less effective as more instructions are added.\n\n## Measure Instruction Effectiveness\n\nInstead of relying only on written rules, the guide proposes recording corrections, turning them into reusable assets, and measuring whether they work. This feedback-driven process is intended to support iterative improvement in Claude Code’s behavior.\n\nThe material includes a real repository, measured token data, and records of failures in their original form. Each chapter ends with minimal steps for building the same mechanism in the reader’s own environment.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T22:37:28.575Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "CLAUDE.mdって、書き足すほど効きにくくなることがあるの？ これって大きいこと？",
-          "en": "Wait, adding more to CLAUDE.md can actually make it less effective? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、ルールを増やすだけでは同じミスを防ぎきれないと見ています。指摘を記録し、効果まで測る運用への転換が要点です。",
-          "en": "The guide says more rules alone may not prevent repeated mistakes. The key shift is to record feedback and measure whether the instructions actually work."
-        },
-        {
-          "s": "a",
-          "ja": "「トークンデータ」って何を測るもの？ 文字数とは違うのかな。",
-          "en": "What does “token data” measure? Is it different from a character count?"
-        },
-        {
-          "s": "b",
-          "ja": "トークンは、AIが文章を扱うときの細かな単位だよ。ここでは実測したデータを使って、指示の効き方を確かめる材料にしています。",
-          "en": "Tokens are small units an AI uses to process text. Here, measured token data helps evaluate how well the instructions are working."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくなら、何度も直した内容を記録して、次から本当に減ったか確かめてみたいな。",
-          "en": "I’d log the corrections I keep making, then check whether those mistakes actually happen less often."
-        },
-        {
-          "s": "b",
-          "ja": "それが本書の方向性に近いね。対象はClaude Codeを日常的に使う人で、各章末の最小手順から自分の環境に仕組みを作れます。",
-          "en": "That matches the book’s approach. It’s aimed at daily Claude Code users, with minimal steps at each chapter’s end for building the same process in their own environment."
         }
       ]
     },

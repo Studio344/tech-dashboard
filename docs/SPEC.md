@@ -395,6 +395,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | `/arxiv` | arXiv | live 論文一覧 |
 | `/glossary` | Glossary | AI / LLM 用語集 |
 | `/archive`, `/archive/[month]` | Archive | 月一覧 / 要約付き warm・cold 記事一覧 |
+| `/en/[path]` | 上記 HTML 画面の英語版 | Pages Function が同じ静的ページの head を英語化して配信 (README「共有・discovery metadata」) |
 | `/rss.xml` | RSS 2.0 | 最新 50 件 |
 | `/feed.json` | JSON Feed 1.1 | 最新 50 件 |
 | `/metrics.json` | Dashboard metrics | Timeline / About の自動更新用 counts |
@@ -406,7 +407,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - **ヘッダ**: ロゴ / direct explore shortcut (`Categories` / `arXiv` / `Knowledge`) / `Menu` / **検索ボックス (Pagefind インライン)** / 言語トグル (JA/EN)
 - **Knowledge レーン (`/knowledge`)**: evergreen ソース (R-022) のベストプラクティス / 知見をニュース Timeline から分離し、ソース別に蓄積表示する。desktop header と mobile tabbar の direct `Knowledge` shortcut から遷移し、`#site-menu` には重複表示しない (R-015)。
 - **フッタ**: site-wide health / Privacy / build stack
-- **言語切替**: `localStorage["td:lang"]` に保存し、ENは共有可能な`?lang=en`へ同期。プリペイントで FOUC 回避
+- **言語切替**: `localStorage["td:lang"]` に保存し、ENはaddress barを`/en/<path>`へ同期。判定順は`/en/` path > 旧形式`?lang=` > 保存値 > JA。プリペイントで FOUC 回避
 - **ファビコン**: `/favicon.svg` (レーダー + パルスドット)
 
 ### 6.3 Crawl discovery
@@ -458,7 +459,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - **広告初期値**: 広告は明示opt-inまでOFF。version付きlocalStorage recordが未選択、壊れている、未知field/stateを含む、旧versionの場合はfail-closedでOFFにする。
 - **host gate**: Google AdSense client scriptは`techdb.studio344.net`で明示opt-inがある場合だけ追加する。local previewとpages.devでは許可recordがあっても追加しない。
 - **機能分離**: 読む、検索、Archive、RSS、JSON Feed、匿名いいねの既存functional dataは広告同意へ依存させない。外部media request、Cloudflare配信、Turnstile、任意広告を同一の同意として扱わない。
-- **URL-visible state**: EN表示は`?lang=en`、検索は`?q=`/`?tag=`を含み得るため、Cloudflareが通常の配信requestとして処理する。広告選択はlocalStorageだけに保持し、operator APIへ送らない。
+- **URL-visible state**: EN表示は`/en/` path (旧形式は`?lang=en`)、検索は`?q=`/`?tag=`を含み得るため、Cloudflareが通常の配信requestとして処理する。広告選択はlocalStorageだけに保持し、operator APIへ送らない。
 - **保持と削除**: local設定はbrowser側で消去できる。anonymous-like cookieは最長1年。D1のactive identity、票、rate-limit行には自動削除期限を設定せず、same-origin `DELETE /api/reactions/identity`または運用上の削除で消去する。DELETEはD1とHMACに依存し、Turnstile設定には依存しない。
 - **UI**: promptはnon-modalで両選択を同じ強度で表示する。controlはactive languageのaccessible name、44px以上の操作面、focus維持、mobile tabbarとの安全距離、保存/通信失敗の明示状態を持つ。
 

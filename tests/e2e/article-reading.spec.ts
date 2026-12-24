@@ -768,7 +768,7 @@ test("article return control stays visible at one viewport anchor throughout rea
     await page.waitForURL((url) => url.href.endsWith("#"));
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(page.locator("body > header .logo")).toBeFocused();
-    expect(new URL(page.url()).pathname).toBe(`/e/${layoutEntry!.id}/`);
+    expect(new URL(page.url()).pathname).toBe(`${lang === "en" ? "/en" : ""}/e/${layoutEntry!.id}/`);
   }
 });
 

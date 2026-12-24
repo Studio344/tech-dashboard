@@ -3411,7 +3411,7 @@ test.describe("TECH Dashboard smoke", () => {
     await shareAction.click();
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(`${titleEn}\n${url}?lang=en`);
+      .toBe(`${titleEn}\n${url.replace("/e/", "/en/e/")}`);
     await expect(page.locator("#article-share-status")).toHaveText("Title and URL copied.");
   });
 
@@ -4209,17 +4209,66 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("html")).toHaveAttribute("data-lang", "ja");
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     await expect(page.locator('.lang-btn[data-lang="ja"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page).not.toHaveURL(/[?&]lang=/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   });
 
-  test("a shared ?lang=en URL reproduces English in a fresh browser with no local storage", async ({ page }) => {
-    // Simulates a reader opening a link someone shared after switching to
-    // EN: no localStorage exists yet, so the URL alone must be truthful.
-    await page.goto("/?lang=en");
+  for (const path of ["/en/", "/?lang=en"]) {
+    test(`a shared ${path} URL reproduces English in a fresh browser with no local storage`, async ({ page }) => {
+      // Simulates a reader opening a link someone shared after switching to
+      // EN: no localStorage exists yet, so the URL alone must be truthful.
+      // ?lang=en is the form shared before /en/ existed.
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator('.lang-btn[data-lang="en"]')).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("article.featured .featured-label .i18n-en")).toBeVisible();
+      await expect(page).toHaveURL(/^https?:\/\/[^/]+\/en\/$/);
+    });
+  }
+
+  test("/en/ pages are served in English without JavaScript and pair with the Japanese page", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const detailPath = await page.locator(TIMELINE_ENTRY_LINK_SELECTOR).first().getAttribute("href");
+    expect(detailPath, "at least one article detail href is available").toBeTruthy();
+
+    const languageLinks = (html: string) =>
+      [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)]
+        .map(([, hreflang, href]) => [hreflang, href]);
+    const robots = (html: string) => html.match(/<meta name="robots"[^>]*>/)?.[0] ?? null;
+    for (const path of ["/", "/about/", "/c/copilot/", detailPath!]) {
+      const japanese = await (await request.get(path)).text();
+      const response = await request.get(`/en${path}`);
+      expect(response.status(), `/en${path}`).toBe(200);
+      expect(response.headers()["content-language"]).toBe("en");
+      const english = await response.text();
+      expect(english).toMatch(/<html lang="en" data-lang="en"/);
+      expect(english).toContain(`<link rel="canonical" href="https://techdb.studio344.net/en${path}"`);
+      expect(japanese).toContain(`<link rel="canonical" href="https://techdb.studio344.net${path}"`);
+      expect(languageLinks(japanese)).toEqual([
+        ["ja", `https://techdb.studio344.net${path}`],
+        ["en", `https://techdb.studio344.net/en${path}`],
+        ["x-default", `https://techdb.studio344.net${path}`],
+      ]);
+      expect(languageLinks(english)).toEqual(languageLinks(japanese));
+      expect(robots(english), `robots of /en${path}`).toBe(robots(japanese));
+    }
+
+    expect((await request.get("/en/no-such-page/")).status()).toBe(404);
+  });
+
+  test("reloading an English page and switching it back to Japanese keeps the page", async ({ page }) => {
+    await page.goto("/en/search/?q=Copilot");
+    await expect(page.locator("#pagefind-search-input")).toHaveValue("Copilot");
+    await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator('.lang-btn[data-lang="en"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("article.featured .featured-label .i18n-en")).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/search\/\?q=Copilot$/);
+    await page.locator('.lang-btn[data-lang="ja"]').click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/search\/\?q=Copilot$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   });
 
   test("?lang=en on an article/search/category URL is truthful and preserves other query params", async ({
@@ -4234,11 +4283,11 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
 
     // Search: ?lang=en does not clobber the existing ?q= search intent, and
-    // the query param order/content is preserved verbatim.
+    // the address bar moves to the /en/ form of the same URL.
     await page.goto("/search/?q=Copilot&lang=en");
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
     await expect(page.locator("#pagefind-search-input")).toHaveValue("Copilot");
-    await expect(page).toHaveURL(/\/search\/\?q=Copilot&lang=en$/);
+    await expect(page).toHaveURL(/\/en\/search\/\?q=Copilot$/);
 
     // Category: ?lang=en renders English on a taxonomy destination too.
     await page.goto("/c/copilot/?lang=en");
@@ -4251,10 +4300,10 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto("/?lang=en");
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
 
-    // A plain internal link (no ?lang=) still carries EN forward via
+    // A plain internal link (no /en/ prefix) still carries EN forward via
     // localStorage, and the new page's address bar becomes truthful too.
     await page.locator("a.footer-run-link").click();
-    await expect(page).toHaveURL(/\/status\/?\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/status\/?$/);
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
   });
 
@@ -4264,19 +4313,20 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto("/");
     await page.goto("/status/");
     await expect(page.locator("html")).toHaveAttribute("data-lang", "ja");
-    await expect(page).not.toHaveURL(/[?&]lang=/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/status\/$/);
 
     const enBtn = page.locator('.lang-btn[data-lang="en"]');
     await enBtn.click();
-    await expect(page).toHaveURL(/\/status\/?\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/status\/?$/);
 
-    // Back must return to the actual previous *page* ("/"), not just undo
-    // the toggle: replaceState never pushed a history entry for it.
+    // Back must return to the actual previous *page* (Home), not just undo
+    // the toggle: replaceState never pushed a history entry for it. The
+    // reader chose English, so Home comes back at its English URL.
     await page.goBack();
-    await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/en/");
 
     await page.goForward();
-    await expect(page).toHaveURL(/\/status\/?\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/status\/?$/);
   });
 
   test("language toggle keeps focus on the clicked button", async ({ page }) => {
@@ -10461,12 +10511,10 @@ test.describe("TECH Dashboard smoke", () => {
       return {
         pathname: url.pathname,
         hash: url.hash,
-        lang: url.searchParams.get("lang"),
       };
     }).toEqual({
-      pathname: `/archive/${record.archiveMonth}/`,
+      pathname: `/en/archive/${record.archiveMonth}/`,
       hash: `#${record.anchorId}`,
-      lang: "en",
     });
     const target = page.locator(`#${record.anchorId}`);
     await expect(target).toBeVisible();
@@ -11298,7 +11346,7 @@ test.describe("TECH Dashboard smoke", () => {
         await expect(enButton).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-        await expect(page).toHaveURL(/[?&]lang=en(?:&|$)/);
+        await expect(page).toHaveURL(/^https?:\/\/[^/]+\/en\//);
         await expect(search).toBeVisible();
         await expect(enButton).toBeFocused();
         await jaButton.click();
@@ -12746,7 +12794,7 @@ test.describe("TECH Dashboard smoke", () => {
     ).toBe(true);
 
     await privacyLink.click();
-    await expect(page).toHaveURL(/\/privacy\/?\?lang=en#anonymous-reactions$/);
+    await expect(page).toHaveURL(/\/en\/privacy\/?#anonymous-reactions$/);
     const privacyTarget = page.locator("#anonymous-reactions");
     await expect(privacyTarget).toBeVisible();
     await expect

@@ -107,7 +107,7 @@ describe("article share payload", () => {
     expect(buildArticleSharePayload(input, "en")).toEqual({
       title: input.titleEn,
       text: input.titleEn,
-      url: `${input.url}?lang=en`,
+      url: "https://techdb.studio344.net/en/e/opus-announcement/",
     });
   });
 

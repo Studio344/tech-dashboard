@@ -12,6 +12,7 @@ import { deriveQueueDisplay } from "../lib/queue-health.ts";
 import { deriveWorkerRunStatus, WORKER_RUN_STATE_COPY } from "../lib/run-health.ts";
 import { OPML_HREF, OPML_MEDIA_TYPE, OPML_TITLE } from "../lib/feed-catalog.ts";
 import { ADSENSE_CLIENT_ID, GA_MEASUREMENT_ID, SITE_URL } from "../lib/site.ts";
+import { urlWithLang } from "../lib/lang-url.ts";
 import type { LocalizedPageMetadata } from "../lib/social-metadata.ts";
 import ArxivIcon from "../components/icons/ArxivIcon.astro";
 
@@ -90,6 +91,9 @@ if (!resolvedDescriptionJa || !resolvedDescriptionEn) {
 const canonicalUrl: string | null = metadata
   ? metadata.canonicalUrl
   : canonicalFromPath;
+// Each page has one URL per language. web/functions/en/ serves the /en/ URL
+// from this same HTML by swapping in the `data-meta-content-en` values below.
+const canonicalUrlEn: string | null = canonicalUrl ? urlWithLang(canonicalUrl, "en") : null;
 const pageTitleJa = metadata?.titleJa ?? titleProp;
 const pageTitleEn = metadata?.titleEn ?? titleEnProp;
 const pageDescriptionJa: string = resolvedDescriptionJa;
@@ -168,7 +172,23 @@ const footerLastRunRelative = footerLastRunAt
     <link rel="alternate" type="application/rss+xml" title={rssTitle} href={rssHref} />
     <link rel="alternate" type="application/feed+json" title="TECH Dashboard site-wide JSON Feed" href="/feed.json" />
     <link rel="outline" type={OPML_MEDIA_TYPE} title={OPML_TITLE} href={OPML_HREF} />
-    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {canonicalUrl && (
+      <link
+        rel="canonical"
+        href={canonicalUrl}
+        data-meta-key="canonical"
+        data-meta-content-ja={canonicalUrl}
+        data-meta-content-en={canonicalUrlEn}
+      />
+    )}
+    {/* The JA and EN URL carry the same three links, so the pair is reciprocal. */}
+    {canonicalUrl && !noindex && (
+      <>
+        <link rel="alternate" hreflang="ja" href={canonicalUrl} />
+        <link rel="alternate" hreflang="en" href={canonicalUrlEn} />
+        <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+      </>
+    )}
     {noindex && <meta name="robots" content="noindex, follow" />}
     {/*
       AdSense site-ownership tag. It loads nothing: the AdSense script itself
@@ -274,13 +294,15 @@ const footerLastRunRelative = footerLastRunAt
     <slot name="head" />
     <script is:inline>
       // Pre-paint: apply saved language to avoid flash.
-      // A shareable URL (?lang=en) is truthful and wins over any stored
+      // A shareable URL (/en/..., or the older ?lang=en) wins over any stored
       // preference, so a fresh browser with no localStorage reproduces the
       // language the link's author was viewing (see web/src/lib/lang-url.ts
       // for the deferred, unit-tested version of this same resolution).
       (function () {
         try {
-          var urlLang = new URLSearchParams(window.location.search).get("lang");
+          var urlLang = /^\/en(?=\/|$)/.test(window.location.pathname)
+            ? "en"
+            : new URLSearchParams(window.location.search).get("lang");
           var l;
           if (urlLang === "ja" || urlLang === "en") {
             l = urlLang;
@@ -295,6 +317,7 @@ const footerLastRunRelative = footerLastRunAt
             var localizedContent = element.getAttribute("data-meta-content-" + l);
             if (!localizedContent) return;
             if (element.tagName === "TITLE") element.textContent = localizedContent;
+            else if (element.tagName === "LINK") element.setAttribute("href", localizedContent);
             else element.setAttribute("content", localizedContent);
           });
         } catch (_) {
@@ -571,7 +594,7 @@ const footerLastRunRelative = footerLastRunAt
           var showPrompt =
             window.location.hostname === productionAdvertisingHostname &&
             state === "undecided" &&
-            !/^\/privacy\/?$/.test(window.location.pathname);
+            !/^(?:\/en)?\/privacy\/?$/.test(window.location.pathname);
           document.documentElement.setAttribute("data-advertising-consent", state);
           document.documentElement.setAttribute(
             "data-privacy-consent-prompt",
@@ -719,7 +742,7 @@ const footerLastRunRelative = footerLastRunAt
         runCadenceLead,
         WORKER_RUN_STATE_COPY,
       } from "../lib/run-health.ts";
-      import { hrefWithLang } from "../lib/lang-url.ts";
+      import { basePathname, hrefWithLang } from "../lib/lang-url.ts";
       import { initializePrivacyConsent } from "../lib/privacy-consent-client.ts";
 
       initializeRelativeTimes();
@@ -895,6 +918,7 @@ const footerLastRunRelative = footerLastRunAt
             if (!localizedContent) return;
             if (element instanceof HTMLTitleElement) element.textContent = localizedContent;
             else if (element instanceof HTMLMetaElement) element.content = localizedContent;
+            else if (element instanceof HTMLLinkElement) element.href = localizedContent;
           });
           try { localStorage.setItem("td:lang", l); } catch {}
           syncAddressBar(l);
@@ -1141,7 +1165,7 @@ const footerLastRunRelative = footerLastRunAt
           Promise<readonly ColdArchiveSearchRecord[]> | null = null;
         let activeIndex = -1;
         let requestGeneration = 0;
-        const isSearchRoute = /^\/search\/?$/.test(window.location.pathname);
+        const isSearchRoute = /^\/search\/?$/.test(basePathname(window.location.pathname));
         const initialSearchQuery = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
         if (isSearchRoute && !input.value) input.value = initialSearchQuery;
         const syncSearchRoute = (query: string) => {

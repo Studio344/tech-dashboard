@@ -245,7 +245,8 @@ const categorySources = [
 ].map((file) => readFileSync(new URL(file, import.meta.url), "utf8"));
 
 function alternateLinks(source: string) {
-  return [...source.matchAll(/<link\b(?=[^>]*\brel="alternate")[^>]*>/g)].map(
+  // hreflang alternates are language links, not feeds.
+  return [...source.matchAll(/<link\b(?=[^>]*\brel="alternate")(?![^>]*\bhreflang=)[^>]*>/g)].map(
     ([tag]) =>
       Object.fromEntries(
         [...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [

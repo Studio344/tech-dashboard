@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
-import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
+import { expect, serveExternalImagesLocally, test } from "./hermetic-test.ts";
 import {
   effectiveTitleLanguage,
   summaryForLangWithFallback,
@@ -3847,6 +3848,7 @@ test.describe("TECH Dashboard smoke", () => {
       viewport: { width: 1280, height: 900 },
       hasTouch: true,
     });
+    await serveExternalImagesLocally(context);
     const page = await context.newPage();
     try {
       await page.goto("/");
@@ -7035,6 +7037,7 @@ test.describe("TECH Dashboard smoke", () => {
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
       });
+      await serveExternalImagesLocally(context);
       const scenarioPage = await context.newPage();
       await routeProductionHostToPreview(scenarioPage, baseURL!);
       await scenarioPage.route(
@@ -8798,6 +8801,107 @@ test.describe("TECH Dashboard smoke", () => {
     await assertFocusedHitTestableTrigger("header .menu-trigger");
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(mobileScrollY);
     await expectNoHorizontalOverflow();
+  });
+
+  test("closing the menu restores the page at once and an immediate reopen stays open", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+
+    // One synchronous task: the browser delivers the dialog's own `close` event a
+    // frame later, so nothing the reader can see may depend on it.
+    const evidence = await page.evaluate(() => {
+      const menu = document.querySelector<HTMLDialogElement>("#site-menu")!;
+      const trigger = document.querySelector<HTMLButtonElement>("button.mobile-menu-trigger")!;
+      const scrollY = window.scrollY;
+      trigger.click();
+      const opened = { open: menu.open, locked: document.body.style.position === "fixed" };
+      trigger.click();
+      const closed = {
+        open: menu.open,
+        locked: document.body.style.position === "fixed",
+        focused: document.activeElement === trigger,
+        triggerInTabbar: trigger.closest(".mobile-tabbar") !== null,
+        expanded: trigger.getAttribute("aria-expanded"),
+        scrollRestored: window.scrollY === scrollY,
+      };
+      trigger.click();
+      return { opened, closed };
+    });
+    expect(evidence.opened).toEqual({ open: true, locked: true });
+    expect(evidence.closed).toEqual({
+      open: false,
+      locked: false,
+      focused: true,
+      triggerInTabbar: true,
+      expanded: "false",
+      scrollRestored: true,
+    });
+
+    // Let the late `close` event of the first close arrive.
+    const reopened = await page.evaluate(async () => {
+      for (let frame = 0; frame < 5; frame += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      const menu = document.querySelector<HTMLDialogElement>("#site-menu")!;
+      return {
+        open: menu.open,
+        hidden: menu.hidden,
+        locked: document.body.style.position === "fixed",
+        expanded: document.querySelector("button.mobile-menu-trigger")?.getAttribute("aria-expanded"),
+      };
+    });
+    expect(reopened).toEqual({ open: true, hidden: false, locked: true, expanded: "true" });
+    await expect(page.locator("#site-menu")).toBeVisible();
+  });
+
+  test("Search opened from the menu on a scrolled page appears inside the viewport", async ({ page }) => {
+    for (const viewport of [
+      { width: 390, height: 844, trigger: "button.mobile-menu-trigger" },
+      { width: 844, height: 900, trigger: "header .menu-trigger" },
+      { width: 1280, height: 900, trigger: "header .menu-trigger" },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await page.evaluate(() => window.scrollTo(0, 1200));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(900);
+      const scrollY = await page.evaluate(() => window.scrollY);
+
+      await page.locator(viewport.trigger).click();
+      await page.locator("#site-menu").getByRole("button", { name: /Search/ }).click();
+      const input = page.locator("#pagefind-search-input");
+      await expect(input).toBeFocused();
+      const box = requirePresent(await input.boundingBox(), "search field has no layout box");
+      expect(box.y, `${viewport.width}px search field top`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${viewport.width}px search field bottom`).toBeLessThanOrEqual(viewport.height);
+      expect(await page.evaluate(() => window.scrollY), `${viewport.width}px reading position`).toBe(scrollY);
+    }
+  });
+
+  test("a menu tap made before the page script runs opens the menu once it is ready", async ({ page }) => {
+    let releaseScript = () => {};
+    const scriptHeld = new Promise<void>((resolve) => {
+      releaseScript = resolve;
+    });
+    let heldRequests = 0;
+    await page.route("**/_astro/Portal.astro*.js", async (route) => {
+      heldRequests += 1;
+      await scriptHeld;
+      await route.fallback();
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/archive/", { waitUntil: "commit" });
+    const menu = page.locator("#site-menu");
+    await page.locator(".mobile-tabbar button.mobile-menu-trigger").click();
+    await expect.poll(() => heldRequests, "the layout script is still loading").toBeGreaterThan(0);
+    await expect(menu).toBeHidden();
+
+    releaseScript();
+    await expect(menu).toBeVisible();
+    await expect(page.locator("button.mobile-menu-trigger")).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
   });
 
   test("mobile featured panel and thumbnails keep fallback layout", async ({ page }) => {
@@ -14234,6 +14338,7 @@ test.describe("TECH Dashboard smoke", () => {
     ));
     expect(entry).toBeTruthy();
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    await serveExternalImagesLocally(context);
     try {
       const staticPage = await context.newPage();
       await staticPage.goto(new URL(`/e/${entry!.id}/`, baseURL).href);

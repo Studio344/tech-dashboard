@@ -302,6 +302,22 @@ const footerLastRunRelative = footerLastRunAt
         }
       })();
 
+      // The menu buttons are painted before the deferred bundle wires them, so a
+      // tap in that gap would be lost. Remember it; the menu script takes it over
+      // and opens the menu. A later tap anywhere else cancels it.
+      (function () {
+        var earlyTrigger = null;
+        function remember(event) {
+          earlyTrigger = event.target instanceof Element
+            ? event.target.closest("[data-menu-trigger]")
+            : null;
+        }
+        document.addEventListener("click", remember);
+        window.__tdTakeEarlyMenuTap = function () {
+          document.removeEventListener("click", remember);
+          return earlyTrigger;
+        };
+      })();
     </script>
   </head>
   <body
@@ -995,7 +1011,9 @@ const footerLastRunRelative = footerLastRunAt
         const closeMenu = (restoreFocus = false) => {
           restoreFocusOnClose = restoreFocus;
           if (menu.open) menu.close();
-          else finalizeMenuClose();
+          // Browsers deliver `close` a frame later. Waiting for it would leave the
+          // page scroll-locked with no focused control in the meantime.
+          finalizeMenuClose();
         };
         (window as any).__tdCloseMenu = closeMenu;
         const mobileNavigationBreakpoint = window.matchMedia("(max-width: 720px)");
@@ -1044,7 +1062,11 @@ const footerLastRunRelative = footerLastRunAt
             first.focus();
           }
         });
-        menu.addEventListener("close", finalizeMenuClose);
+        // Covers closes the browser starts itself. The event may also arrive late,
+        // after the reader has already reopened the menu; that one is stale.
+        menu.addEventListener("close", () => {
+          if (!menu.open) finalizeMenuClose();
+        });
         menu.addEventListener("click", (event) => {
           if (event.target !== menu) return;
           const rect = menu.getBoundingClientRect();
@@ -1055,6 +1077,9 @@ const footerLastRunRelative = footerLastRunAt
             event.clientY > rect.bottom;
           if (outside) closeMenu(true);
         });
+
+        const earlyTrigger = (window as any).__tdTakeEarlyMenuTap?.() as HTMLButtonElement | null | undefined;
+        if (earlyTrigger && isVisible(earlyTrigger)) openMenu(earlyTrigger);
       })();
 
       // Lazy-load Pagefind and wire to the existing input.
@@ -1267,7 +1292,9 @@ const footerLastRunRelative = footerLastRunAt
           const generation = nextRequestGeneration();
           establishSearchState();
           if (document.activeElement !== input) {
-            input.focus();
+            // The field is always placed inside the viewport, so keep the reader's
+            // scroll position instead of letting focus move the page.
+            input.focus({ preventScroll: true });
           } else if (input.value.trim()) {
             void renderResults(input.value.trim(), generation);
           } else {

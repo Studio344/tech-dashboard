@@ -17,7 +17,7 @@
 |---|---|---|
 | [deploy-cloudflare.md](deploy-cloudflare.md) | Cloudflare Pages / Worker の deploy、build、incremental serving | 25 |
 | [worker-queue.md](worker-queue.md) | Worker、Queue consumer、KV、要約 backlog | 47 |
-| [publisher-ci.md](publisher-ci.md) | Publisher、CI workflow、fingerprint | 32 |
+| [publisher-ci.md](publisher-ci.md) | Publisher、CI workflow、fingerprint | 33 |
 | [data-schema.md](data-schema.md) | data/ の schema、archive、stats、migration | 41 |
 | [sources-taxonomy.md](sources-taxonomy.md) | 収集元、keyword filter、カテゴリ、Knowledge 適格性 | 41 |
 | [summary-content.md](summary-content.md) | 要約・本文・題名・対話の品質 | 27 |
@@ -33,7 +33,7 @@
 
 | 状態 | 意味 | 件数 |
 |---|---|---|
-| 既存テスト | 既存の test / hook / CI が違反を検出する | 368 |
+| 既存テスト | 既存の test / hook / CI が違反を検出する | 369 |
 | 静的検査 | `scripts/lesson-checks.mjs` が違反を検出する | 60 |
 | 人が判断 | 判断や運用手順で、機械検査できない | 62 |
 | 対象消滅 | 対象のコードや方針がもう無い | 7 |
@@ -539,3 +539,4 @@
 | LL-502 | canonical勝者IDの交代前に現行shardの本文・対話を引き継ぐ | data-schema | 既存テスト | tests/worker-body-pipeline.test.ts:927 (+ :1167) |
 | LL-503 | 検証で必ず落ちる要約jobをQueue retryとDLQに回さず、落ちた理由を残す | worker-queue | 既存テスト | tests/worker-queue.test.ts:1223 (+ tests/source-grounding.test.ts:167) |
 | LL-504 | 失敗の印は全件に持たせ、印を書けない失敗は印に頼らず止める | worker-queue | 既存テスト | tests/worker-summary-requeue-guard.test.ts:140 (+ :175, :230, :363, tests/publisher-commit-throttle.test.ts:354) |
+| LL-505 | releaseのたびに作り直す生成物をfingerprintの対象フォルダに置かない | publisher-ci | 既存テスト | tests/generate-entry-id-redirects.test.ts:290 (+ :91, :115, :442, tests/pr-branch-flow.test.ts:66) |

@@ -193,3 +193,9 @@
 - **根本原因**: GitHub APIのserver-side `branch=main`検索が観測時には新しいmain runを返さず、古い部分集合を鮮度判定へ入力した。API内部でなぜその差が生じたかは未確認である。`isPublishingRun()`は既に各runの`head_branch === "main"`を確認していたため、server-side filterへの依存は不要だった。
 - **対策**: workflow-runs APIから上限40件のunfiltered一覧を取得し、mainのscheduled runまたは明示されたpublish/reconcile dispatchだけをローカルで選ぶ。developなど他branchとdiagnostic dry-runは除外し、mainのrunが無い、失敗した、または本当に古い場合のfail-closed判定と180分閾値は維持する。実APIのfiltered/unfiltered対照に加え、混在runとmain不在の回帰testで固定した。
 - **教訓**: 監視APIのfilter付き結果が古いと疑う場合は、同時刻のboundedなunfiltered結果とrun単位のbranch/eventを比較してから原因を切り分ける。アラート閾値を緩めて隠すのではなく、取得量を制限した上でローカルの既存適格判定を適用し、別branchやdry-runの成功で本番失敗を覆わない。
+
+### LL-505: releaseのたびに作り直す生成物をfingerprintの対象フォルダに置かない
+- **事象**: 記事IDの転送表 (#420) はmainのdataが進むと古くなるため、merge直前の作り直しが要る。ところが作り直すと、対応関係が同じでもヘッダーの`sha`と`indexCommits`が変わり、表が`web/functions/`にあるためPublisher fingerprintも変わった。consumerをdeployした後に表を直すと、deployからやり直しになる。
+- **根本原因**: fingerprintの対象はフォルダ単位で、data生成にもWorkerにも使わない表まで含んでいた。生成スクリプトは中身が同じでも毎回ファイルを書いていた。さらに「旧IDがindexかarchiveに残っている」ことを「旧IDのページがある」とみなし、archiveでhotやcoldになってページの無い旧IDを転送の対象から外していた (2026-12-25時点の該当は0件)。履歴も2026-11-20以降しか読まず、それより前に入れ替わって転送できるIDが194件漏れていた。スクリプトの出力からは、期間の外を調べていないことが分からなかった。
+- **対策**: 表を`web/redirects/`へ移し、`npm run redirects:refresh`の`--dry-run`で確認、`--apply`で更新する。対応関係が同じならファイルに触らない。転送元と転送先は、ページを作る側と同じ条件 (`isAddressableDetailEntry`、archiveはwarmだけ) で決める。例外として、掲載中で要約待ちの記事は転送元にせず、転送先にはほかにページのあるIDが無い時だけ使う。表は記事ページを始めた2026-05-07からの履歴で一度作り直し、以後は既にある行を残して新しい分を足す (旧IDのページが戻った行は外す)。既にある行は、作った時のURLだけで行き先を更新する。複数の記事のURLで公開されたことのあるID (不正なdataが2回入り、26件ある) は、別の記事へ送らないよう、新しい転送元にも転送先にも使わず出力に並べる。履歴の欠落、shallow clone、壊れたJSON、生成した形式でない表では書き込まずに失敗する。301には`Cache-Control: no-store`を付け、旧IDのページが戻った後にブラウザが古い301を使い続けないようにする。
+- **教訓**: 何度も作り直す生成物は、fingerprintやdeployの対象にならない場所へ置き、中身が同じなら1バイトも変えない。「ページがある」かどうかをIDの有無で代用せず、ページを作る側と同じ条件で判定する。期間を区切って履歴を読む道具は、一度は全期間で実行し、期間の外に残っているものを数える。

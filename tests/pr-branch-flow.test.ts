@@ -63,6 +63,25 @@ describe("pull request branch flow", () => {
     expect(workflow).toContain("run: node scripts/check-pr-branch-flow.mjs");
   });
 
+  it("checks the entry-id redirects on release PRs only, with the full history and without writing", () => {
+    const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+    const branchFlow = workflow.slice(
+      workflow.indexOf("\n  branch-flow:\n"),
+      workflow.indexOf("\n  data-snapshot:\n"),
+    );
+    const runs = branchFlow.split(/\n {6}- /).filter((step) => /^ {10}npm run redirects:refresh/m.test(step));
+
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toContain("if: github.event.pull_request.base.ref == 'main'");
+    expect(runs[0]).toMatch(/^ {10}npm run redirects:refresh -- --dry-run$/m);
+    expect(branchFlow).not.toContain("continue-on-error");
+    expect(branchFlow).toContain("fetch-depth: 0");
+    const { scripts } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    expect(scripts["redirects:refresh"]).toBe("node --import tsx scripts/generate-entry-id-redirects.mjs");
+  });
+
   it("keeps objective CI gates without session-bound merge clearance", () => {
     const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
     const packageJson = JSON.parse(

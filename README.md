@@ -503,6 +503,8 @@ npm run redirects:refresh -- --apply    # CHANGEDの時だけ。書き換わっ�
 
 `origin/main` は自動でfetchします。対応関係が同じならファイルを書き換えません。表はPublisher fingerprintの対象外なので、手順1の後に更新してもconsumerのdeployをやり直す必要はありません。
 
+release PRのCI (`feature → develop → main branch flow`) も同じ `--dry-run` を実行し、CHANGEDなら失敗します。CIの後にもmainのdataは進むので、mergeの直前にもう一度確認します。
+
 普段の実行は2026-11-20以降の履歴だけを読みます。記事ページを始めた2026-05-07からの入れ替わりは一度調べて表に入れてあります。既にある行は、旧IDのページが戻った時を除いて消えません。全期間を調べ直す時は `--since 2026-05-07` を付けます (1〜2分)。
 
 出力に次の見出しがあっても、エラーではありません。転送だけでは直らないIDやURLの一覧です。古くなった記事の扱いの案は [docs/08-cold-article-links.md](docs/08-cold-article-links.md) にあります。

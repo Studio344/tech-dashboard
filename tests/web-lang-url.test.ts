@@ -76,6 +76,9 @@ describe("Portal pre-paint script", () => {
           setAttribute: (name: string, value: string) => { attributes[name] = value; },
         },
         querySelectorAll: () => [title, canonical, meta],
+        // Other head scripts may listen for early input; none is sent here.
+        addEventListener: () => {},
+        removeEventListener: () => {},
       },
     });
     return { attributes, title, canonical, meta };

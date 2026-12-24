@@ -199,7 +199,7 @@ export function isHtmlResponse(response: Response): boolean {
 }
 
 /** `source` with its body replaced by localized HTML, minus stale validators. */
-export function englishHtmlResponse(html: string, source: Response): Response {
+export function englishHtmlResponse(html: BodyInit, source: Response): Response {
   const headers = new Headers(source.headers);
   headers.delete("content-encoding");
   headers.delete("content-length");

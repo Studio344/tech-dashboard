@@ -63,7 +63,13 @@ async function englishPage(
 
   if (response.status === 404) {
     const moved = entryIdRedirectLocation(baseUrl);
-    if (moved) return Response.redirect(urlWithLang(moved, "en"), 301);
+    // An id can get its page back, and a remembered 301 would then hide it.
+    if (moved) {
+      return new Response(null, {
+        status: 301,
+        headers: { Location: urlWithLang(moved, "en"), "Cache-Control": "no-store" },
+      });
+    }
   }
 
   // Feeds, images and JSON have no English variant.

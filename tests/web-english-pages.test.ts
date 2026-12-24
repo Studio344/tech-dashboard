@@ -165,6 +165,8 @@ describe("/en/ pages", () => {
     const { response } = await get(`/en/e/${from}/`, () => html("missing", { status: 404 }));
     expect(response.status).toBe(301);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/en/e/${to}/`);
+    // An id can get its page back; a remembered 301 would then hide it.
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
   it("sends files and redirect stubs without an English version to their only URL", async () => {

@@ -127,6 +127,7 @@
 - **根本原因**: static hostingではquery違いが同じHTML fileへ解決され、`history.replaceState`やclient DOM mutationはcrawlerが最初に受け取るresponse bodyを変更しない。既存の共有URL言語contractをcrawler-visible metadata contractと同一視していた。
 - **対策**: canonical static pageへJA/EN値を持つlocalization markerを1組だけ生成し、Home・記事詳細の`?lang=en` requestだけをPages Functionでhead限定変換する。canonical linkと本文は変更せず、default requestはstatic responseをそのまま返し、required metadata欠落時はfail-closedにする。
 - **教訓**: queryで表すshareable UI stateをsocial previewへ反映する場合、client scriptの表示結果をcrawler responseの証拠にしない。別static routeまたはboundedなserver-side response変換が必要であり、generated HTML、edge transform、canonical、重複tag、non-JavaScript responseを別々に検証する。
+- **更新 (2026-12-25)**: 英語版は全HTMLページを`/en/<path>`で配信するようにした (`web/functions/en/`、`web/functions/_shared/english-pages.ts`)。canonicalも英語版の自URLに変える。Home・記事詳細の`?lang=en`は、以前に共有されたURLのために残した互換で、同じhead変換を使う。
 
 ### LL-424: HTML opening tagを`[^>]*`で抽出するとquoted属性内の`>`で壊れる
 - **事象**: 英語descriptionに`langgraph>=1.2.2`を含む実記事で、Pages Functionのhead局所化がmeta tagを途中までしか抽出できずHTTP 500になった。

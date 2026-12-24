@@ -48,6 +48,7 @@
 - `scripts/git-hooks/pre-push` は unit / web build / e2e の品質ゲートを必ず実行する。
 - Worker deploy は `RUN_WORKER_DEPLOY=1` が明示された `main` push で、かつ `worker/` 差分がある場合のみ実行する。
 - 通常の push で `wrangler deploy` を自動実行しない。ローカル認証・環境差分による意図しない Worker 反映を避けるため。
+- Worker (consumer / bridge / incremental) の deploy は、経路を問わず毎回ユーザーの明示承認を得る。
 - `wrangler deploy` 成功後は `node scripts/verify-worker-deploy.mjs` で fingerprint の edge 伝播を bounded polling 確認する (LL-407)。deploy 自体は既に成功しているため、この確認は push をブロックしない。`SKIP_WORKER_DEPLOY_VERIFY=1` でスキップ可能。
 
 ### R-009: secret 混入は commit / push 前に二重ゲートで防ぐ
@@ -241,16 +242,9 @@
 
 ---
 
-## 🧪 完了ゲート (LL Hook)
+## 🧪 完了ゲート
 
-タスクを「完了」と報告する前に、以下を **必ず実行** すること。
-
-1. ✅ **自己批判スキルを実行する** — `.claude/skills/self-critique/SKILL.md` の C-01〜C-08 を確認し、🔴 Critical / 🟠 Warning をすべて解消してから次へ進む
-2. ✅ `npm --prefix web run build` がローカルで PASS する
-3. ✅ Cloudflare Pages の最新 production deployment が `latest=deploy status=success`
-4. ✅ `https://techdb.studio344.net/` と `https://tech-dashboard-6a7.pages.dev/` が `200`
-5. ✅ 変更内容に応じて README / docs / 教訓 (`docs/lessons/`) を同一 commit で更新
-6. ✅ 推論禁止ゲート: 出典のない断定を出力に含めない
+報告の前に実行する 6 項目は、常時読み込む [.github/copilot-instructions.md](../../.github/copilot-instructions.md) の「完了ゲート」にある。ここには複製しない。
 
 ### 自己批判スキルの使い方
 

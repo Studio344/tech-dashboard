@@ -1,6 +1,7 @@
-// The attribute lets Node ESM (Playwright loads this file through e/[id].ts)
-// import the JSON; wrangler's esbuild bundle accepts it as well.
-import generated from "./entry-id-redirects.json" with { type: "json" };
+// Generated data lives in a .ts module, not JSON: Node ESM (Playwright loads
+// this file through e/[id].ts) needs an import attribute for JSON, and older
+// Pages Functions bundlers reject that syntax.
+import { ENTRY_ID_REDIRECTS_DATA } from "./entry-id-redirects.data.ts";
 
 /**
  * Old article id → current id for URLs that used to switch id between two
@@ -9,7 +10,7 @@ import generated from "./entry-id-redirects.json" with { type: "json" };
  */
 export type EntryIdRedirects = Readonly<Record<string, { to: string; url: string }>>;
 
-export const ENTRY_ID_REDIRECTS: EntryIdRedirects = generated.redirects;
+export const ENTRY_ID_REDIRECTS: EntryIdRedirects = ENTRY_ID_REDIRECTS_DATA;
 
 const ENTRY_PATH = /^\/e\/([0-9a-f]{16})\/?$/;
 

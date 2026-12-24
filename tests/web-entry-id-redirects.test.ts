@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
+import { ENTRY_ID_REDIRECTS_DATA } from "../web/functions/_shared/entry-id-redirects.data.ts";
 import {
   ENTRY_ID_REDIRECTS,
   entryIdRedirectLocation,
@@ -34,9 +35,15 @@ describe("entryIdRedirectLocation", () => {
 });
 
 describe("generated entry id redirects", () => {
-  const file = JSON.parse(
-    readFileSync(new URL("../web/functions/_shared/entry-id-redirects.json", import.meta.url), "utf8"),
-  ) as { redirects: Record<string, { to: string; url: string }> };
+  const file = { redirects: ENTRY_ID_REDIRECTS_DATA };
+
+  it("load without a JSON import (Pages Functions bundlers reject import attributes)", () => {
+    const sharedDir = new URL("../web/functions/_shared/", import.meta.url);
+    for (const name of ["entry-id-redirects.ts", "entry-id-redirects.data.ts"]) {
+      expect(readFileSync(new URL(name, sharedDir), "utf8")).not.toMatch(/\bwith\s*\{\s*type:/);
+    }
+    expect(existsSync(new URL("entry-id-redirects.json", sharedDir))).toBe(false);
+  });
 
   it("are well-formed 16-hex ids that never chain or loop", () => {
     const entries = Object.entries(file.redirects);

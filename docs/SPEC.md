@@ -531,6 +531,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 |---|---|
 | Publisher 実行ログ | GitHub Actions `Publisher` |
 | Bridge 実行ログ | `npx wrangler tail tech-dashboard-harness` or CF ダッシュボード Observability |
+| 要約生成のトークン使用量と成否 | `tech-dashboard-summarizer` の構造化ログ (`event: "summary-usage.v1"`、Workers Logs) を GitHub Actions「Diagnose Cloudflare」で集計。見方は [README](../README.md#要約生成のトークン使用量) |
 | 収集品質 | `quality-audit` Skill → `data/_runs/audit-*.md` |
 | サイト稼働 | CF Pages ダッシュボード |
 | RSS / JSON Feed | `/rss.xml`, `/feed.json` で公開 |

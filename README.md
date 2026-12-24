@@ -13,14 +13,14 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 | 処理 | 実行主体 | トリガ | 失効時の影響 | 監視 |
 |---|---|---|---|---|
 | ソース収集 (registry sources) | GitHub Actions `Publisher` (Node 22) | Cron `0 * * * *` (毎時) を 6 batch ローテーション | データ更新が止まる。runtime fingerprint または snapshot 不一致時は publish を自動停止 | Publisher workflow / `/status` |
-| 日本語/英語要約 (`summary*`) | Publisher → OIDC bridge → Queue `tech-dashboard-summarizer` → Anthropic Claude API (claude-sonnet-5-5, effort=medium) | 検証済み publish 後に最大 `ENQUEUE_MAX_NEW` 件/run を投入、consumer は 1 message/invocation | 既存表示は維持。LLM 失敗時は deterministic fallback で空欄を防止 | `health.fallbackTotal` / `health.summaryQueueBacklog` / `health.summaryQueueDrainEstimateHours` |
+| 日本語/英語要約 (`summary*`) | Publisher → OIDC bridge → Queue `tech-dashboard-summarizer` → Anthropic Claude API (claude-sonnet-5-5, effort=medium) | 検証済み publish 後に最大 `ENQUEUE_MAX_NEW` 件/run を投入、consumer は 1 message/invocation | 既存表示は維持。LLM 失敗時は deterministic fallback で空欄を防止 | `health.fallbackTotal` / `health.summaryQueueBacklog` / `health.summaryQueueDrainEstimateHours`。トークン使用量と成否は[要約生成のトークン使用量](#要約生成のトークン使用量) |
 | 記事本文 (`data/bodies-[0-3].json`) | Publisher → OIDC bridge → Queue `tech-dashboard-body` → Anthropic Claude API (claude-sonnet-5-5, effort=high) | 本文は index と分離し、記事 ID の hash で4 shardへ配置する。evergreen、importance 2/3、直近 `BODY_RETENTION_DAYS` 日を保持候補にし、合計18MB・各9MBの運用targetを超える時だけ importance 1 → 2 → 3 → evergreen の順で最古から pruneする (LL-411)。旧 `data/bodies.json` は初回のlossless移行後も復旧用に凍結して保持 | 対象外・budget prune・本文無しの記事は要約と原文リンクを表示 | `health.bodyBacklog` / `health.bodyBudgetBytes` / `health.bodyShardBytes` / `health.bodyShardDigests` |
 | summary deterministic fallback | Publisher / `scripts/apply-summary-cache.mjs` | data commit 前、または緊急修復時 | LLM timeout / 旧 cache 欠落時でも live index の summary 欠落を防止 | `health.summaryFallbacks` / `tests/data-schema.test.ts` |
 | og:image 取得 | Publisher → OIDC bridge → KV | 毎時最大 1 件。data 検証と push 成功後だけ `og.v1` を更新 | サムネが no-image fallback になる | `health.ogCached` |
 | `data/index.json` / `data/archive/*` / `data/stats.json` 更新 commit | Publisher workflow → built-in `GITHUB_TOKEN` | 全品質ゲート後、差分があるときのみ data allowlist を 1 commit にまとめる | サイトに反映されない、記事数推移が古いまま | GitHub Actions `Publisher` |
 | サイト build / deploy | Cloudflare Pages (Git Integration) | `main` の push 検知 | サイトが古いまま | Cloudflare Pages dashboard |
 | Worker コード deploy | GitHub Actions「Deploy Workers」(`.github/workflows/deploy-workers.yml`) | `workflow_dispatch` のみ。consumers (main / develop) → bridge (main) の順に手動実行。secret は environment `cloudflare-production` (main / develop 限定、承認者なし) | Worker 側のロジック修正が反映されない | run の最終 step (`secret list` で key の有無、bridge は `verify-worker-deploy.mjs`) |
-| summary pipeline の読み取り診断 | GitHub Actions「Diagnose Cloudflare」(`.github/workflows/diagnose-cloudflare.yml`、`scripts/diagnose-cloudflare.mjs`) | `workflow_dispatch` のみ (main / develop)。deploy 用 token で Queue と DLQ の滞留、KV の日別書き込み数、Worker の実行 status、summarizer のログを読むだけで、何も書き換えない | 要約が KV に入らない原因 (consumer 未処理か KV 書き込み失敗か) を切り分けられない | run の Step Summary の Verdicts と各 section の OK / FAILED |
+| summary pipeline の読み取り診断 | GitHub Actions「Diagnose Cloudflare」(`.github/workflows/diagnose-cloudflare.yml`、`scripts/diagnose-cloudflare.mjs`、`scripts/summary-usage.mjs`) | `workflow_dispatch` のみ (main / develop)。deploy 用 token で Queue と DLQ の滞留、KV の日別書き込み数、Worker の実行 status、summarizer のログ ([要約生成のトークン使用量と成否](#要約生成のトークン使用量)の記録を含む) を読むだけで、何も書き換えない | 要約が KV に入らない原因 (consumer 未処理か KV 書き込み失敗か) を切り分けられない | run の Step Summary の Verdicts と各 section の OK / FAILED |
 | Worker コード deploy 補助 (手元) | `scripts/git-hooks/pre-push` | `RUN_WORKER_DEPLOY=1 git push` かつ `main` push に `worker/` 差分あり | Worker 側のロジック修正が反映されない | push 時の出力 (deploy 成功後 `node scripts/verify-worker-deploy.mjs` で fingerprint 伝播を bounded polling 確認、非 blocking) |
 
 本文 Queue の `health.bodyBacklog` は本文待ちの件数、`health.bodyBudgetEvictedIds` は保存容量の上限により**run をまたいで生成対象から除外中**の ID 集合です（今回 prune した件数ではありません）。Status は両方を区別して表示します。`/metrics.json.bodyQueueBudgetExcludedCount` は未記録なら `null`、空集合なら `0`、除外中なら重複を除いた件数です。除外がある間、`/metrics.json.bodyQueueDrainEstimateHours` は `null` とし、Status でも全件が処理されるかのような有限 ETA を出しません。Publisher が保存する `health.bodyQueueDrainEstimateHours` は変更しません。
@@ -234,7 +234,45 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `SUMMARIZE_TIMEOUT_MS` / `BODY_TIMEOUT_MS` | `120000` / `180000` | 1 回の API 呼び出しの上限 |
 | `ENQUEUE_MAX_NEW` | `35` | Publisher 1 run 当たりの Queue 投入上限 |
 
-安全側の挙動: 安全分類による拒否はサーバー側 fallback (`fallbacks: "default"`) で別モデルが再実行し、最終的な拒否や `max_tokens` 切れは例外として model chain / Queue retry に戻します (途中で切れた本文や JSON を KV に書かない)。課金は Anthropic の API 料金です。
+安全側の挙動: 安全分類による拒否はサーバー側 fallback (`fallbacks: "default"`) で別モデルが再実行し、最終的な拒否や `max_tokens` 切れは例外として model chain / Queue retry に戻します (途中で切れた本文や JSON を KV に書かない)。課金は Anthropic の API 料金です。要約生成が使ったトークン数は、次の節の方法で確認できます。
+
+### 要約生成のトークン使用量
+
+要約 Worker (`tech-dashboard-summarizer`) は、Queue の配信 1 回ごとに、使ったトークン数と結果を 1 件の構造化ログ (`event: "summary-usage.v1"`) として Workers Logs に残します (実装: `worker-summarizer/src/usage-log.ts`)。保存されなかった回答に使ったトークンも数えます。
+
+GitHub Actions「Diagnose Cloudflare」を手動実行すると、Step Summary の `Summary generation usage (last Nh)` に次の集計が出ます (実装: `scripts/summary-usage.mjs`)。N は実行時に指定する `hours` (1〜72、既定 24) です。要点は Verdicts にも出ます。
+
+- 配信の結果 (`outcome`) ごとの件数と、モデルの呼び出し回数
+- 種類 (入力、出力、cache)、モデル、日 (UTC) ごとのトークン数
+- 保存されなかった回答に使ったトークンの割合と、その理由
+- 集計期間内に一度保存した記事の要約を、もう一度保存した件数
+- 保存されなかった回答にトークンを多く使った記事
+
+| `outcome` | 意味 |
+|---|---|
+| `stored` | 要約を KV に保存した |
+| `rejected` | 要約は返ったが、内容の自動検証に通らなかった。保存せず、Publisher の次の投入を待つ |
+| `deferred` | KV の 1 日の書き込み上限に達していて保存できなかった。Publisher の次の投入で作り直すが、上限が戻る日本時間 9 時 (UTC 0 時) より前だと、トークンを使ってもまた保存できない |
+| `retry` | それ以外の失敗 (API エラー、timeout、途中で切れた回答、項目が欠けた回答など)。Queue に戻し、再配信の上限を超えると、失敗した job をためる別の Queue (DLQ) に入る |
+
+合計が実際より少ない可能性があるときは、次の語で始まる行が集計の先頭と Verdicts に出ます。
+
+| 表示 | 意味 |
+|---|---|
+| `INCOMPLETE` | 記録が多く、全部は読めなかった |
+| `UNREADABLE` | 形式が想定と違う記録があり、そのトークンを数えていない |
+| `UNKNOWN` | 使用量が返らなかった呼び出しがある (timeout など)。課金されている可能性がある |
+| `UNLOGGED` | 正常に終わらなかった実行がある。記録を残せなかった可能性がある |
+
+1 件の記録には、記事 (`url`、`entryId`、`source`)、何回目の配信か (`delivery`)、合計 (`callCount`、`totalTokens`、`unstoredTokens`)、呼び出しごとの `calls[]` (`model`、`result`、`reasons`、モデル別の `usage`) が入ります。合計は、Cloudflare ダッシュボードの Query Builder で足し上げるための値です (Workers Logs の保存期間は 7 日)。`calls[].result` は `stored` (保存した)、`unwritten` (検証は通ったが KV に書けなかった)、`rejected` (項目が欠けたか、検証に通らなかった)、`failed` (API エラー、timeout、拒否、途中で切れた回答) のいずれかです。
+
+数え方と範囲:
+
+- 安全分類の拒否で別モデルが再実行したときは、答えたモデルだけでなく、動いた全モデルのトークンを数えます。
+- 拒否や `max_tokens` 切れで捨てた回答も、API が返した使用量を記録します。timeout、接続エラー、HTTP エラーでは使用量が返らないため、0 ではなく `usage: null` と記録します。このうち HTTP エラーは課金されません。
+- 数えるのはトークンだけで、金額は出しません。
+- 記録のために API 呼び出しや KV への読み書きは増やしていません。KV の無料枠は 1 日 1,000 回の書き込みで、保存できなかった要約は作り直しになるためです。
+- 記録するのは要約だけです。本文と記事対話 (`worker-body/`)、ローカルの `npm run collect`、バックフィル系スクリプトは、まだ記録していません。
 
 ## デプロイ & 自動更新 (GitHub Actions Publisher + Cloudflare Pages)
 
@@ -627,6 +665,8 @@ tech-dashboard/
 │  ├─ backfill-release-titles.mjs      # version-only タイトル ("v3.8.0" 等) に source 名を前置
 │  ├─ apply-summary-cache.mjs          # 品質 gate 済みの要約を data/_summary-cache.json から data/index.json へ再反映
 │  ├─ resummarize.mjs                  # 既存エントリの不足要約/本文を Claude API で一括補充 (緊急用)
+│  ├─ diagnose-cloudflare.mjs          # summary pipeline の読み取り診断 (GitHub Actions「Diagnose Cloudflare」)
+│  ├─ summary-usage.mjs                # 上の診断で使う、要約生成のトークン使用量と成否の集計
 │  ├─ scan-secrets.mjs                 # redacted secret scanner (current / staged / history / range)
 │  ├─ install-hooks.sh                 # repo-managed git hooks 有効化
 │  ├─ git-hooks/pre-commit             # staged secret scan + TypeScript 型チェック

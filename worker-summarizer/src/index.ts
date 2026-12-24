@@ -8,6 +8,8 @@
  *      secret; without it the job fails with an explicit setup error.
  *   2. If the response is incomplete, retry once with a compact recovery prompt.
  *   3. Parse the response and write it into SUMMARY_CACHE KV under the entry URL.
+ *   4. Log one usage record with the tokens and the result of every Claude call
+ *      (usage-log.ts), whatever the outcome.
  *
  * Why a separate Worker (LL-037):
  *   The harness Worker hit Cloudflare's default 30 s/invocation CPU cap when
@@ -44,9 +46,12 @@ import {
   UNVERSIONED_JOB_FINGERPRINT,
 } from "../../worker/src/kv-cache.ts";
 import {
+  AnthropicAnswerError,
   callAnthropicText,
   DEFAULT_ANTHROPIC_MODEL,
+  describeAnthropicFailure,
   type AnthropicEffort,
+  type AnthropicUsage,
   parseAnthropicEffort,
   parseModelChain,
   parsePositiveInt,
@@ -54,6 +59,7 @@ import {
   requireAnthropicKey,
   ANTHROPIC_API_KEY_MISSING,
 } from "../../worker/src/anthropic-client.ts";
+import { buildSummaryUsageRecord, type SummaryCall, type SummaryOutcome } from "./usage-log.ts";
 
 interface Env {
   SUMMARY_CACHE: KVNamespace;
@@ -92,7 +98,7 @@ async function callModel(
   model: string,
   prompt: string,
   timeoutMs: number,
-): Promise<CacheEntry> {
+): Promise<{ entry: CacheEntry; usage: AnthropicUsage | null }> {
   const result = await callAnthropicText(
     {
       model,
@@ -104,10 +110,13 @@ async function callModel(
     { anthropicKey: config.anthropicKey, timeoutMs },
   );
   return {
-    ...parseResponse(result.text),
-    // The model that actually answered (differs after a refusal fallback).
-    model: result.model,
-    cachedAt: new Date().toISOString(),
+    entry: {
+      ...parseResponse(result.text),
+      // The model that actually answered (differs after a refusal fallback).
+      model: result.model,
+      cachedAt: new Date().toISOString(),
+    },
+    usage: result.usage,
   };
 }
 
@@ -259,7 +268,8 @@ export function resolveSummaryLlmConfig(env: Env): SummaryLlmConfig {
   return { anthropicKey: requireAnthropicKey(env), ...resolveSummarySettings(env) };
 }
 
-async function processJob(env: Env, job: SummaryJob): Promise<void> {
+/** Adds every Claude call to `calls`, so that the caller has them after a throw. */
+async function processJob(env: Env, job: SummaryJob, calls: SummaryCall[]): Promise<void> {
   // Per-URL KV (LL-038): single KV.put per entry, no read-modify-write.
   // The producer (harness Worker) already filters out cached entries before
   // enqueuing, so duplicate work is rare. Each key is independent so parallel
@@ -295,7 +305,7 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
       );
     }
     try {
-      entry = await callModel(
+      const answer = await callModel(
         config,
         attemptModel,
         // After a rejected answer, say what was rejected. After an API error
@@ -303,8 +313,13 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
         buildRecoveryPrompt(summaryPrompt, rejection),
         attemptIndex === 0 ? timeoutMs : Math.min(timeoutMs, RECOVERY_TIMEOUT_MS),
       );
-      if (isSummaryComplete(entry, job.entry)) break;
+      entry = answer.entry;
+      if (isSummaryComplete(entry, job.entry)) {
+        calls.push({ model: attemptModel, result: "accepted", reasons: [], usage: answer.usage });
+        break;
+      }
       rejection = describeSummaryRejection(entry, job.entry);
+      calls.push({ model: attemptModel, result: "rejected", reasons: rejection, usage: answer.usage });
     } catch (err) {
       // A per-model API failure (unsupported model, 4xx/5xx, timeout) advances
       // the chain instead of failing the job: that is what the fallbacks are
@@ -313,6 +328,12 @@ async function processJob(env: Env, job: SummaryJob): Promise<void> {
       lastError = err;
       entry = undefined;
       rejection = [];
+      calls.push({
+        model: attemptModel,
+        result: "failed",
+        reasons: [describeAnthropicFailure(err)],
+        usage: err instanceof AnthropicAnswerError ? err.usage : null,
+      });
     }
   }
   if (!entry) throw lastError ?? new Error(`all summary models failed for ${job.url}`);
@@ -471,9 +492,12 @@ export default {
 
   async queue(batch: MessageBatch<SummaryJob>, env: Env): Promise<void> {
     for (const msg of batch.messages) {
+      const calls: SummaryCall[] = [];
+      let outcome: SummaryOutcome;
       try {
-        await processJob(env, msg.body);
+        await processJob(env, msg.body, calls);
         msg.ack();
+        outcome = "stored";
       } catch (err) {
         const summary = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
         // LL-043: KV daily write cap (1000/day on free tier) returns
@@ -486,6 +510,7 @@ export default {
           console.warn(`[summarizer] ack ${msg.body.url}: daily KV write cap reached, will retry tomorrow`);
           await writeIssue(env, "deferred", msg.body, summary);
           msg.ack();
+          outcome = "deferred";
         } else if (err instanceof IncompleteSummaryError && err.validatorRejected) {
           // Every in-process attempt returned a well-formed summary that the
           // validators refused, the last one after being told why. Redelivery
@@ -497,12 +522,16 @@ export default {
           console.warn(`[summarizer] ack ${msg.body.url}: ${summary}; left to the publisher's next enqueue`);
           await writeIssue(env, "rejected", msg.body, summary);
           msg.ack();
+          outcome = "rejected";
         } else {
           console.warn(`[summarizer] retry ${msg.body.url}: ${summary}`);
           await writeIssue(env, "retry", msg.body, summary);
           msg.retry();
+          outcome = "retry";
         }
       }
+      // After the ack or retry, so that logging cannot change either.
+      console.log(buildSummaryUsageRecord(msg.body, msg.attempts, outcome, calls));
     }
   },
 } satisfies ExportedHandler<Env, SummaryJob>;

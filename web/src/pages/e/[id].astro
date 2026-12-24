@@ -36,6 +36,7 @@ import { articleBodyState, bodyForEntry } from "../../lib/bodies.ts";
 import { validateArticleChat } from "../../lib/article-chat.ts";
 import ArticleChat from "../../components/ArticleChat.astro";
 import { sectionizeBody, type BodySection } from "../../lib/body-sections.ts";
+import { entryTocItems } from "../../lib/entry-toc.ts";
 import { highlightTagsInText } from "../../lib/body-highlight.ts";
 import { ARCHIVE_WARM_ENTRIES } from "../../lib/archive.ts";
 import { collectAddressableDetailEntries } from "../../lib/detail-addressability.ts";
@@ -310,6 +311,12 @@ const {
 } = buildRendered(sectionsEn, "en");
 const tocSectionsJa = sectionMetaJa.filter((s) => s.heading !== null);
 const tocSectionsEn = sectionMetaEn.filter((s) => s.heading !== null);
+
+// One contents list per language (lib/entry-toc.ts), rendered in the right
+// rail (>1180px) and folded above the body where the rail is hidden.
+const tocItemsJa = entryTocItems(useSectionTocJa, tocSectionsJa, renderedJa);
+const tocItemsEn = entryTocItems(useSectionTocEn, tocSectionsEn, renderedEn);
+const hasToc = tocItemsJa.length > 0 || tocItemsEn.length > 0;
 const breadcrumb = [
   { label: "Home", href: "/" },
   { label: laneName, href: laneHref },
@@ -765,6 +772,51 @@ const jsonLd = buildArticleJsonLd({
             <span class="i18n-ja">{generationDisclosureJa}</span>
             <span class="i18n-en" lang="en">{generationDisclosureEn}</span>
           </p>
+        )}
+
+        {/* Contents, folded, for widths where the right rail (and its TOC)
+            is hidden (<=1180px; CSS shows it only there). Same items as the
+            rail TOC; no ids, so the rail lists keep #toc-list-ja/en. */}
+        {showsBody && hasToc && (
+          <details class="entry-toc-inline" style={`--cat-color:${catColor}`}>
+            <summary>
+              <span class="entry-toc-title">
+                <span class="i18n-ja">目次</span>
+                <span class="i18n-en" lang="en">Contents</span>
+              </span>
+              {tocItemsJa.length > 0 && (
+                <span class="entry-toc-count i18n-ja">{tocItemsJa.length} 項目</span>
+              )}
+              {tocItemsEn.length > 0 && (
+                <span class="entry-toc-count i18n-en" lang="en">{tocItemsEn.length} items</span>
+              )}
+              <span class="ed-meta-expand" aria-hidden="true">＋</span>
+            </summary>
+            {tocItemsJa.length > 0 && (
+              <ol class="entry-toc-list i18n-ja">
+                {tocItemsJa.map((t) => (
+                  <li>
+                    <a href={t.href}>
+                      <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
+                      <span class="toc-label">{t.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {tocItemsEn.length > 0 && (
+              <ol class="entry-toc-list i18n-en" lang="en">
+                {tocItemsEn.map((t) => (
+                  <li>
+                    <a href={t.href}>
+                      <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
+                      <span class="toc-label">{t.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </details>
         )}
 
         {/* BODY */}
@@ -1257,50 +1309,28 @@ const jsonLd = buildArticleJsonLd({
 
       {/* TOC — section headings when the body is sectioned; paragraph
           excerpts as the legacy fallback for short/unheaded bodies. */}
-      {(useSectionTocJa || renderedJa.length >= 3 || useSectionTocEn || renderedEn.length >= 3) && (
+      {hasToc && (
         <div class="side-card toc-card" style={`--cat-color:${catColor}`}>
           <div class="rail-title"><span class="i18n-ja">目次</span><span class="i18n-en" lang="en">Contents</span></div>
-          {useSectionTocJa ? (
+          {tocItemsJa.length > 0 && (
             <ol class="toc-list i18n-ja" id="toc-list-ja">
-              {tocSectionsJa.map((s) => (
+              {tocItemsJa.map((t) => (
                 <li>
-                  <a href={`#${s.anchorId}`} data-toc-target={s.tocKey}>
-                    <span class="toc-num">{String(s.num ?? 0).padStart(2, "0")}</span>
-                    <span class="toc-label">{s.heading}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          ) : renderedJa.length >= 3 && (
-            <ol class="toc-list i18n-ja" id="toc-list-ja">
-              {renderedJa.map((p, i) => (
-                <li>
-                  <a href={`#${p.id}`} data-toc-target={p.tocKey}>
-                    <span class="toc-num">{String(i + 1).padStart(2, "0")}</span>
-                    <span class="toc-label">{p.label}</span>
+                  <a href={t.href} data-toc-target={t.key}>
+                    <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
+                    <span class="toc-label">{t.label}</span>
                   </a>
                 </li>
               ))}
             </ol>
           )}
-          {useSectionTocEn ? (
+          {tocItemsEn.length > 0 && (
             <ol class="toc-list i18n-en" id="toc-list-en" lang="en">
-              {tocSectionsEn.map((s) => (
+              {tocItemsEn.map((t) => (
                 <li>
-                  <a href={`#${s.anchorId}`} data-toc-target={s.tocKey}>
-                    <span class="toc-num">{String(s.num ?? 0).padStart(2, "0")}</span>
-                    <span class="toc-label">{s.heading}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          ) : renderedEn.length >= 3 && (
-            <ol class="toc-list i18n-en" id="toc-list-en" lang="en">
-              {renderedEn.map((p, i) => (
-                <li>
-                  <a href={`#${p.id}`} data-toc-target={p.tocKey}>
-                    <span class="toc-num">{String(i + 1).padStart(2, "0")}</span>
-                    <span class="toc-label">{p.label}</span>
+                  <a href={t.href} data-toc-target={t.key}>
+                    <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
+                    <span class="toc-label">{t.label}</span>
                   </a>
                 </li>
               ))}
@@ -2382,6 +2412,77 @@ const jsonLd = buildArticleJsonLd({
   .toc-num { color: var(--muted-2); font-variant-numeric: tabular-nums; font-size: 10.5px; padding-top: 1px; }
   .toc-label { flex: 1; }
 
+  /* Folded contents above the body. Only where the right rail is hidden
+     (portal.css hides aside.right at <=1180px); above that the rail TOC is the
+     one contents list. Closed by default so the prose still starts right
+     after the summary; the summary row and every link are >=44px targets. */
+  .entry-toc-inline { display: none; }
+  @media (max-width: 1180px) {
+    .entry-toc-inline {
+      display: block;
+      margin: 20px 32px 0;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-2);
+    }
+  }
+  .entry-toc-inline summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+  }
+  .entry-toc-inline summary::-webkit-details-marker { display: none; }
+  .entry-toc-inline summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  .entry-toc-title { color: var(--text); }
+  .entry-toc-count {
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .entry-toc-inline[open] .ed-meta-expand { transform: rotate(45deg); }
+  .entry-toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 0 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+  .entry-toc-list a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 8px;
+    border-left: 2px solid transparent;
+    border-radius: 0 6px 6px 0;
+    color: var(--text-2);
+    font-size: 13px;
+    line-height: 1.45;
+    text-decoration: none;
+  }
+  .entry-toc-list a:hover {
+    color: var(--text);
+    border-left-color: var(--cat-color);
+    background: color-mix(in srgb, var(--cat-color) 6%, transparent);
+  }
+  .entry-toc-list a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
   /* CAT JUMP */
   .cat-jump { background: linear-gradient(180deg, color-mix(in srgb, var(--cat-color) 8%, var(--surface)), var(--surface)); }
   .cat-jump-link { display: flex; align-items: center; gap: 8px; padding: 10px 8px; border-radius: 6px; text-decoration: none; color: var(--text); }
@@ -2473,6 +2574,7 @@ const jsonLd = buildArticleJsonLd({
     .ed-tldr-list li { font-size: 14px; line-height: 1.8; }
     .ed-sec-h { font-size: 18px; margin-top: 32px; margin-bottom: 12px; }
     .ed-disclaim { margin-inline: 18px; }
+    .entry-toc-inline { margin-inline: 18px; }
     .ed-pullquote { padding: 18px 18px 14px; }
     .ed-rel-grid { grid-template-columns: 1fr; }
     .ed-pn { grid-template-columns: 1fr; }

@@ -1,4 +1,4 @@
-import { mergeEntryEnrichment } from "../pipeline/entry-merge.ts";
+import { mergeEntryEnrichment, withEstablishedIdentity } from "../pipeline/entry-merge.ts";
 import { canonicalUrlKey } from "../pipeline/url.ts";
 import type { ArchiveTier, NormalizedEntry } from "../types.ts";
 
@@ -73,7 +73,18 @@ function archiveMergeKey(entry: NormalizedEntry): string {
   return canonicalUrlKey(entry.url) ?? entry.url ?? entry.id;
 }
 
+/**
+ * Content follows the preference rules below; the id, source and source-owned
+ * display fields stay with `current`, the row already in the archive (or the
+ * first copy met when reconciling), so a same-URL row from another source
+ * cannot move its /e/<id>/ (withEstablishedIdentity). Tier and other lifecycle
+ * fields still come from the winner so live tier updates keep landing.
+ */
 function preferArchiveEntry(current: NormalizedEntry, candidate: NormalizedEntry): NormalizedEntry {
+  return withEstablishedIdentity(pickArchiveContent(current, candidate), current);
+}
+
+function pickArchiveContent(current: NormalizedEntry, candidate: NormalizedEntry): NormalizedEntry {
   const candidateHasPublishedAt = hasAuthoritativePublishedAt(candidate);
   const currentHasPublishedAt = hasAuthoritativePublishedAt(current);
   if (candidateHasPublishedAt !== currentHasPublishedAt) {

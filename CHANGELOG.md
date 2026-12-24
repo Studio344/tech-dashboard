@@ -19,6 +19,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - 要約が届かないときの切り分け用に、手動実行専用の読み取り診断 GitHub Actions「Diagnose Cloudflare」を追加しました。summary Queue と DLQ の滞留、KV の日別書き込み数 (無料枠の 1,000/日との比較)、summarizer と bridge の実行 status、summarizer のログを読み、Step Summary に結果と判定を出します。Cloudflare 側は何も書き換えません。token の権限が足りない項目は、その項目だけ `FAILED` と理由を表示します。
 - 主要情報の汎用的な新着追跡として、Node Publisherが初回は既存記事を基準点にし、以後の要約済み実効重要度 High (3/3) だけを月別append-only履歴と単調増加cursorへ記録するようにしました。JSON manifestと月別履歴は`/updates/`（cursorは初期値`"0"`を含む10進文字列）、RSSは最新100eventを`/rss/major.xml`で配信します。SEO向けnoindexは閲覧可能記事の追跡を止めません。外部サービスへの自動投稿はまだ有効化していません。
 - 記事詳細、Timeline・Knowledge の記事カード、Home の Spotlight にシェア操作を追加しました。コンパクトな Top 3・Ticker・一覧行は記事詳細から共有できます。利用可能な端末では共有シートを開き、非対応時は表示言語を保持したタイトルと記事URLをコピーします。コピーも拒否された場合は、手動で選択・コピーできるダイアログを表示します。
+- 画面幅 1180px 以下で右レールが隠れる間も、記事の目次と話題のトピックを使えるようにしました。記事詳細では本文の直前に折りたたみ式の目次（初期は閉じた状態、キーボードで開閉可、各リンク 44px 以上）を、Home ではカテゴリフィルターの直下に右レールと同じ順位 (`rankTopicTags`) の話題トピックをチップ列で表示します。1181px 以上の表示は変わりません。
 
 ### 変更
 
@@ -53,6 +54,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
+- 同じ URL を 2 つの収集元が配信する記事 (openai-blog / openai-news、github-blog-ai / github-copilot、qiita-copilot / qiita-vscode など) で、記事 ID が収集のたびに入れ替わり、それまでの `/e/<id>/` が 404 になる問題を直しました (2026-11-20 以降の main data 履歴で 78 URL)。Publisher と archive の統合は内容を新しい方から取りつつ、ID・収集元・収集元が決めるカテゴリーを既に公開済みの行に固定します。既存の旧 ID は `scripts/generate-entry-id-redirects.mjs` が生成する対応表 (`web/functions/_shared/entry-id-redirects.data.ts`。古い Pages Functions バンドラは JSON の import 属性を解釈できないため TypeScript モジュールとして生成) で、ページが無い場合だけ現 ID へ 301 します。`harness/**`、`worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の手順が必要です。
 - 料金やプランを扱う一部の日本語記事に、AI 要約がいつまでも付かない問題を直しました。原因は要約の検証 (commercial plan の grounding) で、出典に「日本語」「日本円」「米国太平洋時間」や、プランと関係のない文脈の国名があると、それをプランの対象地域とみなして要約にも同じ国名を要求していたことです。該当の 4 記事は毎時 enqueue されては検証で落ち、job が DLQ へ送られていました (2026-12-23 実測: 24 時間で DLQ 72 件、成功 3 件)。国名は、言語・通貨・時間帯の一部ではなく、プランや料金の語の近くにあるときだけ対象地域として扱います。インド向けプランのように対象地域が明記された記事には、従来どおり地域・プラン・料金の記載を要求します。
 - 要約 Worker (`tech-dashboard-summarizer`) の失敗時の動きを変えました。検証で落ちた要約を作り直すとき、何が落ちたかをプロンプトに添えます。作り直しても検証を通らない要約は KV に保存せず、job を DLQ へ送らずに ack し、`/health` の `issue` に `status: "rejected"` と理由コード (`commercial-plan-conflict:summaryJa` など) を残します。その記事は Publisher が次回以降の実行で再 enqueue し、直近に落ちた URL には従来の retry と同じ 2 時間の cooldown がかかります。出力が空・JSON として読めない場合と API エラーは、従来どおり Queue の retry と DLQ の対象です。`harness/**`、`worker/src/**`、`worker-summarizer/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。

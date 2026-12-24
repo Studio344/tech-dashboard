@@ -53,16 +53,21 @@ npx tsx lab/cli.ts products
 npx tsx lab/cli.ts list codex-cli
 npx tsx lab/cli.ts run codex-cli 0.179.0 0.180.0 --explain
 npx tsx lab/cli.ts latest gemini-cli --count 3
+npx tsx lab/cli.ts sweep --count 2
 npx tsx lab/cli.ts verify data/lab/*/*.json
+npx tsx lab/cli.ts index
 ```
+
+- `run` / `latest` / `sweep` は、別実装の数え直しが全件一致したレポートだけを書き出します。1 件でも食い違えば書き出しません。
+- `sweep` は掲載保留 (`hold`) の製品を飛ばし、最後に `data/lab/_index.json` (サイトが読む製品・版の一覧) を作り直します。
 
 - キャッシュは `LAB_CACHE_DIR` (既定 `.lab-cache/`、Git 管理外)。
 - `GITHUB_TOKEN` があれば GitHub Releases の本文も公式ノートとして読みます。
 
 ## 製品を足す
 
-`lab/products.ts` に 1 エントリを足すだけで、コードは変えません。指定するのは、実物の場所
-(`npm` / `github-tag` / `pypi` / `openvsx`)、文字列の並び方 (`text` / `packed-binary`)、
+`lab/products/<id>.ts` を 1 ファイル足し、`lab/products.ts` に 1 行足すだけで、処理のコードは変えません。指定するのは、実物の場所
+(`npm` / `github-tag` / `github-release-asset` / `pypi` / `openvsx`)、文字列の並び方 (`text` / `packed-binary`)、
 依存マニフェストと設定スキーマの場所、公式ノートの場所と網羅性、環境変数の接頭辞、引用可否です。
 公式ソースのツリーには `firstPartySource: true` を付けます。
 

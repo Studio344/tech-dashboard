@@ -11,11 +11,12 @@ import { readArchive, type Corpus } from "./archive.ts";
 import { extractFromText, isCandidateFile, looksBinary } from "./extract.ts";
 import { fetchBytes, resolveArtifactUrl } from "./fetch.ts";
 import { extractManifestFacts } from "./manifests.ts";
-import type { RunOptions } from "./run.ts";
+import { rawName, type RunOptions } from "./run.ts";
 import type { ArtifactConfig, Claim, ClaimCheck, ProductConfig, ReleaseReport } from "./types.ts";
 
 export interface VerifyFailure {
-  claim: Claim;
+  /** Absent when the failure concerns an artifact as a whole. */
+  claim?: Claim;
   reason: string;
 }
 
@@ -146,9 +147,13 @@ export async function verifyReport(
 
   for (const artifact of product.artifacts) {
     const claims = report.claims.filter((claim) => claim.artifact === artifact.id);
-    if (claims.length === 0) continue;
-    const oldCorpus = readArchive((await load(artifact, report.from)).bytes);
-    const newCorpus = readArchive((await load(artifact, report.to)).bytes);
+    const agreeing = report.claims.filter((claim) =>
+      (claim.corroboration ?? []).some((check) => check.artifact === artifact.id),
+    );
+    if (claims.length === 0 && agreeing.length === 0) continue;
+    const read = { rawName: rawName(artifact) };
+    const oldCorpus = readArchive((await load(artifact, report.from)).bytes, read);
+    const newCorpus = readArchive((await load(artifact, report.to)).bytes, read);
     const recorded = report.artifacts.find((pair) => pair.new.id === artifact.id);
     if (recorded && artifact.source.kind !== "github-tag") {
       if (recorded.old.sha256 !== oldCorpus.archiveSha256) result.changedArtifacts.push(`${artifact.id}@${report.from}`);
@@ -162,6 +167,17 @@ export async function verifyReport(
         result.failures.push({ claim, reason });
       }
     }
+    // What a page shows as agreement must hold too, on the artifact it names.
+    for (const claim of agreeing) {
+      for (const check of claim.corroboration ?? []) {
+        if (check.artifact !== artifact.id) continue;
+        const reason = evaluate(product, artifact, claim, check, oldCorpus, newCorpus);
+        if (reason !== null) {
+          failed.add(claim.id);
+          result.failures.push({ claim, reason: `corroboration: ${reason}` });
+        }
+      }
+    }
   }
   for (const claim of report.claims) {
     if (!seen.has(claim.id)) {
@@ -170,10 +186,7 @@ export async function verifyReport(
     }
   }
   for (const artifact of result.changedArtifacts) {
-    result.failures.push({
-      claim: report.claims[0] as Claim,
-      reason: `published bytes of ${artifact} differ from the recorded sha256`,
-    });
+    result.failures.push({ reason: `published bytes of ${artifact} differ from the recorded sha256` });
   }
   result.confirmed = result.total - failed.size;
   return result;

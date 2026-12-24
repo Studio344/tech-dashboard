@@ -9,6 +9,7 @@
  * member can escape anywhere because no member is ever materialised).
  */
 import { createHash } from "node:crypto";
+import * as zlib from "node:zlib";
 import { gunzipSync, inflateRawSync } from "node:zlib";
 
 export interface CorpusFile {
@@ -185,18 +186,42 @@ export function stripCommonTopDirectory(files: CorpusFile[]): CorpusFile[] {
   return files.map((file) => ({ path: file.path.slice(top.length), data: file.data }));
 }
 
-export type ArchiveFormat = "tar.gz" | "zip";
+export type ArchiveFormat = "tar.gz" | "tar.zst" | "zip";
 
 export function detectFormat(archive: Buffer): ArchiveFormat {
   if (archive[0] === 0x1f && archive[1] === 0x8b) return "tar.gz";
   if (archive[0] === 0x50 && archive[1] === 0x4b) return "zip";
-  throw new ArchiveError("unknown archive format (neither gzip nor zip)");
+  if (archive[0] === 0x28 && archive[1] === 0xb5 && archive[2] === 0x2f && archive[3] === 0xfd) return "tar.zst";
+  throw new ArchiveError("unknown archive format (not gzip, zstd or zip)");
 }
 
-export function readArchive(archive: Buffer): Corpus {
-  const format = detectFormat(archive);
-  const members = format === "tar.gz" ? readTar(gunzipSync(archive)) : readZip(archive);
-  const files = stripCommonTopDirectory(members).sort((a, b) =>
+function unzstd(archive: Buffer): Buffer {
+  const decode = (zlib as { zstdDecompressSync?: (data: Buffer) => Buffer }).zstdDecompressSync;
+  if (typeof decode !== "function") throw new ArchiveError("zstd archives need Node.js 22.15 or newer");
+  return decode(archive);
+}
+
+export interface ReadOptions {
+  /** Treat the bytes as one bare file with this name instead of an archive. */
+  rawName?: string;
+}
+
+export function readArchive(archive: Buffer, options: ReadOptions = {}): Corpus {
+  let members: CorpusFile[];
+  if (options.rawName !== undefined) {
+    // A bare executable starts with a known magic number; anything else
+    // (an error page, a redirect body) is refused rather than "read".
+    const elf = archive[0] === 0x7f && archive[1] === 0x45 && archive[2] === 0x4c && archive[3] === 0x46;
+    const pe = archive[0] === 0x4d && archive[1] === 0x5a;
+    const macho = archive.length >= 4 && [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe].includes(archive.readUInt32BE(0));
+    if (!elf && !pe && !macho) throw new ArchiveError("raw artifact is not an ELF, PE or Mach-O executable");
+    members = [{ path: options.rawName, data: archive }];
+  } else {
+    const format = detectFormat(archive);
+    members =
+      format === "tar.gz" ? readTar(gunzipSync(archive)) : format === "tar.zst" ? readTar(unzstd(archive)) : readZip(archive);
+  }
+  const files = (options.rawName !== undefined ? members : stripCommonTopDirectory(members)).sort((a, b) =>
     a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
   );
   let unpackedBytes = 0;

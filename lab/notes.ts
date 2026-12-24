@@ -74,6 +74,8 @@ export function extractSection(
 
 export interface LoadedNotes {
   info: NotesInfo;
+  /** Publication time of the release, when a notes source states it. */
+  publishedAt?: string;
   /** Concatenated official text for this version; empty when unavailable. */
   text: string;
 }
@@ -85,6 +87,7 @@ export async function loadNotes(
 ): Promise<LoadedNotes> {
   const info: NotesInfo = { status: "unavailable", complete: false, sources: [] };
   const parts: string[] = [];
+  let publishedAt: string | undefined;
   for (const source of sources) {
     const coverage = source.coverage ?? "full";
     if (source.kind === "github-release") {
@@ -98,6 +101,8 @@ export async function loadNotes(
             ? ((doc as { body: string }).body)
             : null;
         if (body === null) throw new FetchError("release has no body", url);
+        const published = (doc as { published_at?: unknown }).published_at;
+        if (typeof published === "string") publishedAt = published;
         parts.push(body);
         if (coverage === "full") info.complete = true;
         info.sources.push({
@@ -130,7 +135,9 @@ export async function loadNotes(
     }
   }
   if (parts.length > 0) info.status = "read";
-  return { info, text: parts.join("\n\n") };
+  const loaded: LoadedNotes = { info, text: parts.join("\n\n") };
+  if (publishedAt !== undefined) loaded.publishedAt = publishedAt;
+  return loaded;
 }
 
 function camel(text: string): string {

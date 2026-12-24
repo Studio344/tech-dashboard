@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runPair, type Rejection } from "../lab/run.ts";
+import { buildSiteIndex } from "../lab/site-index.ts";
 import type { ArtifactConfig, ProductConfig, ReleaseReport } from "../lab/types.ts";
 import { verifyReport } from "../lab/verify.ts";
 import { tarGz, type Tree } from "./lab-archives.ts";
@@ -218,5 +222,45 @@ describe("lab independent re-verification", () => {
     dep.check.new = "9.0.0";
     const result = await verifyReport(PRODUCT, tampered, { cacheDir: "unused", loadArchive });
     expect(result.failures).toHaveLength(1);
+  });
+});
+
+describe("lab agreement checks", () => {
+  it("records which artifact a corroborating count was taken on", async () => {
+    const { report } = await run();
+    const flag = report.claims.find((claim) => claim.name === "--skip-trust");
+    expect(flag?.corroboration?.map((check) => check.artifact).sort()).toEqual(["package", "source"]);
+  });
+
+  it("fails a claim whose corroborating count is wrong", async () => {
+    const { report } = await run();
+    const tampered = structuredClone(report);
+    const flag = tampered.claims.find((claim) => claim.name === "--skip-trust");
+    const agreeing = flag?.corroboration?.find((check) => check.artifact === "package");
+    if (agreeing?.type !== "string-count") throw new Error("fixture has no bundle corroboration");
+    agreeing.new += 1;
+    const result = await verifyReport(PRODUCT, tampered, { cacheDir: "unused", loadArchive });
+    expect(result.failures.map((failure) => failure.claim?.name)).toEqual(["--skip-trust"]);
+    expect(result.failures[0]?.reason).toMatch(/^corroboration: /);
+  });
+});
+
+describe("lab site index", () => {
+  it("lists releases of publishable products and none of a held product", async () => {
+    const { report } = await run();
+    const dir = mkdtempSync(join(tmpdir(), "lab-index-"));
+    for (const id of ["acme-cli", "held-cli"]) {
+      mkdirSync(join(dir, id), { recursive: true });
+      writeFileSync(join(dir, id, "1.1.0.json"), JSON.stringify({ ...report, product: id }));
+    }
+    const held: ProductConfig = { ...PRODUCT, id: "held-cli", hold: { reason: { ja: "保留", en: "On hold" } } };
+    const index = buildSiteIndex([PRODUCT, held], dir);
+    expect(index.products.map((product) => [product.id, product.releases.length, product.hold !== null])).toEqual([
+      ["acme-cli", 1, false],
+      ["held-cli", 0, true],
+    ]);
+    const release = index.products[0]?.releases[0];
+    expect(release).toMatchObject({ version: "1.1.0", from: "1.0.0", claims: 4, notNamed: null });
+    expect(release?.byKind).toEqual({ flag: 1, env: 1, "config-key": 1, dependency: 1 });
   });
 });

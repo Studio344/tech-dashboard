@@ -23,6 +23,14 @@ export type ArtifactSource =
       tagTemplate: string;
     }
   | {
+      /** One file attached to a GitHub release, e.g. a platform binary archive. */
+      kind: "github-release-asset";
+      repo: string;
+      tagTemplate: string;
+      /** Asset file name; "{version}" is substituted. */
+      asset: string;
+    }
+  | {
       kind: "pypi";
       package: string;
       /** Which distribution to read. Wheels are zips, sdists are tar.gz. */
@@ -47,6 +55,12 @@ export interface ArtifactConfig {
   label: { ja: string; en: string };
   source: ArtifactSource;
   layout: ArtifactLayout;
+  /**
+   * "raw": the download is one bare file (a single executable), not an
+   * archive. Must be stated: the lab never guesses that unknown bytes are a
+   * binary, because an HTML error page would then be "read" as the product.
+   */
+  format?: "raw";
   /** Regexes (on the stripped path) of files to ignore for candidate extraction. Counting always uses every file. */
   ignore?: string[];
   /** Only these files are scanned for candidates, when set. */
@@ -104,6 +118,8 @@ export interface ProductConfig {
   license: { spdx: string; quotePolicy: QuotePolicy };
   /** Where the version list comes from (index into `artifacts`). */
   versionsFrom: number;
+  /** A registry that knows publication times, when the version source (git tags) does not. */
+  datesFrom?: ArtifactSource;
   /** Regex source a version must match to count as a stable release. */
   stableVersion: string;
   artifacts: ArtifactConfig[];
@@ -178,6 +194,9 @@ export type ClaimCheck =
   | FileCheck
   | MetricCheck;
 
+/** A second check that agrees with the primary one, on the artifact it names. */
+export type Corroboration = ClaimCheck & { artifact: string };
+
 export interface Evidence {
   /** Which side the location is on. */
   side: "old" | "new";
@@ -219,7 +238,7 @@ export interface Claim {
   basis: "definition" | "context" | "string";
   check: ClaimCheck;
   /** Additional checks that agree with the primary one (e.g. the shipped binary). */
-  corroboration?: ClaimCheck[];
+  corroboration?: Corroboration[];
   evidence: Evidence[];
   notes: { status: NotesStatus; matched?: string };
 }

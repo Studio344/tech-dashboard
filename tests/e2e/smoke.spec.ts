@@ -5926,6 +5926,7 @@ test.describe("TECH Dashboard smoke", () => {
       "/categories/",
       "/arxiv/",
       "/knowledge/",
+      "/digest/",
       "/glossary/",
       "/archive/",
       "/status/",

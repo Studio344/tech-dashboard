@@ -1,0 +1,72 @@
+---
+/**
+ * /digest/ — one finished day of major updates on a page (docs/08).
+ * Built from the live index and the major-update ledger; nothing is generated.
+ */
+import DigestBoard from "../components/DigestBoard.astro";
+import PageHero from "../components/PageHero.astro";
+import Portal from "../layouts/Portal.astro";
+import {
+  GENERATED_AT,
+  MAIN_TIMELINE_ENTRIES,
+  PAGE_SIZE,
+  isLowSignalRelease,
+} from "../lib/data.ts";
+import { MAJOR_UPDATE_STATE } from "../lib/major-update-data.ts";
+import { buildMorningDigest, digestCountText, digestDayHref } from "../lib/morning-digest.ts";
+
+const digest = buildMorningDigest({
+  entries: MAIN_TIMELINE_ENTRIES,
+  events: MAJOR_UPDATE_STATE.months.flatMap((month) => month.events),
+  generatedAt: GENERATED_AT,
+  isLowSignalRelease,
+});
+
+const day = new Date(`${digest.dayKey}T12:00:00+09:00`);
+const snapshot = new Date(GENERATED_AT);
+const inJapan = (locale: string, date: Date, fields: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "Asia/Tokyo", ...fields }).format(date);
+
+const title = `${inJapan("ja-JP", day, { month: "long", day: "numeric", weekday: "short" })}の主要更新`;
+const titleEn = `Major updates for ${inJapan("en-US", day, { weekday: "long", month: "long", day: "numeric" })}`;
+
+const clock = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
+const asOf = `${inJapan("ja-JP", snapshot, { month: "long", day: "numeric", ...clock })} 時点のデータです。`;
+const asOfEn = `Data as of ${inJapan("en-US", snapshot, { month: "short", day: "numeric", ...clock })} JST.`;
+const count = digestCountText(digest);
+---
+
+<Portal
+  pageKey="digest"
+  noindex
+  canonicalPath="/digest/"
+  title={`${title} — 朝ダイジェスト | TECH Dashboard`}
+  titleEn={`${titleEn} — Morning Digest | TECH Dashboard`}
+  description="AI 技術の主要な更新を、日本時間の 1 日ごとに 1 ページにまとめた朝ダイジェストです。"
+  descriptionEn="One day of major AI technology updates on a single page (Japan time)."
+  breadcrumb={[{ label: "Home", href: "/" }, { label: "Digest" }]}
+>
+  <PageHero
+    kicker="Morning digest"
+    title={title}
+    titleEn={titleEn}
+    headingId="digest-heading"
+    className="page-hero-digest"
+    description={`${count.ja}${asOf}`}
+    descriptionEn={`${count.en} ${asOfEn}`}
+  />
+  <DigestBoard
+    digest={digest}
+    fullDayHref={digestDayHref(MAIN_TIMELINE_ENTRIES, digest.dayKey, PAGE_SIZE)}
+  />
+</Portal>
+
+<style>
+  /* Phones cut a page description off after two lines. Here it says how much of
+     the day is on the page and how old the data is, so all of it is shown. */
+  @media (max-width: 720px) {
+    :global(.page-hero-digest .page-hero-description) {
+      display: block;
+    }
+  }
+</style>

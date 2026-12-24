@@ -438,6 +438,7 @@ export function buildPublisherImpactPlan(options: BuildImpactOptions): Publisher
         "tag-pages-and-recovery",
         "arxiv",
         "knowledge",
+        "digest",
         "feeds",
         "sitemap",
         "search-index",
@@ -454,6 +455,7 @@ export function buildPublisherImpactPlan(options: BuildImpactOptions): Publisher
       for (const family of ["archive", "sitemap", "search-index"]) routeFamilies.add(family);
       fullReasons.add("search-index-requires-a-global-rebuild");
     } else if (/^data\/updates\/(?:_index|\d{4}-\d{2})\.json$/.test(path)) {
+      routeFamilies.add("digest");
       routeFamilies.add("major-rss");
       routeFamilies.add("update-json");
     } else {

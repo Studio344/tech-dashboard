@@ -84,7 +84,7 @@ function files(values: Record<string, unknown>): Map<string, string | null> {
 }
 
 describe("Publisher incremental impact plan", () => {
-  it("allows only versioned monthly update artifacts and declares both public route families", () => {
+  it("allows only versioned monthly update artifacts and declares every route family built from them", () => {
     for (const path of BODY_SHARD_PATHS) expect(PUBLISHER_DATA_PATH_RE.test(path)).toBe(true);
     expect(PUBLISHER_DATA_PATH_RE.test("data/bodies-4.json")).toBe(false);
     expect(PUBLISHER_DATA_PATH_RE.test("data/bodies-0/../secret.json")).toBe(false);
@@ -107,7 +107,7 @@ describe("Publisher incremental impact plan", () => {
       afterFiles,
       changedPaths: ["data/updates/_index.json", "data/updates/2026-10.json"],
     });
-    expect(impact.routeFamilies).toEqual(expect.arrayContaining(["major-rss", "update-json"]));
+    expect(impact.routeFamilies).toEqual(expect.arrayContaining(["digest", "major-rss", "update-json"]));
     expect(impact.changedEntryIds).toEqual([]);
   });
   it("keeps an entry-only change scoped to that detail while declaring all affected aggregates", () => {
@@ -140,6 +140,7 @@ describe("Publisher incremental impact plan", () => {
     expect(plan.affectedTags).toEqual(["agent"]);
     expect(plan.routeFamilies).toEqual(expect.arrayContaining([
       "detail-pages",
+      "digest",
       "home",
       "timeline-pagination",
       "category-pages",

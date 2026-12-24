@@ -14,6 +14,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 追加
 
+- 検証ラボ (`lab/`) を追加しました。追跡ツールの配布物 (npm パッケージ、GitHub タグ) を前の版と突き合わせ、フラグ・環境変数・設定キー・モデル ID・依存・サイズの増減を「片方の版に 0 回、もう片方に 1 回以上」という機械的な規則だけで記録します。配布物は読むだけで実行せず、各主張は `lab verify` が別実装で数え直せます。公式ノートに無い変更は、全件を載せる公式ノートを読めた場合に限りそう表示します。結果は `data/lab/` に置き、現時点ではサイトの表示と索引設定には影響しません。詳細は `docs/08-verification-lab.md`。
 - 要約・本文・記事対話の生成を Anthropic Claude API (`claude-opus-5-5`) だけで行うようにしました。GitHub Copilot 経由の呼び出し、Copilot 用の認証スクリプト (`auth:setup` / `auth:rotate` / `auth:device`) とモデル確認 (`worker:models`) は廃止しました。各 Queue consumer には `ANTHROPIC_API_KEY` secret が必須で、未登録の間は job が明示エラーで retry し、consumer の `/health` が `ok: false` と `configError` を返します。モデル設定は `claude-` で始まる ID だけを受け付けます。
 - Worker 3 本 (`tech-dashboard-summarizer`、`tech-dashboard-body`、`tech-dashboard-harness`) の deploy と `ANTHROPIC_API_KEY` の登録を、手動実行専用の GitHub Actions「Deploy Workers」から行えるようにしました。フォークからの PR や通常の push では動かず、secret は保護ルール付きの environment `cloudflare-production` に置きます。
 - 要約が届かないときの切り分け用に、手動実行専用の読み取り診断 GitHub Actions「Diagnose Cloudflare」を追加しました。summary Queue と DLQ の滞留、KV の日別書き込み数 (無料枠の 1,000/日との比較)、summarizer と bridge の実行 status、summarizer のログを読み、Step Summary に結果と判定を出します。Cloudflare 側は何も書き換えません。token の権限が足りない項目は、その項目だけ `FAILED` と理由を表示します。

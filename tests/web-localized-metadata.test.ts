@@ -29,7 +29,7 @@ function generatedHtml(): string {
     ["description", ["日本語の説明", "English description with langgraph>=1.2.2"]],
     ["og:title", ["日本語OG", "English OG"]],
     ["og:description", ["日本語OG説明", "English OG description"]],
-    ["og:url", ["https://techdb.example/", "https://techdb.example/?lang=en"]],
+    ["og:url", ["https://techdb.example/", "https://techdb.example/en/"]],
     ["og:image:alt", ["日本語画像", "English image"]],
     ["og:locale", ["ja_JP", "en_US"]],
     ["og:locale:alternate", ["en_US", "ja_JP"]],
@@ -66,9 +66,7 @@ describe("crawler-visible localized metadata", () => {
     expect(metaContent(result.html, "description")).toBe(
       "English description with langgraph&gt;=1.2.2",
     );
-    expect(metaContent(result.html, "og:url")).toBe(
-      "https://techdb.example/?lang=en",
-    );
+    expect(metaContent(result.html, "og:url")).toBe("https://techdb.example/en/");
     for (const key of REQUIRED_LOCALIZED_META_KEYS) {
       expect(
         result.html.match(new RegExp(`data-meta-key="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "g")),
@@ -97,6 +95,25 @@ describe("crawler-visible localized metadata", () => {
     );
     expect(html).toContain("<body>content</body>");
     expect(next).toHaveBeenCalledOnce();
+  });
+
+  it("localizes a page whose title mentions the body tag", () => {
+    const html = generatedHtml().replaceAll("English OG\"", "Why <body> matters\"");
+    const result = localizeGeneratedMetadataHtml(html, "en");
+    expect(result.localizedKeys).toEqual(REQUIRED_LOCALIZED_META_KEYS);
+    expect(result.html).toContain("<body>content</body></html>");
+  });
+
+  it("keeps serving a legacy ?lang=en URL, with the /en/ URL as its canonical", async () => {
+    const canonical = '<link rel="canonical" href="https://techdb.example/" data-meta-key="canonical" data-meta-content-ja="https://techdb.example/" data-meta-content-en="https://techdb.example/en/">';
+    const response = await handleLocalizedMetadataRequest({
+      request: new Request("https://techdb.example/?lang=en"),
+      next: async () => new Response(generatedHtml().replace("</head>", `${canonical}</head>`), {
+        headers: { "Content-Type": "text/html" },
+      }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<link rel="canonical" href="https://techdb.example/en/"');
   });
 
   it("leaves default, non-GET, non-HTML, and non-success responses untouched", async () => {

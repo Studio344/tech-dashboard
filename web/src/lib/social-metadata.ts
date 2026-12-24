@@ -1,3 +1,4 @@
+import { urlWithLang } from "./lang-url.ts";
 import { SITE_URL } from "./site.ts";
 import {
   SOCIAL_DESCRIPTION_CHARACTER_LIMIT,
@@ -47,13 +48,6 @@ export const HOME_DESCRIPTION_JA =
   "公式発表、変更履歴、arXiv 論文、コミュニティ記事を毎時 1 バッチ収集し、各ソースを約 6 時間周期で巡回。出典・重要度・AI 要約とともに整理します。";
 export const HOME_DESCRIPTION_EN =
   "One hourly batch of official announcements, changelogs, arXiv papers, and community posts, with each source revisited about every six hours and organized with AI summaries.";
-
-function localizedSocialUrl(canonicalUrl: string, lang: MetadataLanguage): string {
-  const url = new URL(canonicalUrl);
-  if (lang === "en") url.searchParams.set("lang", "en");
-  else url.searchParams.delete("lang");
-  return url.toString();
-}
 
 function absoluteHttpUrl(value: string | undefined): string | null {
   if (!value?.trim()) return null;
@@ -277,8 +271,8 @@ export function createLocalizedPageMetadata(input: {
   const canonicalUrl = new URL(input.canonicalUrl, SITE_URL).toString();
   return {
     canonicalUrl,
-    socialUrlJa: localizedSocialUrl(canonicalUrl, "ja"),
-    socialUrlEn: localizedSocialUrl(canonicalUrl, "en"),
+    socialUrlJa: urlWithLang(canonicalUrl, "ja"),
+    socialUrlEn: urlWithLang(canonicalUrl, "en"),
     type: input.type,
     titleJa: input.titleJa,
     titleEn: input.titleEn,

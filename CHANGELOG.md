@@ -20,6 +20,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - 主要情報の汎用的な新着追跡として、Node Publisherが初回は既存記事を基準点にし、以後の要約済み実効重要度 High (3/3) だけを月別append-only履歴と単調増加cursorへ記録するようにしました。JSON manifestと月別履歴は`/updates/`（cursorは初期値`"0"`を含む10進文字列）、RSSは最新100eventを`/rss/major.xml`で配信します。SEO向けnoindexは閲覧可能記事の追跡を止めません。外部サービスへの自動投稿はまだ有効化していません。
 - 記事詳細、Timeline・Knowledge の記事カード、Home の Spotlight にシェア操作を追加しました。コンパクトな Top 3・Ticker・一覧行は記事詳細から共有できます。利用可能な端末では共有シートを開き、非対応時は表示言語を保持したタイトルと記事URLをコピーします。コピーも拒否された場合は、手動で選択・コピーできるダイアログを表示します。
 - 画面幅 1180px 以下で右レールが隠れる間も、記事の目次と話題のトピックを使えるようにしました。記事詳細では本文の直前に折りたたみ式の目次（初期は閉じた状態、キーボードで開閉可、各リンク 44px 以上）を、Home ではカテゴリフィルターの直下に右レールと同じ順位 (`rankTopicTags`) の話題トピックをチップ列で表示します。1181px 以上の表示は変わりません。
+- 英語版に独立した URL を付けました。日本語版の `/status/` に対して英語版は `/en/status/` で、記事詳細を含む全ページが対象です。JavaScript を実行しない crawler にも英語の title・description・canonical が届き、日本語版と英語版は `hreflang` (`ja` / `en` / `x-default`) で相互にリンクします。英語表示への切り替え、シェア、OG URL も `/en/` を使います。以前の `?lang=en` 付き URL は引き続き英語で開き、canonical は `/en/` 側を指します。日本語版の URL、`noindex` の対象、`sitemap.xml` の収録範囲は変わりません。`web/src/**` と `web/functions/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 
 ### 変更
 

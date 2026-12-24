@@ -87,7 +87,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 - **履歴の正本はJSON**: `/updates/index.json`に`baselineSnapshotAt`、`latestCursor`、各月の`firstCursor`/`lastCursor`/`href`を公開します。`latestCursor`、月別の`firstCursor`/`lastCursor`、各eventの`cursor`は**10進数のJSON文字列**です（初期値は`"0"`、eventは`"1"`から）。`count`はJSON数値のままです。利用側は最終処理済みcursorを文字列で保持し、大小比較は辞書順でなく`BigInt(cursor)`などの数値順で行います。新しい月の`/updates/YYYY-MM.json`を取得して、最終処理済みcursorより大きいeventをsequence順に処理します。月別履歴は期限で削除しません。静的配信なので`?since=`などのqueryは月別取得の代用になりません。前回cursorが`"0"`なら全月を順に再生できます。
 - Publisherの最初の実行では、**実行前のmain snapshot**に既にある適格記事を基準点へ登録し、その実行の新着からsequence 1で記録します。2回目以降、実効重要度 High (3/3)、実要約あり、詳細へ到達可能、hot/warm、元記事の公開日がsnapshot時刻以前、という条件を満たす記事だけをappendします。同一元記事・同一モデル発表、通常のpatch/prerelease、要約待ち、off-topic記事は出しません。`observedAt`は初めて適格になったPublisher snapshot時刻、`sourcePublishedAt`は元記事の公開日です。検索向け`publicationHold/noindex`は記事の閲覧可否ではないため、新着配信の禁止条件にはしません。
 - `/rss/major.xml`は**上記履歴の最新100件だけ**をRSSへ投影します。GUIDはstableなevent ID、`pubDate`は`observedAt`、`link`は当サイトの詳細です。RSSだけでは長期間未取得時に取りこぼすため、完全な再生にはJSONの月別cursorを使います。既存の全体RSS`/rss.xml`は変更せず、OPML`/feeds.opml`に両方を掲載します。
-- 記事詳細と主要カードのシェアは端末の共有シートを使い、非対応時はタイトルとURLをコピーします。クリップボードも使えない場合は手動コピー用ダイアログを開きます。元記事へ直接遷移するカードは元記事を共有し、当サイトの詳細は表示言語 (`?lang=en`) をURLへ保持します。
+- 記事詳細と主要カードのシェアは端末の共有シートを使い、非対応時はタイトルとURLをコピーします。クリップボードも使えない場合は手動コピー用ダイアログを開きます。元記事へ直接遷移するカードは元記事を共有し、当サイトの詳細は表示言語に対応するURL (英語なら`/en/e/<id>/`) を共有します。
 - 記事詳細に有効な AI 対話がある場合は、選ばれた非公開の外見参照からこのサイト用に独自に描き起こしたポコ（疑問を持つ聞き手）と、TECH Dashboard 独自の編集キャラクター「TECHガイド」（回答役）のイラストで表示します。参照画像そのものはリポジトリや Web に含めず、ポコの SVG は承認済み公式素材ではなく試作です。保存済みの旧配役の対話は上書きせず、明らかな旧名への呼びかけだけ表示時に整えます。要約・本文・対話の事実は変更せず、対話や本文が無い記事に偽のキャストや生成予告は表示しません。
 - **外部サービスへの自動投稿は未接続です。** RSSをそのまま転送せず、汎用eventのconsumer側で最終cursor、送信済みID、レート制限、失敗時の再試行・停止を管理します。通常記事の詳細URLは保持期間後に消える可能性があるため、外部への自動送信を有効化する前に恒久リンクを整備してください。
 >
@@ -279,7 +279,16 @@ custom domain `techdb.studio344.net` は新プロジェクトに移行済みで�
 
 #### 共有・discovery metadata
 
-Home と記事詳細は、queryを含まないcanonical URLを維持しながら、日本語・英語それぞれのtitle、description、Open Graph、Twitter Card metadataを1組だけ出力します。`?lang=en`のHome・記事詳細requestは、Pages Functionが静的HTML本文を変更せずheadのlocalization markerだけを英語値へ置換するため、JavaScriptを実行しないsocial crawlerにも英語metadataが届きます。既定の日本語requestは生成済みstatic responseをそのまま返します。
+各ページは言語ごとに1つのURLを持ちます。日本語版は`/status/`、英語版は同じpathに`/en`を付けた`/en/status/`です。静的ファイルは日本語版だけを生成し、`/en/`へのrequestはPages Function (`web/functions/en/[[path]].ts`) が同じ静的HTMLを読み、`<html lang>`とheadのlocalization marker (title、description、canonical、Open Graph、Twitter Card) を英語値へ置換して返します。英語版を静的生成しないのは、HTMLが倍になり`web/scripts/build-output-policy.mjs`のfile数・build時間の上限を圧迫するためです。
+
+- **hreflang**: canonicalを持ち`noindex` propの無いページは、日本語版・英語版とも同じ`ja` / `en` / `x-default` (日本語版) の3本を出力する。
+- **canonical**: それぞれ自分自身のURLを指す。
+- **robots**: 元の静的ページの値をそのまま引き継ぐ。`noindex`の記事詳細は英語版も`noindex`で、解除は`web/src/lib/detail-index-policy.ts`の1か所で両言語に効く。
+- **sitemap**: 日本語版だけを収録する。英語版はhreflangから発見される。
+- **互換**: 以前の`?lang=en`付きURLは引き続き英語で開き、browserのaddress barは`/en/`へ置き換わる。Home・記事詳細ではPages Functionが従来どおり英語headを返し、canonicalは`/en/`側を指す。
+- **`/en/`に無いもの**: feed、画像、JSON、低頻度tagのrecovery pageは英語版を持たず、元のURLへ302で移動する。必須markerを置換できないページは500 (`no-store`) でfail-closedにする。
+
+URLの組み立てと言語判定は`web/src/lib/lang-url.ts`が正本です。`npm --prefix web run preview`は`astro preview`の前段で同じPages Functionを動かすため、`/en/`をlocalとE2Eでも確認できます。
 
 元記事画像が無い記事とHomeは、repository内で決定論的に生成する`/social/tech-dashboard-v1.png`を使用します。画像は1200x630のPNGで、absolute custom-domain URL、content type、寸法、JA/EN alt metadataをOpen GraphとTwitter Cardへ出力します。元記事画像がある場合はそのabsolute URLを維持し、未確認のtypeや寸法を推測しません。SVG/AVIFなどsocial cardで扱えないことが分かっている形式は同じbrand PNGへfallbackします。
 
@@ -290,7 +299,7 @@ Home と記事詳細は、queryを含まないcanonical URLを維持しながら
 - 広告選択はversion付きの`td:privacy-consent:v1` recordとしてbrowserのlocalStorageだけへ保存する。未選択、壊れたrecord、未知field/state、旧versionは全て広告OFFとして扱う。
 - Google AdSenseは`techdb.studio344.net`で利用者が明示的に許可した場合だけclient scriptを追加する。local previewと`tech-dashboard-6a7.pages.dev`では、localStorageに許可recordがあっても読み込まない。
 - rootの`/ads.txt`は`web/src/lib/site.ts`の`ADSENSE_CLIENT_ID`からauthorized seller lineを生成し、publisher IDの重複設定を持たない。
-- 表示言語はlocalStorageに加えて共有可能な`?lang=en`へ反映され、検索URLは`?q=`/`?tag=`を含む場合がある。これらのURLは通常の配信requestとしてCloudflareへ届くため、browser内だけに留まる広告選択とは区別して説明する。
+- 表示言語はlocalStorageに加えて共有可能な`/en/` pathへ反映され、検索URLは`?q=`/`?tag=`を含む場合がある。これらのURLは通常の配信requestとしてCloudflareへ届くため、browser内だけに留まる広告選択とは区別して説明する。
 - local設定の消去と、現在のbrowser識別子に紐づくactive identity・匿名いいね・rate-limit行の削除は`/privacy/`から実行できる。これらのD1行には自動削除期限を設定していないため、このcontrolまたは運用上の削除まで保持される。
 
 #### 匿名公開いいね (Pages Functions + D1)
@@ -580,7 +589,7 @@ tech-dashboard/
 │     ├─ stats-builder.ts    # data/stats.json
 │     └─ stats-core.ts       # Worker / Node 共有の stats 純粋ロジック
 ├─ web/                      # Astro 静的サイト
-│  ├─ functions/             # Pages Functions (localized metadata / 匿名公開いいね API)
+│  ├─ functions/             # Pages Functions (/en/ 英語版 / localized metadata / 匿名公開いいね API)
 │  ├─ migrations/            # Pages D1 schema + active identity / voter index migration
 │  ├─ src/
 │  │  ├─ layouts/Portal.astro

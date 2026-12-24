@@ -133,7 +133,12 @@ export function localizeGeneratedMetadataHtml(
   lang: "en",
 ): LocalizedHtmlResult {
   const localizedKeys: string[] = [];
-  let output = setHtmlLanguage(html, lang);
+  // Every marker is in <head>. Scanning a whole listing page once per key would
+  // approach the 10 ms CPU limit of a free Pages Function. The last "<body" is
+  // never before the real tag, even if an article title contains that text.
+  const bodyStart = html.lastIndexOf("<body");
+  const headEnd = bodyStart < 0 ? html.length : bodyStart;
+  let output = setHtmlLanguage(html.slice(0, headEnd), lang);
 
   for (const key of REQUIRED_LOCALIZED_META_KEYS) {
     if (key === "title") {
@@ -164,10 +169,21 @@ export function localizeGeneratedMetadataHtml(
     output = `${output.slice(0, tag.start)}${replacement}${output.slice(tag.end)}`;
   }
 
-  return { html: output, localizedKeys };
+  // Not a required key: noindex shells such as /search/ have no canonical.
+  const canonicals = openingTags(output, "link").filter(
+    (tag) => attributeValue(tag.source, "data-meta-key") === "canonical",
+  );
+  const canonical = canonicals[0];
+  const canonicalHref = canonical && attributeValue(canonical.source, `data-meta-content-${lang}`);
+  if (canonicals.length === 1 && canonical && canonicalHref) {
+    localizedKeys.push("canonical");
+    output = `${output.slice(0, canonical.start)}${setAttribute(canonical.source, "href", canonicalHref)}${output.slice(canonical.end)}`;
+  }
+
+  return { html: output + html.slice(headEnd), localizedKeys };
 }
 
-function localizedMetadataUnavailable(): Response {
+export function localizedMetadataUnavailable(): Response {
   return new Response("Localized metadata unavailable", {
     status: 500,
     headers: {
@@ -175,6 +191,27 @@ function localizedMetadataUnavailable(): Response {
       "Content-Type": "text/plain; charset=utf-8",
       "X-Content-Type-Options": "nosniff",
     },
+  });
+}
+
+export function isHtmlResponse(response: Response): boolean {
+  return /^text\/html\b/i.test(response.headers.get("content-type") ?? "");
+}
+
+/** `source` with its body replaced by localized HTML, minus stale validators. */
+export function englishHtmlResponse(html: string, source: Response): Response {
+  const headers = new Headers(source.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  headers.set("Content-Language", "en");
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  return new Response(html, {
+    status: source.status,
+    statusText: source.statusText,
+    headers,
   });
 }
 
@@ -187,8 +224,7 @@ export async function handleLocalizedMetadataRequest(
   }
 
   const response = await context.next();
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!response.ok || !/^text\/html\b/i.test(contentType)) return response;
+  if (!response.ok || !isHtmlResponse(response)) return response;
 
   const localized = localizeGeneratedMetadataHtml(await response.text(), "en");
   const localizedKeys = new Set(localized.localizedKeys);
@@ -196,16 +232,5 @@ export async function handleLocalizedMetadataRequest(
     return localizedMetadataUnavailable();
   }
 
-  const headers = new Headers(response.headers);
-  headers.delete("content-encoding");
-  headers.delete("content-length");
-  headers.delete("etag");
-  headers.set("Content-Language", "en");
-  headers.set("X-Content-Type-Options", "nosniff");
-
-  return new Response(localized.html, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  return englishHtmlResponse(localized.html, response);
 }

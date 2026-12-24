@@ -1293,8 +1293,10 @@ const footerLastRunRelative = footerLastRunAt
           establishSearchState();
           if (document.activeElement !== input) {
             // The field is always placed inside the viewport, so keep the reader's
-            // scroll position instead of letting focus move the page.
-            input.focus({ preventScroll: true });
+            // scroll position instead of letting focus move the page. While the
+            // page is pinch-zoomed only a part of the viewport is visible, and the
+            // browser has to move that part to the field.
+            input.focus({ preventScroll: (window.visualViewport?.scale ?? 1) <= 1 });
           } else if (input.value.trim()) {
             void renderResults(input.value.trim(), generation);
           } else {

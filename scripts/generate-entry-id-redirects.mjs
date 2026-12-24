@@ -371,6 +371,10 @@ function printByTier(title, items, describe) {
   }
 }
 
+function printChanges(kind, ids, table) {
+  for (const id of ids) console.log(`  ${kind}: ${id} -> ${table[id].to}  ${table[id].url}`);
+}
+
 async function refresh(root, { mode, ref, since, fetch }) {
   const previous = readTable(root);
   if (git(root, ["rev-parse", "--is-shallow-repository"]).trim() !== "false") {
@@ -408,6 +412,9 @@ async function refresh(root, { mode, ref, since, fetch }) {
   console.log(`Entry-id redirects: ${changed ? "CHANGED" : "CURRENT"}`);
   console.log(`Redirects: ${Object.keys(redirects).length} (${added.length} added,`
     + ` ${repointed.length} re-pointed, ${removed.length} removed)`);
+  printChanges("added", added, redirects);
+  printChanges("re-pointed", repointed, redirects);
+  printChanges("removed", removed, previous);
   console.log(`Source: ${ref} ${sha}, ${shas.length} index commits since ${since}`);
   printByTier("Redirects whose target has no page now", withoutPage,
     ({ from, to, url }) => `${from} -> ${to}  ${url}`);
@@ -421,6 +428,7 @@ async function refresh(root, { mode, ref, since, fetch }) {
 
   if (mode === "dry-run") {
     console.log("DRY RUN ONLY: no files written");
+    if (changed) console.log("Next: npm run redirects:refresh -- --apply, then put the table in a PR to develop");
     return changed ? 2 : 0;
   }
   // The header alone (a newer sha, more commits) is not worth a diff.

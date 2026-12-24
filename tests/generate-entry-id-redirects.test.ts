@@ -346,7 +346,7 @@ describe("redirects:refresh", { timeout: 30_000 }, () => {
   }
 
   function git(root: string, ...args: string[]): string {
-    return execFileSync("git", args, { cwd: root, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] })
+    return execFileSync("git", args, { cwd: root, encoding: "utf8", env: { ...env }, stdio: ["ignore", "pipe", "pipe"] })
       .trim();
   }
 
@@ -425,6 +425,8 @@ describe("redirects:refresh", { timeout: 30_000 }, () => {
     const dryRun = await refresh(root, "--dry-run", "--ref", "main");
     expect(dryRun.code).toBe(2);
     expect(dryRun.output).toMatch(/^Entry-id redirects: CHANGED\n/);
+    expect(dryRun.output).toContain(`\n  added: ${A} -> ${B}  ${KEY_1}\n`);
+    expect(dryRun.output).toMatch(/\nNext: npm run redirects:refresh -- --apply, .*\bPR to develop$/);
     expect(changedFiles(root)).toBe("");
 
     expect((await refresh(root, "--apply", "--ref", "main")).code).toBe(0);
@@ -437,6 +439,19 @@ describe("redirects:refresh", { timeout: 30_000 }, () => {
     const again = await refresh(root, "--dry-run", "--ref", "main");
     expect(again.code).toBe(0);
     expect(again.output).toMatch(/^Entry-id redirects: CURRENT\n/);
+  });
+
+  it.each<[string, Row, string]>([
+    ["re-pointed", row(C), C],
+    ["removed", row(A), B],
+  ])("reports a table with nothing but a %s mapping as CHANGED", async (kind, live, to) => {
+    const root = createRepo({ [A]: { to: B, url: KEY_1 } });
+    publish(root, [live], [row(B, { archiveTier: "warm" })]);
+
+    const result = await refresh(root, "--dry-run", "--ref", "main");
+    expect(result.code).toBe(2);
+    expect(result.output).toMatch(/^Entry-id redirects: CHANGED\n/);
+    expect(result.output).toContain(`\n  ${kind}: ${A} -> ${to}  ${KEY_1}\n`);
   });
 
   it("leaves the file byte-identical when the ref moved but no id did", async () => {

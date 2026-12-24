@@ -139,7 +139,7 @@ fingerprintを変えるreleaseは次の順序を固定する。
 | Publisher conclusion / age | GitHub Actions `Publisher / publish`。診断用`Publisher / dry-run`は除外 |
 | data freshness / collection outcome | `data/index.json.generatedAt`と完全な`health.sourcesAttempted / sourcesOk / sourcesFailed` |
 | bridge readiness | `tech-dashboard-harness/health` |
-| summary issue | `tech-dashboard-summarizer/health` |
+| summary issue / cooldown中の件数 | `tech-dashboard-summarizer/health` (`issue` / `recentFailureCount`) |
 | summary generation usage / outcome | `tech-dashboard-summarizer`の構造化ログ (`summary-usage.v1`) をGitHub Actions「Diagnose Cloudflare」で集計。見方は[README](../README.md#要約生成のトークン使用量) |
 | backlog / fallback / bodies | `data/index.json.health` と `/status` |
 | production aggregate | `npm run health:prod` / `worker-health.yml` |

@@ -48,6 +48,7 @@ import {
   type SummaryJob,
   type SummaryJobBatch,
 } from "./summary-queue.ts";
+import { readSummaryFailures, SUMMARIZER_ISSUE_KEY } from "./summary-cooldown.ts";
 import { type BodyJob } from "./body-generate.ts";
 import {
   bodyEnqueueAllowance,
@@ -211,7 +212,6 @@ const INDEX_LIMIT = 2000;
 // Legacy single-blob key. Read-only fallback during the per-URL migration
 // (LL-038). New writes go through worker/src/kv-cache.ts (per-URL keys).
 const CACHE_KEY = "cache.v1";
-const SUMMARIZER_ISSUE_KEY = "summarizer.issue.v1";
 const DEFAULT_SUMMARIZE_TIMEOUT_MS = 25_000;
 const DEFAULT_SUMMARIZE_CONCURRENCY = 4;
 const DEFAULT_SUMMARY_RETRY_COOLDOWN_MS = 2 * 60 * 60_000;
@@ -315,12 +315,6 @@ export function assertSafePublisherEntryCount(
   }
 }
 
-interface SummarizerIssue {
-  status?: unknown;
-  at?: unknown;
-  url?: unknown;
-}
-
 /** Return epoch ms for sorting; nulls sort to end in descending order. */
 function dateMs(iso: string | null): number {
   return iso ? new Date(iso).getTime() : -Infinity;
@@ -388,32 +382,24 @@ function setPreferredEntry(
 }
 
 /**
- * The URL of a recent summarizer failure, kept out of this run's lookup and
- * enqueue. "retry" is a job the Queue is still redelivering; "rejected" is a
- * job the summarizer acked because the validators refused its summary, which
- * only this publisher can enqueue again.
+ * The URLs that failed in the summarizer within `cooldownMs`, kept out of this
+ * run's enqueue. "retry" is a job the Queue is still redelivering; "rejected"
+ * is a job the summarizer acked because the validators refused its summary,
+ * which only this publisher can enqueue again.
  */
 export function recentRetryCooldownUrls(
-  issue: SummarizerIssue | null,
+  issue: unknown,
   nowMs: number,
   cooldownMs: number,
 ): Set<string> {
   if (cooldownMs <= 0) return new Set();
-  const cooling = issue?.status === "retry" || issue?.status === "rejected";
-  if (!cooling || typeof issue.url !== "string" || typeof issue.at !== "string") {
-    return new Set();
-  }
-  const issueAt = Date.parse(issue.at);
-  if (!Number.isFinite(issueAt) || nowMs - issueAt > cooldownMs) {
-    return new Set();
-  }
-  return new Set([issue.url]);
+  return new Set(readSummaryFailures(issue, nowMs, cooldownMs).map(({ url }) => url));
 }
 
 async function readSummaryRetryCooldownUrls(env: PublisherEnv): Promise<Set<string>> {
   const cooldownMs = Number(env.SUMMARY_RETRY_COOLDOWN_MS ?? DEFAULT_SUMMARY_RETRY_COOLDOWN_MS);
   try {
-    const issue = await env.SUMMARY_CACHE.get<SummarizerIssue>(SUMMARIZER_ISSUE_KEY, "json");
+    const issue = await env.SUMMARY_CACHE.get<unknown>(SUMMARIZER_ISSUE_KEY, "json");
     return recentRetryCooldownUrls(issue, Date.now(), Number.isFinite(cooldownMs) ? cooldownMs : 0);
   } catch (err) {
     console.warn(`[worker] summarizer retry cooldown read failed: ${err}`);
@@ -1639,7 +1625,12 @@ export async function runHarness(
   // lookedUpUrls: URLs we actually issued KV.get for.
   //   Absent from set  → real AI summary exists; do not enqueue.
   //   Present but no hitsByUrl hit → KV miss; MUST enqueue.
-  const lookedUpUrls = new Set(needsKvLookup.map((e) => e.url));
+  //
+  // Cooling URLs are looked up on top of the capped window: a Queue retry may
+  // have stored the summary since the failure, and it must not wait for the
+  // cooldown to end before it is merged.
+  const coolingFallback = allFallback.filter((e) => summaryRetryCooldownUrls.has(e.url));
+  const lookedUpUrls = new Set([...needsKvLookup, ...coolingFallback].map((e) => e.url));
   // uncheckedFallbackUrls: fallback entries skipped this cron because
   // allFallback.length > KV_LOOKUP_CAP. We know they're fallbacks (no real
   // summary) even without a KV read, so summary job selection treats them
@@ -1649,12 +1640,12 @@ export async function runHarness(
   );
   const hitsByUrl = await getCacheEntriesWithLegacyFallback(
     env.SUMMARY_CACHE,
-    needsKvLookup.map((e) => e.url),
+    [...lookedUpUrls],
     CACHE_KEY,
   );
   if (summaryRetryCooldownUrls.size > 0) {
     console.log(
-      `[worker] summary retry cooldown active for ${summaryRetryCooldownUrls.size} url(s)`,
+      `[worker] summary retry cooldown active for ${summaryRetryCooldownUrls.size} url(s), ${coolingFallback.length} still without a summary`,
     );
   }
   console.log(
@@ -1902,6 +1893,8 @@ export async function runHarness(
     totalEnrichmentEnqueueCap,
     summaryEnqueued,
     configuredBodyEnqueueCap,
+    // A slot freed by the cooldown must not buy a body generation instead.
+    summaryQueueBatch.cooldownCount,
   );
   const bodyPipeline = await runBodyPipeline(
     env,

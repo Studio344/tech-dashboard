@@ -250,7 +250,9 @@ export function validateIndexFreshness(body, nowMs = Date.now()) {
 
 /**
  * The summary Queue backlog is the number of entries still waiting for a
- * summary (summary-queue.ts eligibleCount), and each Publisher run sends at
+ * summary (summary-queue.ts eligibleCount, plus the entries the publisher holds
+ * back after a recent failure: a summarizer that fails every job would hide
+ * its own backlog otherwise), and each Publisher run sends at
  * most `queueCap` of them. While the consumer drains the Queue the backlog
  * stays at a few entries; on 2026-11-27 both Queues were Paused in Cloudflare
  * and the backlog climbed to 66-87 with no error anywhere. A backlog above
@@ -258,7 +260,8 @@ export function validateIndexFreshness(body, nowMs = Date.now()) {
  * Older snapshots without the telemetry are skipped rather than failed.
  */
 export function summaryQueueStall(health) {
-  const backlog = health?.summaryQueueBacklog;
+  const cooling = health?.summaryQueueCooldownCount ?? 0;
+  const backlog = health?.summaryQueueBacklog + (Number.isInteger(cooling) ? cooling : 0);
   const cap = health?.queueCap;
   if (health?.queueMode !== "enabled") return null;
   if (!Number.isInteger(backlog) || !Number.isInteger(cap) || cap <= 0) return null;

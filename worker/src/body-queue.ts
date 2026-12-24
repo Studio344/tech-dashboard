@@ -184,14 +184,18 @@ export function selectBodyJobBatch(
 /**
  * Summary and body consumers share the same KV write quota. Summary jobs keep
  * priority, while body jobs may use the unused part of the per-run allowance.
+ * `summaryCooling` counts summary jobs held back by the retry cooldown. They
+ * keep their slots, so that a skipped summary does not buy a body instead.
  */
 export function bodyEnqueueAllowance(
   totalCap: number,
   summaryEnqueued: number,
   configuredBodyCap: number,
+  summaryCooling = 0,
 ): number {
   const safeTotal = Math.max(0, Math.floor(totalCap));
-  const safeSummary = Math.max(0, Math.floor(summaryEnqueued));
+  const safeSummary =
+    Math.max(0, Math.floor(summaryEnqueued)) + Math.max(0, Math.floor(summaryCooling));
   const safeBody = Math.max(0, Math.floor(configuredBodyCap));
   return Math.min(safeBody, Math.max(0, safeTotal - safeSummary));
 }

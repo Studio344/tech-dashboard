@@ -10,7 +10,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain ESM script without type declarations
 import { aggregateUsage } from "../scripts/summary-usage.mjs";
-import summarizerWorker from "../worker-summarizer/src/index.ts";
 
 const job = {
   url: "https://cursor.com/changelog/cursor-start",
@@ -82,12 +81,19 @@ function usageOf(inputTokens: number, outputTokens: number) {
   };
 }
 
-/** Delivers `messages` copies of the job and returns what the consumer did. */
+/** A new consumer isolate: the pause after the KV write cap is module state. */
+async function startIsolate() {
+  vi.resetModules();
+  return (await import("../worker-summarizer/src/index.ts")).default;
+}
+
+/** Delivers `messages` copies of the job to a new isolate and returns what it did. */
 async function deliver(
   responses: Response[],
   options: { apiKey?: string | null; delivery?: number; messages?: number; kvError?: string } = {},
 ) {
-  const get = vi.fn(async () => null);
+  const worker = await startIsolate();
+  const get = vi.fn(async (_key: string) => null);
   const put = vi.fn(async (_key: string, _value: string) => {
     if (options.kvError) throw new Error(options.kvError);
   });
@@ -111,7 +117,7 @@ async function deliver(
     ack: () => steps.push("ack"),
     retry: () => steps.push("retry"),
   };
-  await summarizerWorker.queue!(
+  await worker.queue!(
     { messages: Array.from({ length: options.messages ?? 1 }, () => message) } as unknown as MessageBatch,
     {
       SUMMARY_CACHE: { get, put, delete: vi.fn(async () => undefined) } as unknown as KVNamespace,
@@ -125,7 +131,7 @@ async function deliver(
     steps,
     records,
     modelCalls: fetchMock.mock.calls.length,
-    kvReads: get.mock.calls.length,
+    kvReads: get.mock.calls.map(([key]) => key),
     kvWrites: put.mock.calls.map(([key]) => key),
     kvValues: put.mock.calls.map(([, value]) => JSON.parse(value) as Record<string, unknown>),
   };
@@ -172,11 +178,13 @@ describe("summary usage record", () => {
   it("adds no model call and no KV access, and logs last, whatever the outcome", async () => {
     const summary = expect.stringMatching(/^s:/);
     const issue = "summarizer.issue.v1";
+    // The consumer reads the stored summary and the issue marker for itself.
+    const kvReads = [summary, issue];
     expect(await deliverEveryOutcome()).toMatchObject([
-      { outcome: "stored", steps: ["ack", "log"], modelCalls: 2, kvReads: 1, kvWrites: [summary] },
-      { outcome: "rejected", steps: ["ack", "log"], modelCalls: 2, kvReads: 1, kvWrites: [issue] },
-      { outcome: "deferred", steps: ["ack", "log"], modelCalls: 1, kvReads: 1, kvWrites: [summary, issue] },
-      { outcome: "retry", steps: ["retry", "log"], modelCalls: 2, kvReads: 1, kvWrites: [issue] },
+      { outcome: "stored", steps: ["ack", "log"], modelCalls: 2, kvReads, kvWrites: [summary] },
+      { outcome: "rejected", steps: ["ack", "log"], modelCalls: 2, kvReads, kvWrites: [issue] },
+      { outcome: "deferred", steps: ["ack", "log"], modelCalls: 1, kvReads, kvWrites: [summary, issue] },
+      { outcome: "retry", steps: ["retry", "log"], modelCalls: 2, kvReads, kvWrites: [issue] },
     ]);
   });
 

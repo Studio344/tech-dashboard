@@ -922,7 +922,9 @@ describe("canonical winner body identity across Publisher runs", () => {
     });
   }
 
-  it.each(corpus)("%s retains the current-shard body and chat across two feed flips", async (
+  // Backlog 17: the published id no longer follows whichever source collected
+  // the URL last, so the body never needs to move between ids.
+  it.each(corpus)("%s keeps the published id, body and chat across two feed flips", async (
     _label, firstSource, secondSource, url,
   ) => {
     const first = feedEntry(`${firstSource}-id`, firstSource, url, originalAt);
@@ -947,12 +949,10 @@ describe("canonical winner body identity across Publisher runs", () => {
     });
 
     const run1Entries = mergeFreshAndPriorEntries([second], [first], new Map(), at).entries;
-    expect(run1Entries.map((item) => item.id)).toEqual([second.id]);
-    const earlyAliases = buildCanonicalBodyAliases([first], run1Entries);
-    const earlyIdentity = reconcileBodyIdentity(
-      existing, earlyAliases, new Set([second.id]), at, [first], run1Entries,
-    );
-    expect(bodyBoundExcerptPriority(run1Entries, bodiesPresentSet(earlyIdentity.payload), {
+    expect(run1Entries.map((item) => item.id)).toEqual([first.id]);
+    expect(run1Entries[0]).toMatchObject({ source: firstSource, collectedAt: at });
+    expect(buildCanonicalBodyAliases([first], run1Entries)).toEqual(new Map());
+    expect(bodyBoundExcerptPriority(run1Entries, bodiesPresentSet(existing), {
       lookupCap: 1, previousPendingIds: [], nowMs: Date.parse(at),
     }).bodyBatchIds).toEqual([]);
     const run1 = await runBodyPipeline(
@@ -964,16 +964,15 @@ describe("canonical winner body identity across Publisher runs", () => {
         nowMs: Date.parse(at),
       },
     );
-    expect(run1.changed).toBe(true);
-    expect(run1.payload.bodies).toEqual({ [second.id]: record });
+    expect(run1.payload.bodies).toEqual({ [first.id]: record });
     expect(run1.health.bodyMerged).toBe(0);
     expect(run1.health.bodyEnqueued).toBe(0);
     const run1Stored = readBodyStorage(null, serializeBodyShards(run1.payload).map((file) => file.content));
     expect(run1Stored.mode).toBe("shards-v1");
-    expect(run1Stored.payload.bodies).toEqual({ [second.id]: record });
+    expect(run1Stored.payload.bodies).toEqual({ [first.id]: record });
 
     const run2Entries = mergeFreshAndPriorEntries(
-      [feedEntry(first.id, firstSource, url, nextAt)],
+      [feedEntry(second.id, secondSource, url, nextAt)],
       run1Entries,
       new Map(),
       nextAt,
@@ -988,7 +987,6 @@ describe("canonical winner body identity across Publisher runs", () => {
         nowMs: Date.parse(nextAt),
       },
     );
-    expect(run2.changed).toBe(true);
     expect(run2.payload.bodies).toEqual({ [first.id]: record });
     expect(readBodyStorage(null, serializeBodyShards(run2.payload).map((file) => file.content)).payload.bodies)
       .toEqual({ [first.id]: record });

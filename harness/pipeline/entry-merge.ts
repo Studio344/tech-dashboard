@@ -17,6 +17,35 @@ function dedupeTags(tags: string[]): string[] {
   return normalizeTags(tags, 10);
 }
 
+/**
+ * Keep the established row's identity when a different source wins a
+ * same-URL merge.
+ *
+ * The id is sha256(source.id + url), so two sources that carry the same URL
+ * (openai-blog / openai-news, github-blog-ai / github-copilot, ...) produce two
+ * ids. Letting the newer collection win the whole row swapped id and source
+ * back and forth, and every swap turned the losing /e/<id>/ into a 404.
+ * Content (titles, summaries, dates, enrichment) still comes from `merged`;
+ * the id, source and the display fields owned by that source (sourceType for
+ * the favicon/label, category) stay with the row that was already published.
+ * Lifecycle fields (halfLife, archiveTier, evergreen, knowledgeEligible) are
+ * left to the caller: the worker re-derives them from the kept source, and
+ * the archive must keep taking tier updates from the live row.
+ */
+export function withEstablishedIdentity(
+  merged: NormalizedEntry,
+  established: NormalizedEntry,
+): NormalizedEntry {
+  if (merged.id === established.id) return merged;
+  return {
+    ...merged,
+    id: established.id,
+    source: established.source,
+    sourceType: established.sourceType,
+    category: established.category,
+  };
+}
+
 export function mergeEntryEnrichment(
   primary: NormalizedEntry,
   fallback: NormalizedEntry | undefined,

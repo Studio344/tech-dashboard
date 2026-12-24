@@ -714,8 +714,10 @@ describe("clean-source-noise archive migration", () => {
     );
 
     expect(migration.entries).toHaveLength(1);
+    // Content merges from the newer copy; the id stays with the row met first
+    // (withEstablishedIdentity), so its /e/<id>/ does not move.
     expect(migration.entries[0]).toMatchObject({
-      id: "newer-winner",
+      id: "older-real-ja",
       archiveTier: "warm",
       titleEn: "Preserved translated title",
       summaryJa: "旧 canonical alias に保存された実際の日本語要約です。",
@@ -793,16 +795,18 @@ describe("clean-source-noise bodies reconciliation", () => {
       ja: `元の記事を確認する発言 ${index}。`,
       en: `A validated bilingual turn ${index}.`,
     }));
+    // The first copy met keeps its id (withEstablishedIdentity), so "winner"
+    // is listed first; the body and chat still sit on the newer "loser" id.
     const original = [
       entry({
-        id: "loser",
-        url: "https://example.com/story",
+        id: "winner",
+        url: "https://example.com/story?utm_source=feed",
         collectedAt: "2026-06-29T01:00:00.000Z",
         contentSnippet: "The source explains the new model's capabilities, the rollout for developers, and the change in supported usage with concrete details.",
       }),
       entry({
-        id: "winner",
-        url: "https://example.com/story?utm_source=feed",
+        id: "loser",
+        url: "https://example.com/story",
         collectedAt: "2026-07-01T01:00:00.000Z",
         contentSnippet: "The source explains the new model's capabilities, the rollout for developers, and the change in supported usage with concrete details.",
       }),

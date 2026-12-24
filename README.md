@@ -89,6 +89,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 - **履歴の正本はJSON**: `/updates/index.json`に`baselineSnapshotAt`、`latestCursor`、各月の`firstCursor`/`lastCursor`/`href`を公開します。`latestCursor`、月別の`firstCursor`/`lastCursor`、各eventの`cursor`は**10進数のJSON文字列**です（初期値は`"0"`、eventは`"1"`から）。`count`はJSON数値のままです。利用側は最終処理済みcursorを文字列で保持し、大小比較は辞書順でなく`BigInt(cursor)`などの数値順で行います。新しい月の`/updates/YYYY-MM.json`を取得して、最終処理済みcursorより大きいeventをsequence順に処理します。月別履歴は期限で削除しません。静的配信なので`?since=`などのqueryは月別取得の代用になりません。前回cursorが`"0"`なら全月を順に再生できます。
 - Publisherの最初の実行では、**実行前のmain snapshot**に既にある適格記事を基準点へ登録し、その実行の新着からsequence 1で記録します。2回目以降、実効重要度 High (3/3)、実要約あり、詳細へ到達可能、hot/warm、元記事の公開日がsnapshot時刻以前、という条件を満たす記事だけをappendします。同一元記事・同一モデル発表、通常のpatch/prerelease、要約待ち、off-topic記事は出しません。`observedAt`は初めて適格になったPublisher snapshot時刻、`sourcePublishedAt`は元記事の公開日です。検索向け`publicationHold/noindex`は記事の閲覧可否ではないため、新着配信の禁止条件にはしません。
 - `/rss/major.xml`は**上記履歴の最新100件だけ**をRSSへ投影します。GUIDはstableなevent ID、`pubDate`は`observedAt`、`link`は当サイトの詳細です。RSSだけでは長期間未取得時に取りこぼすため、完全な再生にはJSONの月別cursorを使います。既存の全体RSS`/rss.xml`は変更せず、OPML`/feeds.opml`に両方を掲載します。
+- 朝ダイジェスト`/digest/`（試作）は、前日（日本時間）の主要更新を1ページにまとめます。遅れて届いたHighの記事は、上記履歴の`observedAt`で判定して翌朝のページに載せます。選定ルールは[朝ダイジェスト 設計](docs/08-morning-digest-design.md)を参照してください。
 - 記事詳細と主要カードのシェアは端末の共有シートを使い、非対応時はタイトルとURLをコピーします。クリップボードも使えない場合は手動コピー用ダイアログを開きます。元記事へ直接遷移するカードは元記事を共有し、当サイトの詳細は表示言語に対応するURL (英語なら`/en/e/<id>/`) を共有します。
 - 記事詳細に有効な AI 対話がある場合は、選ばれた非公開の外見参照からこのサイト用に独自に描き起こしたポコ（疑問を持つ聞き手）と、TECH Dashboard 独自の編集キャラクター「TECHガイド」（回答役）のイラストで表示します。参照画像そのものはリポジトリや Web に含めず、ポコの SVG は承認済み公式素材ではなく試作です。保存済みの旧配役の対話は上書きせず、明らかな旧名への呼びかけだけ表示時に整えます。要約・本文・対話の事実は変更せず、対話や本文が無い記事に偽のキャストや生成予告は表示しません。
 - **外部サービスへの自動投稿は未接続です。** RSSをそのまま転送せず、汎用eventのconsumer側で最終cursor、送信済みID、レート制限、失敗時の再試行・停止を管理します。通常記事の詳細URLは保持期間後に消える可能性があるため、外部への自動送信を有効化する前に恒久リンクを整備してください。
@@ -110,6 +111,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 | 05  | [AI Scrum Harness 適用設計](docs/05-ai-scrum-harness.md)                | Orchestrator / サブエージェント運用方針      |
 | 06  | [Worker 分割設計](docs/06-worker-split-design.md)                       | Free publisher、OIDC bridge、Queue 分離、publisher contract |
 | 07  | [Fully-free incremental serving shadow](docs/07-incremental-serving-shadow.md) | detail-only増分生成、R2/D1 shadow、無料枠、cutover/rollback gate |
+| 08  | [朝ダイジェスト 設計](docs/08-morning-digest-design.md)                  | `/digest/` の選定ルール、画面、決めてほしいこと |
 | 02c | [ユーザカスタマイズ](docs/02-customization.md)                          | OPML / YouTube / HN クエリの追加方法         |
 
 モック: [`docs/mockups/`](docs/mockups/) (mockup-D が確定デザイン)
@@ -653,6 +655,7 @@ tech-dashboard/
 │  │  ├─ styles/portal.css   # 全 CSS (モバイル最適化済み)
 │  │  └─ pages/
 │  │     ├─ index.astro      # ポータルトップ (Top-3 メダル / DailySummary 等)
+│  │     ├─ digest.astro     # 朝ダイジェスト (前日の主要更新、試作)
 │  │     ├─ c/[slug].astro   # カテゴリ別 (14 ページ)
 │  │     ├─ rss/[category].xml.ts # カテゴリ別 RSS (valid category のみ)
 │  │     ├─ t/[tag].astro    # タグ別

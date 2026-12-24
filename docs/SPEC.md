@@ -381,6 +381,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | パス | 画面 | 主要コンポーネント |
 |---|---|---|
 | `/` | Timeline (トップ) | `DailySummary`, `TimelineList`, `Sidebar` |
+| `/digest` | Digest (朝ダイジェスト、試作) | 前日 (日本時間) の主要更新を 1 ページに表示。まず読む 3 件 / あわせて確認 最大 7 件 / あとから届いた重要な更新 / 少ない日は直前 3 日の更新 ([設計](./08-morning-digest-design.md)) |
 | `/c/[slug]` | カテゴリ別 (14 種) | `CategoryHero`, `TimelineList` |
 | `/categories` | カテゴリ一覧 | カテゴリグリッド + 7 日スパークライン |
 | `/knowledge` | Knowledge | evergreen source 別の知見カード + 匿名公開いいね |
@@ -417,6 +418,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - `/sitemap.xml` は Home、top-level destination、カテゴリ、生成済みページネーション、arXiv / Knowledge / Glossary、Archive 月、10件以上の生成対象タグ、そして **4つの本文shardに実本文を持つ** live / warm の記事詳細だけを重複なしで列挙する。
 - 到達可能性 (route 生成) と索引可能性 (sitemap 収録 + `robots` meta) は別の決定である。`web/src/lib/detail-addressability.ts` が前者、`web/src/lib/detail-indexability.ts` が後者を持つ。実本文の無い addressable な detail は route を保ったまま `noindex, follow` を出し、本文が到着した時点で同じ URL のまま sitemap へ昇格する (redirect も URL 変更も発生しない)。
 - redirect-only `/sources`、query URL、生成されない低頻度タグ、外部 URL、cold / dropped の記事詳細は含めない。
+- `/digest/` は `noindex, follow` で配信し、sitemap とサイト内検索には含めない (毎日変わる要約の再掲のため)。
 - 一覧上の cold / dropped は canonical source URL、untiered / hot / warm は内部 detail URL を共通 destination helper で選ぶ。新しいタブで開く source link は共有 `rel="noopener noreferrer nofollow"`、`↗`、表示言語別の visually-hidden 補足を持つ。production build は sitemap と実際の canonical HTML inventory の双方向 parity、redirect-only 非包含、標準 HTML parser が抽出・復号した実要素の `href` を各 HTML の canonical route 基準で解決し、内部 `/e/{id}/` link が実在する detail route を指すことを検証する。双方向 parity の唯一の免除は、標準 HTML parser で読み取った `<meta name="robots">` が `noindex` (または `none`) を宣言している canonical route であり、その場合だけ sitemap 非収録を許す。逆に `noindex` を宣言した route が sitemap にいる場合、および `content` 属性を欠く robots meta がある場合は build を fail-closed にする。
 - `lastmod` は route の実更新時刻を保証できないため付与しない。50,000 URL または uncompressed 50 MB を超える場合は build を fail-closed にする。
 - `/robots.txt` は crawl を許可し、`Sitemap: {SITE_URL}/sitemap.xml` を広告 publisher ID と無関係に公開する。実 publisher ID が無い `ads.txt` は生成しない。

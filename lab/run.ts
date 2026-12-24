@@ -299,8 +299,10 @@ function tokenClaims(
       evidence: [evidenceOf(entry.best, side, quote)],
       notes: { status: "unchecked" },
     };
-    if (check.type === "definition") {
-      // The literal spelling is absent from the other version too (gate above).
+    // A declared flag whose literal spelling also occurs (help text, docs) on
+    // the present side only: a second, simpler check that agrees. A flag that
+    // is only ever derived from a declaration has no literal to count.
+    if (check.type === "definition" && presentCount >= 1) {
       claim.corroboration = [
         { artifact: artifact.id, type: "string-count", needle: entry.name, old: oldCount, new: newCount },
       ];
@@ -487,6 +489,8 @@ export async function runPair(
     (a, b) => Number(b.firstPartySource === true) - Number(a.firstPartySource === true),
   );
   const firstParty: Corpus[] = [];
+  const firstPartyClaims = new Set<string>();
+  const claimKey = (claim: Claim) => `${claim.kind}\u0000${claim.change}\u0000${claim.name}`;
   const perArtifact = new Map<string, Claim[]>();
   for (const artifact of ordered) {
     const oldArchive = await load(artifact, from);
@@ -498,15 +502,17 @@ export async function runPair(
     let tokens = tokenClaims(product, artifact, to, oldSide, newSide, funnel);
     if (artifact.firstPartySource === true) {
       firstParty.push(oldSide.corpus, newSide.corpus);
+      for (const claim of tokens) firstPartyClaims.add(claimKey(claim));
     } else if (firstParty.length > 0 && tokens.length > 0) {
-      // A name the vendor's own source never spells, in either version, was
-      // brought in by a bundled library. True, but not a change of this product.
+      // A name the vendor's own source neither declares nor spells, in either
+      // version, was brought in by a bundled library. True, but not a change
+      // of this product.
       const inSource = countOccurrences(
         [...new Set(tokens.map((claim) => claim.name))],
         firstParty.flatMap((corpus) => buffers(corpus)),
       );
       tokens = tokens.filter((claim) => {
-        if ((inSource.get(claim.name) ?? 0) > 0) return true;
+        if (firstPartyClaims.has(claimKey(claim)) || (inSource.get(claim.name) ?? 0) > 0) return true;
         reject(funnel, "only-in-bundled-dependency", { artifact: artifact.id, kind: claim.kind, name: claim.name });
         return false;
       });
@@ -543,7 +549,11 @@ export async function runPair(
       merged.push(claim);
       continue;
     }
-    const [keep, other] = BASIS_RANK[claim.basis] > BASIS_RANK[existing.basis] ? [claim, existing] : [existing, claim];
+    // Strongest basis wins; on a tie the vendor's own source is the primary.
+    const rank = (item: Claim) =>
+      BASIS_RANK[item.basis] * 2 +
+      Number(product.artifacts.find((artifact) => artifact.id === item.artifact)?.firstPartySource === true);
+    const [keep, other] = rank(claim) > rank(existing) ? [claim, existing] : [existing, claim];
     const agreeing: Corroboration[] = [{ artifact: other.artifact, ...other.check }, ...(other.corroboration ?? [])];
     keep.corroboration = [...(keep.corroboration ?? []), ...agreeing];
     keep.evidence = [...keep.evidence, ...other.evidence];

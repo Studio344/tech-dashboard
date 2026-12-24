@@ -162,7 +162,11 @@ describe("lab gate", () => {
     const flag = report.claims.find((claim) => claim.name === "--skip-trust");
     expect(flag?.artifact).toBe("source");
     expect(flag?.check).toEqual({ type: "definition", extractor: "js-cli-option", name: "--skip-trust", old: 0, new: 1 });
-    expect(flag?.corroboration?.length).toBeGreaterThanOrEqual(1);
+    // The source only ever derives the flag from `.option('skip-trust')`, so
+    // there is no literal to count there; the bundle's declaration agrees.
+    expect(flag?.corroboration).toEqual([
+      { artifact: "package", type: "definition", extractor: "js-cli-option", name: "--skip-trust", old: 0, new: 1 },
+    ]);
     expect(flag?.evidence[0]).toMatchObject({ side: "new", file: "src/cli.ts", line: 2 });
   });
 
@@ -226,18 +230,21 @@ describe("lab independent re-verification", () => {
 });
 
 describe("lab agreement checks", () => {
-  it("records which artifact a corroborating count was taken on", async () => {
+  it("records which artifact an agreeing check was taken on", async () => {
     const { report } = await run();
-    const flag = report.claims.find((claim) => claim.name === "--skip-trust");
-    expect(flag?.corroboration?.map((check) => check.artifact).sort()).toEqual(["package", "source"]);
+    const env = report.claims.find((claim) => claim.name === "ACME_LEGACY_LOG");
+    expect(env?.artifact).toBe("source");
+    expect(env?.corroboration).toEqual([
+      { artifact: "package", type: "string-count", needle: "ACME_LEGACY_LOG", old: 1, new: 0 },
+    ]);
   });
 
-  it("fails a claim whose corroborating count is wrong", async () => {
+  it("fails a claim whose agreeing check is wrong", async () => {
     const { report } = await run();
     const tampered = structuredClone(report);
     const flag = tampered.claims.find((claim) => claim.name === "--skip-trust");
     const agreeing = flag?.corroboration?.find((check) => check.artifact === "package");
-    if (agreeing?.type !== "string-count") throw new Error("fixture has no bundle corroboration");
+    if (agreeing?.type !== "definition") throw new Error("fixture has no bundle corroboration");
     agreeing.new += 1;
     const result = await verifyReport(PRODUCT, tampered, { cacheDir: "unused", loadArchive });
     expect(result.failures.map((failure) => failure.claim?.name)).toEqual(["--skip-trust"]);

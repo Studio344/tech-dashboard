@@ -749,8 +749,8 @@ describe("the sentence under the page title", () => {
     },
     {
       ready: 0, pending: 0, picked: 0,
-      ja: "この日に公開された記事はありません。",
-      en: "No articles were published that day.",
+      ja: "この日の記事は、まだ届いていません。",
+      en: "No articles from that day have arrived so far.",
     },
   ])("$ready readable, $pending pending, $picked picked", ({ ready, pending, picked, ja, en }) => {
     const rows = Array.from({ length: picked }, () => ({

@@ -7,7 +7,7 @@
  * OIDC-authenticated Free-plan bridge and does not execute this module.
  */
 import { listSources } from "../../harness/registry.ts";
-import { mergeEntryEnrichment } from "../../harness/pipeline/entry-merge.ts";
+import { mergeEntryEnrichment, withEstablishedIdentity } from "../../harness/pipeline/entry-merge.ts";
 import { normalize, restampEntryFromSource } from "../../harness/pipeline/normalize.ts";
 import {
   evaluateKeywordFilter,
@@ -355,9 +355,36 @@ function preferEntry(current: NormalizedEntry | undefined, candidate: Normalized
   return mergeEntryEnrichment(preferred, fallback);
 }
 
-function setPreferredEntry(byUrl: Map<string, NormalizedEntry>, entry: NormalizedEntry): void {
+/**
+ * The newer row supplies the content, but the row already in the map (the
+ * published prior entry, or the first source collected this run) keeps its id
+ * and source so /e/<id>/ stays put when two sources carry the same URL
+ * (withEstablishedIdentity). The source-owned fields are then re-derived from
+ * the kept source, exactly as the next run's prior restamp would, so the row
+ * passes the data-schema category/filter gate for the source it now names.
+ * If the kept source's filter rejects the new text, the row belongs to the
+ * winning source after all and keeps that source's id (the previous
+ * behaviour).
+ */
+function setPreferredEntry(
+  byUrl: Map<string, NormalizedEntry>,
+  entry: NormalizedEntry,
+  sourceDefMap: ReadonlyMap<string, SourceDefinition>,
+  referenceAt: string,
+): void {
   const key = entryUrlKey(entry);
-  byUrl.set(key, preferEntry(byUrl.get(key), entry));
+  const established = byUrl.get(key);
+  const merged = preferEntry(established, entry);
+  if (!established || merged.id === established.id) {
+    byUrl.set(key, merged);
+    return;
+  }
+  const kept = applyCurrentSourceRules(
+    withEstablishedIdentity(merged, established),
+    sourceDefMap.get(established.source),
+    referenceAt,
+  );
+  byUrl.set(key, kept ?? merged);
 }
 
 /**
@@ -424,8 +451,8 @@ export function mergeFreshAndPriorEntries(
     .map((entry) => applyCurrentSourceRules(entry, sourceDefMap.get(entry.source), referenceAt))
     .filter((entry): entry is NormalizedEntry => entry !== null);
   const byUrl = new Map<string, NormalizedEntry>();
-  for (const entry of filteredPrior) setPreferredEntry(byUrl, entry);
-  for (const entry of fresh) setPreferredEntry(byUrl, entry);
+  for (const entry of filteredPrior) setPreferredEntry(byUrl, entry, sourceDefMap, referenceAt);
+  for (const entry of fresh) setPreferredEntry(byUrl, entry, sourceDefMap, referenceAt);
   return {
     entries: [...byUrl.values()],
     filteredPriorCount: priorEntries.length - filteredPrior.length,

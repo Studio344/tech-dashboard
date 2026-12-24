@@ -116,13 +116,60 @@ describe("archive-core", () => {
     const merged = mergeArchiveEntries([existing], [incoming]);
 
     expect(merged).toHaveLength(1);
+    // The archived row keeps its id/source (backlog 17: no /e/<id>/ flip);
+    // the newer content and enrichment still merge in.
     expect(merged[0]).toMatchObject({
-      id: "arxiv-ai",
-      source: "arxiv-cs-ai",
+      id: "arxiv-lg",
+      source: "arxiv-cs-lg",
+      publishedAt: "2026-05-19T04:00:00.000Z",
+      collectedAt: "2026-05-20T00:00:00.000Z",
       summaryJa: "既存の日本語要約",
       summaryEn: "Existing English summary",
     });
     expect(merged[0].tags.sort()).toEqual(["ai", "lg"]);
+  });
+
+  it("別 source の新しい live 行が来ても archive 行の id/source/category を保ち、tier と内容は新しい方を使う", () => {
+    const existing = fixtureEntry({
+      id: "news-id",
+      source: "openai-news",
+      category: "codex",
+      url: "https://openai.com/index/example/",
+      title: "Old title",
+      archiveTier: "hot",
+      collectedAt: "2026-04-15T01:00:00.000Z",
+    });
+    const older = fixtureEntry({
+      ...existing,
+      id: "blog-id",
+      source: "openai-blog",
+      category: "tech-news",
+      title: "Older title",
+      collectedAt: "2026-04-14T01:00:00.000Z",
+    });
+    const newer = fixtureEntry({
+      ...existing,
+      id: "blog-id",
+      source: "openai-blog",
+      category: "tech-news",
+      title: "New title",
+      archiveTier: "warm",
+      collectedAt: "2026-04-16T01:00:00.000Z",
+    });
+
+    expect(mergeArchiveEntries([existing], [newer])[0]).toMatchObject({
+      id: "news-id",
+      source: "openai-news",
+      category: "codex",
+      title: "New title",
+      archiveTier: "warm",
+      collectedAt: "2026-04-16T01:00:00.000Z",
+    });
+    expect(mergeArchiveEntries([existing], [older])[0]).toMatchObject({
+      id: "news-id",
+      source: "openai-news",
+      title: "Old title",
+    });
   });
 
   it("publishedAt 補正で月が変わった canonical entry は最終月だけに残す", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REGISTRY } from "../harness/registry.ts";
-import { normalize } from "../harness/pipeline/normalize.ts";
+import { normalize, restampEntryFromSource } from "../harness/pipeline/normalize.ts";
 import type { NormalizedEntry, SourceDefinition } from "../harness/types.ts";
 import { knowledgeEligibility } from "../web/src/lib/knowledge-eligibility.ts";
 import { applyCurrentSourceRules, mergeFreshAndPriorEntries } from "../worker/src/index.ts";
@@ -290,5 +290,122 @@ describe("applyCurrentSourceRules", () => {
       contentSnippet: merged.contentSnippet,
       evergreen: merged.evergreen,
     })).toEqual({ eligible: false, reason: "availability-context" });
+  });
+});
+
+describe("mergeFreshAndPriorEntries keeps the published id when another source carries the same URL", () => {
+  const sourceDefs = new Map(Object.values(REGISTRY).map((source) => [source.id, source]));
+  const url = "https://openai.com/index/introducing-example-model/";
+
+  function collected(sourceId: string, collectedAt: string, title: string, snippet: string): NormalizedEntry {
+    return normalize(
+      { externalId: url, url, title, contentSnippet: snippet, publishedAt: "2026-12-20T17:00:00.000Z" },
+      REGISTRY[sourceId]!,
+      collectedAt,
+    );
+  }
+
+  it("keeps the prior id/source when a newer collection comes from the other source", () => {
+    const prior = {
+      ...collected("openai-news", "2026-12-23T10:00:00.000Z", "Introducing Example Model", "Old feed text about Codex."),
+      summaryJa: "既存の要約",
+      summaryEn: "Existing summary",
+    };
+    const fresh = collected("openai-blog", "2026-12-24T10:00:00.000Z", "Introducing Example Model (updated)", "New feed text about Codex.");
+    expect(fresh.id).not.toBe(prior.id);
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], sourceDefs, "2026-12-24T10:00:00.000Z");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      id: prior.id,
+      source: "openai-news",
+      title: "Introducing Example Model (updated)",
+      collectedAt: "2026-12-24T10:00:00.000Z",
+      summaryJa: "既存の要約",
+      summaryEn: "Existing summary",
+    });
+  });
+
+  it("keeps the prior id/source when the other source's copy is older", () => {
+    const prior = collected("openai-blog", "2026-12-24T10:00:00.000Z", "Introducing Example Model", "Feed text about Codex.");
+    const fresh = collected("openai-news", "2026-12-23T10:00:00.000Z", "Introducing Example Model", "Feed text about Codex.");
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], sourceDefs, "2026-12-24T10:00:00.000Z");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: prior.id, source: "openai-blog" });
+  });
+
+  it("stays on the first id across alternating runs (no flip-flop)", () => {
+    let published = mergeFreshAndPriorEntries(
+      [collected("openai-news", "2026-12-24T01:00:00.000Z", "Introducing Example Model", "Feed text about Codex.")],
+      [],
+      sourceDefs,
+      "2026-12-24T01:00:00.000Z",
+    ).entries;
+    const firstId = published[0]!.id;
+    for (const [hour, sourceId] of [[2, "openai-blog"], [3, "openai-news"], [4, "openai-blog"]] as const) {
+      const at = `2026-12-24T0${hour}:00:00.000Z`;
+      published = mergeFreshAndPriorEntries(
+        [collected(sourceId, at, "Introducing Example Model", "Feed text about Codex.")],
+        published,
+        sourceDefs,
+        at,
+      ).entries;
+      expect(published.map((entry) => entry.id)).toEqual([firstId]);
+      expect(published[0]!.source).toBe("openai-news");
+      expect(published[0]!.collectedAt).toBe(at);
+    }
+  });
+
+  it("re-derives category from the kept source so the row stays consistent with its source", () => {
+    const qiitaUrl = "https://qiita.com/someone/items/0123456789abcdef0123";
+    const qiita = (sourceId: string, collectedAt: string, title: string) =>
+      normalize(
+        { externalId: qiitaUrl, url: qiitaUrl, title, contentSnippet: title, publishedAt: "2026-12-20T00:00:00.000Z" },
+        REGISTRY[sourceId]!,
+        collectedAt,
+      );
+    const prior = qiita("qiita-vscode", "2026-12-23T00:00:00.000Z", "VS Code で GitHub Copilot を使う");
+    const fresh = qiita("qiita-copilot", "2026-12-24T00:00:00.000Z", "VS Code で GitHub Copilot を使う");
+    const referenceAt = "2026-12-24T00:00:00.000Z";
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], sourceDefs, referenceAt);
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: prior.id, source: "qiita-vscode" });
+    // Same invariant tests/data-schema.test.ts enforces on published data.
+    expect(entries[0]!.category).toBe(
+      restampEntryFromSource(entries[0]!, REGISTRY["qiita-vscode"]!, referenceAt).category,
+    );
+  });
+
+  it("falls back to the winning source when the kept source's filter rejects the new text", () => {
+    const qiitaUrl = "https://qiita.com/someone/items/fedcba9876543210fedc";
+    const qiita = (sourceId: string, collectedAt: string, title: string) =>
+      normalize(
+        { externalId: qiitaUrl, url: qiitaUrl, title, contentSnippet: title, publishedAt: "2026-12-20T00:00:00.000Z" },
+        REGISTRY[sourceId]!,
+        collectedAt,
+      );
+    const prior = qiita("qiita-vscode", "2026-12-23T00:00:00.000Z", "VS Code の設定メモ");
+    const fresh = qiita("qiita-copilot", "2026-12-24T00:00:00.000Z", "社内勉強会の議事録まとめ");
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], sourceDefs, "2026-12-24T00:00:00.000Z");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: fresh.id, source: "qiita-copilot", title: "社内勉強会の議事録まとめ" });
+  });
+
+  it("leaves same-source merges untouched", () => {
+    const prior = collected("openai-news", "2026-12-23T10:00:00.000Z", "Introducing Example Model", "Feed text about Codex.");
+    const fresh = collected("openai-news", "2026-12-24T10:00:00.000Z", "Introducing Example Model v2", "Feed text about Codex.");
+    expect(fresh.id).toBe(prior.id);
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], sourceDefs, "2026-12-24T10:00:00.000Z");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: prior.id, title: "Introducing Example Model v2" });
   });
 });

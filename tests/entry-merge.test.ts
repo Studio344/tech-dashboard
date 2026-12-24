@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeEntryEnrichment } from "../harness/pipeline/entry-merge.ts";
+import { mergeEntryEnrichment, withEstablishedIdentity } from "../harness/pipeline/entry-merge.ts";
 import type { NormalizedEntry } from "../harness/types.ts";
 
 function entry(overrides: Partial<NormalizedEntry>): NormalizedEntry {
@@ -178,5 +178,32 @@ describe("mergeEntryEnrichment — article excerpt", () => {
     const merged = mergeEntryEnrichment(fresh, prior);
     expect(merged.excerptOrigin).toBe("article");
     expect(merged.contentSnippet).toBe(fresh.contentSnippet);
+  });
+});
+
+describe("withEstablishedIdentity", () => {
+  it("同一 URL・別 source の勝者でも既存行の id/source/sourceType/category を保ち、内容は勝者を使う", () => {
+    const established = entry({ id: "news-id", source: "openai-news", sourceType: "blog", category: "codex" });
+    const winner = entry({
+      id: "blog-id",
+      source: "openai-blog",
+      sourceType: "release",
+      category: "tech-news",
+      title: "Winner title",
+      collectedAt: "2026-05-13T00:00:00.000Z",
+      archiveTier: "warm",
+    });
+    expect(withEstablishedIdentity(winner, established)).toEqual({
+      ...winner,
+      id: "news-id",
+      source: "openai-news",
+      sourceType: "blog",
+      category: "codex",
+    });
+  });
+
+  it("同じ id ならそのまま返す", () => {
+    const row = entry({ id: "same" });
+    expect(withEstablishedIdentity(row, entry({ id: "same", category: "copilot" }))).toBe(row);
   });
 });

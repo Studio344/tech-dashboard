@@ -1,0 +1,1180 @@
+[
+  {
+    "id": "LL-003",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.ts",
+      "web/src/**/*.astro",
+      "web/functions/**/*.ts"
+    ],
+    "pattern": "(?:\\bfrom\\s*|\\bimport\\s*\\(?\\s*)[\"'](?:\\.\\./)+(?:harness|worker|worker-body|worker-summarizer)/",
+    "message": "web から root の harness/worker runtime を import しています。Cloudflare Pages は web/node_modules しか持たないため、必要な定義は web/src/lib に置いてください (LL-003)。",
+    "sample": {
+      "path": "web/src/lib/ll003-sample.ts",
+      "append": "import { REGISTRY } from \"../../../harness/registry.ts\";\nexport const sourceCount = REGISTRY.length;\n"
+    }
+  },
+  {
+    "id": "LL-009",
+    "kind": "forbid",
+    "files": [
+      "scripts/**/*.mjs",
+      "scripts/**/*.mts",
+      "scripts/**/*.ts",
+      "web/scripts/**/*.mjs"
+    ],
+    "pattern": "(?:execFileSync|spawnSync)\\(\\s*[\"']git[\"'],\\s*\\[\\s*[\"']show[\"'](?:(?!maxBuffer|\\}\\s*\\)|\\]\\s*\\))[\\s\\S])*(?:\\}\\s*\\)|\\]\\s*\\))",
+    "message": "git show を既定 buffer で読んでいます。data/index.json 級の blob は ENOBUFS で失敗するため maxBuffer を明示してください (LL-009)。",
+    "sample": {
+      "path": "scripts/publisher-impact.ts",
+      "find": "      maxBuffer: 64 * 1024 * 1024,\n      stdio: [\"ignore\", \"pipe\", \"ignore\"],\n    });\n  } catch {\n    return null;",
+      "replace": "      stdio: [\"ignore\", \"pipe\", \"ignore\"],\n    });\n  } catch {\n    return null;"
+    }
+  },
+  {
+    "id": "LL-017",
+    "kind": "require",
+    "files": [
+      "scripts/git-hooks/pre-commit"
+    ],
+    "pattern": "^if ! node \"\\$ROOT/scripts/scan-secrets\\.mjs\" --staged; then$",
+    "flags": "m",
+    "message": "pre-commit の staged secret scan が外れているか、失敗しても commit を止めない形になっています。scan-secrets.mjs --staged の失敗で中断する形に戻してください (LL-017)。",
+    "sample": {
+      "path": "scripts/git-hooks/pre-commit",
+      "find": "if ! node \"$ROOT/scripts/scan-secrets.mjs\" --staged; then",
+      "replace": "if ! node \"$ROOT/scripts/scan-secrets.mjs\" --staged || true; then"
+    }
+  },
+  {
+    "id": "LL-029",
+    "kind": "forbid",
+    "files": [
+      "web/src/components/**/*.astro",
+      "web/src/pages/**/*.astro"
+    ],
+    "exclude": [
+      "web/src/pages/e/*.astro"
+    ],
+    "pattern": "\\btitleForLang\\(",
+    "message": "titleForLang は対象言語の題名が無いと空文字を返します。表示には titleForLangWithFallback を使い、原文言語バッジを出してください (LL-029)。",
+    "sample": {
+      "path": "web/src/components/HybridCard.astro",
+      "find": "const titleEn = titleForLangWithFallback(entry, \"en\");",
+      "replace": "const titleEn = titleForLang(entry, \"en\");"
+    }
+  },
+  {
+    "id": "LL-030",
+    "kind": "forbid",
+    "files": [
+      "worker/src/**/*.ts",
+      "worker-summarizer/src/**/*.ts",
+      "worker-body/src/**/*.ts",
+      "harness/**/*.ts"
+    ],
+    "pattern": "^export\\s*\\{[^}]*?\\b([A-Za-z_$][\\w$]*)\\b[^}]*\\}\\s*from\\s*[\"'][^\"']+[\"'][\\s\\S]*?(?<![.\\w$])\\1\\s*\\(",
+    "flags": "m",
+    "message": "export { x } from はローカル binding を作らないため、同じ module で x() を呼ぶと ReferenceError になります。import と export を分けてください (LL-030)。",
+    "sample": {
+      "path": "worker/src/summary-queue.ts",
+      "append": "\nexport { buildSummaryPrompt } from \"./prompt.ts\";\nexport const previewPrompt = (entry: NormalizedEntry) => buildSummaryPrompt(entry);\n"
+    }
+  },
+  {
+    "id": "LL-032",
+    "kind": "forbid",
+    "files": [
+      "worker/src/**/*.ts",
+      "harness/**/*.ts",
+      "scripts/**/*.ts",
+      "scripts/**/*.mjs"
+    ],
+    "pattern": "(?<!function )\\bgroupArchiveEntries\\((?![^)]*includeHot:\\s*true)",
+    "message": "groupArchiveEntries に includeHot: true を渡していません。hot tier が archive に残らず、source cap で落ちた記事が日次集計から消えます (LL-032)。",
+    "sample": {
+      "path": "worker/src/index.ts",
+      "find": "groupArchiveEntries(entriesToMerge, { includeHot: true })",
+      "replace": "groupArchiveEntries(entriesToMerge)"
+    }
+  },
+  {
+    "id": "LL-038",
+    "kind": "forbid",
+    "files": [
+      "worker/src/**/*.ts",
+      "worker-summarizer/src/**/*.ts",
+      "worker-body/src/**/*.ts"
+    ],
+    "pattern": "\\.put\\(\\s*(?:CACHE_KEY|LEGACY_BLOB_KEY|legacyBlobKey|[\"'`]cache\\.v1[\"'`])\\s*,",
+    "message": "全 URL を 1 つにまとめた cache.v1 blob へ書き込んでいます。JSON の read-modify-write が CPU 上限を食うため、cacheKeyForUrl の per-URL key へ書いてください (LL-038)。",
+    "sample": {
+      "path": "worker-summarizer/src/index.ts",
+      "append": "\nexport async function saveAll(env: Env, all: Record<string, unknown>): Promise<void> {\n  await env.SUMMARY_CACHE.put(\"cache.v1\", JSON.stringify(all));\n}\n"
+    }
+  },
+  {
+    "id": "LL-043",
+    "kind": "require",
+    "files": [
+      "worker-summarizer/src/index.ts",
+      "worker-body/src/index.ts"
+    ],
+    "pattern": "(?:includes\\(\"KV put\\(\\) limit exceeded\"\\)|isKvWriteCapError\\(err\\))\\)\\s*\\{(?:(?!\\belse\\b)[\\s\\S]){0,600}?msg\\.ack\\(\\)",
+    "message": "KV の日次書き込み上限エラーを ack する分岐がありません。retry すると DLQ に落ちて回収できないため、msg.ack() で翌日の再投入に任せてください (LL-043)。",
+    "sample": {
+      "path": "worker-body/src/index.ts",
+      "find": "          await writeIssue(env, \"deferred\", msg.body, summary);\n          msg.ack();",
+      "replace": "          await writeIssue(env, \"deferred\", msg.body, summary);\n          msg.retry();"
+    }
+  },
+  {
+    "id": "LL-060",
+    "kind": "require",
+    "files": [
+      "scripts/scan-secrets.mjs"
+    ],
+    "pattern": "statSync\\(path\\);\\s*if \\(!stat\\.isFile\\(\\)\\) return\\b",
+    "message": "secret scan が通常ファイルかどうかを確認せずに読んでいます。git が未追跡ディレクトリを返すと EISDIR で落ちるため、読む前に isFile() で除外してください (LL-060)。",
+    "sample": {
+      "path": "scripts/scan-secrets.mjs",
+      "find": "  if (!stat.isFile()) return { skipped: true, nonFile: true };\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-069",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "knownViolations": [
+      { "path": "web/src/components/KnowledgeCard.astro", "count": 1, "reason": "source favicon に onerror がない" }
+    ],
+    "pattern": "<img\\b(?:(?!onerror=|/>)[\\s\\S])*/>",
+    "message": "外部画像に onerror がなく、読み込み失敗時に壊れた画像アイコンが残ります。onerror で fallback 表示か非表示へ切り替えてください (LL-069)。",
+    "sample": {
+      "path": "web/src/components/HybridCard.astro",
+      "find": "          onerror=\"this.closest('.hd-card')?.classList.add('is-img-failed')\"\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-078",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro",
+      "web/src/styles/*.css"
+    ],
+    "pattern": "^(?![\\s\\S]*prefers-reduced-motion)[\\s\\S]*\\banimation(?:-iteration-count)?:[^;}]*\\binfinite\\b",
+    "message": "無限に動く animation があるのに、同じファイルに prefers-reduced-motion の指定がありません。reduce 時に animation: none となる規則を追加してください (LL-078)。",
+    "sample": {
+      "path": "web/src/components/CompactRow.astro",
+      "append": "\n<style>\n  .compact-row { animation: compact-pulse 2s ease-in-out infinite; }\n</style>\n"
+    }
+  },
+  {
+    "id": "LL-084",
+    "kind": "require",
+    "files": [
+      "web/src/lib/stats.ts"
+    ],
+    "pattern": "\\bof STATS\\.byDay\\b",
+    "message": "categoryDailyTrend が STATS.byDay を集計していません。live index は古い記事を落とすため直近日が過少になります。data/stats.json の日次集計へ戻してください (LL-084)。",
+    "sample": {
+      "path": "web/src/lib/stats.ts",
+      "find": "for (const day of STATS.byDay) {",
+      "replace": "for (const day of liveDayBuckets(category)) {"
+    }
+  },
+  {
+    "id": "LL-093",
+    "kind": "forbid",
+    "files": [
+      "web/src/pages/knowledge.astro"
+    ],
+    "pattern": "\\.kg-(?:card|card-link|thumb|body|title|sum|tags|tag|src|favicon|host|dot|time)(?![\\w-])",
+    "message": "KnowledgeCard が描画する .kg-* のスタイルをページ側の scoped style に書いても適用されません。web/src/components/KnowledgeCard.astro の <style> に移してください。",
+    "sample": {
+      "path": "web/src/pages/knowledge.astro",
+      "append": "\n<style>\n  .kg-thumb { aspect-ratio: 16 / 9; }\n</style>\n"
+    }
+  },
+  {
+    "id": "LL-094",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": "\\bsrc=\\{\\s*[\\w.!?]*\\.image!?\\s*\\}",
+    "message": "entry.image はオブジェクトなので src に直接渡すと [object Object] になります。型を確認して entry.image.src を渡してください。",
+    "sample": {
+      "path": "web/src/components/KnowledgeCard.astro",
+      "append": "\n<img src={entry.image} alt=\"\" />\n"
+    }
+  },
+  {
+    "id": "LL-102",
+    "kind": "forbid",
+    "files": [
+      "worker/src/*.ts"
+    ],
+    "pattern": "3_?600_?000\\s*\\)\\s*%\\s*[\\w.]+\\.length\\b|const (\\w+) = Math\\.floor\\([^;]*3_?600_?000\\s*\\);[\\s\\S]{0,300}?\\b\\1\\s*%\\s*[\\w.]+\\.length\\b",
+    "message": "時刻 % 件数 の自前 round-robin は1時間に1件しか進まず backlog が滞留します。summary-queue.ts の roundRobinStart(nowMs, total, cap) を使ってください。",
+    "sample": {
+      "path": "worker/src/body-queue.ts",
+      "append": "\nexport function mergeWindowStart(pending: string[]): number {\n  return Math.floor(Date.now() / 3600_000) % pending.length;\n}\n"
+    }
+  },
+  {
+    "id": "LL-108",
+    "kind": "forbid",
+    "files": [
+      "scripts/*.mjs",
+      "scripts/*.mts",
+      "scripts/*.ts"
+    ],
+    "pattern": "\"kv\",\\s*\"(?:key|bulk)\",(?:(?!--remote|--local|kvKeyArgs)[^\\]])*\\]",
+    "message": "wrangler kv は既定でローカル KV を見るため、本番の件数を 0 件と誤認します。引数に --remote (意図的なローカル操作なら --local) を明示してください。",
+    "sample": {
+      "path": "scripts/kv-migrate.mjs",
+      "find": "    LEGACY_BLOB_KEY,\n    \"--remote\",\n",
+      "replace": "    LEGACY_BLOB_KEY,\n"
+    }
+  },
+  {
+    "id": "LL-108",
+    "kind": "forbid",
+    "files": [
+      "README.md",
+      "docs/*.md",
+      ".github/workflows/*.yml",
+      ".github/prompts/*.md",
+      ".claude/skills/self-critique/*",
+      ".claude/skills/quality-audit/*"
+    ],
+    "pattern": "wrangler(?:@[\\w.]+)?\\s+(?:kv\\s+(?:key|bulk)|d1\\s+(?:execute|migrations\\s+(?:apply|list)))\\b(?!(?:[^\\n]|\\\\\\n)*--(?:remote|local)\\b)",
+    "message": "手順の wrangler kv / d1 コマンドに対象環境がありません。本番は --remote、ローカルは --local を明示してください。",
+    "sample": {
+      "path": "README.md",
+      "find": "  --remote \\\n  --file=web/migrations/0001_reactions.sql",
+      "replace": "  --file=web/migrations/0001_reactions.sql"
+    }
+  },
+  {
+    "id": "LL-111",
+    "kind": "forbid",
+    "files": [
+      "worker/src/*.ts",
+      "worker-body/src/*.ts",
+      "worker-summarizer/src/*.ts",
+      "harness/collectors/*.ts",
+      "scripts/*.mjs",
+      "scripts/*.mts",
+      "scripts/*.ts",
+      "web/functions/**/*.ts"
+    ],
+    "knownViolations": [
+      { "path": "harness/collectors/rss.ts", "count": 1, "reason": "収集 fetch に timeout がない" },
+      { "path": "harness/collectors/hn-algolia.ts", "count": 1, "reason": "収集 fetch に timeout がない" },
+      { "path": "harness/collectors/vscode-updates.ts", "count": 1, "reason": "収集 fetch に timeout がない" }
+    ],
+    "pattern": "\\bawait fetch\\((?![\\s\\S]{0,400}?\\bsignal\\b)",
+    "message": "timeout の無い外部 fetch は hang すると catch されないまま停止します。signal に AbortSignal.timeout(ms) を渡すか fetchWithTimeout / ghFetch を使ってください。",
+    "sample": {
+      "path": "worker/src/og-image.ts",
+      "append": "\nexport async function probeImage(url: string): Promise<boolean> {\n  const res = await fetch(url);\n  return res.ok;\n}\n"
+    }
+  },
+  {
+    "id": "LL-113",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.css",
+      "web/src/**/*.astro"
+    ],
+    "pattern": "animation-timeline\\s*:\\s*view\\(",
+    "message": "リビールは data-reveal の IntersectionObserver に一本化しています。view() の scroll-driven animation を重ねると表示が遅れるため、data-reveal を使ってください。",
+    "sample": {
+      "path": "web/src/styles/portal.css",
+      "append": "\n.timeline-section .card {\n  animation: card-scroll-reveal both;\n  animation-timeline: view();\n  animation-range: entry 0% entry 42%;\n}\n"
+    }
+  },
+  {
+    "id": "LL-113",
+    "kind": "forbid",
+    "files": [
+      "web/src/layouts/Portal.astro"
+    ],
+    "pattern": "rootMargin:\\s*\"0px 0px -",
+    "message": "data-reveal の rootMargin 下端が負値だと、カードが画面に入っても表示されません。0 以上の値 (現行 12%) で先読み発火させてください。",
+    "sample": {
+      "path": "web/src/layouts/Portal.astro",
+      "find": "rootMargin: \"0px 0px 12% 0px\"",
+      "replace": "rootMargin: \"0px 0px -10% 0px\""
+    }
+  },
+  {
+    "id": "LL-122",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": "<aside\\b[^>]*\\bclass=\"right\\b[^\"]*\"[^>]*>\\s*</aside>",
+    "message": "空の右 rail は空白カラムだけを残します。TimelineRightRail などの中身を入れるか、aside ごと削除してください。",
+    "sample": {
+      "path": "web/src/pages/page/[page].astro",
+      "find": "<TimelineRightRail entries={MAIN_TIMELINE_ENTRIES} now={now} label=\"タイムラインの補足情報 / Timeline insights\" />",
+      "replace": "<aside class=\"right\"></aside>"
+    }
+  },
+  {
+    "id": "LL-123",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": ">\\s*\\[?\\{\\s*[\\w.]+\\.source\\s*\\}\\]?\\s*<",
+    "message": "source の内部 id をそのまま表示しています。sourceLabel(entry.source, entry.url) で表示名に変換してください。",
+    "sample": {
+      "path": "web/src/components/CompactRow.astro",
+      "find": "<span class=\"src\">{sourceLabel(entry.source, entry.url)}</span>",
+      "replace": "<span class=\"src\">{entry.source}</span>"
+    }
+  },
+  {
+    "id": "LL-123",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": "\\baria-label=\\{`[^`]*\\$\\{\\s*[\\w.]+\\.source\\s*\\}",
+    "message": "aria-label に source の内部 id が入っています。sourceLabel() で表示名に変換してください。",
+    "sample": {
+      "path": "web/src/components/CompactRow.astro",
+      "append": "\n<a href=\"/\" aria-label={`${entry.title} (${entry.source})`}>open</a>\n"
+    }
+  },
+  {
+    "id": "LL-120",
+    "kind": "require",
+    "files": [
+      "web/src/styles/portal.css"
+    ],
+    "pattern": "^\\.logo\\s*\\{(?=[^}]*flex-shrink:\\s*0)(?=[^}]*white-space:\\s*nowrap)",
+    "flags": "m",
+    "message": ".logo から flex-shrink: 0 または white-space: nowrap が消えると、中間幅でロゴが潰れて折り返します。両方の宣言を残してください。",
+    "sample": {
+      "path": "web/src/styles/portal.css",
+      "find": "  flex-shrink: 0;\n  white-space: nowrap;\n}\n\n.logo-mark {",
+      "replace": "}\n\n.logo-mark {"
+    }
+  },
+  {
+    "id": "LL-133",
+    "kind": "forbid",
+    "files": [
+      "package.json",
+      "README.md",
+      "docs/*.md",
+      ".github/workflows/*.yml",
+      "scripts/git-hooks/*"
+    ],
+    "pattern": "\\bnode scripts/(?:(?:apply-summary-cache|backfill-archive|backfill-bodies|backfill-bodyEn|backfill-release-titles|backfill-summaries|build-stats|clean-source-noise|fill-title-en|generate-entry-id-redirects|migrate-evergreen|migrate-stuck-summaries-to-pending|resummarize|tier-distribution)\\.mjs|[\\w-]+\\.m?ts)\\b",
+    "message": ".ts を import するスクリプトを素の node で起動すると Node 20 で ERR_UNKNOWN_FILE_EXTENSION になります。tsx または node --import tsx で起動してください。",
+    "sample": {
+      "path": "package.json",
+      "find": "\"tsx scripts/clean-source-noise.mjs\"",
+      "replace": "\"node scripts/clean-source-noise.mjs\""
+    }
+  },
+  {
+    "id": "LL-143",
+    "kind": "forbid",
+    "files": [
+      "scripts/git-hooks/*",
+      "scripts/*.sh",
+      "scripts/*.mjs",
+      ".claude/skills/self-critique/*",
+      ".claude/skills/quality-audit/*"
+    ],
+    "pattern": "\\bgrep\\s+(?:-[\\w-]+\\s+)*-[a-zA-Z]*P",
+    "message": "macOS の grep は -P を受け付けないため hook や手順が動きません。grep -E か Node のスクリプトに置き換えてください。",
+    "sample": {
+      "path": "scripts/git-hooks/pre-push",
+      "append": "\nif git diff --cached | grep -qP '\\x{FFFD}'; then exit 1; fi\n"
+    }
+  },
+  {
+    "id": "LL-173",
+    "kind": "require",
+    "files": [
+      ".github/agents/persona-*.agent.md"
+    ],
+    "pattern": "^tools:\\s*\\[(?![^\\]\\n]*(?:\\bedit\\b|\\bwrite\\b|[\"']\\*[\"']))[^\\]\\n]+\\]",
+    "flags": "m",
+    "message": "persona agent は read-only のため、tools の明示 allowlist を残し、edit / write / \"*\" を入れないでください。",
+    "sample": {
+      "path": ".github/agents/persona-tech-pm.agent.md",
+      "find": "tools: [read, search, execute]",
+      "replace": "tools: [\"*\"]"
+    }
+  },
+  {
+    "id": "LL-178",
+    "kind": "forbid",
+    "files": [
+      "tests/e2e/**/*.ts"
+    ],
+    "pattern": "\\bpage\\s*\\.locator\\(\\s*(['\"`])a\\[href\\^=(?:\"/e/\"|'/e/'|\\\\\"/e/\\\\\")\\]\\1\\s*\\)\\s*\\.(?:first|nth|last|click)\\(",
+    "message": "ページ全体の a[href^=\"/e/\"] の順位で操作対象を選ぶと ticker の非表示 slide を拾うため、main article.card h3.title など所有 surface を含む selector にしてください。",
+    "sample": {
+      "path": "tests/e2e/lead-click.spec.ts",
+      "append": "\ntest(\"opens a detail\", async ({ page }) => {\n  await page.goto(\"/\");\n  await page.locator('a[href^=\"/e/\"]').first().click();\n});\n"
+    }
+  },
+  {
+    "id": "LL-127",
+    "kind": "npm-script-exists",
+    "files": [
+      ".claude/skills/ai-scrum/SKILL.md",
+      ".claude/skills/quality-audit/SKILL.md",
+      ".claude/skills/self-critique/SKILL.md",
+      ".claude/skills/ui-display-guard/SKILL.md",
+      ".github/agents/*.md",
+      ".github/prompts/*.md"
+    ],
+    "message": "検証手順が package.json に無い npm script を指しています。script 名を現行の名前へ直してください (LL-127)。",
+    "sample": {
+      "path": ".claude/skills/self-critique/SKILL.md",
+      "append": "\nnpm run audit:navigation\n"
+    }
+  },
+  {
+    "id": "LL-191",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro",
+      "web/src/**/*.ts",
+      "web/src/**/*.css"
+    ],
+    "pattern": "google\\.com/s2/favicons|gstatic\\.com/faviconV2",
+    "flags": "i",
+    "message": "Google の favicon endpoint は Cookie を返すため、web/src/lib/favicon.ts の sourceFaviconUrl() を使ってください。",
+    "sample": {
+      "path": "web/src/pages/knowledge.astro",
+      "append": "\n<img src=\"https://www.google.com/s2/favicons?domain=example.com&sz=32\" alt=\"\" width=\"16\" height=\"16\" />\n"
+    }
+  },
+  {
+    "id": "LL-191",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": "class=\"[^\"]*favicon[^\"]*\"[^>]*\\b(?:width|height)=\"(?:1[7-9]|[2-9]\\d|\\d{3,})\"",
+    "message": "32px の favicon を高 DPR で拡大しないよう、favicon の width / height は 16 以下にしてください。",
+    "sample": {
+      "path": "web/src/components/KnowledgeCard.astro",
+      "find": "<img class=\"kg-favicon\" src={favicon} alt=\"\" width=\"16\" height=\"16\"",
+      "replace": "<img class=\"kg-favicon\" src={favicon} alt=\"\" width=\"22\" height=\"22\""
+    }
+  },
+  {
+    "id": "LL-197",
+    "kind": "forbid",
+    "files": [
+      ".github/agents/techdb-qa-engineer.agent.md"
+    ],
+    "pattern": "\\bnpm (?:run (?:build|test|publisher)|test\\b)|\\bastro build\\b",
+    "message": "read-only の QA agent に生成物を書く build / test の実行を要求せず、親が用意した証拠のレビューにしてください。",
+    "sample": {
+      "path": ".github/agents/techdb-qa-engineer.agent.md",
+      "find": "- Review unit and build evidence from the parent.",
+      "replace": "- Run `npm run build:web` before every review."
+    }
+  },
+  {
+    "id": "LL-197",
+    "kind": "require",
+    "files": [
+      ".github/agents/techdb-qa-engineer.agent.md"
+    ],
+    "pattern": "^tools:\\s*\\[(?![^\\]\\n]*(?:\\bedit\\b|\\bwrite\\b|[\"']\\*[\"']))[^\\]\\n]+\\]",
+    "flags": "m",
+    "message": "QA agent は read-only のため、tools の明示 allowlist を残し、edit / write / \"*\" を入れないでください。",
+    "sample": {
+      "path": ".github/agents/techdb-qa-engineer.agent.md",
+      "find": "tools: [read, search, execute, web, \"playwright/*\"]",
+      "replace": "tools: [read, search, edit, execute, web, \"playwright/*\"]"
+    }
+  },
+  {
+    "id": "LL-199",
+    "kind": "require",
+    "files": [
+      "web/src/layouts/Portal.astro"
+    ],
+    "pattern": "const slug = categorySlugForItem\\(item\\);\\s*return slug \\? \\{ \\.\\.\\.item, url: `/c/\\$\\{slug\\}/` \\} : item;",
+    "message": "Pagefind の category result は /page/{n}/ のまま案内せず、/c/{slug}/ へ正規化する処理を残してください。",
+    "sample": {
+      "path": "web/src/layouts/Portal.astro",
+      "find": "return slug ? { ...item, url: `/c/${slug}/` } : item;",
+      "replace": "return item;"
+    }
+  },
+  {
+    "id": "LL-204",
+    "kind": "forbid",
+    "files": [
+      "package.json",
+      "web/package.json",
+      "worker*/package.json",
+      "scripts/**",
+      ".github/workflows/*.yml",
+      "README.md"
+    ],
+    "pattern": "npm\\s+(?:--prefix[= ]\\S+\\s+exec|exec\\s+(?:[^\\n]*\\s)?--prefix[= ]\\S+)\\s+(?:--\\s+)?wrangler\\b",
+    "message": "npm exec --prefix は cwd を変えず wrangler.toml を見失うため、npm --prefix <dir> run <script> か cd <dir> で起動してください。",
+    "sample": {
+      "path": "README.md",
+      "append": "\n```bash\nnpm --prefix worker exec wrangler deploy -- --dry-run\n```\n"
+    }
+  },
+  {
+    "id": "LL-209",
+    "kind": "require",
+    "files": [
+      "playwright.config.ts"
+    ],
+    "pattern": "webServer:\\s*\\{[\\s\\S]*?\\btimeout:\\s*(?:[3-9]\\d{2}|\\d{4,})_?000\\b",
+    "message": "Playwright の webServer.timeout は Pagefind を含む build を待てるよう 300 秒以上にしてください。",
+    "sample": {
+      "path": "playwright.config.ts",
+      "find": "timeout: 300_000,",
+      "replace": "timeout: 180_000,"
+    }
+  },
+  {
+    "id": "LL-213",
+    "kind": "require",
+    "files": [
+      ".github/workflows/publisher.yml"
+    ],
+    "pattern": "git push origin HEAD:main[\\s\\S]*- name: Flush verified Queue and KV effects\\s+if:[\\s\\S]*?\\(steps\\.publisher\\.outputs\\.changed != 'true' \\|\\| steps\\.publish\\.outputs\\.published == 'true'\\)[\\s\\S]*?--flush",
+    "message": "Queue / KV effects の --flush は push より後に置き、data 変更時は steps.publish.outputs.published == 'true' を条件にしてください。",
+    "sample": {
+      "path": ".github/workflows/publisher.yml",
+      "find": " &&\n          (steps.publisher.outputs.changed != 'true' || steps.publish.outputs.published == 'true')\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n          EFFECTS_PATH:",
+      "replace": "\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n          EFFECTS_PATH:"
+    }
+  },
+  {
+    "id": "LL-224",
+    "kind": "require",
+    "files": [
+      "scripts/install-hooks.sh"
+    ],
+    "pattern": "^git config core\\.hooksPath scripts/git-hooks$",
+    "flags": "m",
+    "message": "hook の導入は core.hooksPath を scripts/git-hooks に向ける方式を維持してください。",
+    "sample": {
+      "path": "scripts/install-hooks.sh",
+      "find": "git config core.hooksPath scripts/git-hooks\n",
+      "replace": "cp scripts/git-hooks/* .git/hooks/\n"
+    }
+  },
+  {
+    "id": "LL-224",
+    "kind": "forbid",
+    "files": [
+      "scripts/**"
+    ],
+    "pattern": "\\b(?:cp|ln|install|rsync)\\b[^\\n]*(?:\\.git/hooks|scripts/git-hooks/)",
+    "message": ".git/hooks へコピーした hook は core.hooksPath 設定時に使われず更新も追従しないため、scripts/git-hooks を直接参照してください。",
+    "sample": {
+      "path": "scripts/install-hooks.sh",
+      "append": "\ncp scripts/git-hooks/pre-push .git/hooks/pre-push\n"
+    }
+  },
+  {
+    "id": "LL-238",
+    "kind": "forbid",
+    "files": [
+      "package.json",
+      "scripts/**",
+      ".github/workflows/*.yml",
+      "README.md"
+    ],
+    "pattern": "\\b(?:npx(?:\\s+--?\\S+)*|npm\\s+exec(?:\\s+--)?)\\s+vitest\\b|\\bnode\\s+--test\\b",
+    "message": "vitest の直接起動は pretest の依存復元を迂回し、node --test は runner が違うため、npm test -- <file> を使ってください。",
+    "sample": {
+      "path": ".github/workflows/ci.yml",
+      "find": "run: npm test\n",
+      "replace": "run: npx vitest run\n"
+    }
+  },
+  {
+    "id": "LL-246",
+    "kind": "require",
+    "files": [
+      "web/wrangler.reactions.local.jsonc"
+    ],
+    "pattern": "\"database_id\":\\s*\"00000000-0000-0000-0000-000000000000\"",
+    "message": "tracked の local D1 config には all-zero の database_id だけを置き、production の ID は untracked の設定へ書いてください。",
+    "sample": {
+      "path": "web/wrangler.reactions.local.jsonc",
+      "find": "\"database_id\": \"00000000-0000-0000-0000-000000000000\"",
+      "replace": "\"database_id\": \"1b2c3d4e-5f60-4718-92a3-b4c5d6e7f809\""
+    }
+  },
+  {
+    "id": "LL-246",
+    "kind": "require",
+    "files": [
+      "web/wrangler.reactions.local.jsonc"
+    ],
+    "pattern": "\"compatibility_date\":\\s*\"\\d{4}-\\d{2}-\\d{2}\"",
+    "message": "未指定だと Wrangler が実行日を使い起動に失敗し得るため、local D1 config の compatibility_date を明示してください。",
+    "sample": {
+      "path": "web/wrangler.reactions.local.jsonc",
+      "find": "  \"compatibility_date\": \"2026-05-01\",\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-246",
+    "kind": "require",
+    "files": [
+      "README.md"
+    ],
+    "pattern": "pages dev dist \\\\\\n\\s+--compatibility-date \\d{4}-\\d{2}-\\d{2} \\\\\\n\\s+--d1 REACTIONS_DB=00000000-0000-0000-0000-000000000000 \\\\\\n\\s+--persist-to \\.wrangler/state/reactions",
+    "message": "README の pages dev 手順は migration と同じ D1 ID と --persist-to、固定した --compatibility-date を指定してください。",
+    "sample": {
+      "path": "README.md",
+      "find": "  --compatibility-date 2026-05-01 \\\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-255",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.css",
+      "web/src/**/*.astro"
+    ],
+    "pattern": "\\[data-reveal[^\\]]*\\][^{}]*\\{[^}]*\\bscale(?:3d|[XY])?\\s*[(:]",
+    "message": "reveal に scale を使うと中のタッチ領域が 44px 未満に縮むため、translate だけで動かしてください。",
+    "sample": {
+      "path": "web/src/styles/portal.css",
+      "find": "html.motion-ready [data-reveal] {\n  transform: translateY(6px);",
+      "replace": "html.motion-ready [data-reveal] {\n  transform: translateY(6px) scale(0.996);"
+    }
+  },
+  {
+    "id": "LL-255",
+    "kind": "require",
+    "files": [
+      "web/src/components/ArticleLike.astro"
+    ],
+    "pattern": "\\.reaction-button\\s*\\{[^}]*\\bmin-height:\\s*(?:4[5-9]|[5-9]\\d)px",
+    "message": "subpixel 丸めで 44px を下回らないよう、いいね button の min-height は 45px 以上にしてください。",
+    "sample": {
+      "path": "web/src/components/ArticleLike.astro",
+      "find": "min-height: 45px;",
+      "replace": "min-height: 44px;"
+    }
+  },
+  {
+    "id": "LL-268",
+    "kind": "forbid",
+    "files": [
+      "web/src/styles/portal.css",
+      "web/src/styles/hybrid.css",
+      "web/src/pages/index.astro"
+    ],
+    "pattern": "(?<![\\w-])(?:article)?\\.featured(?:-body|-meta|-src)?(?:\\.[\\w-]+|\\[[^\\]]*\\]|:[\\w-]+(?:\\([^)]*\\))?)*\\s*\\{[^}]*?(?<![\\w-])(?:transform|filter|backdrop-filter|perspective|will-change|contain)\\s*:(?!\\s*none\\b)",
+    "message": "position:fixed の出典パネルを内包する .featured 系の要素に transform / filter / perspective / contain を付けると、パネルが viewport 基準で配置されなくなります。該当宣言を外し、border や background で表現してください (LL-268)。",
+    "sample": {
+      "path": "web/src/styles/hybrid.css",
+      "find": "article.featured.hd-lead[data-lead-clickable] { cursor: pointer; }",
+      "replace": "article.featured.hd-lead[data-lead-clickable] { cursor: pointer; }\narticle.featured.hd-lead:hover { transform: translateY(-2px); }"
+    }
+  },
+  {
+    "id": "LL-272",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": ">\\s*#?\\{\\s*[A-Za-z_][\\w.?]*\\.category\\s*\\}",
+    "message": "カテゴリの内部 slug を本文にそのまま表示しています。categoryLabel(entry.category) を通して表示名にしてください (LL-272)。",
+    "sample": {
+      "path": "web/src/components/CompactRow.astro",
+      "append": "\n<span class=\"row-cat\">{entry.category}</span>\n"
+    }
+  },
+  {
+    "id": "LL-285",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.ts",
+      "web/src/**/*.astro",
+      "harness/publishers/stats-core.ts"
+    ],
+    "pattern": "(?<!DAY_MS\\))\\.toISOString\\(\\)\\s*\\.(?:(?:slice|substring|substr)\\(\\s*0\\s*,\\s*(?:7|10)\\s*\\)|split\\(\\s*[\"'`]T[\"'`]\\s*\\)\\s*(?:\\[\\s*0\\s*\\]|\\.at\\(\\s*0\\s*\\)))",
+    "message": "toISOString() の切り出しは UTC の日付キーになり、JST の表示・集計とずれます。jstDateKey() など Asia/Tokyo の共通 helper を使ってください (LL-285/LL-302)。",
+    "sample": {
+      "path": "web/src/lib/daily-summary.ts",
+      "append": "\nexport const todayKey = (now: Date): string => now.toISOString().slice(0, 10);\n"
+    }
+  },
+  {
+    "id": "LL-311",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "knownViolations": [
+      { "path": "web/src/pages/glossary.astro", "count": 3, "reason": "検索欄、並び順、索引の読み上げ名が日本語だけ" }
+    ],
+    "pattern": "\\baria-label=\"(?!(?:JA|EN) )[^\"/{]*[ぁ-んァ-ヶ一-龠][^\"/{]*\"",
+    "message": "日本語だけの固定 aria-label は EN 表示でも日本語のまま読み上げられます。.i18n-ja / .i18n-en を含む要素を aria-labelledby で参照するか、「日本語 / English」の併記にしてください (LL-311)。",
+    "sample": {
+      "path": "web/src/components/Pager.astro",
+      "append": "\n<nav aria-label=\"前後の記事\"></nav>\n"
+    }
+  },
+  {
+    "id": "LL-324",
+    "kind": "require",
+    "files": [
+      "web/scripts/build-astro.mjs"
+    ],
+    "pattern": "^rmSync\\(dist,\\s*\\{[^}]*recursive:\\s*true[^}]*\\}\\);[\\s\\S]*runPhase\\(\"astro\"",
+    "flags": "m",
+    "message": "Astro build の前に dist を削除していません。削除済み route の HTML が残って公開・計測されるため、runPhase(\"astro\") より前で rmSync(dist, { recursive: true, force: true }) を実行してください (LL-324)。",
+    "sample": {
+      "path": "web/scripts/build-astro.mjs",
+      "find": "rmSync(dist, { recursive: true, force: true });",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-332",
+    "kind": "forbid",
+    "files": [
+      "web/public/_redirects",
+      "web/scripts/legacy-tag-redirects.mjs"
+    ],
+    "pattern": "/\\*\\s+/(?:index\\.html)?\\s+200\\b",
+    "message": "全 URL を Home に 200 で返す catch-all は、未知の記事 URL を soft-404 にします。この行を削除し、404.html に任せてください (LL-332)。",
+    "sample": {
+      "path": "web/public/_redirects",
+      "append": "/* /index.html 200\n"
+    }
+  },
+  {
+    "id": "LL-332",
+    "kind": "forbid",
+    "files": [
+      "worker/wrangler*.toml",
+      "web/wrangler*.toml",
+      "web/wrangler*.jsonc"
+    ],
+    "pattern": "not_found_handling\"?\\s*[=:]\\s*\"single-page-application\"",
+    "message": "not_found_handling の single-page-application は未知の URL に Home を 200 で返します。\"404-page\" を指定してください (LL-332)。",
+    "sample": {
+      "path": "worker/wrangler.incremental.toml",
+      "append": "\n[assets]\nnot_found_handling = \"single-page-application\"\n"
+    }
+  },
+  {
+    "id": "LL-348",
+    "kind": "require",
+    "files": [
+      "web/scripts/build-astro.mjs"
+    ],
+    "pattern": "runPhase\\(\"astro\",[^\\n]*\"--silent\"",
+    "message": "Astro build から --silent が外れると数千行の route log で CI が停止し得る。runPhase(\"astro\", ...) の引数へ \"--silent\" を戻す。",
+    "sample": {
+      "path": "web/scripts/build-astro.mjs",
+      "find": "[\"build\", \"--silent\"]",
+      "replace": "[\"build\"]"
+    }
+  },
+  {
+    "id": "LL-352",
+    "kind": "require",
+    "files": [
+      "worker/src/index.ts"
+    ],
+    "pattern": "\\bfillMissingTitleEnEntries\\(",
+    "message": "Publisher 最終化から titleEn 補完の呼び出しが消えると titleEn 欠落が再蓄積する。fillMissingTitleEnEntries() を最終 entries へ適用する。",
+    "sample": {
+      "path": "worker/src/index.ts",
+      "find": "const titleEnCompletion = fillMissingTitleEnEntries(cappedEntries);",
+      "replace": "const titleEnCompletion = { entries: cappedEntries, counts: { totalUpdated: 0, fromSummaryEn: 0, correctedDerivedTitles: 0 } };"
+    }
+  },
+  {
+    "id": "LL-356",
+    "kind": "require",
+    "files": [
+      "tests/*-cli.test.ts"
+    ],
+    "pattern": "\\},\\s*(?:\\w*TIMEOUT_MS|\\d{2,3}_000)\\);",
+    "message": "CLI を subprocess で起動する test に個別 timeout が無く、full suite で既定 5 秒を超えて落ちる。it(..., 30_000) のように個別 budget を付ける。",
+    "sample": {
+      "path": "tests/fill-title-en-cli.test.ts",
+      "find": "}, 30_000);",
+      "replace": "});"
+    }
+  },
+  {
+    "id": "LL-356",
+    "kind": "require",
+    "files": [
+      "tests/data-schema.test.ts"
+    ],
+    "pattern": "registry の current source filter / category が[\\s\\S]{0,3000}?\\}, \\d{2,3}_000\\);",
+    "message": "live/archive 全件を走査する registry parity test の個別 timeout が無い。既定 5 秒ではなく 15_000 以上を it の第 3 引数へ指定する。",
+    "sample": {
+      "path": "tests/data-schema.test.ts",
+      "find": "}, 15_000);",
+      "replace": "});"
+    }
+  },
+  {
+    "id": "LL-356",
+    "kind": "forbid",
+    "files": [
+      "vitest.config.ts"
+    ],
+    "pattern": "\\btestTimeout\\s*:",
+    "message": "global testTimeout の変更は pure unit の hang 検知を弱める。遅い test だけ it の第 3 引数で個別に延長する。",
+    "sample": {
+      "path": "vitest.config.ts",
+      "find": "maxWorkers: 1,",
+      "replace": "maxWorkers: 1,\n    testTimeout: 60_000,"
+    }
+  },
+  {
+    "id": "LL-359",
+    "kind": "forbid",
+    "files": [
+      "playwright.config.ts"
+    ],
+    "pattern": "^ {2}(?:timeout:\\s*(?!30_000\\b)|retries:\\s*(?![01]\\b))\\S",
+    "flags": "m",
+    "message": "Playwright の既定 timeout / retries を緩めて host 負荷や回帰を隠している。timeout 30_000・retries 1 以下を維持し、対象 test の I/O を減らす。",
+    "sample": {
+      "path": "playwright.config.ts",
+      "find": "  timeout: 30_000,",
+      "replace": "  timeout: 90_000,"
+    }
+  },
+  {
+    "id": "LL-363",
+    "kind": "forbid",
+    "files": [
+      "tests/e2e/*.ts"
+    ],
+    "pattern": "const (\\w+) = await [^;\\n]*\\.boundingBox\\(\\);[\\s\\S]{0,600}?\\b\\1!?\\??\\.(?:left|right|top|bottom)\\b",
+    "message": "Playwright の boundingBox() に left/right/top/bottom は無く undefined 比較になる。x / y / width / height から端点を計算する。",
+    "sample": {
+      "path": "tests/e2e/smoke.spec.ts",
+      "find": "expect(closeBox!.width, \"tablet search close keeps a 44px touch width\")",
+      "replace": "expect(closeBox!.right, \"tablet search close keeps a 44px touch width\")"
+    }
+  },
+  {
+    "id": "LL-368",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro"
+    ],
+    "pattern": "<(?:time|span|em|strong|small)\\b(?:(?!data-relative-time)[^>])*>\\s*\\{relativeTime\\(",
+    "message": "build 時の相対時刻が閲覧時に更新されず古くなる。要素へ data-relative-time と datetime (または data-datetime) を付ける。",
+    "sample": {
+      "path": "web/src/pages/index.astro",
+      "find": "<time class=\"rank-time mono\" datetime={e.publishedAt} data-relative-time>",
+      "replace": "<time class=\"rank-time mono\" datetime={e.publishedAt}>"
+    }
+  },
+  {
+    "id": "LL-368",
+    "kind": "forbid",
+    "files": [
+      "web/src/pages/**/*.astro"
+    ],
+    "pattern": "\\bvalue: relativeTime\\([^\\n]*\\n(?!\\s*datetime:)|const (\\w+) = relativeTime\\([\\s\\S]*?\\bvalue: \\1,[^\\n]*\\n(?!\\s*datetime:)",
+    "message": "PageHero metric の相対時刻に datetime が無く、閲覧時に再計算されない。value の直後に datetime を渡す。",
+    "sample": {
+      "path": "web/src/pages/arxiv.astro",
+      "find": "        datetime: GENERATED_AT,\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-398",
+    "kind": "forbid",
+    "files": [
+      "web/src/components/CompactRow.astro",
+      "web/src/components/HybridCard.astro",
+      "web/src/components/KnowledgeCard.astro",
+      "web/src/components/TickerBar.astro",
+      "web/src/components/TimelineRightRail.astro",
+      "web/src/components/CategorySidePanel.astro",
+      "web/src/components/DailySummary.astro",
+      "web/src/components/DayDigest.astro"
+    ],
+    "pattern": "<a\\s[^>]*\\baria-label(?:ledby)?=",
+    "message": "カードや一覧行の複合 link を aria-label / aria-labelledby で上書きすると可視文字と読み上げ名がずれる。属性を外し、補足は visually-hidden で加える。",
+    "sample": {
+      "path": "web/src/components/CompactRow.astro",
+      "find": "  data-detail-destination={destination.external ? \"source\" : \"internal\"}",
+      "replace": "  data-detail-destination={destination.external ? \"source\" : \"internal\"}\n  aria-label={categoryName}"
+    }
+  },
+  {
+    "id": "LL-398",
+    "kind": "forbid",
+    "files": [
+      "web/src/pages/index.astro"
+    ],
+    "pattern": "<a\\s[^>]*\\bclass=\"rank-content-link\"[^>]*\\baria-label(?:ledby)?=",
+    "message": "Top 3 の link 名を見出しだけへ固定すると可視の要約が読み上げ名から外れる。aria-label / aria-labelledby を付けず中身から名前を作る。",
+    "sample": {
+      "path": "web/src/pages/index.astro",
+      "find": "class=\"rank-content-link\"",
+      "replace": "class=\"rank-content-link\"\n                    aria-labelledby={`rank-title-${e.id}`}"
+    }
+  },
+  {
+    "id": "LL-403",
+    "kind": "forbid",
+    "files": [
+      "scripts/git-hooks/*"
+    ],
+    "pattern": "^[^#\\n]*\\|\\s*grep\\s+(?:-\\w+\\s+)*-\\w*q",
+    "flags": "m",
+    "message": "pipefail 下で grep -q へ pipe すると SIGPIPE で一致が不一致に反転する。変数へ取り込んで grep -q ... <<<\"$var\" を使う。",
+    "sample": {
+      "path": "scripts/git-hooks/pre-push",
+      "append": "\nif printf '%s\\n' \"$pushed_files\" | grep -qE '^harness/'; then\n  echo \"[pre-push] harness changed\"\nfi\n"
+    }
+  },
+  {
+    "id": "LL-403",
+    "kind": "forbid",
+    "files": [
+      "scripts/git-hooks/*"
+    ],
+    "pattern": "^[^#\\n]*\\bif\\s+(?:!\\s*)?git diff\\s[^\\n]*--(?:quiet|exit-code)\\b",
+    "flags": "m",
+    "message": "git diff --quiet を if で直接判定すると 128 等のエラーを差分ありと誤認する。exit code を変数へ取り、0 / 1 / それ以外の 3 分岐で fail-closed にする。",
+    "sample": {
+      "path": "scripts/git-hooks/pre-push",
+      "append": "\nif ! git diff --quiet \"$range\" -- worker-body/; then\n  echo \"[pre-push] worker-body changed\"\nfi\n"
+    }
+  },
+  {
+    "id": "LL-408",
+    "kind": "forbid",
+    "files": [
+      "tests/*.test.ts"
+    ],
+    "pattern": "\\b(?:spawnSync|execFileSync|spawn|execFile)\\(\\s*\"(?:git|bash)\"(?:(?!\\benv:)[^;])*;",
+    "message": "test の git / bash 子 process が GIT_DIR 等を継承し、hook 実行時に実 repo を操作し得る。GIT_ 変数を除いた env (cleanGitEnv()) を明示する。",
+    "sample": {
+      "path": "tests/pre-push-data-freshness.test.ts",
+      "find": "    env: cleanGitEnv(),\n  });\n  if (result.status !== 0) {",
+      "replace": "  });\n  if (result.status !== 0) {"
+    }
+  },
+  {
+    "id": "LL-415",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro",
+      "web/src/**/*.css"
+    ],
+    "pattern": "\\bcontent-visibility\\s*:",
+    "message": "content-visibility は初期アクセシビリティツリーから記事見出しを外し得る。宣言を外し、フォントや script など意味を変えない資源削減で速くする。",
+    "sample": {
+      "path": "web/src/styles/portal.css",
+      "append": "\n.timeline-section article { content-visibility: auto; contain-intrinsic-size: auto 240px; }\n"
+    }
+  },
+  {
+    "id": "LL-415",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro",
+      "web/src/**/*.css",
+      "web/src/**/*.ts"
+    ],
+    "pattern": "fonts\\.(?:googleapis|gstatic)\\.com",
+    "message": "外部 Google Fonts は描画を止め LCP を悪化させる。読み込みを外し、既存の system font stack を使う。",
+    "sample": {
+      "path": "web/src/styles/portal.css",
+      "append": "\n@import url(\"https://fonts.googleapis.com/css2?family=Inter&display=swap\");\n"
+    }
+  },
+  {
+    "id": "LL-415",
+    "kind": "forbid",
+    "files": [
+      "web/src/styles/portal.css"
+    ],
+    "pattern": "\\bfont:\\s*[\\d.]+px\\/[\\d.]+\\s+(?:system-ui|-apple-system|BlinkMacSystemFont)",
+    "message": "本文 font を system-ui 先頭にすると Linux で字幅が変わりはみ出す。Latin は Arial を先頭に固定する。",
+    "sample": {
+      "path": "web/src/styles/portal.css",
+      "find": "Arial, \"Hiragino Sans\"",
+      "replace": "system-ui, \"Hiragino Sans\""
+    }
+  },
+  {
+    "id": "LL-421",
+    "kind": "forbid",
+    "files": [
+      "tests/e2e/*.ts"
+    ],
+    "pattern": "\\.observe\\(\\s*document\\.documentElement\\b",
+    "message": "document-start では documentElement が未確立で observer が動かない場合がある。常に存在する document を observe する。",
+    "sample": {
+      "path": "tests/e2e/smoke.spec.ts",
+      "find": "promptObserver.observe(document, {",
+      "replace": "promptObserver.observe(document.documentElement, {"
+    }
+  },
+  {
+    "id": "LL-428",
+    "kind": "forbid",
+    "files": [
+      "tests/e2e/**/*.ts",
+      "scripts/decision-journey.ts",
+      "scripts/measure-decision-journey.ts"
+    ],
+    "pattern": "^import\\s+(?!type\\b)[^;]*?from\\s+[\"'][^\"']*web/src/lib/(?:data|archive|article-metadata|bodies|cold-archive-search|detail-indexability|major-update-data|metrics|opml|publication-gate-data|rss|sitemap|stats|tag-recovery)\\.ts[\"']",
+    "flags": "m",
+    "message": "Playwright 側から data/*.json を読み込む web/src/lib モジュールを import すると Node ESM がテスト収集前に停止するため、JSON 非依存の helper か生成 DOM の属性を使ってください (LL-428)。",
+    "sample": {
+      "path": "tests/e2e/article-reading.spec.ts",
+      "append": "\nimport { ARXIV_ENTRIES } from \"../../web/src/lib/data.ts\";\n"
+    }
+  },
+  {
+    "id": "LL-431",
+    "kind": "forbid",
+    "files": [
+      "web/src/**/*.astro",
+      "web/src/**/*.ts"
+    ],
+    "pattern": "/(?:rss|feeds?)(?:/[\\w${}.-]+)?\\.(?:xml|json|opml)\\?",
+    "message": "静的生成の feed は query を読まず全件を返すため、feed URL に query を付けず /rss/<slug>.xml のような静的 path を使ってください (LL-431)。",
+    "sample": {
+      "path": "web/src/pages/c/[slug].astro",
+      "append": "\n<a href=\"/rss.xml?category=copilot\">RSS</a>\n"
+    }
+  },
+  {
+    "id": "LL-431",
+    "kind": "forbid",
+    "files": [
+      "web/src/pages/**/*.ts"
+    ],
+    "pattern": "\\bsearchParams\\b|\\brequest\\.(?:url|headers)\\b|\\burl\\.search\\b",
+    "message": "web/src/pages の endpoint は build 時に 1 回だけ生成され request を読んでも内容は変わらないため、getStaticPaths で path を列挙してください (LL-431)。",
+    "sample": {
+      "path": "web/src/pages/rss.xml.ts",
+      "append": "\nexport const categoryFromQuery = (request: Request) => new URL(request.url).searchParams.get(\"category\");\n"
+    }
+  },
+  {
+    "id": "LL-464",
+    "kind": "require",
+    "files": [
+      "scripts/decision-journey.ts"
+    ],
+    "pattern": "\\.querySelectorAll\\(\\s*[\"'][^\"']*\\.language-fallback-badge[^\"']*\\[data-external-link-hint\\]",
+    "message": "検索 query に使う記事タイトルから言語 fallback badge と外部リンク hint を除去する処理が消えているため、readerFacingTitle の除去処理を戻してください (LL-464)。",
+    "sample": {
+      "path": "scripts/decision-journey.ts",
+      "find": "\".language-fallback-badge, [data-external-link-hint]\"",
+      "replace": "\"[data-external-link-hint]\""
+    }
+  },
+  {
+    "id": "LL-478",
+    "kind": "forbid",
+    "files": [
+      "tests/e2e/**/*.ts"
+    ],
+    "pattern": "locator\\(\\s*([\"'`])main article\\.card\\1\\s*\\)\\s*\\.(?:first|nth)\\(",
+    "message": "カテゴリ filter で非表示の card も DOM に残るため、先頭 card を操作する時は main article.card:visible を使ってください (LL-478)。",
+    "sample": {
+      "path": "tests/e2e/article-share.spec.ts",
+      "find": "page.locator(\"main article.card:visible\").first()",
+      "replace": "page.locator(\"main article.card\").first()"
+    }
+  },
+  {
+    "id": "LL-480",
+    "kind": "require",
+    "files": [
+      "tests/e2e/article-share.spec.ts"
+    ],
+    "pattern": "article\\.card:visible\\[data-detail-destination=\"internal\"\\] \\[data-article-share\\]\\[data-share-target=\"detail\"\\]",
+    "message": "?lang=en を期待する共有テストは、外部記事の card を選ばないよう data-detail-destination=\"internal\" と data-share-target=\"detail\" で対象を指定してください (LL-480)。",
+    "sample": {
+      "path": "tests/e2e/article-share.spec.ts",
+      "find": "main article.card:visible[data-detail-destination=\"internal\"] [data-article-share][data-share-target=\"detail\"]",
+      "replace": "main article.card:visible [data-article-share]"
+    }
+  },
+  {
+    "id": "LL-496",
+    "kind": "require",
+    "files": [
+      "web/src/lib/bodies.ts"
+    ],
+    "pattern": "import\\.meta\\.glob<string>\\([^)]*query:\\s*[\"']\\?raw[\"']",
+    "message": "本文 shard を JSON として import すると再シリアライズ後の値で SHA-256 を照合してしまうため、query: \"?raw\" で実ファイルの文字列を読み込んでください (LL-496)。",
+    "sample": {
+      "path": "web/src/lib/bodies.ts",
+      "find": "  query: \"?raw\",\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-496",
+    "kind": "require",
+    "files": [
+      "web/src/lib/bodies.ts"
+    ],
+    "pattern": "^assertBodyStorageMode\\(",
+    "flags": "m",
+    "message": "4 shard が全て欠けた時に凍結済みの旧本文を表示しないよう、index health の保存 mode と照合する assertBodyStorageMode の呼び出しを残してください (LL-496)。",
+    "sample": {
+      "path": "web/src/lib/bodies.ts",
+      "find": "assertBodyStorageMode(BODIES_STORAGE_MODE, index.health);\n",
+      "replace": ""
+    }
+  },
+  {
+    "id": "LL-497",
+    "kind": "forbid",
+    "files": [
+      "tests/**/*.ts"
+    ],
+    "pattern": "vi\\.(?:mock|doMock)\\(\\s*[\"'`][^\"'`]*data/bodies(?:-\\d)?\\.json[\"'`]",
+    "message": "data/bodies*.json の mock は import.meta.glob が見つける実 shard を隔離しないため、web/src/lib/bodies.ts 自体を mock するか pure helper に fixture を渡してください (LL-497)。",
+    "sample": {
+      "path": "tests/web-data.test.ts",
+      "append": "\nvi.mock(\"../data/bodies.json\", () => ({ default: { count: 0, bodies: {} } }));\n"
+    }
+  }
+]

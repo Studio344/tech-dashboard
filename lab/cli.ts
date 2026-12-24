@@ -44,7 +44,9 @@ function fetchOptions(): RunOptions {
   const options: RunOptions = {
     cacheDir: process.env.LAB_CACHE_DIR ?? join(ROOT, ".lab-cache"),
   };
-  if (process.env.GITHUB_TOKEN) options.githubToken = process.env.GITHUB_TOKEN;
+  // A dedicated name on purpose: an ambient GITHUB_TOKEN is usually scoped to
+  // one repository and must not be sent along with requests about others.
+  if (process.env.LAB_GITHUB_TOKEN) options.githubToken = process.env.LAB_GITHUB_TOKEN;
   return options;
 }
 

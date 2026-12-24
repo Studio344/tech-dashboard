@@ -94,6 +94,12 @@ export async function loadNotes(
       const tag = source.tagTemplate.replaceAll("{version}", version);
       const url = `https://api.github.com/repos/${source.repo}/releases/tags/${encodeURIComponent(tag)}`;
       const publicUrl = `https://github.com/${source.repo}/releases/tag/${tag}`;
+      if (!options.githubToken) {
+        // No call is made without a token: the release body is simply not read,
+        // and every claim that depends on it stays "unchecked".
+        info.sources.push({ kind: source.kind, url: publicUrl, coverage, error: "not read: LAB_GITHUB_TOKEN is not set" });
+        continue;
+      }
       try {
         const doc = JSON.parse(await fetchText(url, options, "application/vnd.github+json")) as unknown;
         const body =

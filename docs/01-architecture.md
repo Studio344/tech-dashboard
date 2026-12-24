@@ -25,7 +25,7 @@
 
 | 項目                   | 目標                            |
 | ---------------------- | ------------------------------- |
-| 更新頻度               | Publisher workflow 毎時。個別ソースはおおむね 6 時間ごと |
+| 更新頻度               | Publisher workflow 毎時。main への data commit は 2〜3 時間に 1 回 (R-026)。個別ソースはおおむね 6 時間ごと |
 | ページロード (LCP)     | < 2.0s (static site)            |
 | Lighthouse Performance | >= 95                           |
 | コスト                 | LLM API 月額 < $20 (個人ユース) |

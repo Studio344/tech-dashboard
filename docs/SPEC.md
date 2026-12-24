@@ -10,7 +10,7 @@
 ## 1. 概要
 
 **プロダクト名**: TECH Dashboard — Pulse of the AI Ecosystem
-**目的**: AI 開発ツール / 基盤モデル / 研究の最新動向を **毎時自動収集・要約・公開** するワンストップ ポータル。
+**目的**: AI 開発ツール / 基盤モデル / 研究の最新動向を **毎時自動収集・要約し、2〜3 時間ごとに公開** するワンストップ ポータル。
 **想定ユーザ**: Copilot / Claude / Codex / Cursor / Local LLM などを業務で使う開発者・リサーチャ。
 **スケール**: `harness/registry.ts` の有効データソース (`user-opml` はproduction対象外) / 13カテゴリ / index最大2000件 / **毎時実行**。
 **URL**:
@@ -54,7 +54,7 @@
 
 | コンポーネント | ランタイム | 役割 |
 |---|---|---|
-| **GitHub Actions `Publisher`** | Node.js 22 | 毎時6 batchローテーションでRSS収集、fallback、archive/stats、全品質ゲート、data-only commit、push後のeffects flush |
+| **GitHub Actions `Publisher`** | Node.js 22 | 毎時6 batchローテーションでRSS収集、fallback、archive/stats、全品質ゲート、data-only commit (R-026 の間隔規則で 2〜3 時間に 1 回)、effects flush |
 | **Worker `tech-dashboard-harness`** | Cloudflare Workers Free | GitHub Actions OIDCを検証し、allowlist済みKV read/writeとQueue送信を中継 |
 | **Worker `tech-dashboard-summarizer`** | Cloudflare Workers Queue consumer | 1 message / invocation で Claude API 要約を生成し、KV に per-URL cache として保存 |
 | **KV `SUMMARY_CACHE`** | Cloudflare KV | `s:{sha256(url)}` の per-URL summary cache と `og.v1` 画像キャッシュを管理 |
@@ -70,6 +70,8 @@
 |---|---|
 | Schedule | `0 * * * *` (UTC) |
 | 実行頻度 | **毎時 / 24 run×日** |
+| main への data commit | 直前の data commit から 2 時間未満は見送り。2 時間以上で新着 URL が 1 件以上あれば commit。新着なしは 3 時間以上かつ差分ありで commit (R-026。定数は `worker/src/index.ts` の `DATA_COMMIT_MIN_INTERVAL_MS` / `DATA_COMMIT_QUIET_INTERVAL_MS`、上書き不可) |
+| 見送り run の扱い | zero-file の snapshot CAS、effects flush、checked heartbeat まで実行。次回 run は直前の data commit 以降の全 batch を再収集し、差分を main baseline から再計算する |
 | ソースローテーション | Publisher対象ソース ÷ 6 batch (`hour % 6`)、個別ソースはおおむね6時間ごと |
 | 1 実行あたり Queue 投入上限 | `ENQUEUE_MAX_NEW = 35` |
 | 1 実行あたり og:image fetch 上限 | `OG_BUDGET_PER_RUN = 24`（同一ホスト 4 件まで、並列 4、5 秒 timeout。失敗は種類別に `og.v1` へ記録し back-off 後に再取得。詳細は `worker/src/og-image.ts`） |

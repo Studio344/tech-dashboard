@@ -226,6 +226,84 @@ export function sourceBatchIndexAt(nowMs: number): number {
   return Math.floor(nowMs / 3600_000) % SOURCE_BATCHES;
 }
 
+// R-026 data commit throttle (site-owner approval 2026-12-24). Every data
+// commit on main triggers one full Cloudflare Pages build, so the Publisher
+// keeps running hourly but spaces its commits. These two constants are the
+// single source of truth: do not make them overridable through a
+// workflow_dispatch input, a repository variable, or an env binding. Both must
+// stay below the Worker Health data/index.json warning threshold (360 min).
+// Lengthening the quiet interval needs a new explicit approval.
+export const DATA_COMMIT_MIN_INTERVAL_MS = 2 * 60 * 60_000;
+export const DATA_COMMIT_QUIET_INTERVAL_MS = 3 * 60 * 60_000;
+
+export type DataCommitDecision =
+  | "commit"
+  | "no-changes"
+  | "defer-min-interval"
+  | "defer-no-new-entries";
+
+/**
+ * Decide whether this run may put its data on main. The interval is measured
+ * from the previous data commit (the baseline data/index.json generatedAt) to
+ * the generatedAt this run would commit.
+ *
+ *   - under 2h: never commit, even with new entries;
+ *   - 2h or more with at least one entry URL the baseline does not have: commit;
+ *   - no new entry: commit only at 3h or more, and only when something differs.
+ *
+ * A baseline without a usable timestamp (or one in the future) cannot be
+ * throttled against, so such a run commits rather than deferring forever.
+ * A deferred run must take the same zero-file path as "no-changes"; the next
+ * run recomputes the withheld difference from the main baseline.
+ */
+export function decideDataCommit(input: {
+  baselineGeneratedAtMs: number;
+  nowMs: number;
+  hasDataChanges: boolean;
+  newEntryCount: number;
+}): DataCommitDecision {
+  if (!input.hasDataChanges) return "no-changes";
+  const elapsedMs = input.nowMs - input.baselineGeneratedAtMs;
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return "commit";
+  if (elapsedMs < DATA_COMMIT_MIN_INTERVAL_MS) return "defer-min-interval";
+  if (input.newEntryCount > 0) return "commit";
+  return elapsedMs >= DATA_COMMIT_QUIET_INTERVAL_MS ? "commit" : "defer-no-new-entries";
+}
+
+/**
+ * Source batches this run must collect. A run whose commit is deferred leaves
+ * nothing on main, and the hourly rotation would not return to its batch for
+ * six hours, so every run re-collects the batches of all hourly slots since
+ * the previous data commit in addition to its own. Without this the throttle
+ * would hold back whole source groups instead of only delaying a commit.
+ *
+ * `baselineBatchIndex` is the zero-based batch the baseline run reported; when
+ * it matches the slot of the baseline generatedAt, that slot is already on
+ * main and collection resumes from the following one. The result is ordered
+ * oldest slot first and always ends with the natural batch of `nowMs`.
+ */
+export function sourceBatchIndexesSinceBaseline(input: {
+  baselineGeneratedAtMs: number;
+  baselineBatchIndex: number | null;
+  nowMs: number;
+}): number[] {
+  const nowSlot = Math.floor(input.nowMs / 3600_000);
+  const natural = nowSlot % SOURCE_BATCHES;
+  if (!Number.isFinite(input.baselineGeneratedAtMs)) return [natural];
+  let firstSlot = Math.floor(input.baselineGeneratedAtMs / 3600_000);
+  if (input.baselineBatchIndex === firstSlot % SOURCE_BATCHES) firstSlot += 1;
+  if (firstSlot > nowSlot) return [natural];
+  if (nowSlot - firstSlot + 1 >= SOURCE_BATCHES) {
+    return Array.from(
+      { length: SOURCE_BATCHES },
+      (_, offset) => (natural + 1 + offset) % SOURCE_BATCHES,
+    );
+  }
+  const batches: number[] = [];
+  for (let slot = firstSlot; slot <= nowSlot; slot++) batches.push(slot % SOURCE_BATCHES);
+  return batches;
+}
+
 export function assertSafePublisherEntryCount(
   existingCount: number,
   finalCount: number,
@@ -1130,8 +1208,8 @@ export async function runHarness(
     opts.batchOverride !== undefined
       ? ((opts.batchOverride % SOURCE_BATCHES) + SOURCE_BATCHES) % SOURCE_BATCHES
       : naturalBatch;
-  const sources = allSources.filter((_, i) => i % SOURCE_BATCHES === batchIndex);
-  console.log(`[worker] run ${collectedAt}, batch ${batchIndex + 1}/${SOURCE_BATCHES} (${sources.length} of ${allSources.length} sources)${opts.batchOverride !== undefined ? " [forced]" : ""}`);
+  const naturalSources = allSources.filter((_, i) => i % SOURCE_BATCHES === batchIndex);
+  console.log(`[worker] run ${collectedAt}, batch ${batchIndex + 1}/${SOURCE_BATCHES} (${naturalSources.length} of ${allSources.length} sources)${opts.batchOverride !== undefined ? " [forced]" : ""}`);
   const publisherSnapshotSha = await getRepositoryBranchHeadSha(env);
   const publisherContractFingerprint = await verifyRepositoryPublisherContract(
     env,
@@ -1140,7 +1218,7 @@ export async function runHarness(
   await writeStartHeartbeat(env, {
     batchIndex: batchIndex + 1,
     batchTotal: SOURCE_BATCHES,
-    sourcesAttempted: sources.length,
+    sourcesAttempted: naturalSources.length,
     publisherContractFingerprint,
   });
 
@@ -1239,7 +1317,10 @@ export async function runHarness(
     };
   }
   if (!existing) throw new Error("body shard snapshot requires the captured main index");
-  const shardIndex = parseBaselineJson<{ health?: { bodyShardDigests?: unknown } }>(
+  const shardIndex = parseBaselineJson<{
+    generatedAt?: unknown;
+    health?: { bodyShardDigests?: unknown; batchIndex?: unknown };
+  }>(
     "data/index.json",
     existing,
   );
@@ -1248,6 +1329,29 @@ export async function runHarness(
     existingShardFiles.map((file) => file!.content),
     shardIndex?.health?.bodyShardDigests,
   );
+  // The previous data commit is the reference for both the commit throttle
+  // and the batches this run has to re-collect (R-026).
+  const baselineGeneratedAtMs = typeof shardIndex?.generatedAt === "string"
+    ? Date.parse(shardIndex.generatedAt)
+    : Number.NaN;
+  const baselineBatchNumber = shardIndex?.health?.batchIndex;
+  const collectBatchIndexes = opts.batchOverride !== undefined
+    ? [batchIndex]
+    : sourceBatchIndexesSinceBaseline({
+        baselineGeneratedAtMs,
+        baselineBatchIndex:
+          typeof baselineBatchNumber === "number" && Number.isInteger(baselineBatchNumber)
+            ? baselineBatchNumber - 1
+            : null,
+        nowMs: Date.parse(collectedAt),
+      });
+  const collectBatchSet = new Set(collectBatchIndexes);
+  const sources = allSources.filter((_, i) => collectBatchSet.has(i % SOURCE_BATCHES));
+  if (collectBatchIndexes.length > 1) {
+    console.log(
+      `[worker] collecting batches ${collectBatchIndexes.map((index) => index + 1).join(", ")} since the last data commit (${sources.length} of ${allSources.length} sources)`,
+    );
+  }
   let priorEntries: NormalizedEntry[] = [];
   let previousBodyPendingIds: string[] = [];
   let previousChatRepairIds: string[] = [];
@@ -1894,7 +1998,19 @@ export async function runHarness(
   const archiveUpdateEntries = selectArchiveUpdateEntries(existingPayload, indexEntries);
   const indexUnchanged = !jsonContentDiffers(existingJson, json);
   const bodiesChanged = bodyShardChanges.length > 0;
-  const noDataChanges = indexUnchanged && !bodiesChanged;
+  const baselineUrls = new Set((existingPayload?.entries ?? []).map((entry) => entry.url));
+  const newEntryCount = indexEntries.filter((entry) => !baselineUrls.has(entry.url)).length;
+  const dataCommitDecision = decideDataCommit({
+    baselineGeneratedAtMs,
+    nowMs: Date.parse(payload.generatedAt),
+    hasDataChanges: !indexUnchanged || bodiesChanged,
+    newEntryCount,
+  });
+  // R-026: a deferred run is handled exactly like a run without data changes
+  // (zero-file final snapshot CAS, effects flush, checked heartbeat). Nothing
+  // it computed is persisted on main, so the next run rebuilds the withheld
+  // difference from the main baseline, the KV caches and re-collected batches.
+  const noDataChanges = dataCommitDecision !== "commit";
   const message = `chore(data): update tech dashboard ${payload.generatedAt}`;
   // Compare ignoring `generatedAt` timestamp so unchanged runs don't churn commits.
   // Queue enqueue already happened from the finalized entry snapshot above because
@@ -1940,7 +2056,11 @@ export async function runHarness(
     publisherSnapshotSha,
   );
   if (noDataChanges) {
-    console.log("[worker] no data changes; snapshot verified");
+    console.log(
+      dataCommitDecision === "no-changes"
+        ? "[worker] no data changes; snapshot verified"
+        : `[worker] data commit deferred (${dataCommitDecision}): ${Math.round((Date.parse(payload.generatedAt) - baselineGeneratedAtMs) / 60_000)}m since the last data commit, new entries=${newEntryCount}; snapshot verified`,
+    );
     await writeHeartbeat(env, health, false, summaryEnqueued, fallbackTotal);
     return {
       changed: false,

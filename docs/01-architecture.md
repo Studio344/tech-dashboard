@@ -266,8 +266,8 @@ Arize 提言: **agent needs telemetry comparable to human developers**。
 | 項目                         | 実装                                                   |
 | ---------------------------- | ------------------------------------------------------ |
 | 各ステップの成否             | Publisher workflow + health metadata + `data/_runs/<timestamp>.json` |
-| LLM 呼出数・トークン・コスト | `data/_runs/*.json` に記録                             |
-| Collector 別の収集件数       | 同上、ダッシュボードに `/status` ページで可視化        |
+| LLM 呼出数・トークン・コスト | 要約生成の呼出数とトークンは summarizer Worker が Workers Logs に記録し、GitHub Actions「Diagnose Cloudflare」で集計 ([README](../README.md#要約生成のトークン使用量))。本文・記事対話の分と金額は未記録 |
+| Collector 別の収集件数       | ローカルの `npm run collect` が `data/_runs/<timestamp>.json` に記録。`/status` は `data/index.json` の `health` にある収集の成否を表示 |
 | 失敗率 / リトライ            | Publisher run metadata と collector 側 retry で把握    |
 | 異常検知                     | 前日比 ±50% 以上の変動で Slack/Discord 通知 (将来)     |
 

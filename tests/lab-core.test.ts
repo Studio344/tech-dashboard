@@ -29,6 +29,14 @@ describe("lab archive readers", () => {
   it("rejects bytes that are neither gzip nor zip instead of guessing", () => {
     expect(() => readArchive(Buffer.from("<html>rate limited</html>"))).toThrow(ArchiveError);
   });
+
+  it("reads a bare executable only when told to, and refuses anything else as raw", () => {
+    const elf = Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.from("--serve ACME_HOME")]);
+    const corpus = readArchive(elf, { rawName: "acme-linux-amd64" });
+    expect(corpus.files.map((file) => file.path)).toEqual(["acme-linux-amd64"]);
+    expect(() => readArchive(elf)).toThrow(ArchiveError);
+    expect(() => readArchive(Buffer.from("<html>Not Found</html>"), { rawName: "acme-linux-amd64" })).toThrow(ArchiveError);
+  });
 });
 
 describe("lab exact counter", () => {

@@ -141,7 +141,7 @@ export async function listVersions(source: ArtifactSource, options: FetchOptions
     }
     return out;
   }
-  if (source.kind === "github-tag") {
+  if (source.kind === "github-tag" || source.kind === "github-release-asset") {
     // Anonymous git read of a public repository; needs no API access.
     const text = execFileSync(
       "git",
@@ -205,6 +205,11 @@ export async function resolveArtifactUrl(
   if (source.kind === "github-tag") {
     const tag = source.tagTemplate.replaceAll("{version}", version);
     return `https://codeload.github.com/${source.repo}/tar.gz/refs/tags/${encodeURIComponent(tag)}`;
+  }
+  if (source.kind === "github-release-asset") {
+    const tag = source.tagTemplate.replaceAll("{version}", version);
+    const asset = source.asset.replaceAll("{version}", version);
+    return `https://github.com/${source.repo}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(asset)}`;
   }
   if (source.kind === "pypi") {
     const url = `https://pypi.org/pypi/${source.package}/${version}/json`;

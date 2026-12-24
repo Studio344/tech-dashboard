@@ -33,6 +33,7 @@ import type {
   ArtifactVersionInfo,
   Claim,
   ClaimCheck,
+  Corroboration,
   ClaimKind,
   Evidence,
   ProductConfig,
@@ -108,6 +109,12 @@ function scanSide(
       schemaFiles: compile(artifact.schemaFiles),
     }),
   };
+}
+
+/** File name a raw (single-file) artifact is read under. */
+export function rawName(artifact: ArtifactConfig): string | undefined {
+  if (artifact.format !== "raw") return undefined;
+  return artifact.source.kind === "github-release-asset" ? artifact.source.asset.replaceAll("{version}", "VERSION") : artifact.id;
 }
 
 function buffers(corpus: Corpus): Uint8Array[] {
@@ -294,7 +301,9 @@ function tokenClaims(
     };
     if (check.type === "definition") {
       // The literal spelling is absent from the other version too (gate above).
-      claim.corroboration = [{ type: "string-count", needle: entry.name, old: oldCount, new: newCount }];
+      claim.corroboration = [
+        { artifact: artifact.id, type: "string-count", needle: entry.name, old: oldCount, new: newCount },
+      ];
     }
     claims.push(claim);
   }
@@ -482,8 +491,9 @@ export async function runPair(
   for (const artifact of ordered) {
     const oldArchive = await load(artifact, from);
     const newArchive = await load(artifact, to);
-    const oldSide = scanSide(product, artifact, readArchive(oldArchive.bytes), oldArchive.url);
-    const newSide = scanSide(product, artifact, readArchive(newArchive.bytes), newArchive.url);
+    const read = { rawName: rawName(artifact) };
+    const oldSide = scanSide(product, artifact, readArchive(oldArchive.bytes, read), oldArchive.url);
+    const newSide = scanSide(product, artifact, readArchive(newArchive.bytes, read), newArchive.url);
     artifacts.push({ old: oldSide.info, new: newSide.info });
     let tokens = tokenClaims(product, artifact, to, oldSide, newSide, funnel);
     if (artifact.firstPartySource === true) {
@@ -534,7 +544,8 @@ export async function runPair(
       continue;
     }
     const [keep, other] = BASIS_RANK[claim.basis] > BASIS_RANK[existing.basis] ? [claim, existing] : [existing, claim];
-    keep.corroboration = [...(keep.corroboration ?? []), other.check];
+    const agreeing: Corroboration[] = [{ artifact: other.artifact, ...other.check }, ...(other.corroboration ?? [])];
+    keep.corroboration = [...(keep.corroboration ?? []), ...agreeing];
     keep.evidence = [...keep.evidence, ...other.evidence];
     if (keep !== existing) {
       merged[merged.indexOf(existing)] = keep;
@@ -566,6 +577,7 @@ export async function runPair(
     claims: merged,
     funnel: { rawCandidates: funnel.rawCandidates, rejected: funnel.rejected, published: merged.length },
   };
-  if (options.publishedAt) report.publishedAt = options.publishedAt;
+  const publishedAt = options.publishedAt ?? ("publishedAt" in notes ? notes.publishedAt : undefined);
+  if (publishedAt) report.publishedAt = publishedAt;
   return report;
 }

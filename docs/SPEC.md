@@ -80,8 +80,11 @@
 ### 2.3 手動トリガ
 
 ```bash
-# production publisher
+# production publisher (毎時と同じ増分run。full_reconcileの既定値はfalse)
 gh workflow run publisher.yml -f dry_run=false
+
+# full reconciliationは明示する
+gh workflow run publisher.yml -f dry_run=false -f full_reconcile=true
 
 # data、Queue、KV、GitHub refを変更しない確認
 gh workflow run publisher.yml -f dry_run=true
@@ -347,7 +350,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 1. collect       各 collector 並列実行 → raw entries
 2. normalize     URL 正規化 / CJK 検出 / タイトル分離
 3. dedupe        tracking query を除いた canonical URL key で重複排除
-4. per-source    重要度と鮮度で最大 50 件/ソースにキャップ
+4. per-source    最大 50 件/ソースにキャップ。直近 7 日の新着を tier 別の新着枠 (cap の 40% / 20% / 10%) で先に確保し、残りを重要度と鮮度で選ぶ (`worker/src/source-selection.ts`)
 5. sort          publishedAt 降順で INDEX_LIMIT まで
 6. cache-lookup  OIDC bridge 経由で KV の既存要約/本文を per-URL key で取得
 7. fallback      summary 空欄を deterministic fallback で埋める。body filler は作らない

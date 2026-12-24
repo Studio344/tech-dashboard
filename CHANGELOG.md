@@ -61,6 +61,13 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
 - 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
 
+## 2026-12-24
+
+### 変更
+
+- 毎時の Publisher run が full reconciliation (typecheck、全 unit、Astro + Pagefind build、E2E、約 7 分) になっていた問題を直しました。bridge の Cron dispatch が input を送らず、`full_reconcile` の既定値 `true` を引き継いでいたためです。dispatch は `dry_run=false` と `full_reconcile` を毎回明示し、毎時は増分 gate だけ、02:17 UTC 以降の最初の dispatch だけ full reconciliation にします (同日に reconcile run が既にあれば繰り返さず、起動できなければ 08:17 UTC まで次の tick へ持ち越します)。`workflow_dispatch` の `full_reconcile` の既定値は `false` になり、手動の full reconciliation は `-f full_reconcile=true` の明示が必要です。収集・変更検知・data commit・effects flush はどちらの mode でも同じです。`.github/workflows/publisher.yml` と `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。毎時 run は main への反映時点で増分になります (既定値の変更による)。bridge が full reconciliation を dispatch するのは bridge の deploy 後で、それまでの毎日の full reconciliation は GitHub 側の `17 2 * * *` schedule だけが担います。
+- 公式ブログなどの新着記事が掲載されない問題を直しました。1 ソースの掲載枠 (既定 50 件) が埋まっていると、枠の選抜が重要度を最優先するため、まだ要約されておらず重要度が仮の 1 のままの新着は、要約済みで重要度 2〜3 の既存記事に必ず負けていました。掲載されないので要約もされず、重要度も付かないままでした (2026-12-23 時点で OpenAI Blog の最新掲載は 8 月 12 日、収集自体は成功)。各ソースの直近 7 日の新着を、枠の一部 (tier 1 は 40%、tier 2 は 20%、tier 3 は 10%) で先に確保し、残りを従来どおり重要度と鮮度で選びます。research カテゴリの上限 (120 件) でも同じ新着を先に残します。全体の上限 (2,000 件)、ソースごとの枠、1 回の実行で要約 Queue に送る件数の上限は変えていません。フィードに日付が無い記事と、要約の根拠ゲートを通らない記事は新着枠の対象外です。`worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+
 ## 2026-12-23
 
 ### 追加

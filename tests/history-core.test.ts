@@ -203,6 +203,38 @@ describe("archive-core", () => {
     });
   });
 
+  it("別 source の id と別の月で戻った記事も、最初の id のまま最終月の 1 件にまとめる", () => {
+    const first = fixtureEntry({
+      id: "blog-id",
+      source: "openai-blog",
+      url: "https://openai.com/index/example/",
+      archiveTier: "warm",
+      publishedAt: "2026-03-24T00:00:00.000Z",
+      collectedAt: "2026-03-25T00:00:00.000Z",
+    });
+    const returned = fixtureEntry({
+      id: "news-id",
+      source: "openai-news",
+      url: "https://openai.com/index/example/?utm_source=rss",
+      archiveTier: "hot",
+      publishedAt: "2026-04-20T00:00:00.000Z",
+      collectedAt: "2026-04-21T00:00:00.000Z",
+    });
+
+    const reconciled = reconcileArchiveMonths([
+      { month: "2026-03", entries: [first] },
+      { month: "2026-04", entries: [returned] },
+    ]);
+
+    expect([...reconciled.keys()]).toEqual(["2026-04"]);
+    expect(reconciled.get("2026-04")).toHaveLength(1);
+    expect(reconciled.get("2026-04")?.[0]).toMatchObject({
+      id: "blog-id",
+      source: "openai-blog",
+      archiveTier: "hot",
+    });
+  });
+
   it("collection-time fallback より明示された公開日を優先する", () => {
     const explicit = fixtureEntry({
       id: "same-entry",

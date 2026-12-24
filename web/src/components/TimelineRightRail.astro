@@ -44,6 +44,33 @@ const updatedLabel =
 <aside class="right home-right" aria-label={label}>
   {/* Optional leading panels (the home page puts its Daily Summary here). */}
   <slot />
+  {/* Chip row of the same trending topics, for the home page at <=1180px,
+      where the side cards below are hidden and this column folds into the
+      main column (portal.css). Hidden everywhere else. */}
+  {tags.length > 0 && (
+    <nav class="narrow-topics" aria-labelledby="narrow-topics-title">
+      <h3 class="narrow-topics-title" id="narrow-topics-title">
+        <span class="i18n-ja">話題のトピック</span>
+        <span class="i18n-en" lang="en">Trending topics</span>
+      </h3>
+      <span class="narrow-topics-scope">
+        <span class="i18n-ja">数字は直近{TOPIC_TAG_WINDOW_DAYS}日のソース数</span>
+        <span class="i18n-en" lang="en">Sources in the last {TOPIC_TAG_WINDOW_DAYS} days</span>
+      </span>
+      <ul class="narrow-topics-chips" role="list">
+        {tags.map((t) => (
+          <li>
+            <a class="narrow-topic-chip" href={tagHref(t.tag)}>
+              #{t.tag}
+              <span class="c" data-topic-sources={t.sourceCount}>
+                {t.sourceCount}<span class="visually-hidden"><span class="i18n-ja">ソース</span><span class="i18n-en" lang="en"> sources</span></span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
   {tags.length > 0 && (
     <div class="side-card">
       <h3 class="right-title">

@@ -193,7 +193,7 @@ in-place session では branch と index が全 turn で共有されます。Git
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) は **検証目的のみ**で、デプロイは行いません。main/develop pushと両branch向けPRでbranch-flow gateを実行し、feature→mainを拒否します。push / PR ごとに dependency audit (soft gate) + `typecheck + npm test + npm run build:web + npm run test:e2e` を実行し、Cloudflare Pages の build 失敗を事前に検知します。
 
-develop は毎時の生成dataを受け取らないため、develop pushとPRのCIは `scripts/ci-current-data.mjs` でremote mainの**同一immutable SHA**から `index`、`bodies`、全archive月とindex、`stats`、公開承認manifestをpinします。unit・Web build・E2Eは同じartifactを検証し、PR自身の`data/updates/_index.json`は保持します。mainのindexが36時間を超えて古い場合やPRが生成dataを意図的に変更した場合は上書きせず失敗します。main pushのCIはそのcommit自身のdataを検証します。`ALLOW_STALE_DATA=1`はCIで使いません。
+develop は Publisher の生成dataを受け取らないため、develop pushとPRのCIは `scripts/ci-current-data.mjs` でremote mainの**同一immutable SHA**から `index`、`bodies`、全archive月とindex、`stats`、公開承認manifestをpinします。unit・Web build・E2Eは同じartifactを検証し、PR自身の`data/updates/_index.json`は保持します。mainのindexが36時間を超えて古い場合やPRが生成dataを意図的に変更した場合は上書きせず失敗します。main pushのCIはそのcommit自身のdataを検証します。`ALLOW_STALE_DATA=1`はCIで使いません。
 
 通常の GitHub review と任意の code review / security review は、変更リスクに応じて引き続き利用できます。ただし session 固有の承認コメントや repository variable を使う専用 clearance は CI / merge の必須条件にしません。
 
@@ -241,7 +241,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 通常運用では GitHub Actions Publisher が `data/index.json`、`data/bodies-[0-3].json`、`data/archive/*`、`data/stats.json` を検証して main に commit し、Cloudflare Pages の Git Integration が更新を検知してサイトを build / deploy します。初回移行に限り同一main SHAの旧 `data/bodies.json` から全件を4 shardとindexのSHA-256 inventoryへ同一data-only commitで移し、旧sourceは変更・削除しません。Queue / KV effects は data 検証と push の成功後だけ、GitHub Actions OIDC で認証した Free bridge へ送信します。
 
 ```
-[GitHub Actions Publisher] ──毎時 (6 batchローテーション)──→ [data-only commit]
+[GitHub Actions Publisher] ──毎時実行、commitは2〜3時間に1回──→ [data-only commit]
   │ (収集 + schema/impact/CAS gate)                        │ push to main
   │                                                        ↓
   ├── GitHub OIDC → [Cloudflare Free bridge]     [Cloudflare Pages Git Integration]
@@ -435,6 +435,8 @@ npx wrangler deploy
 ```
 
 Publisher workflow は `0 * * * *` (毎時) で起動し、`17 2 * * *` (毎日 02:17 UTC / 11:17 JST) にfull reconciliationを追加実行します。registry の有効 source を 6 バッチでローテーション収集するため、**個別 source の再収集はおおむね 6 時間周期**です。runner は開始時に checkout と remote main の HEAD SHA を一致確認し、その immutable SHA から publisher contract、index、bodies、archive、stats を読みます。生成後に main が進んでいれば stale snapshot の commit と effects flushを中止し、次 run へ持ち越します。
+
+**実行は毎時ですが、main への data commit は間引きます** (R-026、2026-12-24)。data commit 1 件ごとに Cloudflare Pages が全ページを再 build するためです。直前の data commit (`data/index.json` の `generatedAt`) から 2 時間未満の run は commit しません。2 時間以上経ち、main に無い URL の記事が 1 件以上あれば commit します。新着が無い場合は 3 時間以上経ち、差分がある時だけ commit します。サイトの更新はおおむね 2〜3 時間に 1 回になります。commit を見送った run も snapshot の確認と Queue / KV effects の flush は行うため、要約と本文の生成は毎時進みます。見送った run が集めた記事は main に残らないので、各 run は直前の data commit 以降の全 batch を取り直します (commit を見送った直後の run は 2〜4 batch 分を収集します)。間隔は `worker/src/index.ts` の `DATA_COMMIT_MIN_INTERVAL_MS` / `DATA_COMMIT_QUIET_INTERVAL_MS` だけで決まり、workflow input や repository variable では変えられません。
 
 **起動は Cloudflare Cron Trigger から行います。** GitHub の `schedule` イベントはこのリポジトリで大きく遅延・間引きされ(2026-08-30〜09-13 は 1 日 24 回中 5〜9 回、開始時刻は 0〜59 分に均等に分散)、サイトの更新が平均 3 時間おきになっていました。bridge Worker (`tech-dashboard-harness`) の `*/30 * * * *` Cron が `worker/src/publisher-dispatch.ts` を実行し、最新の Publisher run(event 問わず)が実行中・待機中でなく、かつ 50 分以上前に作成されていれば `workflow_dispatch` で main を起動します。GitHub 側の遅れた schedule run はタイマーをリセットするだけなので実行が積み重ならず、約 1 時間に 1 回に揃います。dispatch は毎回 `dry_run=false` と `full_reconcile` を明示して送ります。毎時は `full_reconcile=false` (data 差分 gate だけ) で、02:17 UTC 以降の最初の dispatch だけ `full_reconcile=true` (full reconciliation) にします。その日の 02:17 UTC 以降に `Publisher / reconcile` の run (GitHub 側の `17 2 * * *` schedule や手動実行を含む) が既にあれば繰り返しません。lookup 失敗・dispatch 失敗・実行中 run で起動できなかった場合は 08:17 UTC まで次の tick へ持ち越します。input なしの `workflow_dispatch` は増分 run です (`full_reconcile` の既定値は `false`)。この Cron は HTTP 呼び出し最大 2 回だけで KV / Queue / harness を使わないため、Workers Free の 10ms CPU 上限(LL-200)内に収まります。
 

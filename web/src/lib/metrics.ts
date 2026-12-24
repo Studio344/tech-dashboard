@@ -143,7 +143,11 @@ export function buildDashboardMetrics(now = new Date()): DashboardMetrics {
         ? WORKER_HEALTH.summaryQueueSnapshotStage
         : null,
     summaryQueueCandidates: WORKER_HEALTH?.enqueueCandidates ?? 0,
-    summaryQueueBacklog: WORKER_HEALTH?.summaryQueueBacklog ?? WORKER_HEALTH?.fallbackTotal ?? fallback.fallbackEntries,
+    // Entries in the retry cooldown are not enqueued, but they still wait for a
+    // summary: without them the site would say "queue clear" too early.
+    summaryQueueBacklog: WORKER_HEALTH?.summaryQueueBacklog !== undefined
+      ? WORKER_HEALTH.summaryQueueBacklog + (WORKER_HEALTH.summaryQueueCooldownCount ?? 0)
+      : WORKER_HEALTH?.fallbackTotal ?? fallback.fallbackEntries,
     summaryQueueEnqueued: optionalMetric(WORKER_HEALTH?.summaryQueueEnqueued),
     summaryQueueDrainEstimateHours: WORKER_HEALTH?.summaryQueueDrainEstimateHours ?? 0,
     bodyQueueMode: typeof WORKER_HEALTH?.bodyQueueMode === "string"

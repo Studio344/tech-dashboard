@@ -767,7 +767,7 @@ console.log('no summaryJa:', noSumJa, 'no body:', noBody);
 ### LL-080: Repeated summarizer retries need producer-side cooldown
 - **Incident**: Production health repeatedly showed `recentIssue=true` for the same Zenn URLs with `Error: incomplete summary`, while the harness kept enqueueing new summary jobs every cron and `summaryQueueBacklog` stayed high or grew.
 - **Root cause**: The summarizer recorded the latest retry in `summarizer.issue.v1`, but the harness producer did not read that issue before selecting the next queue batch. The same URL could therefore be selected again in the next cap-sized window even though the latest attempt had just failed.
-- **Mitigation**: Harness queue selection reads the recent summarizer retry issue and temporarily excludes that URL via a short `SUMMARY_RETRY_COOLDOWN_MS` cooldown. The excluded count is exposed as `summaryQueueCooldownCount` in heartbeat health. The summarizer still retries later, but the producer keeps other fallback jobs moving meanwhile.
+- **Mitigation**: Harness queue selection reads the recent summarizer failures and temporarily excludes those URLs via a short `SUMMARY_RETRY_COOLDOWN_MS` cooldown (only the latest URL until LL-504). The excluded count is exposed as `summaryQueueCooldownCount` in heartbeat health. The summarizer still retries later, but the producer keeps other fallback jobs moving meanwhile.
 - **Lesson**: Queue retry state should feed back into producer selection. Otherwise one pathological URL can create noisy health warnings and consume queue capacity while unrelated fallback entries wait.
 
 ### LL-081: テストのノイズ検出語と registry の excludeKeywords を単一ソース化する
@@ -3339,3 +3339,9 @@ console.log('no summaryJa:', noSumJa, 'no body:', noBody);
 - **根本原因**: `commercialPlanProfile`の地域判定が出典全文の`日本`・`米国`を拾い、「日本語」「日本円」「米国太平洋時間」「日本のCEO」をプランの対象地域として要約にも要求した。忠実な要約はその国名を書かないため毎回落ちた。地域を要求された6記事のうち、実際に対象地域を持つインド向け2記事だけが通っていた。consumerは同じプロンプトで2回試し、Queueが2回redeliverした後DLQへ送り、Publisherは毎時同じ記事を再enqueueした (cooldownはissue markerの1 URLだけ)。
 - **対策**: 地域は言語・通貨・時間帯の複合語を除き、プラン・料金語の前後48文字にあるときだけ対象地域とする。consumerは落ちた検証のコードをerrorと作り直しのプロンプトに入れ、作り直しても検証で落ちる要約は保存せずackして`status: "rejected"`を記録する。Publisherのcooldownは`rejected`も対象にする。空・parse不能の出力とAPIエラーは従来どおりretryとDLQに残す。
 - **教訓**: 決定的な検証で落ちるjobをredeliverしても結果は変わらず、consumerのいないDLQは誰も読まない。落ちた理由をコードで残し、再試行の経路を1つ (Publisherの再enqueue) に絞る。語の一致だけで事実profileを作る検証は、実データで「要求された件数」と「通った件数」を数えて誤検知を確かめる。
+
+### LL-504: 失敗の印は全件に持たせ、印を書けない失敗は印に頼らず止める
+- **事象**: 要約の無駄な生成を調べると、(1) 2時間のcooldownが直近に失敗した1 URLにしか効かず、同じ時間帯に失敗した他の記事は次の毎時runで再投入された。(2) KVの日次書き込み上限に当たった要約は生成後に捨ててackし、待ちがないため上限解除まで毎時作り直しえた。(3) consumerは「producerが確認済み」という前提で保存済み要約を見ずに生成したが、producerが読むのは`KV_LOOKUP_CAP`件だけで、窓の外の記事と処理待ちの重複jobは未確認のまま届いた。
+- **根本原因**: `summarizer.issue.v1`は`/health`用に最新1件を上書きする印で、cooldownの記録を兼ねていた。上限到達時の`deferred`の印も同じKVへ書くため、必要な時にだけ必ず書けなかった。
+- **対策**: 印に`recentFailures`を持たせ、書き込み回数を増やさず全件を残す (`worker/src/summary-cooldown.ts`)。cooldown中のURLはenqueueしないがKVは読み、retryで保存された要約をすぐ取り込む。上限到達はisolateのメモリで覚えて00:00 UTCまで生成しない。consumerは生成前に`isUsableSummaryCacheEntry` (producerと同じ判定) でKVを確かめる。cooldownで空いた共有枠は本文jobに渡さない。
+- **教訓**: 障害Xを記録する印を、Xで使えなくなる保存先に置かない。「最新1件」の表示用の記録を、対象ごとの制御に流用しない。費用のかかる処理は、producerの確認を信用せず実行の直前に自分で確かめる。片方のjobを止めて空いた共有枠が、別の有料jobに使われないかも数える。

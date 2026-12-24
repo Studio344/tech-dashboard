@@ -330,6 +330,13 @@ describe("production health topology", () => {
     expect(withQueue(87, "disabled").errors).toEqual([]);
     expect(withQueue(undefined).errors).toEqual([]);
     expect(summaryQueueStall({ queueMode: "enabled", queueCap: 0, summaryQueueBacklog: 9 })).toBeNull();
+    // Entries cooling down after a failure are still waiting for a summary.
+    const cooling = (summaryQueueBacklog: number | undefined, summaryQueueCooldownCount: number) =>
+      summaryQueueStall({ queueMode: "enabled", queueCap: 35, summaryQueueBacklog, summaryQueueCooldownCount });
+    expect(cooling(10, 60)?.severity).toBe("error");
+    expect(cooling(0, 36)?.severity).toBe("warning");
+    expect(cooling(5, 30)).toBeNull();
+    expect(cooling(undefined, 90)).toBeNull();
   });
 
   it("requires the public deployment to expose the committed index snapshot", () => {

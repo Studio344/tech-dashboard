@@ -219,10 +219,13 @@ export function needsGeneratedContent(
  * required — the summary-only summarizer (LL-106) writes empty bodies on
  * purpose, and requiring a body here re-enqueued every already-summarized
  * entry forever (LL-107).
+ *
+ * The summarizer asks the same question before it generates, so both sides
+ * agree on whether a stored summary makes a job unnecessary.
  */
 export function isUsableSummaryCacheEntry(
-  hit: CacheEntry | undefined,
-  entry: NormalizedEntry,
+  hit: CacheEntry | null | undefined,
+  entry: SummaryJob["entry"],
   publisherContractFingerprint?: string,
 ): boolean {
   return Boolean(

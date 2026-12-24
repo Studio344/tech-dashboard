@@ -108,6 +108,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 | 05  | [AI Scrum Harness 適用設計](docs/05-ai-scrum-harness.md)                | Orchestrator / サブエージェント運用方針      |
 | 06  | [Worker 分割設計](docs/06-worker-split-design.md)                       | Free publisher、OIDC bridge、Queue 分離、publisher contract |
 | 07  | [Fully-free incremental serving shadow](docs/07-incremental-serving-shadow.md) | detail-only増分生成、R2/D1 shadow、無料枠、cutover/rollback gate |
+| 08  | [cold 記事の個別URLの扱い (提案・未承認)](docs/08-cold-article-links.md) | ページの無くなった記事のリンクを月別アーカイブへ送る案 |
 | 02c | [ユーザカスタマイズ](docs/02-customization.md)                          | OPML / YouTube / HN クエリの追加方法         |
 
 モック: [`docs/mockups/`](docs/mockups/) (mockup-D が確定デザイン)
@@ -446,7 +447,7 @@ Publisher workflow は `0 * * * *` (毎時) で起動し、`17 2 * * *` (毎日 
 
 Claude API の要約は `worker-summarizer/` が 1 message / invocation で生成し、per-URL KV cacheに保存します。Queue consumerは summary-only contract (`titleJa + summaryJa + summaryEn`) で、`SUMMARIZE_TIMEOUT_MS=120000`、`SUMMARIZE_MAX_TOKENS=16000` (思考込み) とします。本文は `data/bodies-0.json`〜`data/bodies-3.json` に分離し、同じ記事IDは常に同じshardへ入ります。evergreen、importance 2/3、直近30日の保持gateとは別に、**合計18,000,000 bytes (hard 20,000,000)・各shard 9,000,000 bytes (hard 10,000,000)** を実serial化で測り、importance 1 → 2 → 3 → evergreen の順に決定論的にpruneします。evergreenは最後にpruneされますが免除ではありません (LL-411)。Publisher、Web build、手動data migrationは4 shardの完全性、index.healthの保存modeと**実ファイルbytes**のSHA-256 inventoryを検証します。移行前だけ旧単一ファイルをWebが読み、indexが4 shardを宣言した後は全shardが消えても旧本文へfallbackしません。旧単一ファイルは凍結して復旧用に残します。旧9MBのbudget-evicted IDは初回移行時に解除し、新しい枠内で通常のbounded Queueへ戻します。
 
-異なるfeedが同じcanonical URLの記事を収集した場合、Publisherとarchiveの統合は内容を新しい方から取りつつ、ID・収集元・カテゴリーは既に公開済みの行を保ちます(`withEstablishedIdentity`、記事URL `/e/<id>/` を動かさないため)。過去に入れ替わった旧IDは`web/functions/_shared/entry-id-redirects.data.ts`(`scripts/generate-entry-id-redirects.mjs`で生成するTypeScriptモジュール。Pages FunctionsのバンドラがJSON import属性を扱えない場合があるためJSONにしない)により、そのIDのページが無いときだけ現IDへ301します。保持する収集元のfilterが新しい本文を落とす場合など、それでも勝者IDが変わる場合、Publisherは前回indexと今回の保持対象をcanonical URLで照合し、現在のshardにある検証済み本文・JA/ENの6発言対話・model・生成日時を新IDへ移してから旧IDをpruneします。両IDに異なる有効なrecordがあれば任意の優先順位で片方を捨てず、data publishをfail-closedで停止します。本文Queueが停止中でも安全なID移行はshardへ保存します。最終保持対象にいない記事の本文は従来どおりpruneし、凍結済み旧ファイルを自動fallbackや再生の入力にはしません。手動の`noise:clean`も同じID移行・衝突判定を共有します。
+異なるfeedが同じcanonical URLの記事を収集した場合、Publisherとarchiveの統合は内容を新しい方から取りつつ、ID・収集元・カテゴリーは既に公開済みの行を保ちます(`withEstablishedIdentity`、記事URL `/e/<id>/` を動かさないため)。過去に入れ替わった旧IDは、そのIDのページが無いときだけ、`web/redirects/entry-id-redirects.data.ts`の表に従って現IDへ301します。表は`npm run redirects:refresh`で更新します (手順は下の「記事IDの転送表」)。Pages FunctionsのバンドラがJSON import属性を扱えない場合があるため、JSONではなくTypeScriptモジュールにしています。掲載から外れた記事を別の収集元が拾い直した場合、Publisherは掲載中の記事としか照合しないため、掲載側のIDは新しくなります (archive側は元のIDのまま)。旧IDのページがarchive側に残っていなければ、次に表を更新してreleaseするまで旧IDは404になります。保持する収集元のfilterが新しい本文を落とす場合など、それでも勝者IDが変わる場合、Publisherは前回indexと今回の保持対象をcanonical URLで照合し、現在のshardにある検証済み本文・JA/ENの6発言対話・model・生成日時を新IDへ移してから旧IDをpruneします。両IDに異なる有効なrecordがあれば任意の優先順位で片方を捨てず、data publishをfail-closedで停止します。本文Queueが停止中でも安全なID移行はshardへ保存します。最終保持対象にいない記事の本文は従来どおりpruneし、凍結済み旧ファイルを自動fallbackや再生の入力にはしません。手動の`noise:clean`も同じID移行・衝突判定を共有します。
 
 **移行の検証・release順序:** `node --import tsx scripts/verify-body-shard-migration.mts --main-sha <git ls-remoteで得た40桁のmain SHA> --measure-pack` は同一immutable mainのlegacy record全件を投影し、本文・6発言chat・model・生成日時を含む各recordのSHA-256と集合を照合します。`--measure-pack`は直近13 snapshotを**リポジトリ外の2つの一時git repoだけ**で再生し、両方へ`git gc`してpack sizeを比較します (試算であり実repoの将来容量ではない)。旧sourceを消さず、初回の承認済みPublisher runが4 shardとindex healthを**1つのCAS commit**で生成し、次runから本文を取り込みます。PRはdevelopへ統合してもproduction Workerをdeployしません。別途承認したdevelop→main releaseではR-027に従いQueue consumer→旧in-flight drain→main merge→旧writer停止確認→別承認のFree bridge更新→Publisher・Pagesのread-back順です。新shardのlossless parityとproduction build成功を確認するまで旧 `data/bodies.json` は削除しません。rollback時も新規本文を失う旧9MB版へ黙って戻さず、最新main SHAのshardを検証したうえで別の承認済み復旧手順を取ります。Cloudflare accountのbuild件数・費用はローカル計測から断定しません。
 
@@ -488,10 +489,27 @@ fingerprint を変える変更はまずdevelopへ統合し、production Worker�
 
 0. `npm run worker:freshness -- --ref origin/main` で 3 つの Worker(`tech-dashboard-summarizer` / `tech-dashboard-body` / `tech-dashboard-harness`)の最新 deploy がソースの最新 commit より新しいことを確認する。`STALE` の Worker は必ずこの手順で deploy する(consumer は Pages にも pre-push hook にも自動 deploy されない。2026-08-13〜09-04 は consumer が未 deploy のまま放置され、対話生成と本文長の改善が本番に届かなかった)。
 1. CI 合格済み PR head の `tech-dashboard-summarizer` と `tech-dashboard-body` を明示承認のうえ先に deployする。
-2. 旧 consumer の in-flight 処理が残っていないことを確認して PR を mergeする。
+2. 旧 consumer の in-flight 処理が残っていないことを確認し、記事IDの転送表を確認して (下記) PR を mergeする。
 3. 旧 harness が新 markerとの mismatchで data publishを停止したことを確認する。
 4. 明示承認のうえ `tech-dashboard-harness` を Free bridgeへdeployする。`wrangler deployments list` が 100% と報告した直後でも、release verifierからの `/health` が最大 60 秒ほど旧fingerprintを返すことがある。immediateな1回の応答だけで判断せず、`node scripts/verify-worker-deploy.mjs` (bounded polling、既定120s timeout / 5s interval / 3回連続一致) で観測経路の安定収束を確認してから次へ進む。これは全edge PoPの収束証明ではない。
 5. bridge `/health`、Publisher workflow、data commit、Queue drain、Pages productionを順に確認する。
+
+**記事IDの転送表 (releaseのたびに、mergeの直前):** 旧IDから現IDへの301は、mainのdata履歴から作る `web/redirects/entry-id-redirects.data.ts` で決まります。mainのdataは2〜3時間ごとに進むため、release PRをmergeする直前に、最新のdevelopで確認します。fingerprintを変えないreleaseでも同じです。
+
+```bash
+npm run redirects:refresh -- --dry-run  # CURRENT (終了コード0) ならそのまま。CHANGEDは終了コード2
+npm run redirects:refresh -- --apply    # CHANGEDの時だけ。書き換わった表はdevelopへのPRで入れる
+```
+
+`origin/main` は自動でfetchします。対応関係が同じならファイルを書き換えません。表はPublisher fingerprintの対象外なので、手順1の後に更新してもconsumerのdeployをやり直す必要はありません。
+
+普段の実行は2026-11-20以降の履歴だけを読みます。記事ページを始めた2026-05-07からの入れ替わりは一度調べて表に入れてあります。既にある行は、旧IDのページが戻った時を除いて消えません。全期間を調べ直す時は `--since 2026-05-07` を付けます (1〜2分)。
+
+出力に次の見出しがあっても、エラーではありません。転送だけでは直らないIDやURLの一覧です。古くなった記事の扱いの案は [docs/08-cold-article-links.md](docs/08-cold-article-links.md) にあります。
+
+- `Redirects whose target has no page now`: 転送先の記事ページが今は無い行 (要約待ちで、これからページができる記事も含む)
+- `Moved URLs with nowhere to go`: 転送先が無く、表に入れられないURL
+- `Left out, published under several URLs`: 複数の記事のURLで公開されたことがあるID。どの記事のものか決められないので、新しい転送には使わない (ある時だけ出る)
 
 **記事対話の互換性ガード:** 新規に採用する対話はjob由来の `publisherContractFingerprint` **と** consumerコード由来の `articleChatRevision` がreleaseとexact一致した `b:` cacheに限ります。新版body consumerは旧/無印jobの本文を処理しても新版Poko対話を作りません。通常本文とchat-only lookupで旧cacheの対話を拒否しても、既存 `data/bodies.json` のrevisionなしJA/EN6発言・実本文は維持します。本文があるが対話が無い場合は出典が十分なら本文Queueの**同じ共有上限**内で最大5件/runを修復用に再送します (`chatRepairEnqueued` / `chatRepairPendingIds`)。`bodyEnqueued`にはこの修復用body jobも含まれ、`bodyBacklog`は本文を欠く記事だけを示します。旧 `scripts/backfill-article-chats.mts --apply` の直接KV書込みは出自を証明できず拒否します。`worker-body/src/**` と `worker-summarizer/src/**` もfingerprint更新対象です。
 

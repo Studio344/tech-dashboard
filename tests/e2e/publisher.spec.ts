@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./hermetic-test.ts";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { onRequestGet as localizeArticleMetadata } from "../../web/functions/e/[id].ts";
 import { onRequestGet as localizeHomeMetadata } from "../../web/functions/index.ts";

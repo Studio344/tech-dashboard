@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { expect, test } from "./hermetic-test.ts";
 import { SITE_URL } from "../../web/src/lib/site.ts";
 
 declare global {

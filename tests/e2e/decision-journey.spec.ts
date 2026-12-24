@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./hermetic-test.ts";
 import {
   DECISION_JOURNEY_STEPS,
   DECISION_JOURNEY_VIEWPORTS,

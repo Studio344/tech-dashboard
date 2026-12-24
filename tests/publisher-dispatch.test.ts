@@ -32,7 +32,7 @@ interface Call {
 }
 
 function githubStub(options: {
-  runs?: Array<{ created_at: string; status: string }>;
+  runs?: Array<{ created_at: string; status: string; display_title?: string }>;
   runsStatus?: number;
   dispatchStatus?: number;
   throwOn?: "runs" | "dispatch";
@@ -61,18 +61,18 @@ function githubStub(options: {
 
 describe("decidePublisherDispatch", () => {
   it("dispatches when the newest run is at least the minimum gap old, or when none exists", () => {
-    expect(decidePublisherDispatch({ createdAt: minutesAgo(50), status: "completed" }, NOW).action).toBe("dispatch");
-    expect(decidePublisherDispatch({ createdAt: minutesAgo(240), status: "completed" }, NOW).action).toBe("dispatch");
-    expect(decidePublisherDispatch(null, NOW).action).toBe("dispatch");
+    expect(decidePublisherDispatch([{ createdAt: minutesAgo(50), status: "completed" }], NOW).action).toBe("dispatch");
+    expect(decidePublisherDispatch([{ createdAt: minutesAgo(240), status: "completed" }], NOW).action).toBe("dispatch");
+    expect(decidePublisherDispatch([], NOW).action).toBe("dispatch");
   });
 
   it("skips while a run is recent or still on its way", () => {
-    expect(decidePublisherDispatch({ createdAt: minutesAgo(49), status: "completed" }, NOW)).toMatchObject({
+    expect(decidePublisherDispatch([{ createdAt: minutesAgo(49), status: "completed" }], NOW)).toMatchObject({
       action: "skip",
       reason: "recent-run",
     });
     for (const status of ["queued", "in_progress", "requested", "waiting", "pending"]) {
-      expect(decidePublisherDispatch({ createdAt: minutesAgo(300), status }, NOW)).toMatchObject({
+      expect(decidePublisherDispatch([{ createdAt: minutesAgo(300), status }], NOW)).toMatchObject({
         action: "skip",
         reason: "active-run",
       });
@@ -80,15 +80,15 @@ describe("decidePublisherDispatch", () => {
   });
 
   it("does not stall on an unreadable timestamp", () => {
-    expect(decidePublisherDispatch({ createdAt: "garbage", status: "completed" }, NOW).action).toBe("dispatch");
+    expect(decidePublisherDispatch([{ createdAt: "garbage", status: "completed" }], NOW).action).toBe("dispatch");
   });
 
   it("keeps two ticks an hour down to about one run an hour", () => {
     expect(DISPATCH_CRON).toBe("*/30 * * * *");
     expect(DISPATCH_MIN_GAP_MS).toBe(50 * 60_000);
     // A run dispatched at :00 blocks the :30 tick and allows the next :00 one.
-    expect(decidePublisherDispatch({ createdAt: minutesAgo(30), status: "completed" }, NOW).action).toBe("skip");
-    expect(decidePublisherDispatch({ createdAt: minutesAgo(60), status: "completed" }, NOW).action).toBe("dispatch");
+    expect(decidePublisherDispatch([{ createdAt: minutesAgo(30), status: "completed" }], NOW).action).toBe("skip");
+    expect(decidePublisherDispatch([{ createdAt: minutesAgo(60), status: "completed" }], NOW).action).toBe("dispatch");
   });
 });
 
@@ -118,10 +118,14 @@ describe("runScheduledPublisherDispatch", () => {
     const decision = await runScheduledPublisherDispatch(ENV, { fetchImpl, nowMs: NOW, log });
     expect(decision.action).toBe("dispatch");
     expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
-      "GET https://api.github.com/repos/Studio344/tech-dashboard/actions/workflows/publisher.yml/runs?per_page=1",
+      "GET https://api.github.com/repos/Studio344/tech-dashboard/actions/workflows/publisher.yml/runs?per_page=12",
       "POST https://api.github.com/repos/Studio344/tech-dashboard/actions/workflows/publisher.yml/dispatches",
     ]);
-    expect(JSON.parse(calls[1]!.body!)).toEqual({ ref: "main" });
+    // 00:00 UTC is outside the reconcile window: an explicit incremental run.
+    expect(JSON.parse(calls[1]!.body!)).toEqual({
+      ref: "main",
+      inputs: { dry_run: "false", full_reconcile: "false" },
+    });
     expect(calls[1]!.headers.authorization).toBe("Bearer github_pat_test");
   });
 

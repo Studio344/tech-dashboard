@@ -4317,10 +4317,11 @@ test.describe("TECH Dashboard smoke", () => {
     await enBtn.click();
     await expect(page).toHaveURL(/\/en\/status\/?$/);
 
-    // Back must return to the actual previous *page* ("/"), not just undo
-    // the toggle: replaceState never pushed a history entry for it.
+    // Back must return to the actual previous *page* (Home), not just undo
+    // the toggle: replaceState never pushed a history entry for it. The
+    // reader chose English, so Home comes back at its English URL.
     await page.goBack();
-    await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/en/");
 
     await page.goForward();
     await expect(page).toHaveURL(/\/en\/status\/?$/);

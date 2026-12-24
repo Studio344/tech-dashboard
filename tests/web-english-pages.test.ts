@@ -37,7 +37,7 @@ function pageHtml(path: string, options: { social?: boolean; canonical?: boolean
   }</head><body><a href="/about/">About</a></body></html>`;
 }
 
-function html(body: string, init: ResponseInit = {}): Response {
+function html(body: BodyInit, init: ResponseInit = {}): Response {
   return new Response(body, {
     ...init,
     headers: { "Content-Type": "text/html; charset=utf-8", ETag: '"ja"', "Cache-Control": "public, max-age=0", ...init.headers },
@@ -91,6 +91,30 @@ describe("/en/ pages", () => {
     expect(body).toContain(`hreflang="en" href="${ORIGIN}/en/e/abc/"`);
     expect(body).toContain(`hreflang="x-default" href="${ORIGIN}/e/abc/"`);
     expect(body).toContain('<body><a href="/about/">About</a></body>');
+  });
+
+  // An archive month is 8 MB, and decoding it alone exceeds the CPU limit of a
+  // free Pages Function. The byte 0xFF is not UTF-8: decoding would replace it.
+  it("passes the body on as bytes, without decoding it", async () => {
+    const page = Buffer.from(pageHtml("/e/abc/", { social: true }).replace(">About<", ">\xff<"), "latin1");
+    const { response } = await get("/en/e/abc/", () => html(page));
+    const served = Buffer.from(await response.arrayBuffer()).toString("latin1");
+    expect(served).toContain(">en title</title>");
+    expect(served).toContain('<body><a href="/about/">\xff</a></body></html>');
+  });
+
+  it.each([
+    ["a Japanese title mentions the body tag", (page: string) =>
+      page.replaceAll('"ja title"', '"<body> タグの話"')],
+    ["it is longer than the part that is searched for its end", (page: string) =>
+      page.replace("</head>", `<style>/*${"あ".repeat(100_000)}*/</style></head>`)],
+  ])("localizes the whole head when %s", async (_name, change) => {
+    const page = change(pageHtml("/e/abc/", { social: true }));
+    const { response } = await get("/en/e/abc/", () => html(page));
+    const served = await response.text();
+    expect(served).toContain(">en title</title>");
+    expect(served).toContain(`<link rel="canonical" href="${ORIGIN}/en/e/abc/"`);
+    expect(served.slice(served.indexOf("</head>"))).toBe(page.slice(page.indexOf("</head>")));
   });
 
   it.each(["noindex, follow", "index, follow"])("passes robots=%s through unchanged", async (robots) => {

@@ -13,6 +13,12 @@ export interface EnglishPageContext {
   env: { ASSETS: { fetch(request: Request): Promise<Response> } };
 }
 
+const BODY_TAG = "<body";
+/** Where to look for the end of <head>, which is 33 KB at most today. */
+const HEAD_SEARCH_BYTES = 128 * 1024;
+/** One character per byte, so that an index in the text is a byte offset. */
+const byteText = new TextDecoder("latin1");
+
 /**
  * Serves `/en/<path>` from the static page at `/<path>`: same body (it already
  * carries both languages), with <html lang>, title, description, social tags
@@ -65,7 +71,16 @@ async function englishPage(
     return response.ok ? Response.redirect(baseUrl, 302) : response;
   }
 
-  const localized = localizeGeneratedMetadataHtml(await response.text(), "en");
+  // Only <head> changes, and decoding an 8 MB archive month would take several
+  // times the 10 ms CPU limit of a free Pages Function. The body tag stays with
+  // the head because localizeGeneratedMetadataHtml() stops at the last one.
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const bodyTag = byteText.decode(bytes.subarray(0, HEAD_SEARCH_BYTES)).lastIndexOf(BODY_TAG);
+  const headEnd = bodyTag < 0 ? bytes.length : bodyTag + BODY_TAG.length;
+  const localized = localizeGeneratedMetadataHtml(
+    new TextDecoder().decode(bytes.subarray(0, headEnd)),
+    "en",
+  );
   const localizedKeys = new Set(localized.localizedKeys);
   // A page without a localized title is a bare redirect stub (low-count tags,
   // /sources/), which only exists at its own URL.
@@ -76,5 +91,5 @@ async function englishPage(
   if (requiredKeys.some((key) => !localizedKeys.has(key))) {
     return localizedMetadataUnavailable();
   }
-  return englishHtmlResponse(localized.html, response);
+  return englishHtmlResponse(new Blob([localized.html, bytes.subarray(headEnd)]), response);
 }

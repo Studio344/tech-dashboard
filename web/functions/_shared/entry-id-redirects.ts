@@ -1,4 +1,6 @@
-import generated from "./entry-id-redirects.json";
+// The attribute lets Node ESM (Playwright loads this file through e/[id].ts)
+// import the JSON; wrangler's esbuild bundle accepts it as well.
+import generated from "./entry-id-redirects.json" with { type: "json" };
 
 /**
  * Old article id → current id for URLs that used to switch id between two

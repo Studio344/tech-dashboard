@@ -42,7 +42,9 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 
 | 種別 | 場所 |
 |---|---|
-| 絶対ルール / Pages 設定値 / LL | [.github/copilot-instructions.md](.github/copilot-instructions.md) |
+| 絶対ルール (常時読み込む要点、R-001 / R-027 全文) | [.github/copilot-instructions.md](.github/copilot-instructions.md) |
+| 絶対ルールの詳細 / Pages 設定値 | [docs/rules/README.md](docs/rules/README.md) |
+| Lessons Learned (LL-xxx) | [docs/lessons/README.md](docs/lessons/README.md)。静的検査は `node scripts/lesson-checks.mjs check` |
 | 自動化アーキテクチャ決定の経緯 | `/memories/repo/automation-decision.md` |
 | Publisher cron / quality gate | [.github/workflows/publisher.yml](.github/workflows/publisher.yml) |
 | Free bridge / Queue / KV binding | [worker/wrangler.toml](worker/wrangler.toml) |
@@ -255,7 +257,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 > **Workers Static Assetsへの次段階**: 同じ検証済みartifactを1回だけdeployする構成は、repository側のdual-publish/preview/rollback契約と、least-privilege Cloudflare API token・custom-domain parityの外部設定を別PRで検証してから切り替えます。このsliceは新しいCloudflare resource/secretを要求せず、現行productionを上書きしません。
 
-> **構成決定の経緯**: 旧 `tech-dashboard` プロジェクトは Direct Upload 型で Git Integration へ切替不可だったため、いったん削除して同名で Git Integration 付きの新プロジェクトを再作成済みです (詳細は [.github/copilot-instructions.md](.github/copilot-instructions.md) の R-001 / LL-001)。
+> **構成決定の経緯**: 旧 `tech-dashboard` プロジェクトは Direct Upload 型で Git Integration へ切替不可だったため、いったん削除して同名で Git Integration 付きの新プロジェクトを再作成済みです (詳細は [.github/copilot-instructions.md](.github/copilot-instructions.md) の R-001 と [docs/lessons/deploy-cloudflare.md](docs/lessons/deploy-cloudflare.md) の LL-001)。
 
 ### 1. Cloudflare Pages (サイトビルド + デプロイ)
 

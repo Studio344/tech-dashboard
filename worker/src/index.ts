@@ -31,6 +31,7 @@ import {
 } from "../../harness/pipeline/source-grounding.ts";
 import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
 import { applyDeterministicContentFallback } from "./content-fallback.ts";
+import { selectIndexEntries } from "./source-selection.ts";
 import {
   DEFAULT_OG_BUDGET_PER_RUN,
   enrichOgImages,
@@ -1322,56 +1323,22 @@ export async function runHarness(
     console.log(`[worker] source keyword filters removed ${filteredByCurrentRules} prior merged entries`);
   }
 
-  // 2) Cap per source (importance-aware for high-volume sources) then sort newest-first then cap to INDEX_LIMIT.
-  const PER_SOURCE_CAP = 50;
-  // Per-category cap: categories that would otherwise dominate the index
-  // get an additional ceiling applied after per-source capping.
-  const CATEGORY_CAPS: Partial<Record<string, number>> = {
-    research: 120,
-  };
-  const bySource = new Map<string, NormalizedEntry[]>();
-  for (const e of qualityFiltered) {
-    const arr = bySource.get(e.source) ?? [];
-    arr.push(e);
-    bySource.set(e.source, arr);
+  // 2) Cap per source and per category, then newest-first up to INDEX_LIMIT.
+  //    Each source's newest posts take a bounded share of its cap ahead of the
+  //    importance-ranked pick (source-selection.ts).
+  const indexSelection = selectIndexEntries(qualityFiltered, sourceDefMap, {
+    nowMs: Date.now(),
+    indexLimit: INDEX_LIMIT,
+  });
+  const sorted = indexSelection.entries;
+  for (const row of indexSelection.stats.categoryCapped) {
+    console.log(`[worker] category cap: ${row.category} ${row.before} → ${row.after}`);
   }
-  const pickScore = (e: NormalizedEntry): number => {
-    const recencyDays = e.publishedAt
-      ? (Date.now() - new Date(e.publishedAt).getTime()) / 86_400_000
-      : 365;
-    return (e.importance ?? 1) * 1000 - recencyDays;
-  };
-  const capped: NormalizedEntry[] = [];
-  for (const [sourceId, arr] of bySource) {
-    const sourceCap = sourceDefMap.get(sourceId)?.perSourceCap ?? PER_SOURCE_CAP;
-    if (arr.length <= sourceCap) {
-      capped.push(...arr);
-      continue;
-    }
-    const picked = [...arr].sort((a, b) => pickScore(b) - pickScore(a)).slice(0, sourceCap);
-    capped.push(...picked);
+  if (indexSelection.stats.freshRescued > 0) {
+    console.log(
+      `[worker] fresh lane kept ${indexSelection.stats.freshRescued} new posts the scored pick would have dropped: ${JSON.stringify(indexSelection.stats.freshRescuedBySource)}`,
+    );
   }
-  // Apply per-category cap (keeps highest-scoring entries within each category).
-  const byCategory = new Map<string, NormalizedEntry[]>();
-  for (const e of capped) {
-    const arr = byCategory.get(e.category) ?? [];
-    arr.push(e);
-    byCategory.set(e.category, arr);
-  }
-  const categoryCapped: NormalizedEntry[] = [];
-  for (const [category, arr] of byCategory) {
-    const cap = CATEGORY_CAPS[category];
-    if (!cap || arr.length <= cap) {
-      categoryCapped.push(...arr);
-      continue;
-    }
-    const picked = [...arr].sort((a, b) => pickScore(b) - pickScore(a)).slice(0, cap);
-    categoryCapped.push(...picked);
-    console.log(`[worker] category cap: ${category} ${arr.length} → ${picked.length}`);
-  }
-  const sorted = categoryCapped
-    .sort((a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt))
-    .slice(0, INDEX_LIMIT);
 
   // 2.5) Article excerpt lane (bounded): feed descriptions are usually 100-300
   //      chars, which pins the excerpt-proportional body band at ~330 JA chars.

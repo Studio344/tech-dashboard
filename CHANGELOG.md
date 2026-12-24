@@ -22,7 +22,6 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 変更
 
-- 毎時の Publisher run が full reconciliation (typecheck、全 unit、Astro + Pagefind build、E2E、約 7 分) になっていた問題を直しました。bridge の Cron dispatch が input を送らず、`full_reconcile` の既定値 `true` を引き継いでいたためです。dispatch は `dry_run=false` と `full_reconcile` を毎回明示し、毎時は増分 gate だけ、02:17 UTC 以降の最初の dispatch だけ full reconciliation にします (同日に reconcile run が既にあれば繰り返さず、起動できなければ 08:17 UTC まで次の tick へ持ち越します)。`workflow_dispatch` の `full_reconcile` の既定値は `false` になり、手動の full reconciliation は `-f full_reconcile=true` の明示が必要です。収集・変更検知・data commit・effects flush はどちらの mode でも同じです。`.github/workflows/publisher.yml` と `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。毎時 run は main への反映時点で増分になります (既定値の変更による)。bridge が full reconciliation を dispatch するのは bridge の deploy 後で、それまでの毎日の full reconciliation は GitHub 側の `17 2 * * *` schedule だけが担います。
 - 「話題のトピック」(Home・タグページの右カラム) と「注目のタグ」(記事詳細、カテゴリページ) の順位を、直近 7 日に何ソースが取り上げたかで決めるようにしました。2 ソース以上が取り上げたタグだけを載せ、arXiv 論文は数えず、`mcp-server` と `mcp` のような同義のタグは 1 つにまとめます。`release`・`github`・`changelog`・`news` など記事の種類や掲載元を表すタグは出しません。件数の代わりに「8ソース」のようにソース数を表示し、対象期間を見出しの下に書いています。1 つのソースが同じタグを大量に投稿しても順位は上がりません (同数のときの比較でも 1 ソース 3 件まで)。
 - Home と一覧ページの右カラムから「Most active sources」を外しました。配信元の稼働状況 (`/status`) へのリンクは「鮮度」カードに残しています。カテゴリページの「主なソース」は変わりません。
 - Home の「今日見るべきもの」を「いま読むべき重要記事」に改めました (数日前の記事も載るため)。見出しの横に、選定の基準 (重要度・情報源・新しさ、AI 要約済み) と掲載記事の対象期間 (直近 N 日) を 1 行で示します。バナーのボタンは「重要記事を見る」になりました。
@@ -53,7 +52,6 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 修正
 
-- 公式ブログなどの新着記事が掲載されない問題を直しました。1 ソースの掲載枠 (既定 50 件) が埋まっていると、枠の選抜が重要度を最優先するため、まだ要約されておらず重要度が仮の 1 のままの新着は、要約済みで重要度 2〜3 の既存記事に必ず負けていました。掲載されないので要約もされず、重要度も付かないままでした (2026-12-23 時点で OpenAI Blog の最新掲載は 8 月 12 日、収集自体は成功)。各ソースの直近 7 日の新着を、枠の一部 (tier 1 は 40%、tier 2 は 20%、tier 3 は 10%) で先に確保し、残りを従来どおり重要度と鮮度で選びます。research カテゴリの上限 (120 件) でも同じ新着を先に残します。全体の上限 (2,000 件)、ソースごとの枠、1 回の実行で要約 Queue に送る件数の上限は変えていません。フィードに日付が無い記事と、要約の根拠ゲートを通らない記事は新着枠の対象外です。`worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 料金やプランを扱う一部の日本語記事に、AI 要約がいつまでも付かない問題を直しました。原因は要約の検証 (commercial plan の grounding) で、出典に「日本語」「日本円」「米国太平洋時間」や、プランと関係のない文脈の国名があると、それをプランの対象地域とみなして要約にも同じ国名を要求していたことです。該当の 4 記事は毎時 enqueue されては検証で落ち、job が DLQ へ送られていました (2026-12-23 実測: 24 時間で DLQ 72 件、成功 3 件)。国名は、言語・通貨・時間帯の一部ではなく、プランや料金の語の近くにあるときだけ対象地域として扱います。インド向けプランのように対象地域が明記された記事には、従来どおり地域・プラン・料金の記載を要求します。
 - 要約 Worker (`tech-dashboard-summarizer`) の失敗時の動きを変えました。検証で落ちた要約を作り直すとき、何が落ちたかをプロンプトに添えます。作り直しても検証を通らない要約は KV に保存せず、job を DLQ へ送らずに ack し、`/health` の `issue` に `status: "rejected"` と理由コード (`commercial-plan-conflict:summaryJa` など) を残します。その記事は Publisher が次回以降の実行で再 enqueue し、直近に落ちた URL には従来の retry と同じ 2 時間の cooldown がかかります。出力が空・JSON として読めない場合と API エラーは、従来どおり Queue の retry と DLQ の対象です。`harness/**`、`worker/src/**`、`worker-summarizer/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
@@ -62,6 +60,13 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - 本番ヘルスチェック (`npm run health:prod`、Worker Health) が summary Queue の滞留を見るようにしました。`data/index.json` の `summaryQueueBacklog` が 1 回の上限 `queueCap` を超えると警告、2 倍以上で失敗にします。2026-11-27 に Cloudflare の Queue が Paused になり backlog が 66〜87 まで積み上がった状態を、どこにもエラーが出ないまま見逃していたためです。
 - 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
 - 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
+
+## 2026-12-24
+
+### 変更
+
+- 毎時の Publisher run が full reconciliation (typecheck、全 unit、Astro + Pagefind build、E2E、約 7 分) になっていた問題を直しました。bridge の Cron dispatch が input を送らず、`full_reconcile` の既定値 `true` を引き継いでいたためです。dispatch は `dry_run=false` と `full_reconcile` を毎回明示し、毎時は増分 gate だけ、02:17 UTC 以降の最初の dispatch だけ full reconciliation にします (同日に reconcile run が既にあれば繰り返さず、起動できなければ 08:17 UTC まで次の tick へ持ち越します)。`workflow_dispatch` の `full_reconcile` の既定値は `false` になり、手動の full reconciliation は `-f full_reconcile=true` の明示が必要です。収集・変更検知・data commit・effects flush はどちらの mode でも同じです。`.github/workflows/publisher.yml` と `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。毎時 run は main への反映時点で増分になります (既定値の変更による)。bridge が full reconciliation を dispatch するのは bridge の deploy 後で、それまでの毎日の full reconciliation は GitHub 側の `17 2 * * *` schedule だけが担います。
+- 公式ブログなどの新着記事が掲載されない問題を直しました。1 ソースの掲載枠 (既定 50 件) が埋まっていると、枠の選抜が重要度を最優先するため、まだ要約されておらず重要度が仮の 1 のままの新着は、要約済みで重要度 2〜3 の既存記事に必ず負けていました。掲載されないので要約もされず、重要度も付かないままでした (2026-12-23 時点で OpenAI Blog の最新掲載は 8 月 12 日、収集自体は成功)。各ソースの直近 7 日の新着を、枠の一部 (tier 1 は 40%、tier 2 は 20%、tier 3 は 10%) で先に確保し、残りを従来どおり重要度と鮮度で選びます。research カテゴリの上限 (120 件) でも同じ新着を先に残します。全体の上限 (2,000 件)、ソースごとの枠、1 回の実行で要約 Queue に送る件数の上限は変えていません。フィードに日付が無い記事と、要約の根拠ゲートを通らない記事は新着枠の対象外です。`worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 
 ## 2026-12-23
 

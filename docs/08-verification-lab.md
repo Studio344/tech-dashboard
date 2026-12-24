@@ -59,6 +59,7 @@ npx tsx lab/cli.ts index
 ```
 
 - `run` / `latest` / `sweep` は、別実装の数え直しが全件一致したレポートだけを書き出します。1 件でも食い違えば書き出しません。
+- GitHub のリリース本文 (公式ノート) は、環境変数 `LAB_GITHUB_TOKEN` があるときだけ API で読みます。無ければ API を一切呼ばず、その版の「公式ノートに記載なし」は判定しません (`unchecked`)。Actions では `LAB_GITHUB_TOKEN: ${{ github.token }}` を渡します。`GITHUB_TOKEN` を直接読まないのは、特定リポジトリ向けのトークンを他リポジトリの問い合わせに付けないためです。
 - `sweep` は掲載保留 (`hold`) の製品を飛ばし、最後に `data/lab/_index.json` (サイトが読む製品・版の一覧) を作り直します。
 
 - キャッシュは `LAB_CACHE_DIR` (既定 `.lab-cache/`、Git 管理外)。

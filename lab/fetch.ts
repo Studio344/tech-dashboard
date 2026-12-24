@@ -26,7 +26,7 @@ export interface FetchOptions {
   cacheDir: string;
   /** Sent as User-Agent. Generic on purpose: no operator or project detail. */
   userAgent?: string;
-  /** Optional token for api.github.com (public data; raises the rate limit). */
+  /** Token for api.github.com. Without it the lab makes no GitHub API call at all. */
   githubToken?: string;
 }
 

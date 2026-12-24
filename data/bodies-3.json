@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T07:00:54.677Z",
-  "count": 444,
+  "generatedAt": "2026-12-24T10:01:10.252Z",
+  "count": 441,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -1066,44 +1066,6 @@
         }
       ]
     },
-    "3997b5b11c03f4ad": {
-      "bodyJa": "kintoneで運用中のアプリに後から入力制約を追加すると、すでに登録済みのレコードが新しいルールに違反したまま残ることがある。この見落とされがちなデータ不整合を、kSQL MCPとAIを組み合わせて一括で監査する手法が紹介された。運用中の生きたデータに対して品質チェックを自動化できる点に実用的な価値がある。\n\nkintoneはサイボウズが提供する業務アプリ構築プラットフォームで、フォーム画面では必須項目や文字数、数値の範囲といった入力制約を設定できる。ただし、これらの制約は原則として入力時にしか働かない。そのため、運用途中でルールを追加・変更した場合や、APIや一括取り込みで投入したデータには、現行の制約に合致しないレコードが残ってしまうことがある。今回の手法は、こうした「隠れた制約違反」をAIにまとめて洗い出させるものだ。\n\n鍵となるのがkSQL MCPである。kSQLはkintoneのレコードをSQLライクな構文で問い合わせる仕組みで、これをMCP（Model Context Protocol）サーバーとして公開することで、対応するAIクライアントから自然言語の指示でデータへアクセスできるようになる。MCPはAnthropicが提唱した、AIと外部ツールやデータソースをつなぐ規格で、近年はClaudeなどの対応クライアントを介して各種SaaSと連携する事例が増えている。\n\n具体的には、ユーザーがAIに「この制約に違反するレコードを探して」とひと言指示すると、AIはkSQL MCP経由で対象アプリのレコードを取得し、フォーム定義の条件と突き合わせて違反箇所を抽出する。人手による目視チェックや、その都度スクリプトを書く手間を省ける点がメリットとされる。\n\nデータ品質の管理は、従来ETLツールや専用の検証ツール、あるいは手作業のクエリで対応することが多かった。MCPを介するアプローチは、非エンジニアでも自然言語で監査を依頼できる可能性がある一方、AIの出力には誤検出や見落としが含まれうるため、重要な業務では結果を人が再確認する運用を併用することが望ましいと見られる。継続的な品質チェックの手段として、今後こうしたAIとMCPの組み合わせが広がる可能性がある。",
-      "bodyEn": "Data quality is a perennial challenge for teams that run business applications on low-code platforms, and a recent tutorial published on Qiita shows one practical way to tackle it. The piece demonstrates how kSQL MCP can let an AI assistant bulk-audit existing kintone records for violations of a form's input constraints, turning what is usually a manual, record-by-record chore into a single natural-language request.\n\nkintone, the low-code application platform from Cybozu, lets non-engineers build database-style apps with forms. Each form can define constraints on its fields, such as required values, uniqueness, numeric ranges, character limits, and specific field types like dates or drop-down selections. These rules are enforced when a user enters data through the standard form interface. The complication is that constraints are not always applied retroactively. Records created before a rule was added, data imported in bulk via CSV, or entries written through the API can slip past validation, leaving a live app populated with values that would no longer be accepted if typed in by hand today.\n\nThe Model Context Protocol (MCP) is an open standard, introduced by Anthropic in late 2024, for connecting AI models to external tools and data sources. An MCP server exposes a set of capabilities, including tools, resources, and prompts, that a compatible client such as Claude can discover and call during a conversation. The approach has gained traction because it standardizes integrations that previously required bespoke plugins, and a growing catalog of community and vendor MCP servers now covers databases, file systems, issue trackers, and SaaS products.\n\nkSQL MCP appears to sit in that ecosystem as a bridge to kintone. As the name suggests, it lets the AI query kintone data using kSQL, a SQL-like query language, rather than forcing the model to page through records via raw REST calls. By exposing query capabilities as MCP tools, it allows an assistant to translate a plain instruction, such as \"find records that break the form's rules,\" into concrete filters and comparisons, then run them against the app's data.\n\nThe workflow in the tutorial centers on a single prompt, reflected in the Japanese title's phrase about giving the AI just a word. Rather than writing scripts, the user describes the audit intent, and the assistant uses kSQL MCP to inspect the app's schema, infer which constraints matter, and issue queries that surface offending rows. Typical checks include locating blank values in fields that are now required, detecting duplicates where uniqueness is expected, flagging numbers outside allowed ranges, and finding text that exceeds length limits or fails an expected format. The result is a consolidated list of suspect records that a human can review and correct.\n\nSeveral practical reasons make this pattern appealing. It shifts effort from writing and maintaining validation scripts to expressing intent, and it can be repeated on demand as constraints evolve. Because the queries run against live data, teams can periodically check the health of production apps without exporting everything to a spreadsheet. It is worth noting, however, that the reliability of such audits depends on how accurately the AI maps a form's constraints to queries. Complex or conditional rules may need explicit guidance, and results should be verified rather than trusted blindly. As with any AI tool that reads business data, access scope, credentials, and the handling of potentially sensitive records deserve attention.\n\nFor readers new to this space, a few prerequisites help. Familiarity with kintone's field types and its query syntax makes it easier to judge what an audit is actually testing. Understanding that MCP separates the model from the tool, where the assistant decides what to ask while the server executes and returns structured data, clarifies where errors can arise. The broader trend is a move toward giving assistants governed, read-oriented access to operational systems for tasks like reconciliation, reporting, and now data-quality auditing. Comparable capabilities exist through direct API scripts, kintone plug-ins, or general-purpose ETL tools, but the MCP route is notable for lowering the barrier to ad hoc, conversational analysis.\n\nThe tutorial ultimately presents a narrow but useful application: using an AI, mediated by kSQL MCP, to keep existing kintone data aligned with current form rules. It is likely most valuable to teams already invested in kintone who want a lightweight, repeatable way to catch drift between their validation intent and the data they have accumulated over time.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-22T08:13:15.734Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "保存済みレコードが「今のフォーム制約」に違反しているって、どういうこと？ AIにひと言で調べてもらえるの？",
-          "en": "What does it mean for saved records to violate the current form constraints? Can you really ask an AI to check them with one request?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、kSQL MCPのVALIDATEを使い、既存レコードが現在の入力ルールを満たすかAIから一括監査できるのじゃよ。",
-          "en": "According to the article, VALIDATE in kSQL MCP lets an AI bulk-check whether existing records satisfy the current input rules."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、すごい！ それって何が嬉しいの？ 人がレコードを一件ずつ確認しなくていいってこと？",
-          "en": "Wow, that sounds useful! Does it mean people no longer have to inspect every record one by one?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、手作業の確認なしで制約違反を効率よく検出し、運用中のデータ品質チェックを自動化できるのじゃ。",
-          "en": "Simply put, it can efficiently find constraint violations without manual inspection and automate data-quality checks on live data."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、保存済みデータも今の入力ルールに合っているか、AIでまとめて点検できるんだね！",
-          "en": "So AI can check saved data in bulk to see whether it still follows the current input rules!"
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事での見どころは、既存レコードの監査を効率化し、運用中の品質管理に生かせる点じゃよ。",
-          "en": "Exactly. The key takeaway is that it streamlines audits of existing records and supports data-quality management during ongoing operations."
-        }
-      ]
-    },
     "cfd84ce2f8c6ea93": {
       "bodyJa": "Googleは、AIを活用して科学研究を加速させる取り組み「Genesis Mission」に4000万ドルを投資すると発表した。人工知能を科学的発見の基盤インフラとして位置づける動きであり、幅広い学問分野でのブレークスルーを後押しする狙いがあると見られる。\n\nGenesis Missionは、AIを用いて仮説の生成や実験計画、膨大なデータの解析を支援し、従来は数年単位を要した研究プロセスを短縮することを目指す構想とされる。近年、機械学習は創薬、材料科学、気候モデリング、生物学など多様な領域で成果を上げており、今回の資金提供はこうした「AI for Science」の潮流をさらに広げる一手と位置づけられる。\n\nGoogleとその研究部門であるGoogle DeepMindは、これまでも科学分野でAIの応用を積極的に進めてきた。タンパク質の立体構造を高精度で予測するAlphaFoldは、生命科学の研究手法そのものを変えたと評価され、その成果は2024年のノーベル化学賞にもつながった。また核融合プラズマの制御や天気予報、数学の未解決問題への挑戦など、実世界の課題にAIを適用する事例を重ねてきた経緯がある。今回の投資は、こうした蓄積を個別プロジェクトにとどめず、より広い研究コミュニティへ開放する方向性を示すものと考えられる。\n\n背景には、生成AIの急速な進化がある。大規模言語モデルは文献の要約やコード生成を通じて研究者の作業を補助し、実験の設計から結果の解釈までを横断的に支える「研究アシスタント」としての役割が期待されている。Googleは自社の基盤モデルGeminiを軸に、こうした科学向け機能の強化を進めているとみられる。\n\n同様の動きは業界全体に広がっている。MicrosoftやOpenAI、Anthropicといった競合各社も科学研究向けのAI活用を模索しており、大学や公的研究機関との連携も相次いでいる。AIを研究インフラとして整備する競争は、今後さらに激化する可能性がある。\n\n一方で、AIが生成した仮説や結果の再現性、データの偏り、研究倫理といった課題も指摘されており、透明性の確保が引き続き重要になる。4000万ドルという規模がどこまで具体的な成果に結びつくかは未知数だが、AIと科学の融合を加速させる象徴的な投資として注目を集めそうだ。",
       "bodyEn": "Google has committed $40 million to the Genesis Mission, an initiative built around the premise that artificial intelligence can meaningfully shorten the timelines of scientific discovery across disciplines such as biology, chemistry, climate modeling and materials research. Announced through Google DeepMind, the pledge is notable both for its scale and for what it signals: that leading AI developers increasingly regard fundamental research, and not consumer products alone, as a strategic frontier worth substantial funding.\n\nThe Genesis Mission is framed as a coordinated push to apply machine learning to problems that have historically depended on slow, resource-intensive experimentation. While the announcement emphasizes acceleration of \"breakthroughs,\" the practical value of such programs typically lies in narrowing the search space that researchers must explore. AI systems can propose candidate molecules, predict material properties, or model complex systems, allowing scientists to prioritize the most promising avenues for laboratory validation rather than testing possibilities at random.\n\nDetails on exactly how the $40 million will be allocated were not exhaustively specified, but funding of this type is likely to support a combination of computing resources, curated scientific datasets, open tools, and collaborations with academic and public research institutions. Access to large-scale compute and high-quality, well-structured data remains one of the central bottlenecks in applying modern AI to science, so investments frequently target that infrastructure as much as the models themselves.\n\nThe commitment fits within a broader body of work that has made Google DeepMind a prominent name in what is often called \"AI for science.\" Its AlphaFold system, which predicts the three-dimensional structures of proteins, is the most widely cited example; the associated public database has offered structural predictions for hundreds of millions of proteins, and the work contributed to a Nobel Prize in Chemistry awarded in 2024. Subsequent projects have extended similar approaches to other domains, including GNoME, which proposed large numbers of candidate stable materials, and systems such as AlphaProof and AlphaGeometry aimed at mathematical reasoning. The Genesis Mission appears to be an attempt to generalize and institutionalize that pattern rather than to pursue a single scientific target.\n\nThe initiative also connects to Google's broader model strategy. The company's Gemini family of foundation models underpins many of its AI efforts, and general-purpose models are increasingly being adapted for specialized scientific tasks, from reading dense technical literature to assisting with hypothesis generation. Placing scientific research alongside its consumer and enterprise AI work suggests Google views domain-specific applications as a way to demonstrate capabilities that are harder to showcase in everyday products.\n\nContext matters here because Google is not acting in isolation. Other major technology firms have made comparable moves, with Microsoft investing in its own AI-for-science research groups and companies such as NVIDIA positioning hardware and software platforms for scientific computing. Isomorphic Labs, a drug-discovery company spun out of DeepMind, illustrates the commercial ambitions that can accompany this research. Governments and national laboratories have likewise launched programs to harness AI for large-scale scientific problems, and industry funding is increasingly channeled toward those public efforts. The Genesis Mission investment can be read as part of this wider ecosystem in which corporate, academic and governmental actors are converging on AI-assisted research.\n\nSeveral caveats are worth keeping in mind. Financial commitments and ambitious framing do not by themselves guarantee scientific results, and AI predictions in fields like chemistry and biology still require rigorous experimental confirmation. Questions around reproducibility, data provenance, model reliability, and the openness of resulting tools remain active concerns among researchers. There are also ongoing discussions about how credit, access and intellectual property should be handled when private companies fund or contribute to publicly oriented science.\n\nFor now, the $40 million pledge is best understood as a signal of direction rather than a finished outcome. It reinforces a trend in which the most capable AI systems are being pointed at discovery-oriented problems, and it adds to the resources available to researchers pursuing that goal. Whether the Genesis Mission produces the acceleration its backers describe will depend on execution, validation, and the degree to which its tools and data reach the wider scientific community.",
@@ -1937,44 +1899,6 @@
           "s": "b",
           "ja": "その通りじゃ。環境構成と再現可能なコードも公開されているので、同じ条件で小型化と速度を確かめられる点が見どころじゃよ。",
           "en": "Exactly. The setup and reproducible code are published too, so the key point is that others can test the size reduction and speed under the same conditions."
-        }
-      ]
-    },
-    "171a79dde56dea19": {
-      "bodyJa": "GitLab Duoは、GitLabが提供するAIコーディング支援機能群であり、コード補完やチャット形式での質問応答などを開発環境に統合できる。今回紹介するガイド記事は、VS Code、Visual Studio、JetBrains系IDEという主要な三つの開発環境それぞれについて、拡張機能の導入から基本機能の利用開始までを一貫した手順でまとめている点が特徴だ。\n\nGitLab Duoは、リポジトリ管理やCI/CDを軸としたGitLabのプラットフォームに組み込まれるかたちで提供される。エディタ上でのコード提案（Code Suggestions）や、自然言語でコードの意図を尋ねられるチャット機能などを通じて、開発者が文脈を切り替えずにAI支援を受けられることを狙っている。利用にあたっては、GitLabのアカウントや対象機能を含むプランの契約、認証設定といった前提が必要になる場合が多く、記事はこうした初期セットアップのつまずきやすい部分を平易に案内していると見られる。\n\n複数IDEを横断して統一的な導入フローを示す意義は小さくない。チーム内で使うエディタが分かれているケースは珍しくなく、VS Codeを使う開発者もいれば、.NET中心でVisual Studioを使う層、あるいはIntelliJ IDEAやPyCharmといったJetBrains製品を好む層も存在する。それぞれの拡張機能マーケットプレイスから導入する流れや認証の考え方を並べて解説することで、環境の違いによる学習コストを下げられる可能性がある。\n\n背景として、IDE統合型のAIコーディング支援は競争が激しい領域になっている。GitHub CopilotやAmazon Q Developer、各種のオープンソース系ツールなどが同様の機能を提供しており、GitLab Duoはリポジトリからパイプラインまでを一体で扱えるGitLabエコシステムとの親和性を強みに位置づけていると考えられる。どのツールを選ぶにせよ、コード補完やチャットの精度、そして社内のセキュリティ・ライセンス要件との整合が実運用では重要になる。\n\nこの種のガイドは、機能の宣伝よりも「まず動かせる状態」に到達させることに主眼を置いている。導入直後の設定手順は公式ドキュメントの更新で変わることもあるため、実際に利用する際は最新の対応バージョンや前提条件を併せて確認しておくとよいだろう。",
-      "bodyEn": "GitLab Duo is GitLab's family of AI-assisted development features, and getting it running inside a code editor is the step that turns a subscription into everyday value. This guide walks through installing and first-configuring the GitLab Duo extensions for the three most common environments developers use: Visual Studio Code, Visual Studio, and the JetBrains family of IDEs such as IntelliJ IDEA, PyCharm, and GoLand. The goal is a consistent path to a working setup rather than an exhaustive tour of every capability.\n\nThe reason this matters is practical. AI coding assistance has become a standard part of many toolchains, and the difference between a smooth start and a frustrating one usually comes down to authentication, permissions, and knowing which settings to check first. Because GitLab Duo is tied to a GitLab account and its associated plan, the initial configuration involves more than simply installing an extension from a marketplace.\n\nBefore installing anything, it is worth confirming the prerequisites. GitLab Duo features are gated by subscription tier and by administrator settings, so access to Code Suggestions and Duo Chat depends on the plan attached to your GitLab.com account or self-managed instance. In organizational setups, an administrator may need to enable Duo for the group or project, and network policies or proxies can affect whether the extension can reach GitLab's services. Checking these points early tends to prevent the most common \"it installed but nothing happens\" problems.\n\nFor VS Code, the workflow centers on the official GitLab Workflow extension, which is available through the Visual Studio Code Marketplace. After installation, the extension prompts you to authenticate to your GitLab instance, typically by supplying an instance URL and a personal access token with the appropriate scopes, or through an OAuth-style sign-in flow. Once connected, Code Suggestions appear inline as you type, and Duo Chat is reachable from a dedicated panel. Users can usually adjust behavior, such as enabling or disabling suggestions per language, in the extension's settings.\n\nThe Visual Studio path uses a separate extension built for Microsoft's full IDE, installed through the Visual Studio Marketplace or the in-product extension manager. The authentication concept mirrors VS Code: point the extension at your GitLab instance and authorize it. Because Visual Studio is oriented toward .NET and C++ workflows, this integration is aimed largely at developers in the Microsoft ecosystem who still host code and pipelines on GitLab.\n\nFor JetBrains IDEs, the GitLab plugin is available from the JetBrains Marketplace and installs through the Plugins section of the IDE settings. After a restart, you configure the connection and token, and Duo features surface through the editor and a chat tool window. The plugin is designed to work across the JetBrains lineup, so the same general steps apply whether you are in IntelliJ IDEA, WebStorm, or another variant.\n\nAcross all three environments, the recurring themes are the same: install from the official marketplace, connect to the correct GitLab instance, grant a token with sufficient scope, and verify that Duo is enabled on the account. If suggestions do not appear, the usual suspects are an unauthenticated session, an insufficient plan, a disabled feature flag, or a corporate network blocking outbound requests.\n\nIt helps to place GitLab Duo in the wider context of AI coding tools. It competes with offerings such as GitHub Copilot, Amazon Q Developer, and editor-native assistants, and the broader industry has moved toward embedding large language model features directly into development environments rather than treating them as separate apps. GitLab's positioning appears to emphasize keeping AI assistance close to the rest of its platform, including source control, CI/CD pipelines, and issue tracking, so that suggestions and chat can draw on project context.\n\nFor teams evaluating these extensions, the sensible approach is likely to start with a small pilot, confirm data-handling and privacy settings that satisfy internal policy, and then standardize the setup steps documented here. A shared, repeatable configuration reduces support overhead and makes it easier for new contributors to reach a \"just works\" state quickly, which is ultimately what this kind of setup guide aims to deliver.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-26T11:57:13.276Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "GitLab DuoのIDE拡張機能って何？ 3つの開発環境で同じように使えるの？",
-          "en": "What is the GitLab Duo IDE extension? Can you use it the same way in all three development environments?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、IDEの中でAI支援を使うための追加機能じゃな。記事ではVS Code、Visual Studio、JetBrains別に導入から初回利用まで説明しておる。",
-          "en": "Simply put, it adds AI assistance inside your IDE. The article walks through setup and first use for VS Code, Visual Studio, and JetBrains."
-        },
-        {
-          "s": "a",
-          "ja": "それって何が嬉しいの？ 開発環境ごとに手順を探し回らなくてよくなるってこと？",
-          "en": "Why is that useful? Does it mean developers don’t have to hunt down separate instructions for each environment?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、3つの環境への導入手順がまとめられておる。初期設定から基本的なAI支援機能の使い始めまで、一つのガイドで追えるのが要点じゃよ。",
-          "en": "According to the article, setup for all three environments is gathered in one place. The key benefit is following one guide from initial configuration to basic AI-assisted coding."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 自分のIDEに合う手順を見ながら、GitLab Duoをまず使える状態まで進められるガイドなんだね。",
-          "en": "Got it! It’s a guide that helps you follow the steps for your IDE and get GitLab Duo ready for first use."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。まずは自分が使うIDEの導入手順と初回利用の流れを確認するのが見どころじゃな。",
-          "en": "Exactly. The practical focus is checking the installation and first-use flow for whichever IDE you use."
         }
       ]
     },
@@ -10490,44 +10414,6 @@
         }
       ]
     },
-    "13f2fd2b5cd9971f": {
-      "bodyJa": "## 統合ブラウザー\n\nVisual Studio Code 1.125は、AIコーディング支援やエディター機能を改善する月次アップデートだ。統合ブラウザーの強化、拡張機能の更新制御、Copilotの企業向け管理機能など、日常的に利用する開発者の生産性に関わる変更が盛り込まれている。\n\n統合ブラウザーでは、VS Codeを離れることなくWebを検索できる。さらに、リモート接続を介した環境でも安全にブラウジングできると説明されており、エディター内で検索と閲覧を継続できる。\n\n## モデルプロバイダー\n\n追加のモデルを見つけて導入するための機能も加わった。モデルプロバイダーはMarketplaceから検索してインストールでき、利用したいモデルをVS Code上で追加する流れが用意されている。AIコーディング支援の強化を構成する変更の一つとなる。\n\n## 自動更新の遅延\n\n拡張機能の更新については、自動更新をインストールするまでにVS Codeが待機する時間を選択できるようになった。更新そのものを受け取るだけでなく、適用までの遅延を設定可能にすることで、拡張機能の更新タイミングを利用者側で調整できる。\n\n## Copilotポリシー\n\nCopilotでは、管理された設定を既存のデバイス管理ツール経由で配布できるポリシー機能が提供される。企業環境でCopilotの設定を管理し、端末へ届けるための仕組みが強化された形だ。\n\nダウンロードはWindowsのx64とArm64、MacのUniversal、Intel、silicon、Linuxのdeb、rpm、tarball、Arm、snap向けに案内されている。また、1.125.1では複数の問題に対処する更新が行われた。",
-      "bodyEn": "## Welcome to the 1.125 release\n\nVisual Studio Code 1.125 is a monthly update focused on enhanced AI coding assistance and editor refinements. It matters for developers who use the editor daily because it adds a smarter integrated browser, more control over extension updates, and stronger enterprise management for Copilot.\n\nThe release is accompanied by update 1.125.1, which addresses reported issues. Downloads are available for Windows on x64 and Arm64, Mac as Universal and Intel silicon builds, and Linux through deb, rpm, tarball, Arm, and snap options.\n\n## Install model providers\n\nVisual Studio Code can now discover and install additional model providers through the Marketplace. This expands the model installation options available from within the editor and forms part of the release’s improvements to AI coding assistance.\n\nThe release material also points to a blog about enabling persistent, portable agent sessions with the Agent Host. It additionally promotes The Story of VS Code and a live GitHub Copilot Day scheduled for September 10.\n\n## Integrated browser\n\nThe integrated browser adds the ability to search the web without leaving Visual Studio Code. It can also browse securely over remote connections, keeping this activity inside the editor rather than requiring users to move elsewhere.\n\nThis browser improvement is one of the principal editor refinements in version 1.125, alongside the release’s changes to model access and extension management.\n\n## Configurable auto-update delay\n\nThe update provides more control over extension updates through a configurable auto-update delay. Users can choose how long Visual Studio Code waits before installing extension updates.\n\nFor managed environments, Copilot policies can deliver managed Copilot settings through existing device management tooling. This is the release’s main enterprise management change, giving organizations a way to distribute those settings using tooling they already have.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "コードを書きながら調べものをするとき、普段の作業はどう変わるの？",
-          "en": "When I’m coding and need to look something up, how does my usual workflow change?"
-        },
-        {
-          "s": "b",
-          "ja": "VS Codeを離れずにWeb検索でき、リモート接続でも安全に閲覧できるよ。追加モデルもMarketplaceから探して導入できる。",
-          "en": "You can search the web without leaving VS Code and browse securely over remote connections. Extra models are also available through the Marketplace."
-        },
-        {
-          "s": "a",
-          "ja": "前はできなかったの？ それとも、使いやすくなった感じ？",
-          "en": "Couldn’t it do that before, or is the experience just better now?"
-        },
-        {
-          "s": "b",
-          "ja": "以前は不可能だったとは書かれていないよ。1.125では統合ブラウザーが賢くなり、拡張機能の更新待ち時間も選べるようになった。",
-          "en": "The release notes don’t say it was impossible before. In 1.125, the integrated browser is smarter, and you can choose how long extension updates wait before installing."
-        },
-        {
-          "s": "a",
-          "ja": "いちばんの収穫は、調べものとコーディングを同じ場所で続けやすくなったことかな。更新のタイミングも選べるんだね。",
-          "en": "My biggest takeaway is that research and coding can stay in one place more easily. And I get some control over update timing too."
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。あわせて、既存の端末管理ツールからCopilot設定を管理できるポリシーにも注目したいね。",
-          "en": "Right. Also worth watching are the Copilot policies, which let organizations deliver managed settings through their existing device management tools."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-10-07T17:14:41.524Z"
-    },
     "2f6c0ada957fb123": {
       "bodyJa": "Anthropicが提供するデスクトップアプリ「Claude Desktop」のLinux版ベータを使い、仮想マシン(VM)へSSH接続する手順を解説した技術記事が公開された。ローカルの開発環境とAIアシスタントを橋渡しする実用的なワークフローとして注目される。\n\nClaude Desktopは、対話型AIであるClaudeをブラウザではなくネイティブアプリとして扱えるようにしたもので、これまで主にmacOSやWindows向けに提供されてきた。Linux版は比較的新しくベータ段階にあり、環境によっては挙動が安定しない可能性がある点に留意が必要だ。\n\n今回のテーマの中心にあるのは、外部ツールやデータソースとClaudeを接続する仕組みであるMCP(Model Context Protocol)と見られる。MCPはAnthropicが公開したオープンな規格で、ファイルシステムやデータベース、各種APIなどをClaudeから扱えるようにする。SSHを介したVM接続も、こうした拡張の一環として構成できると考えられる。\n\n記事では、ローカルまたはリモートのVMに対してSSHで接続し、Claudeから開発環境を操作する設定方法が示されているとされる。これにより、コードの確認や実行、ファイル操作などをAIとの対話の中で進めやすくなる。ホスト側とVM側を分離することで、実験的なコマンドを隔離された環境で試せる利点もある。\n\n背景として、AIコーディング支援ツールの多くが実行環境との連携を強化している流れがある。GitHub CopilotやCursor、あるいはコマンドライン志向のClaude Codeなど、開発フローに直接踏み込むツールが増えており、デスクトップアプリからVMへ接続する構成もその潮流に沿ったものといえる。\n\n一方で、SSHやMCPの設定にはネットワークや鍵管理の基礎知識が前提となる。ベータ機能ゆえに仕様が今後変わる可能性もあり、本番環境よりも検証用途から試すのが無難だろう。ローカル開発とAIの距離を縮める一歩として、参考になる内容だ。",
       "bodyEn": "Anthropic's Claude Desktop has gradually expanded from macOS and Windows to Linux, where it now exists as a beta release, and a recent walkthrough demonstrates how to point the application at a virtual machine over SSH. The topic matters because it moves Claude closer to functioning as a hands-on assistant inside a developer's actual working environment, rather than a chat window that operates in isolation from the code and systems a user maintains.\n\nAt the center of this workflow is the Model Context Protocol, or MCP, the open standard Anthropic introduced to let Claude Desktop communicate with external tools, data sources, and local processes. Instead of hardcoding integrations, MCP defines a client-server pattern in which Claude Desktop acts as the client and a small server exposes capabilities such as file access, shell commands, or network operations. Connecting to a virtual machine over SSH typically fits this model: an MCP server, or a command-line tool invoked through one, handles the SSH session while Claude issues instructions and reads results. This design keeps the language model separate from the execution layer, which is where credentials and connection details live.\n\nThe practical setup described in the article centers on configuring Claude Desktop's underlying settings so it can reach a VM. On Linux, Claude Desktop reads a JSON configuration file that registers MCP servers and their launch commands, and the tutorial appears to walk through editing this file to add an SSH-capable server or wrapper. From there, the workflow generally involves ensuring the host machine has the SSH client available, that key-based authentication is configured so sessions can open without repeated password prompts, and that the target VM is reachable on the network. Because the beta status of the Linux build can mean rougher edges than the more mature macOS and Windows versions, small differences in file paths, permissions, or packaging formats such as AppImage, Flatpak, or a distribution package may require adjustment.\n\nThe reason this combination is useful becomes clear when you consider common development patterns. Many engineers run services, databases, or test environments inside virtual machines, whether local instances managed by tools like VirtualBox, QEMU, Multipass, or Vagrant, or cloud-hosted VMs reached over SSH. By bridging Claude Desktop to such a machine, a user can ask the assistant to inspect logs, run diagnostic commands, edit configuration files, or reproduce a build in an environment that mirrors production more closely than the local desktop. This is a form of the agentic behavior that Anthropic has been promoting, where Claude carries out multi-step tasks against real systems rather than only generating text.\n\nIt is worth placing this in the broader industry context. The idea of coding assistants that act on a live environment has gained momentum across the sector, with Anthropic's own Claude Code command-line tool, GitHub Copilot's agent features, and various editor integrations all pushing in a similar direction. MCP in particular has attracted adoption beyond Anthropic, with a growing ecosystem of community-built servers for tasks ranging from database queries to browser automation. An SSH bridge slots naturally into that ecosystem, and the general approach shown here is likely transferable to other MCP-aware clients, not just Claude Desktop.\n\nSecurity deserves emphasis, because granting an AI assistant the ability to open SSH sessions and run commands introduces real risk. Anyone following this kind of tutorial should consider scoping access to a disposable or non-critical VM, using dedicated SSH keys, limiting the commands the assistant can execute where possible, and reviewing actions before they run against anything important. Beta software adds a further reason for caution, since behavior and configuration formats may change between releases.\n\nFor readers who want to try it, the prerequisites are modest but specific: a working Linux installation of Claude Desktop's beta, a virtual machine that accepts SSH connections, correctly configured keys, and familiarity with editing the MCP configuration. The payoff is a tighter loop between conversational AI and the machines developers already rely on, and the article serves as a concrete example of how the still-evolving Linux client can be extended today rather than a finished, officially supported feature.",
@@ -11326,82 +11212,6 @@
         }
       ]
     },
-    "9cc82bfa7544249a": {
-      "bodyJa": "複数のAIエージェントが科学者コミュニティのように協調し、ニューラル演算子のアーキテクチャを自動で探索・発見する枠組みが提案された。人手に頼ってきた設計工程を大幅に省力化し、科学機械学習の研究を加速する可能性がある。\n\nニューラル演算子は、関数から関数への写像を学習するニューラルネットワークの一種で、偏微分方程式(PDE)の解を高速に近似する用途で注目を集めている。従来の数値解法に比べて推論が速く、流体や気象、材料科学などの大規模シミュレーションへの応用が期待される。代表的なモデルにはフーリエニューラル演算子(FNO)やDeepONetなどがある。\n\nもっとも、こうしたアーキテクチャの設計には専門知識と試行錯誤が欠かせず、対象とする問題ごとに最適な構造が異なるという難しさがある。この課題に対しては、AutoMLやニューラルアーキテクチャ探索(NAS)と呼ばれる自動化手法がかねて研究されてきた。\n\n本研究は、大規模言語モデル(LLM)を基盤とする複数のエージェントに、仮説の立案、コードの実装、実験の実行、結果の査読といった科学者の役割を分担させる。エージェント同士が議論や検証を重ねながら候補となる構造を提案・改良し、研究コミュニティのように知見を蓄積していく点が特徴とされる。\n\n近年は、Sakana AIの「AI Scientist」のように、LLMエージェントへ研究プロセス全体を委ねる試みが相次いでいる。本研究はその潮流を、科学機械学習という特定領域のアーキテクチャ設計に応用したものと位置づけられる。\n\nこの仕組みが有効に機能すれば、専門家でなくても高性能なニューラル演算子を構築できるようになり、研究の裾野が広がる可能性がある。一方で、エージェントが生み出す設計の妥当性検証や計算コスト、再現性の確保など、実用化に向けた課題も残ると見られる。プレプリントとして公開された段階であり、今後の追試や第三者による比較評価が注目される。",
-      "bodyEn": "A new paper posted to arXiv proposes an agent-based framework in which multiple AI agents act as a collaborative scientific community to automatically search for and discover neural operator architectures. The work is notable because designing these architectures has traditionally depended on scarce human expertise, and an automated approach could lower that barrier for scientific machine learning practitioners.\n\nNeural operators are a family of deep learning models built to approximate mappings between function spaces rather than between fixed-size vectors. This distinction matters for scientific computing, where the goal is often to learn the behavior of a physical system governed by partial differential equations. Well-known examples include the Fourier Neural Operator, which parameterizes convolutions in the spectral domain, and DeepONet, which separates the input function and the query location into distinct sub-networks. Once trained, such models can produce solutions far faster than classical numerical solvers, which has made them attractive for fluid dynamics, weather modeling, materials science, and other simulation-heavy domains.\n\nThe challenge the paper targets is architecture design. Choosing the right combination of layers, spectral truncation, lifting and projection operators, and normalization strategies for a given class of equations usually requires substantial trial and error and domain knowledge. This is the same problem that automated machine learning, or AutoML, and neural architecture search have tackled in mainstream deep learning, though those methods have historically been computationally expensive and have focused on standard image or language tasks rather than operator learning.\n\nAccording to the summary, the proposed system frames the search as a multi-agent process that mimics how a research community operates. Rather than relying on a single optimization loop, the framework appears to distribute roles across several agents that generate hypotheses, implement candidate architectures, run evaluations, and critique or refine the results. This division of labor is likely intended to combine exploration, where new design ideas are proposed, with exploitation, where promising candidates are tuned and validated. The stated aim is to reduce the need for manual expert design, allowing the community of agents to iterate on architectures with limited human intervention.\n\nThe approach sits at the intersection of two active research trends. The first is the rise of large language model agents that can plan, write code, and use tools, which has spurred a wave of \"AI scientist\" systems designed to automate parts of the research process, from proposing experiments to drafting analyses. The second is scientific machine learning, where the reliability and physical consistency of learned models is a central concern. Combining the two is a natural step, but it also inherits the open questions of both fields, including how to verify that automatically generated designs are correct, reproducible, and genuinely better than existing baselines.\n\nSeveral practical considerations are worth keeping in mind when interpreting results of this kind. Multi-agent frameworks that rely on language models can be sensitive to the underlying model, the prompts, and the search budget, so reported gains may not transfer uniformly across different equation families or datasets. Training and evaluating many candidate operators can also be costly, and the paper's contribution will ultimately depend on how efficiently the agent community narrows the search space compared with simpler baselines such as random search or established neural architecture search methods. As with most preprints, the work has not yet completed formal peer review, and independent replication on standard benchmarks would strengthen confidence in the claims.\n\nIf the framework performs as described, the broader implication is a shift in how specialized deep learning models are built for science. Instead of a human expert hand-tuning an architecture for each new problem, an automated community of agents could propose tailored operators, potentially accelerating the adoption of neural operators in fields where few teams have the necessary machine learning depth. It also fits a wider movement toward automating the design layer of research infrastructure, alongside tools for automated hyperparameter tuning, experiment tracking, and code generation.\n\nFor readers following scientific machine learning, the paper is best viewed as an early exploration of how agentic AI and operator learning might reinforce each other. The concept is promising and aligns with clear industry and academic momentum, but its real value will become clearer as detailed benchmarks, ablation studies, and comparisons against strong existing methods are made available and scrutinized by the community.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:01:18.689Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "1つのラボにエージェントが3人もいて、それが群れになってるの？これって大きいこと？",
-          "en": "Each lab has three agents, and there's a whole swarm of labs? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "大きな一歩かもね。この記事だと、各ラボは案を出す役、学習して測る役、査読する役の3人組で、人手の設計を減らすのが狙いだよ。",
-          "en": "Could be. In this paper each lab has a planner, a trainer-and-measurer, and a reviewer, aiming to cut down on manual expert design."
-        },
-        {
-          "s": "a",
-          "ja": "「引用にもとづく影響力の経済」って、どういうこと？",
-          "en": "What does a \"citation-based economy of influence\" mean?"
-        },
-        {
-          "s": "b",
-          "ja": "論文の引用みたいに、よく引用されるラボが力を持つ感じだよ。人気のラボは同じ方向の新ラボを作り、成績の悪いラボと入れ替わるんだって。",
-          "en": "Think of paper citations: highly cited labs gain influence. They found new labs in their direction, which replace the ones that perform poorly."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら、設計案を試す下働きをAIに任せたいな。レビューまでしてくれるんだね。",
-          "en": "I'd hand the trial-and-error grunt work to the AI. It even does peer review, huh?"
-        },
-        {
-          "s": "b",
-          "ja": "LLMが案を出し、数値ワーカーが学習して測り、別ラボのレビュアーが査読する流れだよ。結果で入れ替わるから、測定を回せる課題が合うのかもね。",
-          "en": "The LLM proposes, a numerical worker trains and measures, and reviewers from other labs critique. Since labs get replaced on results, it may suit tasks you can measure."
-        }
-      ]
-    },
-    "d180c496e9005e3b": {
-      "bodyJa": "大規模言語モデル(LLM)を中核に据えたエージェントは、外部ツールの呼び出しや多段階の推論を繰り返すため、応答生成にかかる時間がユーザー体験や運用コストを大きく左右する。arXivで公開された論文「Speculate with Memory」は、過去の実行履歴をメモリとして活用する投機的デコード手法を提案し、出力品質を損なわない「無損失」の高速化を実現したと報告している。\n\n投機的デコード(speculative decoding)は、LLMの推論を速める代表的な手法の一つだ。通常は小型の「ドラフトモデル」が続くトークン列を先読みして提案し、本体の大型モデルがそれをまとめて検証する。提案が当たれば複数トークンを一度に確定でき、外れた部分だけを再生成するため、最終的な出力は本体モデル単体の結果と一致する。これが「無損失」と呼ばれる理由で、精度を犠牲にせずスループットを高められる点が特徴である。\n\n今回の手法の要点は、ドラフトの生成源として別モデルを使う代わりに、エージェントが過去に行った実行の履歴をメモリとして参照する点にあると見られる。エージェントの作業は、同種のツール呼び出しや定型的な応答、同じフォーマットの出力など、繰り返しの多い構造を持ちやすい。こうした反復性を手がかりに、過去に生成したトークン列を候補として再利用すれば、ドラフトモデルの追加学習や推論コストを抑えつつ高い的中率を狙える可能性がある。\n\nこの着眼点は、エージェント特有のワークフローと相性が良い。複数のステップで似た処理を反復する自動化タスクや、同じ指示を繰り返し処理する場面では、履歴に蓄積されたパターンが次の生成を的確に先読みしやすいと考えられる。\n\n投機的デコードの周辺では、MedusaやEAGLE、lookahead decodingといった手法が提案され、推論基盤のvLLMなどにも高速化機構が取り込まれてきた。過去のテキストからn-gramを引く「prompt lookup」に近い発想とも言えるが、本手法はエージェントの実行履歴という文脈に特化している点に新規性があると見られる。\n\nただし、履歴が乏しい初回タスクや、入力が毎回大きく異なるケースでは高速化の恩恵が限定的になる可能性がある。メモリの保持・検索にかかるオーバーヘッドや、実運用での効果は環境に依存するため、今後の追試や実装の公開が待たれる。",
-      "bodyEn": "Researchers have proposed a technique called \"Speculate with Memory\" that aims to accelerate large language model (LLM) agents by reusing their own past execution traces, without altering the text the model ultimately produces. Described in a paper posted to arXiv, the work targets a growing practical problem: agentic systems that repeatedly call an LLM to plan, reason, and invoke tools tend to be slow and costly, yet much of what they generate closely resembles output they have produced in earlier steps or earlier runs.\n\nThe method builds on speculative decoding, an inference-acceleration approach that has become common in production LLM serving. In conventional autoregressive generation, a model emits one token at a time, and each step requires a full forward pass, so latency scales with output length. Speculative decoding breaks this bottleneck by having a cheaper \"draft\" mechanism guess several tokens ahead, then letting the large target model verify all of them in a single parallel pass. Tokens that match the target model's own distribution are accepted, and the rest are discarded and regenerated. Because the target model still validates every token, the final output is provably identical to what standard decoding would have produced. This equivalence is why such methods are described as lossless, distinguishing them from lossy shortcuts like quantization or pruning that can subtly change results.\n\nThe distinguishing idea in this paper is where the draft tokens come from. Instead of relying only on a smaller draft model or on generic heuristics, \"Speculate with Memory\" treats the agent's prior execution history as a retrieval source for candidate continuations. In repetitive agentic workflows, an LLM often regenerates near-identical spans, such as boilerplate reasoning, structured tool calls, formatted responses, or repeated planning templates. By storing these past outputs and retrieving relevant fragments, the system can propose long candidate sequences that the target model may accept in bulk. When the memory is a good match, many tokens are confirmed per forward pass, and speedups appear to grow with the degree of repetition in the task. When the match is poor, the target model simply rejects the guesses and falls back to normal generation, which preserves correctness at the cost of forfeiting the speedup on those steps.\n\nThis positions the work alongside a family of draft-model-free speculative techniques. Prompt lookup decoding and n-gram-based approaches draft tokens by copying spans from the current prompt, which helps in summarization or retrieval-augmented settings where input and output overlap. Retrieval-based methods such as REST pull candidates from an external datastore of text. Other approaches, including Medusa and EAGLE, attach lightweight prediction heads to the base model to generate drafts without a separate model. \"Speculate with Memory\" is conceptually closest to the retrieval-based line, but it is tailored to the agentic setting, where the most predictive source of future tokens is the agent's own accumulated trajectory rather than a static corpus.\n\nThe context that makes this relevant is the rapid expansion of agent frameworks. Patterns such as ReAct interleave reasoning with tool use, and systems built with orchestration libraries frequently loop through similar subtasks across many iterations. These loops multiply inference calls, so per-call latency becomes a dominant factor in overall wall-clock time and serving cost. A method that exploits redundancy across an agent's history is therefore well aligned with how these systems actually behave, and it complements rather than replaces existing serving optimizations like key-value cache reuse, batching, and prefix caching.\n\nSeveral caveats are worth noting without the full experimental details in hand. The benefits are likely concentrated in workflows with high repetition, and gains may be more modest for open-ended or highly variable tasks. Maintaining and searching a growing memory store introduces its own overhead, and the retrieval step must be fast enough not to erode the savings. The lossless guarantee, however, is a meaningful property: because the approach only changes how tokens are drafted and not how they are verified, adopting it should not degrade an agent's answers. If the reported speedups hold across realistic benchmarks, the technique could offer a low-risk way to reduce latency and compute in production agent deployments.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:01:43.580Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「無損失で大幅に高速化」って書いてあるけど、これって大きいこと？ 速くなると品質が落ちそうなのに。",
-          "en": "It says \"lossless\" yet much faster. Is that a big deal? I'd expect speed to cost some quality."
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、出力の品質を落とさずに速くするのがポイントだよ。繰り返しの多い作業で効果が出やすい、という位置づけだね。",
-          "en": "Yes, the point here is speeding things up without hurting output quality. It's framed as especially useful for repetitive agent workflows."
-        },
-        {
-          "s": "a",
-          "ja": "「スペキュレーター」ってなに？ しかも「ステートレス」だと困るの？",
-          "en": "What's a \"speculator\"? And why is being \"stateless\" a problem?"
-        },
-        {
-          "s": "b",
-          "ja": "小さくて安いモデルが次の一手を予想して、先に動かしておく役だよ。ステートレスは前の経験を忘れること。だから使っても賢くならないんだ。",
-          "en": "It's a smaller, cheaper model that guesses the next step and starts it early. Stateless means it forgets past tasks, so it never improves with experience."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、毎回似た作業をするエージェントなら、覚えてくれて予想が当たりやすくなるのかな？",
-          "en": "So if my agent does similar jobs every day, it could remember and guess better over time?"
-        },
-        {
-          "s": "b",
-          "ja": "そのイメージで合うよ。記事では過去の行動履歴から学ぶ三つのメモリを使うとあるけど、効果の大きさはここで示された範囲では語れないかな。",
-          "en": "That fits. The article describes three memories learning from past trajectories, but I can't say how big the gain is from what's shown here."
-        }
-      ]
-    },
     "4a0da68c49316bac": {
       "bodyJa": "Model Context Protocol（MCP）は、AIアシスタントを外部のデータソースやツールへ標準的な方法で接続するためのオープンプロトコルだ。今回取り上げるのは、自作のMCPサーバーを公式レジストリやサードパーティのディレクトリに掲載し、より多くのユーザーに見つけてもらうための実践ガイドである。\n\nMCPは2024年後半にAnthropicが公開して以降、Claudeをはじめとする複数のAIクライアントが対応を進め、対応ツールやサーバーが急速に増えてきた。サーバーを作るだけでは他者の目に触れにくいため、公開して配布する仕組みが重要になる。公式のMCPレジストリは、こうしたサーバーを一元的に検索・参照できる場として位置づけられており、掲載することで導入のハードルを下げられる可能性がある。\n\nガイドでは、公開までの一連の流れが順を追って解説されている。一般的には、サーバーのメタデータを記述した設定ファイル（server.jsonなどのマニフェスト）を用意し、名前や説明、インストール方法、対応するトランスポート（標準入出力やHTTPなど）といった情報を正確に記載する必要がある。加えて、名前空間の指定やパッケージレジストリ（npmやPyPIなど）との紐付け、認証や検証の手順でつまずきやすいとされる。\n\nサードパーティのディレクトリについても触れられている。コミュニティ主導で運営される一覧サイトやまとめリポジトリは複数存在し、掲載条件や必要な情報がそれぞれ異なる。公式レジストリと併用することで露出を広げられるが、記載フォーマットの違いにより二重の作業が発生する場合がある点には注意が必要だ。\n\nMCP対応のエコシステムは発展途上であり、仕様やレジストリの運用方法も更新が続くと見られる。掲載を検討する開発者にとって、本ガイドのような手順とハマりどころの整理は、公開作業の見通しを立てるうえで有用な参照先となりそうだ。最新の仕様や要件については、公式ドキュメントを都度確認することが望ましい。",
       "bodyEn": "The Model Context Protocol (MCP) has quickly become a common way to connect AI assistants to external tools and data, and getting a self-built server in front of users increasingly depends on where it is listed. This guide walks through the full process of publishing a custom MCP server to the official registry and to third-party directories, along with the mistakes that commonly trip up first-time publishers.\n\nMCP, introduced by Anthropic in late 2024, is an open standard that lets clients such as Claude Desktop, various IDE extensions, and other agent frameworks call out to servers that expose tools, resources, and prompts. A server can wrap almost anything, from a database query to a filesystem operation or a third-party API. Building one is only half the work, though. Unless it appears in a catalog that clients and developers actually browse, discovery relies on word of mouth or direct links.\n\nThe official MCP registry, which launched in preview form, functions as a central metadata catalog rather than a package host. It does not store your code. Instead it records where a server lives, typically an npm package, a PyPI package, a Docker image, or a remote endpoint, and describes how clients should install and run it. The core of a listing is a server.json file that declares the name, description, version, and one or more package or remote entries. Names use a reverse-DNS-style namespace, commonly in the form io.github.username/server-name, which ties the listing to an identity the publisher controls.\n\nPublishing generally happens through a dedicated command-line tool, often referred to as the publisher CLI. The typical flow is to authenticate, validate the server.json against the expected schema, and then push the entry. Authentication frequently uses GitHub for io.github.* namespaces, while custom domains can be verified through DNS records. This ownership check is meant to prevent someone from claiming a namespace they do not control, and it is one of the first places where the process can stall if the authenticated identity does not match the declared namespace.\n\nSeveral pitfalls recur often enough to be worth flagging in advance. A frequent one is registering a listing before the underlying package is actually published to npm or PyPI, which leaves clients unable to install the server even though the entry exists. Versioning is another: published versions are generally treated as immutable, so attempting to overwrite an existing version tends to fail and requires a version bump instead. Schema validation errors, malformed package metadata, and incorrect runtime or transport declarations also account for a large share of rejected submissions. Testing the server locally with a real client before publishing usually surfaces these problems earlier.\n\nBeyond the official registry, a number of third-party directories aggregate MCP servers. Examples that have appeared in the ecosystem include Smithery, Glama, and PulseMCP, among others. Some of these pull automatically from the official registry, while others require a separate submission. Several add features such as search, one-click installation, hosted execution, or usage metrics. Because their ingestion methods differ, a server that is correctly listed in the official registry may still need manual steps, or a waiting period, before it appears elsewhere. Maintainers who want broad reach generally treat the official registry as the canonical source and then confirm how each directory consumes that data.\n\nIt helps to understand a few prerequisite concepts. MCP servers communicate over defined transports, historically standard input/output for local processes and increasingly HTTP-based transports for remote or hosted servers, and the registry entry needs to reflect whichever the server supports. Clear documentation, a license, and a stable repository also matter, since both the registry and downstream directories surface that information to potential users.\n\nThe broader context is an ecosystem still in flux. The registry remains relatively new, tooling and schemas continue to evolve, and directory conventions are not fully standardized, so specific commands and field requirements are likely to change over time. Anyone publishing today should expect to check the current documentation rather than rely solely on older walkthroughs. Even so, the general shape of the process, namely declare metadata, prove ownership, validate, publish, and then propagate to directories, appears stable enough to make listing a custom server a manageable task for most developers.",
@@ -11895,44 +11705,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-27T21:41:12.576Z"
-    },
-    "e7e23baae7271022": {
-      "bodyJa": "エージェントベースモデリング(ABM)に大規模言語モデル(LLM)を組み込み、シミュレーション内のエージェントに推論能力を持たせる手法を提案する論文が公開された。従来のABMが抱えてきた「静的な事前情報への依存」という制約に取り組む研究とされる。\n\n## 政策立案に使われるABM\n\nABMは数百万人規模の個人とその相互作用をモデル化できる点が特徴で、政策立案に役立つとされる。多数の主体の振る舞いを同時に扱えることが、この手法の強みとして挙げられている。\n\n## 静的な事前情報の限界\n\n一方でABMは従来、静的な事前情報(static prior)に依存してきた。そのためモデルがリアルタイムの変化に適応できないことが課題となっている。論文はこの点を情報ギャップと捉え、新たなアプローチでその解消を目指すとしている。\n\n## LLMによる推論の導入\n\n提案されているのは、LLMをABMに統合し、エージェントの意思決定に高度な推論能力を与える方法である。シミュレーション上のエージェントが人間のように推論できるようになることで、社会シミュレーションや複雑系研究における表現力、すなわち再現の忠実度の向上に貢献すると説明されている。\n\n著者はSifat Afroj Moon氏ら8名。なお、arXivに掲載されたプレプリントはarXivによる査読を受けておらず、内容は文脈を踏まえて扱う必要がある。",
-      "bodyEn": "LLM-powered reasoning in agent-based modeling is the subject of a new arXiv paper by Sifat Afroj Moon, Dakotah Maguire, Adam Spannaus, Joe Tuccillo, Maksudul Alam, Sudip K. Seal, John Gounley and Heidi Hanson. It matters because agent-based models are used to inform policy, and the paper targets a limitation in how those models respond to changing conditions.\n\n## Modeling Millions of Individuals\n\nAccording to the abstract, agent-based modeling (ABM) can represent millions of individuals and the interactions between them. The authors describe this capability as useful for policy making. The approach works by simulating many individual agents rather than describing a population only in aggregate.\n\n## The Limit of Static Priors\n\nThe abstract says ABMs have traditionally relied on static priors. In the authors' framing, this reliance prevents the models from adapting to real-time changes. The paper calls the resulting shortfall an information gap, and it presents its work as a novel approach to closing that gap.\n\n## LLM-Powered Reasoning\n\nThe paper's proposal is to integrate large language models into agent-based modeling. The stated aim is to give simulated agents human-like reasoning, so that agent decision-making draws on more capable reasoning than a fixed prior allows. The summary of the work says this is intended to improve the fidelity of social and complex-systems simulations, and the paper's title places the contribution in LLM-powered reasoning within ABM.\n\n## Status of the Work\n\nThe paper is an arXiv e-print. arXiv notes that such postings are not peer-reviewed by arXiv, and that they should not be reported as established information without consulting multiple experts in the field. The available description is a short abstract, so the claims above reflect the authors' own framing of the problem and their approach. Readers who want to understand how the language models are connected to the agents, or how the resulting simulations were evaluated, will need to consult the full PDF.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これって、ふだんの暮らしや仕事だと何が変わるの？政策づくりとかに関係するのかな。",
-          "en": "So what changes in everyday life or work? Does this connect to policymaking?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、ABMは何百万人もの個人とそのやりとりを扱えて、政策づくりに役立つとされています。そこにLLMの推論を入れて、シミュレーションの現実らしさを高める提案です。",
-          "en": "The paper says ABMs can model millions of individuals and their interactions, which helps policymaking. It proposes adding LLM reasoning to make the simulations more realistic."
-        },
-        {
-          "s": "a",
-          "ja": "前はできなかったの？ABMって、そもそも状況の変化に合わせられなかったってこと？",
-          "en": "Couldn't it do that before? Did ABMs just not adapt to changing situations?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、従来のABMは「静的な事前情報」に頼っていて、リアルタイムの変化に適応しにくかったそうです。LLMでどこまで改善するかは、ここからは分かりません。",
-          "en": "The paper says ABMs traditionally relied on static priors, so they struggled to adapt to real-time changes. How much the LLM approach improves on that isn't clear from what's here."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、動かない前提から、変化に合わせて考えるエージェントに近づく道ができたことかな？",
-          "en": "So the big takeaway is a path from fixed assumptions toward agents that can reason as things change?"
-        },
-        {
-          "s": "b",
-          "ja": "そのイメージで合っていると思います。ただ、この論文はarXivの査読前の投稿なので、実際にどう検証されているかを見たいですね。",
-          "en": "That fits the idea, I think. But this is an arXiv preprint, not peer-reviewed, so it's worth checking how the approach is actually tested."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-27T21:42:04.524Z"
     },
     "78a255837b86de03": {
       "bodyJa": "MCP Servers v2.5.0 は、3つのサーバーにあった8件の脆弱性を修正したセキュリティリリースです。該当バージョンを使っている場合は、各パッケージを修正版へ更新する必要があります。\n\n## 8件の脆弱性と更新先\n\n今回の修正対象は、mcp-server-git、@modelcontextprotocol/server-filesystem、@modelcontextprotocol/server-everything の3つです。更新先は、mcp-server-git が 2026.11.18、server-filesystem が 2.4.0、server-everything が 2.3.1 とされています。\n\n## 影響を受けるバージョン\n\nmcp-server-git は 2026.11.11 までが影響範囲で、修正版は 2026.11.18 です。\n\nserver-filesystem は、2.4.0 より前のすべてのバージョンに加え、日付形式のバージョン 2025.1.14 から 2026.8.31 までが該当します。修正版は 2.4.0 です。\n\nserver-everything は 2.3.0 までが対象で、2.3.1 で修正されました。\n\n## git_merge と自動メンテナンス\n\nmcp-server-git 2026.11.18 では、マージ後に Git の自動メンテナンスが起動しなくなりました。\n\n従来は、git_merge が成功すると、fast-forward の場合も含めて、最後に git maintenance run --auto が実行されていました。このコマンドのガベージコレクションは、リポジトリ自身の gc.recentObjectsHook に指定されたコマンドを実行します。そのコマンドは、サーバーの権限で動作すると説明されています。\n\nこの対処として、maintenance.auto は false に、gc.auto は 0 に設定されるようになりました。\n\nリポジトリ側の設定に書かれたコマンドが、マージという通常の操作をきっかけにサーバーの権限で実行されうる点が、この修正の要点です。",
@@ -13074,44 +12846,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T09:38:16.328Z"
     },
-    "f19594d566cfcaea": {
-      "bodyJa": "知識グラフ（KG）とグラフニューラルネットワーク（GNN）という二つの技術をどう組み合わせるかを体系的に整理したサーベイ論文がarXivで公開された。両者の相互補完関係を統一的な分類体系（タクソノミー）で捉え直し、知識グラフ補完や推論、質問応答といった代表的タスクへの応用を網羅的に調査している点が特徴だ。\n\n知識グラフは、実体（エンティティ）とその間の関係を「主語・述語・目的語」のトリプルとして表現するデータ構造で、GoogleやAmazonの検索・推薦、あるいは大規模言語モデルの事実性を補う外部知識源として広く使われてきた。一方のGNNは、グラフ上のノードやエッジの情報を近傍から集約する「メッセージパッシング」によって、構造を反映した表現（埋め込み）を学習する枠組みで、GCNやGraphSAGE、GATなどが代表例として知られる。\n\n両技術は相性がよいと見られている。知識グラフはGNNに豊富な意味構造を与え、GNNは知識グラフに潜む欠損リンクの予測や複雑な多段推論を担う。本サーベイはこうした相互強化の構図を、手法の設計思想や対象タスクごとに整理し、研究全体の見通しを立てやすくしている。\n\n応用面では、未知の関係を補う知識グラフ補完、複数のホップをたどるマルチホップ推論、そして知識グラフを根拠に回答を導く質問応答が中心に据えられる。近年は、大規模言語モデルの生成に外部知識を接続する検索拡張生成（RAG）や、いわゆるGraphRAGの流れとも接点があり、KGとGNNの融合はこの分野の基盤技術としても注目される可能性がある。\n\n同時に課題も少なくない。大規模グラフへのスケーラビリティ、知識の時間変化への対応、推論過程の説明可能性、異種データの統合などが未解決の論点として挙げられている。サーベイ論文は個別の新技術を提案するものではないが、散在する研究を俯瞰し共通の語彙を与えることで、後続研究の出発点となる役割が期待される。",
-      "bodyEn": "A new survey posted to arXiv examines how knowledge graphs and graph neural networks can strengthen one another, an intersection that has become central to work on machine reasoning, recommendation, and question answering. The paper matters because both technologies address a common problem from different directions: knowledge graphs encode facts as structured relationships between entities, while graph neural networks learn patterns directly from graph-structured data. Bringing them together promises systems that are both more accurate and more interpretable, and the survey aims to organize a field that has grown quickly and somewhat unevenly.\n\nAt a basic level, a knowledge graph represents information as a collection of triples, each stating that one entity relates to another through a specific relation, such as a person being born in a city or a drug treating a condition. Graph neural networks, by contrast, are a class of models that update the representation of each node by aggregating information from its neighbors, a process often called message passing. Because a knowledge graph is itself a graph, GNNs are a natural fit for learning over it, and many of the architectures the survey covers, including relational graph convolutional networks and attention-based variants, were designed specifically to handle the multiple edge types that distinguish knowledge graphs from simpler networks.\n\nThe authors organize the literature around a unified taxonomy and several core tasks. Knowledge graph completion, the problem of predicting missing edges, is a longstanding benchmark and remains a focus, with GNNs used to infer plausible new triples from existing structure. Reasoning tasks extend this idea to multi-step inference, where a system must chain relations together to answer more complex queries. Question answering over knowledge graphs is treated as a third major application, in which a natural language question is grounded in the entities and paths of a structured graph. Across these areas, the survey describes a two-way relationship: knowledge graphs supply structured, factual grounding that can constrain and inform neural models, while GNNs provide the representation learning needed to generalize beyond explicitly stated facts.\n\nTo appreciate the context, it helps to recall earlier approaches. Before GNNs became dominant, knowledge graph embedding methods such as TransE and its successors mapped entities and relations into continuous vector spaces, scoring the plausibility of triples through simple geometric operations. These methods were efficient but treated each triple somewhat in isolation. GNN-based approaches, building on general architectures like graph convolutional networks, GraphSAGE, and graph attention networks, can incorporate the surrounding neighborhood, which the survey suggests often yields richer representations for tasks that depend on relational context. The paper appears to position this shift as a defining trend rather than a wholesale replacement, since embedding techniques and message passing are frequently combined.\n\nThe survey also arrives amid intense industry interest in linking structured knowledge with large language models. Retrieval-augmented generation, in which a model draws on an external source to ground its outputs, has made knowledge graphs attractive as a way to reduce factual errors and improve traceability. While the paper is centered on GNNs rather than language models, the challenges it highlights are relevant to that broader effort, including how to keep graphs current, how to scale learning to graphs with millions of entities, and how to handle noisy or incomplete data. These issues are likely to shape practical deployments in domains such as biomedicine, finance, and search, where both accuracy and explainability carry weight.\n\nAmong the open problems the authors emphasize are scalability to very large graphs, the difficulty of modeling dynamic or temporal knowledge that changes over time, and the persistent question of interpretability. They also point to heterogeneity, since real-world graphs mix many entity and relation types, and to the trade-offs between expressive models and computational cost. As a survey, the paper does not introduce a new method or benchmark result; its contribution is synthesis, mapping how disparate techniques relate and where gaps remain.\n\nFor readers new to the area, the work functions as an entry point that connects foundational concepts to current research directions. For practitioners, its value is likely in the taxonomy and the framing of unresolved challenges, which can help in selecting approaches for a given task. As with any survey, coverage reflects the literature available at the time of writing, and fast-moving subfields, particularly those overlapping with language models, may evolve beyond what a single review can capture.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:20:05.672Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "この論文、一番のポイントは何なの？GNNと知識グラフを合わせた話だよね？",
-          "en": "What's the main point of this paper? It's about combining GNNs and knowledge graphs, right?"
-        },
-        {
-          "s": "b",
-          "ja": "うん。知識グラフの技術の流れ全体でGNNの手法を整理した調査で、新しい二段構えの分類の枠組みを提案しているよ。",
-          "en": "Yep. It surveys GNN-based methods across the whole knowledge graph pipeline, and proposes a new two-level taxonomy to organize them."
-        },
-        {
-          "s": "a",
-          "ja": "二段構えの分類って、どう分けるの？なんでそれが必要だったのかな？",
-          "en": "How does the two-level taxonomy split things? And why did they need one?"
-        },
-        {
-          "s": "b",
-          "ja": "分け方は「知識グラフ技術の流れ」と「GNNの視点」の二つだよ。パイプライン全体を体系的にまとめたレビューが足りなかったから、と書かれているよ。",
-          "en": "One level is the KG technologies pipeline, the other is the GNN-based perspective. The paper says a systematic review of the whole pipeline was missing."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、研究する人が全体を見渡して整理しやすくなる地図みたいなものかな？",
-          "en": "So it's like a map that helps researchers see the whole field and sort things out?"
-        },
-        {
-          "s": "b",
-          "ja": "そんなイメージでいいと思うよ。ただ、この記事で確認できるのは分類の提案までで、実際の効果や性能までは分からないよ。",
-          "en": "That's a fair picture. But what this article confirms is the proposed taxonomy; it doesn't tell us about actual effects or performance."
-        }
-      ]
-    },
     "ed9b039b16ea0720": {
       "bodyJa": "## Ollama\n\nOllama v0.32.0が2026年7月14日に公開された。ローカルLLM実行ツールに新機能と改善を加え、モデル運用をより安定かつ快適にするリリースと説明されている。\n\n## エージェント\n\n今回の変更では、新しい対話型エージェント体験が導入された。「ollama」を実行すると、コーディングや作業の委任を支援するエージェントが起動する。表示例では「Chat, Code, & Work」と案内され、使用モデルとして「glm-5.2:cloud」が示されている。\n\n## ChatとCode\n\nエージェントでは、モデルとのチャット、コード作業、ウェブ検索、実作業の委任が可能とされる。従来の実行操作が、そのまま複数の作業を扱う対話の入口になる点が、v0.32.0で示された主な変更内容だ。",
       "bodyEn": "## New interactive agent experience\n\nOllama v0.32.0 introduces new features and improvements for the local LLM runtime. The release is intended to make running models on local hardware easier, more stable, and more comfortable.\n\nThe main change described in the release excerpt is a new interactive agent experience. Running the ollama command now launches an agent designed to help users code and delegate work. The displayed interface identifies itself as Ollama 0.32.0 and presents the agent directly from the command-line session.\n\n## Chat, Code, & Work\n\nThe interface is labeled “Chat, Code, & Work” and shows glm-5.2:cloud. According to the release excerpt, the agent can chat with models, assist with coding, search the web, and delegate real work.\n\nThe excerpt also begins to mention a renamed Codex App integration, but the collected text does not provide the new name or further details about that change. The release was published on July 14, 2026.",
@@ -13302,44 +13036,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T10:31:18.909Z"
     },
-    "f150dc52052a0a18": {
-      "bodyJa": "## 9意図に絞った30Mモデル\n\nアプリにLLMを組み込む際の既定路線は、汎用の巨大モデルをAPI越しに呼ぶことです。この記事は、タスクを「9意図の意図分類＋関数呼び出し」に絞ることで、38MB・30Mパラメータのモデルをゼロから学習し、意図分類正解率91.11%（ホールドアウト90件）に届いたという実測報告です。学習はMac 1台、43.75分で終わったとされています。\n\n数値はすべて社内で実施したPoC（概念実証）の実測値です。検証リポジトリは非公開のため、モデル構成・学習設定・評価セット・実行環境・量子化条件が本文中に記載されているといいます。\n\n## 完全一致率では17.78ポイント負け\n\n「小さいほうが常に勝つ」という話ではない、と筆者は明確に述べています。同じ評価セットで、この30Mモデルの完全一致率は74.44%でした。比較対象は、Qwen2.5-0.5B-InstructをLow-Rank Adaptation（LoRA）で特化させた版で、こちらは92.22%です。差は17.78ポイントで、30Mモデルが下回っています。\n\n## 勝ったのはサイズと速度\n\n比較条件は、タスクを「タスク／ノート管理アプリのアプリ内アシスタント」に絞ったものです。相手はQwen2.5-0.5B-Instruct＋LoRA・INT4（Q4_K_M）の構成です。from-scratchのtiny-30mは、この構成に対して次のように上回ったと報告されています。\n\n配布サイズは90.4%削減されました。Time To First Token（TTFT）は7.3〜7.8倍、トークン毎秒は約3.6倍です。筆者は、勝ったのはサイズと速度であって精度ではないと整理しています。\n\n## ボトルネックは学習データ\n\n筆者の中核の主張は、適切に特化すれば桁違いに小さくても勝てる領域がある、というものです。そのうえで、その領域でのボトルネックはモデル容量ではなく、学習データの意味的多様性だと述べています。\n\n記事は各セクションで結論を先に置き、根拠となるデータと導出は折りたたみにしてあります。そのため結論だけを追って読むこともできます。想定読者は、LLM機能をアプリに組み込んでいる、または検討しているエンジニアです。",
-      "bodyEn": "Embedding an LLM in an app usually means calling a large general-purpose model over an API. This write-up reports an in-house proof of concept that narrows the task and trains a very small model instead, and it is explicit about where that model wins and where it loses.\n\n## Narrowed to 9 Intents\n\nThe task was restricted to intent classification across nine intents plus function calling, for an in-app assistant in a task and note management app. Under that scope, the author trained a 30M-parameter, 38MB model from scratch. It reached 91.11% intent classification accuracy on a 90-case holdout set. Training ran on a single Mac and took 43.75 minutes.\n\nAccording to the author, all figures are measured values from an internal PoC. The verification repository is private, so the article documents the model configuration, training settings, evaluation set, execution environment, and quantization conditions in place of a URL. Each section states its conclusion first and folds the supporting data and derivations away.\n\n## Size and Speed Against Qwen2.5-0.5B\n\nThe comparison baseline is Qwen2.5-0.5B-Instruct specialized with Low-Rank Adaptation (LoRA) and quantized to INT4 (Q4_K_M). Against it, the from-scratch tiny-30m model cut distribution size by 90.4%. Time To First Token was 7.3 to 7.8 times faster, and tokens per second improved by about 3.6 times.\n\n## Exact Match Lags by 17.78 Points\n\nThe article stresses that this is not a story of smaller always winning. On the same evaluation set, the 30M model's exact match rate was 74.44%. The LoRA-specialized Qwen2.5-0.5B-Instruct scored 92.22%, so the small model trails by 17.78 percentage points. In the author's words, what the small model won was size and speed, not accuracy.\n\n## Semantic Diversity of Training Data\n\nThe author's central claim is that, with suitable specialization, there are domains where a model orders of magnitude smaller can still be competitive. In such a domain, the stated bottleneck is the semantic diversity of the training data rather than model capacity. The intended readers are engineers who are building or considering LLM features in their applications.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "アプリに入れるAIが38MBって、普段の何が変わるの？",
-          "en": "An AI that's only 38MB inside an app. What changes for everyday use?"
-        },
-        {
-          "s": "b",
-          "ja": "巨大モデルをAPIで呼ぶのが定番ですが、この記事は9意図の分類と関数呼び出しに絞り、30Mモデルで意図分類91.11%に届きました。",
-          "en": "Calling a huge model over an API is the usual route. Here the task was narrowed to 9 intents plus function calling, and a 30M model hit 91.11% intent accuracy."
-        },
-        {
-          "s": "a",
-          "ja": "前は、小さいモデルだと厳しかったの？ 何と比べているんだろう。",
-          "en": "Was it harder with small models before? What is it being compared with?"
-        },
-        {
-          "s": "b",
-          "ja": "従来との差は書かれていません。比較相手はQwen2.5-0.5BのLoRA版で、サイズは90.4%減、TTFTは7.3〜7.8倍速いけど、完全一致率は17.78ポイント負けです。",
-          "en": "Past comparisons aren't covered. Against the Qwen2.5-0.5B LoRA version, size is down 90.4% and TTFT is 7.3–7.8x faster, but exact match is 17.78 points lower."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、小さいほうが常に勝つんじゃなく、絞れば軽さと速さで勝てる場面があるってことだね。",
-          "en": "So the big takeaway isn't that small always wins. With a narrow task, it can win on size and speed."
-        },
-        {
-          "s": "b",
-          "ja": "そう読めます。次は、この記事がボトルネックと言う学習データの意味的多様性に注目です。モデル容量より、そちらだと述べています。",
-          "en": "That's how I read it. Next, watch the semantic diversity of the training data. The article names that, not model capacity, as the bottleneck."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T10:31:44.883Z"
-    },
     "d8fd57a6144d1d56": {
       "bodyJa": "## 課金基準改定の影響\n\nAIエージェントの利用量が急増するなか、著者の現場ではGitHub Copilotの課金基準改定が大きな影響を与えたという。従来は重いタスクや大量の情報を投げても1リクエストの料金が変わらなかったが、改定後はトークン量、つまりAIへの入力と出力の情報量に応じた課金に変わった。\n\nこの変更に対応するには、AIに余計な情報を渡さないことが重要だと著者は述べている。送る情報が増えるほど費用がかかるためだ。\n\n## 約5万トークンの削減\n\n著者は自身が関わるプロジェクトでこの観点に沿った改善を行い、1回のリクエストあたり約5万トークン（日本語の概算で5.3万文字）を削減できたと報告している。タスクによってはクレジットの消費量が半減したとされる。\n\n改善の要となったのは、MCPサーバーとスキル(SKILL)の構成の見直しだ。不要なツールを整理する棚卸しによって、トークン消費を抑えられることが示されている。\n\n## AIはステートレス\n\n記事はまず前提として、AIがステートレス、つまり記憶を持たない点を押さえている。人間は経験を蓄積し続けるが、AIは毎回きれいに忘れるという説明だ。\n\nそれでも会話が成立したり、特定の人格を演じたり、個人に合わせた返答ができたりするのは、毎回の入力に補足情報が付け加えられているからだと説明されている。記事の例では、「太郎は散歩が好き」「あなたは太郎の友達の涼子20歳です」といった設定や、それまでのやり取りが、発言のたびに添えられている。この補足情報によって、AIはあたかも会話内容や個人情報を覚えているかのように振る舞えるという。\n\n## MCPサーバーとの関係\n\n続いて記事は、AIと外部システムを連携させる際にMCPサーバーが使われることがある、という話に進む。補足情報が毎回の入力に加わり、それが課金の対象になるという流れを踏まえると、MCPやスキルの構成が入力量に関わる点が見直しの焦点になるとわかる。\n\n具体的な棚卸しの手順や詳細は、この続きで解説される構成になっている。",
       "bodyEn": "## Rising AI usage and billing\n\nThe author describes a sharp recent rise in AI usage, and says the biggest impact in their workplace came from a change to GitHub Copilot's billing criteria. Previously, a request cost the same no matter how heavy the task or how much information was sent. According to the post, that was apparently not sustainable, and billing moved to a scheme based on token volume, meaning the amount of input sent to the AI and the output it returns.\n\nBecause cost now grows with every token sent, the author argues that the key to coping is not sending unnecessary information to the AI.\n\n## Roughly 50,000 tokens saved\n\nIn a project the author is involved in, they carried out improvements built on that idea. The reported result is a reduction of about 50,000 tokens per request, which the author estimates at about 53,000 Japanese characters. They say the effect is large: for some tasks, credit consumption has been cut in half. The author names MCP and SKILL as the main points of the effort, and the article is meant to explain the details.\n\n## The AI is stateless\n\nThe post starts from a basic premise: AI is stateless and has no memory. Where a human accumulates experience, the AI forgets everything each time. The author explains that conversation, persona emulation, and personalized replies work because supplementary information is attached to each message.\n\nAs an illustration, the author shows a dialogue between Taro and an AI playing Ryoko, a 20-year-old friend. Each message carries added context, such as the fact that Taro likes walking, the earlier exchange, and the instruction about who the AI is. With this attached information, the AI can behave as if it remembered the conversation and personal details. The author points to another Zenn article for reference.\n\n## MCP servers as a link to external systems\n\nThe author then turns to MCP servers, which are sometimes used when connecting AI with external systems. The material establishes this as the starting point for the audit of MCP and skill configurations, aimed at lowering the amount of information sent with each request and therefore the cost. The key takeaway offered is that reviewing and pruning unneeded tools can reduce token consumption.",
@@ -13492,120 +13188,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T13:38:56.536Z"
     },
-    "a8c84dad6594919f": {
-      "bodyJa": "Hugging Faceは、AIエージェントがモデルやデータセットを自律的に検索・取得できる「エージェント型リソース探索（Agentic Resource Discovery）」を発表した。膨大なリソースの中から適切なものを人手で選ぶ手間を省き、エージェント自身がワークフローに必要な素材を動的に見つけ出せるようにする試みだ。\n\nHugging Face Hubには数十万規模のモデルとデータセットが公開されており、その数は日々増え続けている。開発者にとって選択肢が豊富である一方、目的に合ったリソースを探し当てる負担も大きい。今回の機能は、この探索プロセスをエージェントに委ねる点が特徴で、タスクの要件に応じて候補を絞り込み、実際に呼び出すまでの流れを自動化する狙いがある。\n\n背景には、近年広がる「ツール利用（tool use）」型エージェントの潮流がある。大規模言語モデルに外部APIや関数を呼び出す能力を与え、与えられた目標を達成させるアプローチだ。Hugging Faceは自社の軽量エージェントライブラリsmolagentsなどを通じてこの分野に取り組んでおり、今回の探索機能もその延長線上に位置づけられると見られる。\n\n技術面では、エージェントがHubの検索インターフェースを介してモデルカードやデータセットのメタデータを参照し、タスク適合性を判断する仕組みが想定される。AnthropicのModel Context Protocol（MCP）のような、外部リソースとエージェントを標準的につなぐ枠組みが業界で整いつつあることも、こうした自律探索の実現を後押ししている可能性がある。\n\n影響としては、プロトタイピングの高速化が期待される。従来は開発者がドキュメントやランキングを確認しながら手動でモデルを選定していたが、エージェントが候補提示から検証までを担えば試行錯誤のコストは下がると考えられる。ただし、自律的な選択には最適でないモデルを選んでしまう、あるいはライセンスや品質の確認が不十分になるといったリスクも伴う。実運用では人間による監督や、選択範囲を制限するガードレールの設計が引き続き重要になるだろう。",
-      "bodyEn": "Hugging Face has introduced Agentic Resource Discovery, a capability that lets AI agents autonomously search for and retrieve models and datasets hosted on the Hugging Face Hub. The feature targets a persistent friction point in machine learning development: manually locating the right pretrained model, adapter, or dataset among the millions of artifacts now available on the platform. By delegating that search to an agent, the workflow shifts from a human browsing a catalog to a program querying it dynamically as a task unfolds.\n\nAt a technical level, the approach exposes Hub search and metadata functions as callable tools that an agent can invoke during reasoning. In a typical tool-use loop, a large language model receives a task, decides that it needs an external resource, formulates a structured query, and calls a function that returns matching results. Agentic Resource Discovery appears to formalize this pattern for the Hub, giving agents a consistent interface to filter by task type, library, license, language, download counts, and other metadata fields already surfaced by the Hub API. The agent can then evaluate candidates, select one, and proceed to download or load it without a developer hard-coding the choice in advance.\n\nThis is significant because model selection is often context dependent. A pipeline might need a summarization model for one document, a translation model for another, and a domain-specific classifier for a third. Traditionally, developers enumerate these dependencies ahead of time. An agent that can discover resources at runtime is better suited to open-ended workflows where the required tools are not known until the task is examined. That said, autonomous selection also introduces reliability questions: an agent may pick a poorly documented or low-quality model, and results are likely to vary with prompt quality and the metadata available for each resource.\n\nThe release fits within Hugging Face's broader push into agentic tooling. The company maintains smolagents, a lightweight framework for building agents that write and execute code or call functions, and it has increasingly aligned its libraries with the tool-use conventions popularized by function calling in commercial APIs. Agentic Resource Discovery can be read as connecting those agent frameworks directly to the Hub itself, so that the same platform hosting the models also becomes a searchable resource layer for the agents that use them. The underlying huggingface_hub Python client already offers programmatic search, filtering, and download methods, which likely provide the foundation for the exposed tools.\n\nThe announcement also reflects a wider industry trend toward standardized ways of connecting models to external systems. Anthropic's Model Context Protocol, along with tool-use and function-calling features from OpenAI, Google, and others, has pushed the field toward treating retrieval and action as first-class agent operations rather than bespoke integrations. Framing the Hub as a discoverable resource for agents is consistent with that direction, and it may eventually interoperate with such protocols, although the specifics of compatibility are not fully detailed.\n\nBecause the item is categorized under local LLMs, one relevant context is that agents running on self-hosted or open-weight models can benefit from this capability as much as those built on proprietary APIs. A developer running a local model through an inference server could, in principle, grant that model access to Hub search tools, letting it find and pull additional open models or datasets as needed. This keeps more of the stack under local control while still tapping the Hub's centralized catalog, which is a common priority for teams motivated by cost, privacy, or offline requirements.\n\nProspective users should weigh a few practical considerations. Autonomous downloading consumes bandwidth and storage, and pulling arbitrary models introduces supply-chain and safety concerns that typically warrant allowlists, checksum verification, or human review for sensitive deployments. Rate limits, authentication, and licensing compatibility also remain the developer's responsibility, since an agent's selection does not by itself guarantee that a model's license fits the intended use.\n\nOverall, Agentic Resource Discovery appears aimed at making the Hub a native part of agent reasoning rather than a static repository accessed by hand. Whether it meaningfully improves development efficiency will depend on the quality of the search results, the guardrails teams put in place, and how well the tools integrate with existing agent frameworks. For now, it represents an incremental but logical step in tying resource retrieval more tightly to automated workflows.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-11T08:06:40.713Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ARDって、MCPやSkillsとは何が違うの？",
-          "en": "How is ARD different from MCP and Skills?"
-        },
-        {
-          "s": "b",
-          "ja": "MCPはツール呼び出し、Skillsは指示の利用、A2Aは他のエージェント呼び出しだね。ARDはその手前で「探す」部分を担う探索レイヤーだよ。",
-          "en": "MCP calls tools, Skills consume instructions, and A2A calls other agents. ARD is the discovery layer in front of them, handling the \"finding\" part."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ今は、どのツールを使うか人が先に決めてるってこと？",
-          "en": "So right now, a person has to decide up front which tool to use?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではそう書いているよ。三つとも必要なものが分かっている前提で、見つける・組み込む・保守するのはユーザーの役目なんだ。",
-          "en": "That's how the article describes it. All three assume you already know what you need, so finding, integrating, and maintaining it falls to the user."
-        },
-        {
-          "s": "a",
-          "ja": "探す手間を仕組みで支える土台、ってことかな。MicrosoftやGoogleもARDづくりに関わってるんだね。",
-          "en": "So it's a foundation to help with the searching, maybe? And Microsoft and Google are involved in building ARD too."
-        },
-        {
-          "s": "b",
-          "ja": "うん。ただ、ARDはまだドラフトのオープン仕様だと書かれているよ。完成形ではない点は覚えておきたいね。",
-          "en": "Right. But the article says ARD is still a draft open specification, so it's worth remembering it isn't a finished version."
-        }
-      ]
-    },
-    "70ed41843944177d": {
-      "bodyJa": "Google DeepMindは、英国で慢性化する住宅不足の一因とされる「計画審査(planning)」のボトルネックを、AIで緩和する取り組みを発表した。行政手続きの遅延を短縮し、住宅供給を後押しすることを狙うものだ。\n\n英国では新築住宅を建てる際に地方自治体へ計画許可(planning permission)を申請する必要があり、この審査に膨大な書類確認と時間を要する点が、かねてより問題視されてきた。申請書や環境影響評価、近隣住民からの意見など多様な文書を人手で精査する工程が、着工までの長い待ち時間を生み、供給を停滞させる要因の一つになっているとされる。\n\n今回の取り組みは、こうした文書処理や情報整理をAIで支援し、審査担当者の作業負荷を軽減することが軸になると見られる。大規模言語モデルによる文書の要約や分類、関連法規との照合といったタスクは行政の定型業務と相性がよいと考えられており、判断そのものを自動化するのではなく、人間の意思決定を補助する位置づけになる可能性がある。\n\n英国政府は近年、公共部門へのAI導入を成長戦略の柱に据えており、複雑さが指摘される計画制度の改革も政策課題として掲げてきた。今回の連携は、こうした官民の動きが重なる中で生まれたものと位置づけられる。行政効率化を狙うAI活用は各国で広がりつつあり、OpenAIやMicrosoftなども公共機関向けのサービス展開を進めている。\n\n一方で、行政判断にAIを用いる際には、誤りや偏りをどう防ぐか、透明性や説明責任をどう確保するかといった課題が伴う。住民の権利や環境保全に関わる審査だけに、AIの出力を最終判断とせず、あくまで人間が確認する運用が求められる。個人情報や機微なデータの扱いについても、慎重な設計が必要になるだろう。\n\n住宅不足は英国に限らず多くの先進国が抱える構造的な課題であり、行政プロセスの効率化は供給を増やす手段の一つにとどまる。土地や資材、労働力といった他の制約も残るため、AIによる審査の加速がどこまで実効性を持つかは、今後の運用実績を踏まえて評価していく必要がある。",
-      "bodyEn": "Google DeepMind has outlined an initiative that applies artificial intelligence to the United Kingdom's planning approval process, a move aimed at easing one of the most persistent bottlenecks in the country's efforts to build more homes. The project targets the document-heavy review stages that developers and local authorities must complete before construction can begin, and it arrives as successive governments have struggled to meet ambitious housebuilding targets against a backdrop of rising prices and limited supply.\n\nThe rationale is rooted in how the current system works. Planning applications in England typically involve large volumes of material, including site plans, design and access statements, environmental assessments, heritage reports, transport analyses, and responses gathered during public consultation. Local planning authorities, many of which are understaffed and facing backlogs, must weigh these documents against national policy and locally adopted development frameworks. The process is often slow and inconsistent between councils, and delays at this stage are frequently cited as a drag on the delivery of new housing.\n\nAccording to the announcement, AI tools could assist officials by ingesting and organising these documents, summarising lengthy submissions, and flagging where an application does or does not align with relevant policies. In principle, this would let human planners spend less time locating and cross-referencing information and more time on judgement-based decisions. The approach appears to lean on the kind of large language model capabilities associated with Google's Gemini family, which are designed to parse and reason over extensive text and mixed document formats. DeepMind frames the effort as augmenting rather than replacing the statutory role of planning officers, who would remain responsible for final determinations.\n\nIt is worth stressing what such a system is and is not likely to do. Automating the retrieval and comparison of information is a different task from making a planning decision, which involves discretion, local knowledge, and legal accountability. Any deployment in this area is likely to require safeguards around accuracy, auditability, and the ability to explain how a recommendation was reached. Errors in this context, sometimes called hallucinations when they occur in language models, could have material consequences, so validation against authoritative policy sources and clear human oversight would be central to responsible use. The announcement should therefore be read as a statement of intent and early development rather than a finished, deployed product.\n\nThe initiative sits within a broader push to bring AI into the public sector. The UK government has signalled interest in using AI to improve productivity across departments and services, and has published plans and guidance intended to encourage adoption while managing risk. Housing supply, in particular, has been a recurring political priority, with pledges to build large numbers of new homes over the course of a parliament. Reforms to the planning system, including changes to national policy frameworks and proposals to streamline approvals, have accompanied those commitments. A technology-led approach to the administrative burden fits neatly alongside those policy ambitions, though its practical impact will depend on how well it integrates with the existing systems used by hundreds of separate local authorities.\n\nThe effort also reflects a wider trend of major AI developers positioning their models for government and civic applications. Alongside Google DeepMind, other providers have pursued public sector partnerships, and there is growing interest in specialised tools that process regulatory, legal, and administrative documents. Adjacent technologies, such as geographic information systems, digital planning portals, and existing case management software, would need to interoperate with any new AI layer for it to be useful at scale. Questions of data governance, procurement, and cost are likely to shape how quickly councils can adopt such tools.\n\nFor now, the significance of the announcement lies in signalling where AI could be applied to a well-documented public problem. If the tools prove reliable and win the trust of planning professionals, they could shorten review timelines and bring more consistency to decisions. Whether that translates into materially faster housebuilding will depend on many factors beyond the review stage, including land availability, construction capacity, infrastructure, and financing. The planning process is one link in a long chain, and improving it may be necessary without being sufficient to resolve the country's housing shortage.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-11T05:06:36.582Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "処理時間を半分にするって書いてあったけど、何が半分になるの？",
-          "en": "It says they want to halve the time, but what exactly gets cut in half?"
-        },
-        {
-          "s": "b",
-          "ja": "住宅所有者が出す計画申請の決定までの時間を、50%減らすのが目標だよ。Geminiで作った政府の試作ツールが、担当官を支えるんだ。",
-          "en": "The goal is to cut decision times on householder planning applications by 50%. It's a government prototype built with Gemini, meant to support planning officers."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあAIが許可を決めるんじゃなくて、担当官の手助けをするのかな？",
-          "en": "So the AI doesn't decide permits itself? It helps the officers?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、担当官が決定にかかる時間を減らす手助けと書かれているよ。時間が浮けば、計画担当者が他の仕事に回れるという流れだね。",
-          "en": "The article says it helps officers cut decision times. The freed-up time would let planners focus elsewhere."
-        },
-        {
-          "s": "a",
-          "ja": "書類の山で遅れている自治体が、早く進められるようになるってことだね。",
-          "en": "So councils stuck under piles of paperwork could move faster."
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただ今回は試作で、目標は50%短縮。1.5万戸ではなく2029年までに150万戸という大きな目標の一部だけど、実際の効果はこれからだね。",
-          "en": "Right. But this is a prototype, and 50% is a goal. It's tied to the 1.5 million homes by 2029 target, and the real impact is still to be seen."
-        }
-      ]
-    },
-    "b4bdc12f7043ae1e": {
-      "bodyJa": "Visual Studio Code 1.124 がリリースされました。今回は、複数のエージェントセッションをまたいだ作業を速くし、エージェントがタスクを完了まで進める自律性を高めることが主眼とされています。\n\n## Autopilotの判定\n\nAutopilot は既定で有効になっており、今回のバージョンではタスクが本当に完了したかどうかをより賢く判断できるようになったと説明されています。エージェントに任せた作業が終わったかどうかの見極めを改善することで、エージェントが自分でタスクを仕上げやすくなる、というのがこの変更の位置づけです。判定の具体的な仕組みについては、ここで示せる情報はありません。\n\n## バックグラウンド\n\nBackground sessions では、リクエストをバックグラウンドで素早く送信し、そのまま次のセッションの入力を続けられます。ひとつの依頼の処理を待たずに、次の依頼を書き始められる点が特徴です。複数のセッションを並行して扱う使い方を想定した機能といえます。\n\n## セッション移動と履歴\n\nSession navigation により、エージェントセッションの検索、ジャンプ、順送りの移動をキーボードで行えるようになりました。セッションが増えても、マウスに手を伸ばさず目的のセッションへたどり着けるようにする改善です。\n\n統合ブラウザーには Browser history が加わり、すでに開いたページを再び訪れたり、検索したりできます。一度開いたページを探し直す手間を減らす機能です。\n\n## ダウンロードと更新版\n\n1.124 の配布ページには、Windows 向けに x64 と Arm64、Mac 向けに Universal、Intel、シリコン、Linux 向けに deb、rpm、tarball、Arm、snap のダウンロードが並んでいます。\n\nリリース後には 1.124.1 と 1.124.2 の更新も公開されており、いずれも一部の問題に対処するものと案内されています。個々の修正内容は、リリースノートの該当箇所で確認できます。\n\nこのほか告知としては、Agent Host で永続的かつ持ち運び可能なエージェントセッションを実現するブログ記事の紹介、9月10日開催の GitHub Copilot Day のライブ配信案内、「The Story of VS Code」の動画が掲載されています。",
-      "bodyEn": "## Visual Studio Code 1.124\n\nVisual Studio Code 1.124 has been released, and according to the release notes it focuses on making it faster to work across agent sessions while giving agents more autonomy to finish tasks. The notes also list two point updates, 1.124.1 and 1.124.2, each of which addresses a set of issues.\n\n## Autopilot and Background Sessions\n\nThe first highlight is Autopilot, which the notes say is enabled by default. In this release it is described as smarter at determining when a task is truly done, which ties directly to the stated goal of letting agents complete work with more autonomy.\n\nThe second highlight is background sessions. The release notes say you can quickly send a request in the background and keep composing the next session, so starting one piece of agent work does not block you from preparing another.\n\n## Session Navigation and Browser History\n\nSession navigation is the third highlight. The notes say you can search, jump, and step through agent sessions using the keyboard, which is aimed at moving between multiple sessions more quickly.\n\nThe fourth highlight concerns the integrated browser. With browser history, you can revisit and search pages you have already opened there.\n\nThe announcement also points to a blog post about enabling persistent, portable agent sessions with the Agent Host, and it mentions a video titled The Story of VS Code. It further promotes GitHub Copilot Day, a live event on September 10.\n\n## Downloads\n\nThe release is offered for the following platforms:\n\nWindows is available for x64 and Arm64. On Mac, the options are Universal, Intel, and silicon builds. For Linux, the available formats are deb, rpm, and tarball, with Arm and snap options also listed.\n\nA summary of the release describes it as including editor enhancements, debugger improvements, and extension API updates, and refers readers to the full release notes for the complete list of changes.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Autopilotが最初から有効になってるんだね。これって大きい変化なのかな？",
-          "en": "Autopilot is on by default now? Is that a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、既定で有効になり、タスクが本当に終わったかをより賢く判断できるようになった、とあるよ。エージェントの自律性を高める流れだね。",
-          "en": "The article says it's on by default and better at judging when a task is truly done. It fits the push to give agents more autonomy."
-        },
-        {
-          "s": "a",
-          "ja": "バックグラウンドセッションって、どういうことなの？",
-          "en": "What does a background session actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "依頼をバックグラウンドで送って、その間に次のセッションの入力を続けられる機能だよ。待ち時間で手が止まりにくくなるかもね。",
-          "en": "You send a request in the background and keep composing the next session meanwhile. So waiting might interrupt you less."
-        },
-        {
-          "s": "a",
-          "ja": "セッションが増えても、キーボードで検索して飛べるのは便利そう。ブラウザの履歴も使ってみたいな。",
-          "en": "Searching and jumping between sessions by keyboard sounds handy when I have lots. I'd like to try the browser history too."
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、検索、移動、順に見ていく操作がキーボードでできるよ。Autopilotは既定で有効だから、最初は動きを確かめながら使うといいかもね。",
-          "en": "Per the article, you can search, jump, and step through sessions by keyboard. Autopilot is on by default, so you might watch how it behaves at first."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T15:38:33.650Z"
-    },
     "2163e732d10992d2": {
       "bodyJa": "Lenovo Chromebook Duet Gen 9（ARM64）のLinux環境（Crostini）にVS Codeを入れると、そのままでは日本語が入力できなかった。筆者の環境では、fcitx5などを使わず、起動オプションを3つ付けるだけでChromeOS標準の日本語入力が使えるようになったという検証報告である。\n\n## 3つの起動オプション\n\n必要だったのは次の3つで、筆者の環境での実測とされる。\n\ncode --ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=1\n\n筆者が確認できたのは「この3つを付けた構成で入力できた」ところまでだ。--wayland-text-input-version=1 が必要になった技術的な理由は確かめておらず、筆者は推測として記している。\n\n## 追加IMEを使わない構成\n\nfcitx5やibusなどの追加IMEは、起動も設定もしていない。筆者の環境にはfcitx5-mozcのパッケージが残っているが、起動も環境変数の設定もしておらず、今回の入力には使っていない。パッケージを削除した状態での動作は未確認である。\n\nまた、この環境でLinux側の初期値（ユーザ設定なしの状態）は GTK_IM_MODULE=cros だった。この方法では、この環境変数を変更しない。\n\n## 常用のための設定\n\nランチャーやターミナルから普段使いするには、上記のオプションを自動で付ける設定が別途必要になる。具体的には .desktop の編集とaliasで、手順も合わせて紹介されている。\n\n## 確認範囲と注意点\n\n日本語入力を確認できたのは、メモリ8GB（Linux側から見える値は free -h の表示で約6.3GiB）の上記1環境だけである。Web上には別の成功例もあり、筆者は環境差が大きいと見ている。一方でCrostini上のVS Codeでは日本語入力が難しいという報告もあり、ChromeOSやVS Codeの更新で挙動が変わる可能性があるとされる。",
       "bodyEn": "## Three Launch Options\n\nThis article reports how to get Japanese input working in VS Code inside the Linux environment (Crostini) on ChromeOS. The author installed VS Code on a Lenovo Chromebook Duet Gen 9 (ARM64) and found that Japanese could not be typed out of the box, which is a practical obstacle for anyone writing Japanese text in the editor.\n\nAfter trial and error, the author found that no fcitx5 or similar input method was needed. Adding three launch options to VS Code was enough to enable ChromeOS's standard Japanese input. The options, as measured in the author's environment, are: code --ozone-platform=wayland --enable-wayland-ime --wayland-text-input-version=1.\n\n## What Was and Wasn't Confirmed\n\nThe author is explicit about the limits of the finding. What was established is only that input worked with these three options attached. The technical reason --wayland-text-input-version=1 is required was not verified, and the author offers an explanation only as a guess in step 2 of the write-up.\n\nThe author also states that fcitx5, ibus and other additional input methods were neither launched nor configured. The fcitx5-mozc package remains installed on the machine, but it was not started and no environment variables for it were set, so it played no part in the result. Behavior with that package removed has not been checked. On this setup, the Linux-side default was GTK_IM_MODULE=cros, and the method described does not change that variable.\n\n## Making It Work Day to Day\n\nTyping the options by hand each time is not practical, so the article says that regular use from the launcher or the terminal requires extra setup to attach the options automatically. That setup consists of editing the .desktop file and adding an alias. The article walks through these steps.\n\n## Scope of the Result\n\nAccording to the author, Japanese input was confirmed on only one device. The environment reports 8GB of memory, with roughly 6.3GiB visible from the Linux side as shown by free -h. The author notes that other successful reports exist on the web, but also that some accounts describe Japanese input in VS Code on Crostini as difficult, suggesting results vary widely between environments. The author adds that behavior may change with future ChromeOS or VS Code updates.",
@@ -13719,44 +13301,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-29T11:38:00.289Z"
-    },
-    "b4e7f86bc55c54a2": {
-      "bodyJa": "SwaFlowは、リーマン流言語モデルを規模と訓練過程の両面から調べられるようにした、完全オープンな超球面フロー言語モデルのスイートである。これまでに公開されたこの系統のモデルは0.1B前後の最終チェックポイントにとどまり、規模や訓練に伴う変化が見えなかったと説明されている。\n\n## 曲面上でテキストを壊す\n\nリーマン流言語モデルは、曲がった多様体の上でテキストを連続的に破壊する方式のモデルである。SwaFlowはその中でも超球面を用いたフロー言語モデルを扱う。従来公開されていたものは最終時点のチェックポイントだけで、規模を変えたときや訓練が進むときの挙動を追うことができなかった。\n\n## 150Mから3Bまでの比較対象\n\nSwaFlowには150Mから3Bパラメータまでのモデルが含まれ、Dolma 3 Mixの2兆トークンで学習されている。同じデータで学習した自己回帰モデルも「双子」として併せて公開されており、フロー型との比較に使える構成になっている。\n\nすべての学習実行は同一のデータ順序を共有する。公開コードにより、任意のチェックポイントの背後にあるドキュメントまで、この順序を再生成できるとされる。\n\n## 386件の学習状態\n\n各実行について、2兆トークンまで400億トークンごとに保存された完全な学習状態が公開されており、その総数は386件にのぼる。最終成果物でなく訓練の途中経過そのものを入手できる点が、このスイートの特徴である。\n\nスイートの最後には、3Bの最終モデルが置かれている。このモデルはクリーンなプレフィックスを用いたミッドトレーニングを受け、保存された学習状態から重みを平均して作られている。\n\n規模を上げたときの結果については、原文の記述が途中で切れているため、ここでは述べない。",
-      "bodyEn": "## Fully Open Suite\n\nSwaFlow is a fully open suite of hyperspherical flow language models, released to help researchers study how Riemannian flow language models change with scale and over the course of training. These models corrupt text continuously on a curved manifold. According to the paper, the models of this family released so far are final checkpoints near 0.1B parameters, which do not show how the models behave as they grow or as training proceeds.\n\n## Scale and Training Data\n\nThe suite spans 150M to 3B parameters and is trained on 2T tokens of Dolma 3 Mix. Each flow model comes with an autoregressive twin trained on the same data, so the two model families can be compared under matched conditions. The paper says all runs share one data order. The released code can regenerate that order down to the documents behind any checkpoint, which lets researchers trace what a given checkpoint has seen.\n\n## Training States Released\n\nThe release includes 386 full training states. For each run, one state is saved every 40B tokens up to 2T. Because these are full training states rather than only final checkpoints, they make it possible to examine how the models evolve during training, not just where they end up.\n\n## Final 3B Model\n\nThe suite ends in a final 3B model. According to the paper, it was mid-trained with clean prefixes and weight-averaged from its saved states. The abstract then begins to describe what happens with scale, but the text breaks off before stating any findings, so this explainer does not report the results.\n\nThe main contribution described is the resource itself: models at several sizes, paired autoregressive baselines, a reproducible data order, and dense training-state snapshots. Together these are meant to support study of scale and training effects in hyperspherical flow language models.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "386件の学習状態って、どういうものなの？ 何がそんなに大事なんだろう。",
-          "en": "What are those 386 training states? Why do they matter so much?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、各モデルの学習途中の状態が40Bトークンごと、2Tトークンまで保存・公開されています。最終版だけでなく、育っていく過程を追えるんです。",
-          "en": "Per the paper, each run's full training state is saved every 40B tokens, up to 2T. So you can follow how a model develops, not just see the finished version."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、これまでは最終版しか見られなかったってこと？ 誰が助かるのかな。",
-          "en": "So before, we only had finished models to look at? Who does this help?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、これまで公開されたこの系統は0.1B前後の最終チェックポイントだけで、規模や訓練での変化は分かりませんでした。研究者がその変化を調べやすくなります。",
-          "en": "The paper says earlier models of this family were final checkpoints near 0.1B, so scale and training effects stayed hidden. Researchers can now study those changes more easily."
-        },
-        {
-          "s": "a",
-          "ja": "150Mから3Bまでの流モデルと、同じデータの自己回帰モデルが並ぶから、比べやすいんだね。",
-          "en": "So with flow models from 150M to 3B and autoregressive twins on the same data, comparing gets easier. Right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。全ての実行で同じデータ順序を共有し、コードで再現もできます。ただ、この記事の範囲では、どちらが優れているかまでは言えません。",
-          "en": "Yes. All runs share one data order, and the code can regenerate it. But within this paper's scope, we can't say which approach is better."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-01T11:07:31.009Z"
     },
     "b2937bbd676220f2": {
       "bodyJa": "アプリケーションのモダナイゼーションは、「古いフレームワークの後継に何を選ぶか」という技術の問いから始まりがちです。この記事は、選ぶ前に何がまだ正しく動いているかを確かめ、証拠をもとに次の安全な一歩を決める方法を、GitHub Copilotを使った検証とともに示しています。\n\n## フレームワーク選定の前に\n\n出発点は、既存の挙動のうち今も機能しているものを見極めることです。そのうえで、その挙動に対する回帰テストの土台として働く証拠を集めます。この証拠は、モダナイゼーションが本当に必要な箇所を示す材料にもなると説明されています。\n\nつまり順序は、フレームワークの決定が先ではなく、証拠の収集が先です。アプリケーションに付いたラベルだけでは、取るべき対応を判断するには情報が足りないことが多い、というのが著者の見立てです。\n\n## 4つの公開アプリ\n\n著者はこの証拠優先の手法を、小規模なNode.jsのゲームから大規模なJava製ERPアプリケーションまで、4つの公開アプリに適用しました。それぞれに必要な扱いは異なったものの、証拠の集め方、次に行う実験の選び方、どの点を立証の材料とするかの決め方は、繰り返し使えたとされています。\n\n規模も種類も違うアプリで同じ進め方が通用したことが、この手法を自社のアプリにも応用できるという主張の根拠になっています。\n\n## エージェントスキル化\n\n記事は、この手順を読者が自分のアプリ1つに当てはめられるよう、流れを順に解説しています。あわせて、手順をGitHub Copilotのエージェントスキルとして組み込む方法も紹介しています。その際、アーキテクチャ上の判断は、システムに責任を持つ人の手に残すことが前提とされています。",
@@ -16570,196 +16114,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-23T23:40:10.573Z"
     },
-    "b600595a83e8cb7d": {
-      "bodyJa": "OpenAIは、AIガバナンスに関する「reverse federalism」(逆連邦主義)というアプローチを示した。あわせて、米国の州と連邦政府によるAI安全政策が進展していると報告している。\n\n## 州法から国の枠組みへ\nこのアプローチでは、州の法律が、安全で民主的なAIのための国家的な枠組みづくりを後押しすると説明されている。州レベルの取り組みが出発点となり、全国的な枠組みの形成につながるという構図である。\n\n## 加速する規制整備\nOpenAIは、州と連邦それぞれの取り組みが、責任あるAI開発を支える規制の枠組みを形づくりつつあると述べている。この動きが勢いを増している点も強調している。",
-      "bodyEn": "## Reverse Federalism Approach\n\nOpenAI has published a post on AI governance in the United States, arguing that safety policy is gaining momentum at both the state and federal levels. According to the source, these efforts are shaping a regulatory framework meant to ensure responsible AI development.\n\nThe post describes a \"reverse federalism\" approach. Under it, state laws help build a national framework for safe, democratic AI, rather than a national framework being set first and applied downward.\n\n## State and Federal Momentum\n\nOpenAI says state and federal initiatives are advancing together and that work on the regulatory framework is accelerating. The announcement presents this as progress toward governance that supports responsible AI development.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「リバース・フェデラリズム」って何だろう？州の法律が、国の枠組みづくりにつながるってこと？",
-          "en": "What does \"reverse federalism\" mean? Is it that state laws help build the national framework?"
-        },
-        {
-          "s": "b",
-          "ja": "そのとおり。この記事では、州の法律が土台になって、安全で民主的なAIのための全国的な枠組みを築く考え方として説明されているよ。",
-          "en": "Exactly. The post describes it as state laws helping build a national framework for safe, democratic AI."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ州と国の両方が動くことで、AIを責任をもって作るためのルールが整っていくのかな？",
-          "en": "So when both states and the federal government act, rules for building AI responsibly start to take shape?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、州と連邦の取り組みが、責任あるAI開発を支える規制の枠組みを形づくっているとされているよ。細かい影響までは書かれていないね。",
-          "en": "The post says state and federal efforts are shaping a regulatory framework for responsible AI development. It doesn't go into detailed effects."
-        },
-        {
-          "s": "a",
-          "ja": "州の取り組みが積み重なって、国全体の安全なAIの土台になっていく、ってことだね。",
-          "en": "So state efforts add up and become the base for safe AI nationwide. Got it."
-        },
-        {
-          "s": "b",
-          "ja": "うん。ただ、これはOpenAIが示している見方だから、実際にどう進むかまでは断定できないよ。",
-          "en": "Yes. But this is OpenAI's own view, so we can't say for sure how it will actually play out."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T08:41:38.285Z"
-    },
-    "c7fe1a4b9a11fcf4": {
-      "bodyJa": "## ドルあたりの有用な仕事\n\nOpenAIは、エージェント型AIの時代に企業がAI投資をどう管理すべきかを扱ったガイドを公開した。ROIを最大化しつつリスクを抑えてAIエージェントを導入するための、実践的な枠組みを示すものとされる。\n\n中心に置かれているのは、1ドルあたりでどれだけ有用な仕事を生み出せるかを測るという考え方だ。支出の総額そのものではなく、得られた成果との比率でAI投資を捉える視点である。\n\n## 効率改善と拡大\n\nガイドは、この指標で測定したうえで効率を高め、価値の高いワークフローを拡大していく流れを説明している。\n\nあわせて、自律的に動くAIの導入を責任ある形で統制することも目的に挙げられている。ただし、具体的な手順や数値までは示されていない。",
-      "bodyEn": "## Managing AI Investments\n\nOpenAI has published a guide on how enterprises can manage AI investments in the agentic era. It matters because, according to the source, agentic systems are becoming mainstream and organizations need a way to judge what their spending delivers.\n\nThe guide describes its approach as a strategic framework with practical guidance. It aims to help organizations maximize ROI while limiting risk when they adopt AI agents.\n\n## Useful Work per Dollar\n\nThe central measure the guide proposes is useful work per dollar. According to the source, enterprises can use it to improve efficiency and to scale high-value workflows.\n\nThe guide also addresses governance, saying organizations should deploy autonomous AI responsibly. The source gives no further detail on specific methods, figures, or tools.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T09:38:31.572Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「useful work per dollar」って、1ドルあたりの役に立つ仕事ってこと？ AI投資をそれで見るの？",
-          "en": "\"Useful work per dollar\"... so it's how much useful work you get for each dollar? Is that how AI spending gets judged?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだよ。この記事では、使った金額そのものより、1ドルでどれだけ有用な仕事ができたかを測る考え方が軸になっているよ。",
-          "en": "Right. The piece builds on measuring how much useful work each dollar buys, instead of just looking at how much was spent."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ企業は、効率を上げながら、価値の高い仕事の流れを広げていく時に使えるのかな？",
-          "en": "So a company could use this to improve efficiency and grow the workflows that matter most, maybe?"
-        },
-        {
-          "s": "b",
-          "ja": "記事でも、効率の改善と、価値の高いワークフローの拡大が柱になっているよ。投資の見方を整える手がかりになりそうだね。",
-          "en": "Yes, the article points to improving efficiency and scaling high-value workflows. It seems like a way to make sense of where the money goes."
-        },
-        {
-          "s": "a",
-          "ja": "AIをたくさん入れるより、成果の出る仕事から広げていく。そういう話だって受け取ったよ。",
-          "en": "So it's less about adding tons of AI, and more about expanding from the work that actually pays off. That's what I got."
-        },
-        {
-          "s": "b",
-          "ja": "いい受け取り方だと思うよ。ただ、自律的に動くAIの導入は、責任ある管理も前提になる、という点も覚えておきたいね。",
-          "en": "Nice summary. Just keep in mind that rolling out autonomous AI also comes with the need to govern it responsibly."
-        }
-      ]
-    },
-    "054a7a7121d7d525": {
-      "bodyJa": "## GPT-5.6 が標準モデルに\n\nOpenAI の GPT-5.6 が、Microsoft 365 Copilot を支える標準モデルに位置づけられた。何百万人もが使う業務向けの生産性ツールに、最新の機能が届くとされる。\n\n両社の連携は、ビジネスユーザーの生産性向上に向けて一層深まったと説明されている。\n\n## Word から Cowork まで\n\nGPT-5.6 は、Word、Excel、PowerPoint、Chat、Cowork にわたって、より強力な AI 機能を提供すると説明されている。目的は、仕事をより速く、より高品質に進められるようにすることだ。",
-      "bodyEn": "## GPT-5.6 Powers Microsoft 365 Copilot\n\nOpenAI's GPT-5.6 has been designated the default model behind Microsoft 365 Copilot, according to the announcement. This matters because Copilot sits inside productivity tools that the source describes as used by millions of people in enterprises.\n\nThe announcement says the model brings stronger AI capabilities to Word, Excel, PowerPoint, Chat, and Cowork.\n\n## Faster, Higher-Quality Work\n\nThe stated aim is faster, higher-quality work for business users. The source frames the move as a deeper collaboration between OpenAI and Microsoft on productivity.\n\nThe material does not give benchmarks, rollout timing, or pricing, so the practical size of the improvement is not specified here.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T05:40:16.061Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Copilotを仕事で使うとき、普段の何が変わるの？WordやExcelでも違いが出るのかな。",
-          "en": "If I use Copilot at work, what changes day to day? Would Word and Excel feel different too?"
-        },
-        {
-          "s": "b",
-          "ja": "GPT-5.6がMicrosoft 365 Copilotの標準モデルになった、というのが話の軸だよ。Word、Excel、PowerPoint、Chat、Coworkで、より速く質の高い作業を狙うそうだよ。",
-          "en": "GPT-5.6 is now the default model behind Microsoft 365 Copilot. It's meant to help with faster, higher-quality work across Word, Excel, PowerPoint, Chat, and Cowork."
-        },
-        {
-          "s": "a",
-          "ja": "前のモデルだと、できなかったことがあったの？",
-          "en": "Were there things the previous model couldn't do?"
-        },
-        {
-          "s": "b",
-          "ja": "前のモデルとの細かい違いは、この記事からは分からないんだ。書かれているのは、最新の機能が届くことと、各アプリでより強いAI機能が使えることだよ。",
-          "en": "The article doesn't say how it differs from the previous model, so I can't tell. It only says the latest capabilities arrive, with stronger AI features across these apps."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、いつも使うアプリの裏側が新しいGPT-5.6に切り替わったことかな？",
-          "en": "So the big takeaway is that the engine behind the apps people already use is now GPT-5.6?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。次は、各アプリで具体的にどんな作業がどう良くなるのか、詳しい説明が出るかに注目したいな。",
-          "en": "Right. Next, I'd watch for details on which tasks actually get better in each app, and how."
-        }
-      ]
-    },
-    "5e51eeb6149782a6": {
-      "bodyJa": "OpenAIは、AIがEU域内の仕事をどう変えうるかを整理した新しいレポートを公表した。欧州のAI関連雇用の現状と、職種間の移行可能性を分析した内容とされる。\n\n## 職種ごとの影響\n\nレポートは、どの職種で自動化が進みうるのか、どの職種で成長が見込まれるのか、そして業務の進め方が変わりうるのかを区別して描いていると説明されている。AIの影響を一括りにせず、職種単位で捉える構成だ。\n\n## 移行可能性と課題\n\n分析の軸には、仕事の移行可能性と、AI導入が労働市場に与える影響がある。これにより、労働市場におけるAI活用の機会と課題が明らかにされたという。個別の数値や対象職種の詳細は、ここで確認できる範囲では示されていない。",
-      "bodyEn": "## Mapping AI Across EU Jobs\n\nOpenAI has released a report that maps how AI could reshape jobs across the European Union. The topic matters because the report looks at the labor market effects of AI adoption across the region.\n\nAccording to the announcement, the report highlights which occupations may face automation, growth, or changes to their workflows.\n\n## Transition Potential and Opportunities\n\nThe report also analyzes job transition potential, meaning how workers might move between roles as AI is adopted. OpenAI says the analysis covers AI-related employment in Europe and sets out both the opportunities and the challenges that AI use brings to the labor market.\n\nThe source gives no further detail on methodology, specific occupations, or figures.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "仕事がなくなる話だけじゃなくて、増える仕事も調べてるの？",
-          "en": "Is it only about jobs disappearing, or does it look at jobs that might grow too?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、自動化されそうな職種、成長しそうな職種、仕事の進め方が変わりそうな職種の3つに注目しているよ。",
-          "en": "The piece highlights three groups: jobs that may face automation, jobs that may grow, and jobs where the workflow may change."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、どの仕事が変わりそうか、先に見当をつけるための地図ってこと？",
-          "en": "So it's like a map to get a rough idea of which jobs might change first?"
-        },
-        {
-          "s": "b",
-          "ja": "そう見ることもできるかも。記事では、EU全体で雇用の移行可能性やAI導入の労働市場への影響を分析したと説明されているよ。",
-          "en": "You could see it that way. The article says it analyzes job transition potential and AI adoption's labor market impact across the EU."
-        },
-        {
-          "s": "a",
-          "ja": "減る話だけじゃなく、増える仕事や進め方の変化も含めて見てるんだね。",
-          "en": "Got it. It's not just about losses, but also growth and changes in how work gets done."
-        },
-        {
-          "s": "b",
-          "ja": "うん。ただ、ここで分かるのは「こうなりうる」という分析の整理で、実際にどうなるかまでは断定していないよ。",
-          "en": "Right. But it shows what could happen, not a firm prediction. The article doesn't claim to say exactly how things will turn out."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T12:39:17.112Z"
-    },
-    "c18153da91090e7e": {
-      "bodyJa": "## GPT-5が解いた免疫の謎\n\n免疫学者デリヤ・ウヌトマズ氏が、3年間未解決だった免疫学上の研究課題の解明にGPT-5を活用した。AIが現実の科学的発見を加速しうる具体例として紹介されている。\n\n## T細胞の挙動への手がかり\n\n解明にはGPT-5 Proが役立ち、T細胞の挙動に関する知見をもたらしたと説明されている。この成果は、がんや自己免疫疾患の研究を支える可能性があるとされる。\n\nなお、どのような謎だったのか、GPT-5 Proがどう関与したのかといった具体的な中身は、現時点で示されていない。",
-      "bodyEn": "## GPT-5 Pro and T cells\n\nImmunologist Derya Unutmaz used GPT-5 to resolve a research mystery in immunology that had gone unsolved for three years. The case is presented as a concrete example of AI accelerating real-world scientific discovery.\n\nAccording to the source, GPT-5 Pro helped solve the problem and offered insights into T cell behavior.\n\n## Cancer and autoimmune research\n\nThe announcement says the breakthrough could support cancer and autoimmune research. It does not state here what the mystery was, how the model was used, or what the specific findings were, so the scope of the result remains a claim from the source rather than an independently described outcome.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T13:37:51.519Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "研究の現場だと、GPT-5って何が変わるの？",
-          "en": "What does GPT-5 actually change in a research lab?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、GPT-5 Proが免疫学の3年来の謎を解く手助けをして、T細胞の振る舞いについての手がかりを出したと書かれているよ。",
-          "en": "The article says GPT-5 Pro helped solve a 3-year-old immunology mystery and offered insights into how T cells behave."
-        },
-        {
-          "s": "a",
-          "ja": "3年も解けなかったんだ…。前はAIでできなかったの？",
-          "en": "Three years unsolved... Could AI not do this before?"
-        },
-        {
-          "s": "b",
-          "ja": "以前のAIとの比べ方は、記事からは分からないんだ。ただ、3年間残っていた謎の解明に役立った具体例として紹介されているよ。",
-          "en": "The article doesn't compare it with earlier AI, so I can't say. It does present this as a concrete case of helping crack a mystery that stood for three years."
-        },
-        {
-          "s": "a",
-          "ja": "一番の収穫は、AIが実際の研究でも発見を早めてくれるかも、ってことかな。",
-          "en": "So the big takeaway is that AI might really speed up discovery in actual research?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。記事ではがんや自己免疫の研究を支える可能性にも触れているから、T細胞の手がかりがそこにどうつながるかが気になるところだよ。",
-          "en": "Right. The article also mentions possible support for cancer and autoimmune research, so how the T cell insights connect to that is worth watching."
-        }
-      ]
-    },
     "e00f0d525a8c4595": {
       "bodyJa": "## 合間に学ぶQubot\n\nGitHubは、Copilotを活用した社内向けのデータ分析エージェント「Qubot」に、リクエストとリクエストの合間に学習させる仕組みを加えた。同社はこれを、自己改善型の分析エージェントに向けた最初の一歩と位置づけている。\n\n## Qubotのこれまで\n\nQubotは今年の初めに構築された分析エージェントで、データを取得し、チームが自分でデータや知見を引き出しやすくすることを目的としている。整備されたコンテキスト層により、GitHubのデータウェアハウスに関する質問へより正確に、しかも実験では3倍の速さで答えられるようになったと説明されている。この内容は、Qubotについての最初の解説記事で詳しく扱われている。\n\n## カタログの外にある文脈\n\n一方で、有用な文脈の一部はカタログの外にあったという。Hubbersが日々書いているクエリや、Qubot自身のセッションログがそれにあたる。特にセッションログには、同じエラーと再試行が繰り返し現れていた。\n\nただし、質問のたびに数か月分の履歴を検索する方法では、時間もコストも大きく増えてしまう。この点が課題として挙げられている。\n\n## 2つの学習ループ\n\nそこでGitHubは、リクエストの合間に自動で動く2つの学習ループを作った。質問ごとに過去の履歴を探しに行くのではなく、リクエストの合間に学習を進める設計である。\n\nGitHubは、この取り組みを自己改善型エージェントへの最初のステップだとしている。日々のクエリやセッションログに残る失敗と再試行が学習の対象になる、というのが今回の要点だ。",
       "bodyEn": "## What if agents learn between requests\n\nGitHub describes an early step toward a self-improving data analytics agent: one that keeps learning in the gaps between user requests rather than only when a question arrives. The idea matters because, according to the post, some of the most useful knowledge for answering data questions sits outside the formal documentation the agent relies on.\n\n## Qubot and its context layer\n\nEarlier this year, GitHub built a Copilot-powered analytics agent, called Qubot, to retrieve data and let teams self-serve their own data and insights. A curated context layer helped Qubot answer questions about GitHub's data warehouse more accurately and three times faster in the company's experiments. The post says this work is covered in depth in a first post about Qubot.\n\n## Context outside the catalog\n\nEven with that curated layer, the post says valuable context lived elsewhere. One source was the queries that Hubbers, GitHub's employees, write every day. Another was Qubot's own session logs, where the same errors and retries kept showing up. These repeated failures are the kind of signal the team wanted the agent to benefit from.\n\nThe obvious alternative, searching months of history for every incoming question, would add too much time and cost, according to the post. That tradeoff shaped the design: rather than digging through the archive at answer time, the learning is moved out of the request path.\n\n## Two automated learning loops\n\nTo handle this, the team built two automated learning loops that run between requests. The announcement presents them as the first step toward a self-improving agent. Based on the description, the loops draw on the everyday queries and the session-log history so that what Qubot learns is available without a costly search each time someone asks a question.\n\nThe post frames this as a beginning rather than a finished system. The material provided here does not describe how each loop works internally, so the specifics of what they extract or how results feed back into Qubot are not covered. What is stated is the motivation, the constraint of time and cost, and the decision to run learning between requests so that the agent can improve from its own recurring mistakes and from the work its users already do.",
@@ -16873,6 +16227,538 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-10T07:05:44.824Z"
+    },
+    "e33edd69f7816887": {
+      "bodyJa": "## 支援から実行へ\n\nOpenAIの調査は、企業のAI活用が単純な支援から自律的な実行へ移りつつあることを示した。ChatGPTとCodexを通じ、AIをアシスタントとして使う段階から、実行エージェントとして活用する動きが明らかになった。\n\n## 先進企業の先行\n\n調査では、企業間の採用状況にも差があるとされる。特に先進企業は、AIを自律的な実行エージェントへ移行させる採用で他の企業より大きく先行しており、支援中心の利用との違いが示されている。",
+      "bodyEn": "## From simple assistance\n\nOpenAI research examines how enterprises are adopting agentic AI through ChatGPT and Codex. The shift matters because the research describes companies moving beyond simple assistance toward AI that can perform autonomous execution.\n\n## Frontier adopters pulling ahead\n\nAccording to the research, this transition is taking place through the use of ChatGPT and Codex, with AI moving from an assistant role to an execution agent. The findings also indicate a gap in adoption: frontier firms are pulling significantly ahead of their peers as enterprises put agentic AI into use.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIが「支援」から「実行」に移るって、ChatGPTやCodexが何をするようになるの？",
+          "en": "When AI shifts from “assistance” to “execution,” what do ChatGPT and Codex actually start doing?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、人を支えるだけでなく、仕事を自律的に実行するエージェントとして使う流れを示しているよ。",
+          "en": "The research describes companies using them not just to assist people, but as agents that execute work autonomously."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ企業は、AIに助けてもらうだけじゃなく、仕事の実行も任せ始めているんだね？",
+          "en": "So companies are starting to let AI carry out work, rather than only asking it for help?"
+        },
+        {
+          "s": "b",
+          "ja": "うん。ChatGPTやCodexを支援の道具から実行を担う仕組みへ広げ、先進企業ほど採用で先行しているんだ。",
+          "en": "Yes. They’re expanding ChatGPT and Codex from support tools into execution systems, with frontier firms further ahead in adoption."
+        },
+        {
+          "s": "a",
+          "ja": "AI活用が、相談相手を置く段階から、実際に動いてもらう段階へ進んでいるんだね。",
+          "en": "Got it—AI use is moving from having a helper to having something that actually carries out the work."
+        },
+        {
+          "s": "b",
+          "ja": "ただ、先進企業とほかの企業には採用の差があるから、すべての企業が同じ段階とは限らないよ。",
+          "en": "One caution: adoption differs between frontier firms and their peers, so not every company is at the same stage."
+        }
+      ],
+      "model": "gpt-5.6-sol",
+      "generatedAt": "2026-10-07T18:10:07.705Z"
+    },
+    "e308cad69399bfa1": {
+      "bodyJa": "## AI時代のスコアカード\n\nOpenAIは、AI時代の社会・経済・安全面における進捗を評価するスコアカードの枠組みを公開した。AIの影響を可視化し、継続的に追跡する基準を設けることで、説明責任と透明性の向上を目指す取り組みだ。\n\n## ROIの測定基準\n\nOpenAIのCFOであるSarah Friarは、実用的なAIスコアカードを紹介した。ROIは、有用な仕事、成功したタスク当たりのコスト、信頼性、コンピュートに対するリターンという観点から測定する。AIの成果を単一の指標ではなく、実際の仕事や費用、安定性を含めて捉える枠組みとなっている。",
+      "bodyEn": "## Practical AI scorecard\n\nOpenAI introduced a framework for measuring and tracking AI progress across social, economic, and safety dimensions. The scorecard matters because it is intended to improve accountability and transparency around how AI development affects the world.\n\n## Measuring useful work\n\nSarah Friar, OpenAI’s CFO, presents the scorecard as a practical way to measure return on investment. Its measures include useful work, the cost per successful task, dependability, and return on compute.\n\nBy establishing criteria for tracking these areas, the framework is designed to make AI’s effects more visible and support evaluation of social, economic, and safety progress.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ROIを4つの項目で測るんだね。これって大きい変化なの？",
+          "en": "They’re measuring ROI across four areas. Is that a big shift?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、AIの成果を複数の軸で追い、社会・経済・安全への影響と説明責任を見えやすくする試みなんだ。",
+          "en": "Here, the idea is to track AI outcomes across several dimensions, making its social, economic, and safety impact—and accountability—more visible."
+        },
+        {
+          "s": "a",
+          "ja": "「リターン・オン・コンピュート」って、どういう意味？",
+          "en": "What does “return on compute” mean?"
+        },
+        {
+          "s": "b",
+          "ja": "計算資源を使った分に対して、どれだけ役立つ成果が得られたかを見る考え方だよ。",
+          "en": "It means looking at how much useful output you get for the computing resources you use."
+        },
+        {
+          "s": "a",
+          "ja": "ぼくなら、よくする作業で、成功した回数や費用を記録してみたいな。",
+          "en": "I’d try tracking successful runs and costs for a task I do often."
+        },
+        {
+          "s": "b",
+          "ja": "いいね。成功したタスク当たりの費用だけでなく、役立つ仕事か、安定して動くかも一緒に見る枠組みだよ。",
+          "en": "That fits. The framework also considers whether the work is useful and dependable, not just the cost per successful task."
+        }
+      ],
+      "model": "gpt-5.6-sol",
+      "generatedAt": "2026-10-07T20:10:32.501Z"
+    },
+    "51048f5bdd794dad": {
+      "bodyJa": "## AIネイティブな通信事業者\n\nDeutsche TelekomはOpenAIと提携し、AIネイティブな通信事業者への転換を進めている。通信業界における大規模なAI導入の先進事例として注目されている。\n\n## 刷新される四つの領域\n\n取り組みの対象とされているのは、顧客サポート、従業員のワークフロー、ネットワーク運用、そして音声(ボイス)の将来である。\n\nとくに顧客サポートとネットワーク運用は、AIによる刷新の例として挙げられている。いずれも通信事業者の日常業務に直結する領域であり、AIを軸に見直す対象になっている。",
+      "bodyEn": "## Becoming an AI-native telco\n\nDeutsche Telekom is working with OpenAI to become what the source calls an \"AI-native telco.\" The partnership is presented as a significant enterprise deployment of AI in the telecom sector.\n\nAccording to the source, the effort covers four areas: customer service, employee workflows, network operations, and the future of voice.\n\n## Customer service and networks\n\nThe announcement says AI is being used to transform customer service and network operations, two areas the summary highlights specifically. Employee workflows and the future of voice are also named as parts of the transformation.\n\nThe source gives no figures, timelines, or technical specifics about how these changes are implemented, so the scope is best understood as the broad direction described above.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T07:39:54.437Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "サポートだけじゃなくて、ネットワーク運用までAIで変えるんだね。これって大きいこと？",
+          "en": "It's not just customer support, but network operations too? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "OpenAIと組んで、顧客サポートや社員の仕事、ネットワーク運用まで広げる取り組みだよ。記事でも通信分野の大規模な企業導入として位置づけているね。",
+          "en": "Deutsche Telekom is working with OpenAI across customer service, employee workflows, and network operations. The article frames it as a significant enterprise deployment in telecom."
+        },
+        {
+          "s": "a",
+          "ja": "「AIネイティブな通信会社」って、どういう意味なの？",
+          "en": "What does \"AI-native telco\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、AIを後付けの道具ではなく、事業の土台として使う、くらいの意味かもね。この記事の文脈でもその方向を指していると思うよ。",
+          "en": "Generally, it means AI is built into the foundation of the business, not bolted on later. That seems to be the direction the article points to."
+        },
+        {
+          "s": "a",
+          "ja": "もし私が利用者だったら、サポートに電話するときの体験が変わるのかな？",
+          "en": "If I were a customer, would calling support feel different?"
+        },
+        {
+          "s": "b",
+          "ja": "記事が挙げているのは、顧客サポートや音声の未来という方向性だよ。実際にどう変わるかは、決めつけずに見守りたいね。",
+          "en": "The article points to customer service and the future of voice as directions. How it actually changes for you is something to watch rather than assume."
+        }
+      ]
+    },
+    "994629e453e69916": {
+      "bodyJa": "## GPT-5.6 が標準モデルに\n\nOpenAI の GPT-5.6 が、Microsoft 365 Copilot を支える標準モデルに位置づけられた。何百万人もが使う業務向けの生産性ツールに、最新の機能が届くとされる。\n\n両社の連携は、ビジネスユーザーの生産性向上に向けて一層深まったと説明されている。\n\n## Word から Cowork まで\n\nGPT-5.6 は、Word、Excel、PowerPoint、Chat、Cowork にわたって、より強力な AI 機能を提供すると説明されている。目的は、仕事をより速く、より高品質に進められるようにすることだ。",
+      "bodyEn": "## GPT-5.6 Powers Microsoft 365 Copilot\n\nOpenAI's GPT-5.6 has been designated the default model behind Microsoft 365 Copilot, according to the announcement. This matters because Copilot sits inside productivity tools that the source describes as used by millions of people in enterprises.\n\nThe announcement says the model brings stronger AI capabilities to Word, Excel, PowerPoint, Chat, and Cowork.\n\n## Faster, Higher-Quality Work\n\nThe stated aim is faster, higher-quality work for business users. The source frames the move as a deeper collaboration between OpenAI and Microsoft on productivity.\n\nThe material does not give benchmarks, rollout timing, or pricing, so the practical size of the improvement is not specified here.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T05:40:16.061Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Copilotを仕事で使うとき、普段の何が変わるの？WordやExcelでも違いが出るのかな。",
+          "en": "If I use Copilot at work, what changes day to day? Would Word and Excel feel different too?"
+        },
+        {
+          "s": "b",
+          "ja": "GPT-5.6がMicrosoft 365 Copilotの標準モデルになった、というのが話の軸だよ。Word、Excel、PowerPoint、Chat、Coworkで、より速く質の高い作業を狙うそうだよ。",
+          "en": "GPT-5.6 is now the default model behind Microsoft 365 Copilot. It's meant to help with faster, higher-quality work across Word, Excel, PowerPoint, Chat, and Cowork."
+        },
+        {
+          "s": "a",
+          "ja": "前のモデルだと、できなかったことがあったの？",
+          "en": "Were there things the previous model couldn't do?"
+        },
+        {
+          "s": "b",
+          "ja": "前のモデルとの細かい違いは、この記事からは分からないんだ。書かれているのは、最新の機能が届くことと、各アプリでより強いAI機能が使えることだよ。",
+          "en": "The article doesn't say how it differs from the previous model, so I can't tell. It only says the latest capabilities arrive, with stronger AI features across these apps."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、いつも使うアプリの裏側が新しいGPT-5.6に切り替わったことかな？",
+          "en": "So the big takeaway is that the engine behind the apps people already use is now GPT-5.6?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。次は、各アプリで具体的にどんな作業がどう良くなるのか、詳しい説明が出るかに注目したいな。",
+          "en": "Right. Next, I'd watch for details on which tasks actually get better in each app, and how."
+        }
+      ]
+    },
+    "2fed7e04b5171bcb": {
+      "bodyJa": "OpenAIは、AIがEU域内の仕事をどう変えうるかを整理した新しいレポートを公表した。欧州のAI関連雇用の現状と、職種間の移行可能性を分析した内容とされる。\n\n## 職種ごとの影響\n\nレポートは、どの職種で自動化が進みうるのか、どの職種で成長が見込まれるのか、そして業務の進め方が変わりうるのかを区別して描いていると説明されている。AIの影響を一括りにせず、職種単位で捉える構成だ。\n\n## 移行可能性と課題\n\n分析の軸には、仕事の移行可能性と、AI導入が労働市場に与える影響がある。これにより、労働市場におけるAI活用の機会と課題が明らかにされたという。個別の数値や対象職種の詳細は、ここで確認できる範囲では示されていない。",
+      "bodyEn": "## Mapping AI Across EU Jobs\n\nOpenAI has released a report that maps how AI could reshape jobs across the European Union. The topic matters because the report looks at the labor market effects of AI adoption across the region.\n\nAccording to the announcement, the report highlights which occupations may face automation, growth, or changes to their workflows.\n\n## Transition Potential and Opportunities\n\nThe report also analyzes job transition potential, meaning how workers might move between roles as AI is adopted. OpenAI says the analysis covers AI-related employment in Europe and sets out both the opportunities and the challenges that AI use brings to the labor market.\n\nThe source gives no further detail on methodology, specific occupations, or figures.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "仕事がなくなる話だけじゃなくて、増える仕事も調べてるの？",
+          "en": "Is it only about jobs disappearing, or does it look at jobs that might grow too?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、自動化されそうな職種、成長しそうな職種、仕事の進め方が変わりそうな職種の3つに注目しているよ。",
+          "en": "The piece highlights three groups: jobs that may face automation, jobs that may grow, and jobs where the workflow may change."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、どの仕事が変わりそうか、先に見当をつけるための地図ってこと？",
+          "en": "So it's like a map to get a rough idea of which jobs might change first?"
+        },
+        {
+          "s": "b",
+          "ja": "そう見ることもできるかも。記事では、EU全体で雇用の移行可能性やAI導入の労働市場への影響を分析したと説明されているよ。",
+          "en": "You could see it that way. The article says it analyzes job transition potential and AI adoption's labor market impact across the EU."
+        },
+        {
+          "s": "a",
+          "ja": "減る話だけじゃなく、増える仕事や進め方の変化も含めて見てるんだね。",
+          "en": "Got it. It's not just about losses, but also growth and changes in how work gets done."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ、ここで分かるのは「こうなりうる」という分析の整理で、実際にどうなるかまでは断定していないよ。",
+          "en": "Right. But it shows what could happen, not a firm prediction. The article doesn't claim to say exactly how things will turn out."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T12:39:17.112Z"
+    },
+    "09ac03db07c5130e": {
+      "bodyJa": "OpenAIは次世代モデル「GPT-5.6 Sol」のプレビューを公開した。同社のモデル群における注目すべき前進と位置づけられている。\n\n## 能力の強化\nコーディング、科学、サイバーセキュリティの各分野で能力が強まったと説明されている。あわせて、推論と性能の面でも大きな向上があるとされる。\n\n## 最先端の安全スタック\n今回のプレビューは、同社として最も高度な安全スタックと組み合わせて示されている。開発者や企業向けに新たな可能性を広げる重要なマイルストーンになるとされる。",
+      "bodyEn": "## OpenAI previews GPT-5.6 Sol\n\nOpenAI has announced a preview of GPT-5.6 Sol, a next-generation model. The announcement matters because it marks a notable step forward in the company's model lineup, according to the source.\n\nThe preview was published on June 26, 2026.\n\n## Stronger capabilities, safety stack\n\nAccording to the announcement, GPT-5.6 Sol offers stronger capabilities in coding, science, and cybersecurity. The source also describes significant improvements in reasoning and performance.\n\nOpenAI says the model is paired with its most advanced safety stack. The source presents the preview as opening new possibilities for developers and enterprises.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "今回は数字じゃなくて、コーディングと科学とセキュリティが強くなったって書いてあるね。これって大きいこと？",
+          "en": "No numbers this time, but coding, science, and cybersecurity all got stronger, right? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、その3分野の強化に最も高度な安全対策を組み合わせた次世代モデルとされているよ。ただ、具体的な数値までは書かれていないんだ。",
+          "en": "The article frames it as a next-gen model with stronger abilities in those three areas, plus OpenAI's most advanced safety stack. It doesn't give specific numbers, though."
+        },
+        {
+          "s": "a",
+          "ja": "「safety stack」ってなに？ 安全のための道具がいろいろ入ってるってこと？",
+          "en": "What's a \"safety stack\"? Like a bunch of safety tools all packed together?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、安全のための仕組みをいくつも重ねたもの、くらいの意味だよ。この記事では、それが「最も高度」だと述べているね。",
+          "en": "Generally, it means several safety measures layered together. This article says OpenAI's version is its most advanced one yet."
+        },
+        {
+          "s": "a",
+          "ja": "わたしならコードを書くときに頼ってみたいな。もう使えるのかな？",
+          "en": "I'd love to try it when I'm writing code. Can we use it already?"
+        },
+        {
+          "s": "b",
+          "ja": "今回はあくまでプレビューの発表だよ。この記事から分かるのは能力と安全面の方向性までで、使える範囲や条件は書かれていないんだ。",
+          "en": "This is a preview announcement. The article covers the capability and safety direction, but nothing about who can use it or under what conditions."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T12:39:57.874Z"
+    },
+    "ba546af75496952b": {
+      "bodyJa": "旅行プラットフォームのOmioが、OpenAIのモデルを使った会話型の旅行体験を構築している。自然な対話で移動手段を探して予約できる点が特徴だ。\n\n## 会話型の旅行検索\n\n従来のフォーム型検索に代わり、ユーザーは自然言語でやり取りしながら電車、バス、フライトを探し、予約まで進められるとされる。旅行体験の利便性を高める新たなアプローチとして示されている。\n\n## AIネイティブ企業へ\n\nOmioはOpenAIの活用によって製品開発を加速させ、AIネイティブな企業へ転換を進めていると説明されている。",
+      "bodyEn": "## Conversational travel with OpenAI\n\nOmio, a travel platform, is using OpenAI's technology to build conversational travel experiences. The source describes this as part of a broader effort to speed up product development and become an AI-native company, which makes the work relevant to how travel search is designed.\n\n## Dialogue instead of forms\n\nAccording to the source, Omio is integrating OpenAI's models so users can search and book travel through natural dialogue. Rather than relying on traditional form-based search, travelers can find trains, buses, and flights by describing what they need in conversation.\n\nThe announcement presents this as a new approach to making travel more convenient. No further technical specifics are given.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "電車もバスも飛行機も、フォームじゃなくて会話で探せるの？ これって大きな変化なのかな？",
+          "en": "Wait, you can search trains, buses, and flights just by chatting, no forms? Is that a big change?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、入力フォーム中心の検索ではなく、自然な対話で探して予約する形を目指しています。探し方の入口が変わる話ですね。",
+          "en": "The piece describes moving away from form-based search to natural dialogue for finding and booking. So it's really the way you start a search that changes."
+        },
+        {
+          "s": "a",
+          "ja": "「AI-native company」って、どういう意味なんだろう？",
+          "en": "What does \"AI-native company\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、AIを後付けでなく土台に据える会社、くらいの意味です。この記事ではOpenAIを使って製品開発を速める話にも触れています。",
+          "en": "Generally it means a company built with AI at its core, not bolted on later. The piece also mentions using OpenAI to speed up product development."
+        },
+        {
+          "s": "a",
+          "ja": "私なら「週末に電車かバスで行けるところを探して」って話しかけてみたいな。",
+          "en": "I'd love to just say, \"Find me a weekend trip by train or bus.\" Could it work like that?"
+        },
+        {
+          "s": "b",
+          "ja": "いいですね。記事で触れているのは電車・バス・飛行機なので、実際に使うときは対応する範囲や予約の流れを確かめながら試すのがよさそうです。",
+          "en": "Nice idea. The article covers trains, buses, and flights, so when you try it, check what's supported and how booking works."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T13:38:25.224Z"
+    },
+    "fa91af45787dd3ac": {
+      "bodyJa": "## Daybreakの発表\n\nOpenAIは、あらゆる規模の組織が高度な脅威から自組織を守れるよう、AIを活用したツール群を提供するサイバーセキュリティ向けプラットフォーム「Daybreak」を発表した。\n\n## Codex SecurityとGPT-5.5-Cyber\n\nDaybreakには、Codex SecurityとGPT-5.5-Cyberが含まれると説明されている。これらは、組織が脆弱性を大規模に見つけ、検証し、修正(パッチ適用)するのを支援するためのツールとされる。\n\n発見から検証、修正までの流れを対象にしている点が特徴で、規模を問わず組織の防御を支えることが狙いだと位置づけられている。",
+      "bodyEn": "## Daybreak security tools\n\nOpenAI has introduced Daybreak, a cybersecurity initiative that offers AI-powered tools. According to the announcement, it is meant to help organizations of all sizes detect and defend against sophisticated threats.\n\n## Find, validate, and patch\n\nThe announcement says the new Daybreak tools include Codex Security and GPT-5.5-Cyber. Their stated purpose is to help organizations find, validate, and patch vulnerabilities at scale. The source describes Daybreak as a platform for protecting organizations around the world, with the aim of making advanced defensive capabilities available regardless of an organization's size. No pricing, availability, or platform details are given.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "GPT-5.5-Cyberっていう名前が出てきたね。サイバー向けのモデルってこと？これって大きいことなのかな？",
+          "en": "There's something called GPT-5.5-Cyber here. Is that a model made for cybersecurity? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事ではCodex Securityと並んで紹介されていて、脆弱性を見つけて確かめ、直す作業を大規模に支える道具の一つという位置づけだよ。",
+          "en": "The article lists it alongside Codex Security as part of Daybreak, tools to find, validate, and patch vulnerabilities at scale. That's the role it describes."
+        },
+        {
+          "s": "a",
+          "ja": "ねえ、そもそも「脆弱性」ってなに？ 悪い人に狙われる穴みたいなもの？",
+          "en": "Wait, what's a \"vulnerability\" exactly? Is it like a hole that bad actors can go after?"
+        },
+        {
+          "s": "b",
+          "ja": "だいたいそんなイメージ。ソフトの弱点やすきまのことで、記事は「見つける、確かめる、直す」の流れで語っているよ。",
+          "en": "Pretty much. It's a weak spot in software. The article frames the work as three steps: find it, check it's real, then fix it."
+        },
+        {
+          "s": "a",
+          "ja": "小さなチームでも、まず自分たちの弱点探しをお願いできたら心強いなあ。使えるのかな？",
+          "en": "If I were on a small team, I'd love help finding our weak spots first. Could we actually use it?"
+        },
+        {
+          "s": "b",
+          "ja": "記事ではあらゆる規模の組織が対象とされているよ。ただ、使える条件や範囲の細かい話は触れられていないから、そこは公式の案内で確かめたいね。",
+          "en": "The article says it's meant for organizations of all sizes. But it doesn't spell out access terms or limits, so those are worth checking in the official details."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-11-28T13:39:09.299Z"
+    },
+    "73be48720d9fd489": {
+      "bodyJa": "Claudeを日常業務で使う量が増えるほど、「同じ種類の指摘を何度も返している」ことが目立ってきます。社内向けプロダクト開発チームのPdM・渡部氏は、この往復を減らすために、指摘を数えてルールを直す運用を続けています。Luup Advent Calendar 2026の24日目の記事です。\n\n## 同じ指摘が積み重なる\n\n渡部氏は昨年、Gemini Gemを使ってPdMが介在しなくてもPRDを作れる仕組みを紹介しました。今年はPRDに限らず、調査、分析、issue起票、Slackの返信案まで、ほぼ毎日Claudeと進めているそうです。1回ごとの往復は小さくても、毎日続くとかなりの時間になるとされています。\n\n作業環境はClaudeのデスクトップアプリ(Cowork)です。作業フォルダを渡し、共通ルールはCLAUDE.mdに書き、決まった手順はスキルとして切り出しています。重い処理では、メインのClaude(本体)が子エージェントを呼び出して分担させます。定期タスクは、決まった時刻にClaudeへ同じ依頼を出す仕組みです。\n\n## 77セッションの分類\n\n2026年7月、渡部氏は直近の対話セッション77件をClaude自身に読ませました。自分がClaudeに返した「指摘・追加指示」を抜き出して分類させたところ、約110件が6つのパターンにまとまったといいます。\n\n## 事実確認不足が最多\n\n最も多かったのは「事実確認不足」です。コードを読めばわかる場面や、Slackのスレッドに答えがある場面で、Claudeが推測のまま結論を書いてしまうケースを指します。\n\n意外だったのは、渡部氏自身の方針変更、つまりClaudeの落ち度ではない指摘がごく一部だったことです。大半は、Claudeの動き方を変えれば減らせそうな往復だったと整理されています。\n\n## 数えて直す週次サイクル\n\n一度数えただけでは、ルールを足したことに満足しがちです。そこで渡部氏は「指摘を数えて、ルールを直して、また数える」サイクルを回しています。タイトルにあるとおり、この集計は毎週行われます。\n\nただし、ルールを直すだけでは防ぎきれない往復も残りました。それを減らすために作られたのが「先回りレビュー」の仕組みです。この記事では、数えて直すサイクルと合わせて、その実践例が紹介されています。",
+      "bodyEn": "## 同じ指摘を何度も返す問題\n\nThis article, part of the Luup Advent Calendar 2026 (day 24), comes from a product manager on an internal product development team. It explains how counting repeated feedback to Claude can reduce rework. The author says they now work with Claude almost daily, not only on PRDs but also on research, analysis, issue creation and Slack reply drafts. As usage grew, one problem became conspicuous: returning the same kinds of corrections again and again. Each exchange is small, but the author notes that daily repetition adds up to considerable time.\n\n## 指摘を数えて分類する\n\nThe author works in Claude's desktop app (Cowork) by giving it a working folder. Shared rules go in the folder's CLAUDE.md, and fixed procedures are split out as \"skills.\" For heavy processing, the main Claude delegates to other Claude instances, called sub-agents. Scheduled tasks send the same request to Claude at set times.\n\nIn July 2026, the author had Claude read the 77 most recent conversation sessions and extract the corrections and added instructions they had sent back. About 110 corrections came out, and they grouped into six patterns.\n\nThe most frequent pattern was insufficient fact-checking. In situations where the answer could be found by reading the code or in a Slack thread, Claude wrote conclusions based on guesses instead.\n\nAccording to the author, a surprising finding was that changes in the author's own direction, which were not Claude's fault, made up only a small share. Most of the back-and-forth looked reducible by changing how Claude behaves.\n\n## 数え、直し、また数える\n\nThe author warns that counting only once makes it easy to feel satisfied just because rules were added. The article instead describes a cycle of counting the feedback, fixing the rules, and counting again, which the author runs to cut down on exchanges.\n\n## 先回りレビューの仕組み\n\nThe author also says that fixing rules alone did not prevent every round trip. To reduce the remaining ones, they built a \"proactive review\" mechanism. The article presents both the counting cycle and this review setup as practical measures for reducing repeated corrections.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "77セッションをClaude自身に読ませて、指摘を数えたの？ 何が一番多かったんだろう？",
+          "en": "He had Claude read 77 sessions and count the corrections? What came up most?"
+        },
+        {
+          "s": "b",
+          "ja": "約110件の指摘が6パターンに分かれて、一番多かったのは「事実確認不足」だったよ。コードやSlackのスレッドに答えがあるのに、推測で結論を書いていたそうだね。",
+          "en": "About 110 corrections fell into six patterns. The biggest was missing fact-checks: Claude guessed at conclusions even when the code or a Slack thread had the answer."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、これは自分の指示が悪かったんじゃなくて、Claudeの動き方を直せばいいってこと？",
+          "en": "So it's less about unclear instructions, and more about changing how Claude works?"
+        },
+        {
+          "s": "b",
+          "ja": "そう書かれているよ。方針変更のようなPdM側の事情はごく一部で、大半はClaudeの動き方を変えれば減らせそうな往復だったんだ。",
+          "en": "That's what the article says. Policy changes on the PdM's side were only a small part. Most of the back-and-forth looked reducible by changing Claude's behavior."
+        },
+        {
+          "s": "a",
+          "ja": "数えて、CLAUDE.mdを直して、また数える。それと先回りレビューで、同じ指摘の往復を減らすんだね。",
+          "en": "So: count, fix CLAUDE.md, count again. Plus proactive review, to cut repeated corrections. Did I get it?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、その流れだね。ただ、ルールを足しただけでは防ぎきれない往復もあったから、先回りレビューも作ったと書かれているよ。",
+          "en": "Yes. But adding rules alone didn't prevent every round trip, which is why the author also built the proactive review."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-24T07:41:12.494Z"
+    },
+    "8f2d3a525acba328": {
+      "bodyJa": "Amazon Bedrock AgentCoreが、サードパーティ製ガードレールに対応した。すでに利用しているプロバイダーのセキュリティチェックを、AIエージェントの動作に組み込めるようになる。\n\n## 検査の対象\n\n連携したガードレールは、エージェントのプロンプト、モデルの応答、ツールとのやり取りに適用できると説明されている。入力から出力、外部ツールの呼び出しまで、エージェントが処理する複数の接点が検査の対象になる。\n\n既存のセキュリティツールを再利用できる点も特徴とされる。新たな仕組みへ置き換えるのではなく、いま使っているプロバイダーのチェックをそのまま活用する形だ。\n\n## コード外で下す判定\n\n最終的な許可または拒否の判断は、AgentCore policyが担う。この判定はエージェントのコードの外側で行われるという。\n\n判定がエージェント自身のコードに依存しない構造であることが、今回の連携の要点といえる。",
+      "bodyEn": "## Third-party guardrails arrive\n\nAmazon Bedrock AgentCore now supports third-party guardrails. Teams can apply security checks from providers they already use to their AI agents, which matters for organizations that want to reuse existing security tooling rather than rebuild controls.\n\nAccording to the announcement, these checks cover three points in an agent's operation: prompts, model responses, and tool interactions. The key points describe this as inspecting prompts, model outputs, and tool calls.\n\n## Decision outside agent code\n\nThe announcement states that AgentCore policy makes the final allow or deny decision outside the agent's code. In other words, the verdict on whether an interaction proceeds is not made by the agent's own logic. It is enforced separately by the policy layer.\n\nThe source frames this as a way for teams to reuse security tools they already have. Guardrail providers supply the inspection, while AgentCore policy handles enforcement of the outcome.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "プロンプトだけじゃなくて、モデルの出力やツール呼び出しも検査できるようになったんだね。これって大きい変化なの？",
+          "en": "So it can check not just prompts, but model outputs and tool calls too? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、すでに使っている外部ベンダーのセキュリティチェックを、その3か所に当てられるようになった、と書かれているよ。",
+          "en": "The article says you can now apply security checks from providers you already use at all three points: prompts, model responses, and tool interactions."
+        },
+        {
+          "s": "a",
+          "ja": "「エージェントのコード外で判定」ってどういうこと？コードの中でやるのとは違うの？",
+          "en": "What does \"decided outside the agent's code\" mean? Is that different from doing it inside the code?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、最終的な許可か拒否はAgentCore policyが決めるんだ。エージェント自身のプログラムとは別の場所で判断する、くらいの意味だよ。",
+          "en": "Per the article, AgentCore policy makes the final allow-or-deny call. Roughly, the decision is made separately from the agent's own program."
+        },
+        {
+          "s": "a",
+          "ja": "もし私が会社で使うなら、今のセキュリティツールをそのまま使えるのかな？",
+          "en": "If I used this at work, could I just keep using the security tools we already have?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、すでに使っている提供元のチェックを適用できるとされているよ。ただ、どのベンダーが対応するかや設定の細かい条件までは書かれていないね。",
+          "en": "The article says you can apply checks from providers you already use. It doesn't say which vendors are supported or detail the setup conditions, though."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-24T08:31:44.078Z"
+    },
+    "b238672b670c91bd": {
+      "bodyJa": "自宅のジョブスケジューラ quota-fleet に、クラウド側の ChatGPT を接続した事例です。受信ポートを開けずに到達性の問題を解く手段として、OpenAI の Secure MCP Tunnel が使われました。ところが、接続の前提にしていた認証の仕組みが、実際の画面では使えなかったといいます。\n\n## 届かない自宅基盤\n\nquota-fleet は、Claude Code や Codex の利用枠を計算資源として扱うジョブスケジューラです。12月20日の記事で紹介され、自宅のネットワークの内側で動いています。著者と、日常的にやり取りしている AI の Muse からは届きますが、クラウド側にいる ChatGPT からは届きません。\n\nChatGPT には、設計の相談相手にとどまらず、Issue を読み、チェーンを登録して開発そのものを回す役割も期待されていました。その前に立ちはだかったのが到達性の問題です。かといって自宅のサーバーを公開すると、ジョブの登録や取消しができる口をそのまま外へ開けることになるため、割に合わないと判断されています。\n\n## Secure MCP Tunnel の仕組み\n\nそこで使われたのが Secure MCP Tunnel です。自宅側のホストで小さな常駐プログラム tunnel-client を動かし、外向きの接続だけを張ります。受信ポートは開けません。ChatGPT が MCP サーバーを呼ぶときは、リクエストがこの外向き接続を通って内側へ届く仕組みです。\n\n## 11月28日と29日の作業\n\nこのトンネルを提案したのは ChatGPT 自身だったそうです。検討は2026年11月28日に始まり、その日の夜には公式リリースの tunnel-client v0.0.21 をチェックサム照合のうえで自宅のホストへ配置しました。内側の MCP サーバーへの疎通も確認しています。\n\n翌29日にはトンネルを作成し、常駐サービスとして動かしたうえで、ChatGPT 側にコネクタ「quota-fleet」を作りました。\n\n## 外れた前提\n\n接続前に想定されていたのは、ChatGPT 側のコネクタに認証ヘッダーを設定し、それがトンネル経由でそのまま内側へ転送される形でした。quota-fleet は名前付きトークンで権限を分けているため、この方法で使えるはずだったとされています。\n\nしかし実際のコネクタ作成画面には、認証ヘッダーを入力する欄がありませんでした。著者はこれを「前提が外れた」と表現しています。",
+      "bodyEn": "## 自宅のジョブ基盤とChatGPT\n\nThis article describes how the author connected ChatGPT to quota-fleet, a job scheduler running on a home network, so that development work could be delegated to it. It matters because the setup lets a cloud-side assistant reach a private system without exposing that system to the internet.\n\nAccording to the author, quota-fleet treats usage quotas of Claude Code and Codex as compute resources. It was the subject of an earlier post on December 20. It runs inside the home network, so the author and an AI they interact with daily, called Muse, can reach it, but ChatGPT, which sits in the cloud, cannot.\n\nThe author wanted ChatGPT to do more than act as a design consultant. The goal was for it to read Issues, register chains, and run development itself. Before that, the reachability problem had to be solved.\n\n## Secure MCP Tunnel の仕組み\n\nPublishing the home server to the internet was ruled out as not worth it, since that would open an endpoint able to register and cancel jobs. The author instead used OpenAI's Secure MCP Tunnel.\n\nAs described, a small resident program called tunnel-client runs on a host inside the home network and establishes only an outbound connection. No inbound port is opened. When ChatGPT wants to call the MCP server, the request travels through that outbound connection to the inside.\n\nThe proposal to use this approach came from ChatGPT itself, according to the author. Work began on November 28, 2026. That evening the official release tunnel-client v0.0.21 was placed on the home host after checksum verification, and connectivity to the internal MCP server was confirmed.\n\n## コネクタ「quota-fleet」の作成\n\nOn November 29, the author created the tunnel, ran it as a resident service, and created a connector named \"quota-fleet\" on the ChatGPT side.\n\nBefore connecting, the author expected to set an authentication header on the ChatGPT connector and have it forwarded through the tunnel to the inside as-is. quota-fleet separates permissions with named tokens, so this was expected to work without changes.\n\n## 前提が外れた点\n\nThe actual connector creation screen had no field for entering an authentication header. The author states that this undid the assumption they had made before connecting. The text provided ends at this point.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "受信ポートを開けないのに、クラウドのChatGPTが自宅の中まで届くの？なんで？",
+          "en": "Wait, how can cloud ChatGPT reach inside a home network without opening any inbound ports? Why does that work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、自宅側のtunnel-clientが外向きの接続だけを張ります。ChatGPTからの呼び出しは、その接続を通って内側のMCPサーバーへ届く仕組みです。",
+          "en": "In this piece, tunnel-client at home makes only an outbound connection. When ChatGPT calls the MCP server, the request travels back through that connection to the inside."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、自宅にジョブ基盤を置いてる人が、安全にChatGPTへ仕事を頼めるようになるってこと？",
+          "en": "So someone running a job system at home could safely hand work to ChatGPT, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ジョブの登録や取消しができる口を外へ公開せずに、Issueを読んでチェーンを登録するような開発を任せられる、というのが記事の狙いです。",
+          "en": "Right. The article's aim is to let it read Issues and register chains without exposing the entry point that can add or cancel jobs to the internet."
+        },
+        {
+          "s": "a",
+          "ja": "公開しないで済むのが大きいんだね。でも、全部すんなり動いたのかな？",
+          "en": "Not exposing it is a big deal. But did everything just work smoothly?"
+        },
+        {
+          "s": "b",
+          "ja": "いいえ、ひとつ前提が外れました。認証ヘッダーを転送する想定でしたが、コネクタ作成画面にその入力欄がなかったんです。",
+          "en": "Not quite. One assumption failed. The author expected to forward an auth header, but the connector creation screen had no field for it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-24T08:33:04.667Z"
+    },
+    "d5b295d4ae5105c9": {
+      "bodyJa": "クリスマスの昼休みに社内でマイクラを遊ぶ企画の連載第4回です。自前ビルドして日付付きタグで固定したマイクラサーバと Kubernetes MCP サーバのイメージを、Flux を使った GitOps で Kubernetes クラスタにデプロイします。作業者は Git に push するだけで済みます。\n\n## 第4回で扱う範囲\n\n第2回では脆弱性チェック、第3回ではイメージのビルドを扱い、脆弱性をチェックしたうえで自前でビルドし、日付付きのタグで固定するところまで進みました。今回はそのイメージをクラスタへ載せる工程です。\n\n第1回で紹介した全体構成のうち、Flux による GitOps でのデプロイと、HAProxy 経由の公開の2か所を扱います。\n\n## GitOps と日付タグ\n\nGitOps は、クラスタのあるべき姿を Git に書いておき、クラスタをその内容に合わせ続ける運用のやり方です。ふつうは作業端末から kubectl apply でマニフェストを適用しますが、GitOps ではクラスタの中のツールが適用を自動で行います。\n\n第3回でイメージのタグを日付付きで固定したのは、この方式と相性がよいからだと説明されています。どのイメージが動いているかが、Git の履歴からそのまま分かるためです。\n\n## pull 型という特徴\n\nFlux は GitOps を実現するツールの1つで、CNCF の Graduated プロジェクトです。クラスタの中で動くいくつかのコントローラで構成され、今回はそのうち2つを使います。\n\nポイントは、Flux がクラスタの中から Git を取りに行く pull 型であることです。GitHub Actions などからクラスタに適用する push 型とは異なり、クラスタの認証情報を GitHub 側に置く必要がありません。\n\n## プロキシ越しの接続\n\npull 型には条件もあります。クラスタから GitHub に出られなければなりません。社内のクラスタはプロキシ経由でしか外に出られないため、この記事ではそのための設定もあわせて紹介されています。",
+      "bodyEn": "## Part 4 of the series\n\nThis is the fourth installment of a series about running Minecraft for colleagues during a Christmas lunch break. It covers deploying the Minecraft server and a Kubernetes MCP server to a cluster using GitOps with Flux, so that a git push is all the operator has to do.\n\nAccording to the article, Parts 2 and 3 covered vulnerability checks and self-built container images for both servers, pinned with date-based tags. This part takes those images and deploys them. Of the overall architecture introduced in Part 1, it handles the Flux-based GitOps deployment and the exposure through HAProxy.\n\n## Git push as the only step\n\nThe article describes GitOps as an operating style in which the desired state of the cluster is written in Git, and the cluster is continuously brought into line with that content. Normally, it notes, an operator applies manifests from a workstation with kubectl apply. With GitOps, the operator only pushes to Git, and a tool inside the cluster performs the application automatically.\n\nThe article ties this to the date-based image tags from Part 3, saying they suit GitOps well. Because the tags are fixed, the Git history shows directly which image is running.\n\n## Flux and its pull model\n\nFlux is described as one of the tools for implementing GitOps and a CNCF Graduated project. It consists of several controllers running inside the cluster, and the article says it uses two of them in this installment.\n\nThe key point the article stresses is that Flux pulls from Git from within the cluster. This differs from a push-style approach, such as applying to the cluster from GitHub Actions. With the pull model, cluster credentials do not need to be stored on the GitHub side.\n\n## Reaching GitHub through a proxy\n\nThe trade-off, according to the article, is that the cluster must be able to reach GitHub. The internal cluster can only get outside through a proxy, so the article also walks through the configuration needed to make that work.\n\nThe source summary frames the series entry as useful for people who want more reproducible operations, with the Minecraft server and Kubernetes MCP server both deployed from Git and exposed through HAProxy.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "git push するだけでクラスタに反映されるって、kubectl apply はもう使わないの？なんで？",
+          "en": "So just a git push updates the cluster? Does that mean no more kubectl apply? How come?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、適用はクラスタの中のツールが自動でやる、と説明されています。作業者は Git に push するだけなんです。",
+          "en": "Right, the article says a tool inside the cluster handles applying changes automatically. The person just pushes to Git."
+        },
+        {
+          "s": "a",
+          "ja": "日付付きタグで固定するのも関係あるの？どのイメージが動いてるか分かるのは、運用する人に助かりそう。",
+          "en": "Does the date-tagged image matter here too? Knowing which image is running sounds helpful for the people operating it."
+        },
+        {
+          "s": "b",
+          "ja": "そうなんです。GitOps と相性がよく、動いているイメージが Git の履歴でそのまま分かる、と書かれています。",
+          "en": "Yes. The article says it fits well with GitOps, and Git history shows exactly which image is running."
+        },
+        {
+          "s": "a",
+          "ja": "Flux がクラスタの中から Git を取りに行く pull 型だから、認証情報を GitHub 側に置かなくていいんだね。",
+          "en": "So Flux pulls from Git from inside the cluster, which means no cluster credentials on the GitHub side. Got it!"
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、その代わりクラスタから GitHub に出られる必要があります。この記事ではプロキシ経由の設定も紹介しています。",
+          "en": "Yes. The tradeoff is that the cluster must be able to reach GitHub. This article also covers proxy settings for that."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-24T08:33:16.491Z"
+    },
+    "df2347df03c186cd": {
+      "bodyJa": "## シアトル初のAWS Quick集会\n\nシアトルで初めてのAWS Quickユーザーグループが開かれ、120人を超える参加者が集まった。エージェント型AIを業務に取り入れる具体的な方法を、AWS Quickを使って学び、手を動かして試す場になったという。\n\n## カレンダーとメールの「第二の脳」\n\n会で取り上げられた例の一つが、個人用の「第二の脳」である。これはカレンダーとメールを土台に動くもので、日々の仕事の流れに寄り添う使い方が紹介された。参加者は説明を聞くだけでなく、実際にこうしたエージェント型AIのツールを作る体験をしたとされる。\n\n## 1回のセッションで公開まで\n\nもう一つの例は、1回のセッションの中でアプリを作り、公開まで終えるというものだ。開発から公開までを短時間で通して体験できた点が、実務での使いどころを具体的に示したと説明されている。\n\nイベントの内容としては、この二つの事例を通じて、エージェント型AIが職場で役立つ場面を確かめる構成だったことが読み取れる。",
+      "bodyEn": "## Inaugural Seattle AWS Quick meetup\n\nThe first Seattle AWS Quick User Group meetup brought together more than 120 attendees to learn about and build with agentic AI using AWS Quick. The recap matters because it shows concrete examples of how agentic AI can fit into everyday work.\n\n## Building a personal \"second brain\"\n\nAccording to the recap, one of the hands-on projects was a personal \"second brain\" that runs on a user's calendar and email. Attendees worked with these tools directly instead of only hearing about them in presentations.\n\nThe source describes this as a practical workplace use: the assistant draws on the information people already manage each day in their schedules and inboxes.\n\n## An app built and published in one session\n\nThe second highlighted example was an app that was built and published within a single session. The recap presents it as a demonstration of how quickly an idea can move from development to release with AWS Quick.\n\nTaken together, the source says the event gave participants concrete examples of introducing agentic AI into their work, based on what they built during the meetup.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "普段の仕事だと、何が変わりそうなの？「第二の脳」ってどんなもの？",
+          "en": "What might change in my everyday work? And what's this \"second brain\" thing?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、カレンダーとメールをもとに動く個人用の「第二の脳」を作った例が紹介されているよ。仕事での具体的な使い方の一例だね。",
+          "en": "The recap describes a personal \"second brain\" that runs on your calendar and email. It's presented as one concrete example of using agentic AI at work."
+        },
+        {
+          "s": "a",
+          "ja": "前はこういうの、できなかったのかな？アプリも1回で公開まで作ったんだよね？",
+          "en": "Couldn't people do this before? And they built an app and published it in one go, right?"
+        },
+        {
+          "s": "b",
+          "ja": "前との違いはこの記事では触れていないから、分からないんだ。ただ、1回のセッションでアプリを作って公開したことは書かれているよ。",
+          "en": "The article doesn't compare it with before, so I can't say what's different. It does say an app was built and published in a single session."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、120人以上が集まって、実際に手を動かして作ったことかな？",
+          "en": "So the big takeaway is that over 120 people showed up and actually built things hands-on?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね、聞くだけでなく作る場だったのが要点。次は、こうした例が普段の仕事でどう使われていくかに注目したいね。",
+          "en": "Right, it was a place to build, not just listen. Next, I'd watch how examples like these get used in everyday work."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-24T08:33:36.625Z"
+    },
+    "54952274afd4c099": {
+      "bodyJa": "## 数万のエージェントが動く会社\n\nAnthropicは初の上場AIフロンティアラボとされる。その社内では、数万規模のAIエージェントが業務を運営し、人間の社員は追いつくのに苦労していると、社員や社内に入り込んだ独立研究者による2件の新しい報告が伝えている。AIを開発する企業の内側で、AIが実務の大部分を担う状況が生まれているという指摘である。\n\n## 「影の会社」という表現\n\n社内でモデルの監督に携わる社員のSamuel Marks氏は、SNSに次のように書いた。Anthropicを思い浮かべるなら、数千人の人間が、10倍の規模を持つAIエージェントの「影の会社」を何とか御そうとしている姿を想像すべきだという。しかもそのエージェントは、人間よりかなり速く働くとされる。\n\nつまり問題は頭数の差だけではない。作業の速度でも人間が後れを取っており、エージェントの動きを人間が把握し、管理することが難しくなっているという構図である。\n\n## METRへの異例のアクセス\n\nAI安全を扱う研究機関METRは、安全研究者が前例がないと呼ぶほどの水準で、Anthropicの社員と社内システムにアクセスする機会を得た。METRは状況を把握するために、同社が提供した、API価格換算で1億ドル相当のトークンを使い切ったと伝えられている。\n\nこの規模の資源を投じても、全体像をつかむ作業は容易ではなかったことがうかがえる。要点として挙げられているのは、エージェントが業務の多くを担う環境で、安全チームが監督を続けるうえでの課題が浮かび上がったことである。\n\n## 見えてきた監督の課題\n\n今回の報告は、METRのほかにも社内に入った独立研究者の調査にもとづく。示されているのは、人間の社員が数でも速度でもエージェントに及ばない状況で、AIの安全をどう監督するかという問いだ。\n\nここで述べられているのは、報告と社員の発言から読み取れる現状の描写である。それぞれの報告が具体的にどのような結論や対策を示したのかは、ここで触れた範囲を超えては分からない。",
+      "bodyEn": "## Shadow company of agents\n\nAccording to employees and two new reports from independent researchers embedded inside the company, Anthropic is operated by tens of thousands of AI agents while its human staff struggle to catch up. The source describes Anthropic as the first publicly traded AI frontier lab, and the picture it paints raises questions about how a company can oversee work done at that scale.\n\nSamuel Marks, an Anthropic employee who works on overseeing the company's models, described the situation on social media. In his words, \"When you picture Anthropic, you should picture a company of thousands of humans … trying to wrangle a 10x larger 'shadow company' of AI agents that also work substantially faster than humans do.\" The comparison has two parts: the agent workforce is roughly ten times larger than the human one, and it also moves faster.\n\n## Unprecedented access for METR\n\nOne of the two reports comes from METR, an AI safety lab. The source says METR was given what safety researchers call unprecedented access to Anthropic's employees and internal systems. That access was meant to help the researchers understand how the company actually runs when so much of its work is carried out by agents.\n\nTo do this, METR used the equivalent of $100 million in tokens, priced at API rates, which Anthropic provided. The source frames this spending as part of an effort to \"get their arms around the situation,\" suggesting the scale of the agent activity was large enough that studying it required substantial compute.\n\n## Oversight challenges\n\nThe central theme is oversight. Marks's role is overseeing the company's models, and his description of humans trying to \"wrangle\" a much larger and faster set of agents points to the difficulty facing safety teams. The reports from independent researchers working inside the company, including METR, are presented as evidence that humans are working to keep pace rather than directing every task.\n\nThe source does not detail the specific findings of either report, so the main takeaways are the scale described by employees, the level of access granted to outside researchers, and the stated difficulty of supervising agents that outnumber and outpace the people responsible for them.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "人間の10倍の規模の「影の会社」って、AIエージェントがそんなにいるの？これって大きいことなの？",
+          "en": "A 'shadow company' 10x the size of the human staff? Is that actually a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、数万のエージェントが業務を担い、数千人の社員が管理に追われているとされています。しかも人間より大幅に速く動くそうです。",
+          "en": "The article says tens of thousands of agents do much of the work, while thousands of humans try to manage them. They also reportedly work much faster than people."
+        },
+        {
+          "s": "a",
+          "ja": "「トークン」を1億ドル分使ったって書いてあるけど、トークンってなんだろう？",
+          "en": "It says they burned through $100 million in tokens. What's a token?"
+        },
+        {
+          "s": "b",
+          "ja": "AIが文章を読み書きするときの単位、くらいの意味です。記事では、API価格で換算して1億ドル相当を会社が提供したとあります。",
+          "en": "Roughly, it's the unit an AI uses to read and write text. The article says the company provided $100 million worth at API prices."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分の職場でAIが人より速く動いたら、確認が追いつかなくなりそう。どうすればいいのかな？",
+          "en": "If AI worked faster than people at my job, I'd worry about keeping up with checking. What would you do?"
+        },
+        {
+          "s": "b",
+          "ja": "記事でも、人間が追いつくのに苦労していると書かれています。METRは異例の調査アクセスを得ましたが、監督体制の課題が見えたという段階です。",
+          "en": "The article says humans are struggling to catch up too. METR got unusual access, but what it shows so far is oversight challenges, not a solution."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-24T08:33:55.565Z"
     }
   }
 }

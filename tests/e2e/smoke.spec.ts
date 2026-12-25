@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
-import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
+import { expect, serveExternalImagesLocally, test } from "./hermetic-test.ts";
 import {
   effectiveTitleLanguage,
   summaryForLangWithFallback,
@@ -13,6 +14,7 @@ import {
   ADVERTISING_REQUIRES_CONSENT,
 } from "../../web/src/lib/privacy-consent.ts";
 import { normalizeTagKey } from "../../web/src/lib/tag-normalize.ts";
+import { coldArchiveAnchorId, parseColdArchiveSearchPayload } from "../../web/src/lib/cold-archive-search-core.ts";
 import { RELAXED_QUERY_LIMIT, relaxedCjkSearchQueries } from "../../web/src/lib/search-relaxation.ts";
 import { sectionizeBody } from "../../web/src/lib/body-sections.ts";
 import {
@@ -3410,7 +3412,7 @@ test.describe("TECH Dashboard smoke", () => {
     await shareAction.click();
     await expect
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-      .toBe(`${titleEn}\n${url}?lang=en`);
+      .toBe(`${titleEn}\n${url.replace("/e/", "/en/e/")}`);
     await expect(page.locator("#article-share-status")).toHaveText("Title and URL copied.");
   });
 
@@ -3847,6 +3849,7 @@ test.describe("TECH Dashboard smoke", () => {
       viewport: { width: 1280, height: 900 },
       hasTouch: true,
     });
+    await serveExternalImagesLocally(context);
     const page = await context.newPage();
     try {
       await page.goto("/");
@@ -4207,17 +4210,66 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("html")).toHaveAttribute("data-lang", "ja");
     await expect(page.locator("html")).toHaveAttribute("lang", "ja");
     await expect(page.locator('.lang-btn[data-lang="ja"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page).not.toHaveURL(/[?&]lang=/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
   });
 
-  test("a shared ?lang=en URL reproduces English in a fresh browser with no local storage", async ({ page }) => {
-    // Simulates a reader opening a link someone shared after switching to
-    // EN: no localStorage exists yet, so the URL alone must be truthful.
-    await page.goto("/?lang=en");
+  for (const path of ["/en/", "/?lang=en"]) {
+    test(`a shared ${path} URL reproduces English in a fresh browser with no local storage`, async ({ page }) => {
+      // Simulates a reader opening a link someone shared after switching to
+      // EN: no localStorage exists yet, so the URL alone must be truthful.
+      // ?lang=en is the form shared before /en/ existed.
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expect(page.locator('.lang-btn[data-lang="en"]')).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("article.featured .featured-label .i18n-en")).toBeVisible();
+      await expect(page).toHaveURL(/^https?:\/\/[^/]+\/en\/$/);
+    });
+  }
+
+  test("/en/ pages are served in English without JavaScript and pair with the Japanese page", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/");
+    const detailPath = await page.locator(TIMELINE_ENTRY_LINK_SELECTOR).first().getAttribute("href");
+    expect(detailPath, "at least one article detail href is available").toBeTruthy();
+
+    const languageLinks = (html: string) =>
+      [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)]
+        .map(([, hreflang, href]) => [hreflang, href]);
+    const robots = (html: string) => html.match(/<meta name="robots"[^>]*>/)?.[0] ?? null;
+    for (const path of ["/", "/about/", "/c/copilot/", detailPath!]) {
+      const japanese = await (await request.get(path)).text();
+      const response = await request.get(`/en${path}`);
+      expect(response.status(), `/en${path}`).toBe(200);
+      expect(response.headers()["content-language"]).toBe("en");
+      const english = await response.text();
+      expect(english).toMatch(/<html lang="en" data-lang="en"/);
+      expect(english).toContain(`<link rel="canonical" href="https://techdb.studio344.net/en${path}"`);
+      expect(japanese).toContain(`<link rel="canonical" href="https://techdb.studio344.net${path}"`);
+      expect(languageLinks(japanese)).toEqual([
+        ["ja", `https://techdb.studio344.net${path}`],
+        ["en", `https://techdb.studio344.net/en${path}`],
+        ["x-default", `https://techdb.studio344.net${path}`],
+      ]);
+      expect(languageLinks(english)).toEqual(languageLinks(japanese));
+      expect(robots(english), `robots of /en${path}`).toBe(robots(japanese));
+    }
+
+    expect((await request.get("/en/no-such-page/")).status()).toBe(404);
+  });
+
+  test("reloading an English page and switching it back to Japanese keeps the page", async ({ page }) => {
+    await page.goto("/en/search/?q=Copilot");
+    await expect(page.locator("#pagefind-search-input")).toHaveValue("Copilot");
+    await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator('.lang-btn[data-lang="en"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("article.featured .featured-label .i18n-en")).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/search\/\?q=Copilot$/);
+    await page.locator('.lang-btn[data-lang="ja"]').click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/search\/\?q=Copilot$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
   });
 
   test("?lang=en on an article/search/category URL is truthful and preserves other query params", async ({
@@ -4232,11 +4284,11 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
 
     // Search: ?lang=en does not clobber the existing ?q= search intent, and
-    // the query param order/content is preserved verbatim.
+    // the address bar moves to the /en/ form of the same URL.
     await page.goto("/search/?q=Copilot&lang=en");
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
     await expect(page.locator("#pagefind-search-input")).toHaveValue("Copilot");
-    await expect(page).toHaveURL(/\/search\/\?q=Copilot&lang=en$/);
+    await expect(page).toHaveURL(/\/en\/search\/\?q=Copilot$/);
 
     // Category: ?lang=en renders English on a taxonomy destination too.
     await page.goto("/c/copilot/?lang=en");
@@ -4249,10 +4301,10 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto("/?lang=en");
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
 
-    // A plain internal link (no ?lang=) still carries EN forward via
+    // A plain internal link (no /en/ prefix) still carries EN forward via
     // localStorage, and the new page's address bar becomes truthful too.
     await page.locator("a.footer-run-link").click();
-    await expect(page).toHaveURL(/\/status\/?\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/status\/?$/);
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
   });
 
@@ -4262,19 +4314,20 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto("/");
     await page.goto("/status/");
     await expect(page.locator("html")).toHaveAttribute("data-lang", "ja");
-    await expect(page).not.toHaveURL(/[?&]lang=/);
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/status\/$/);
 
     const enBtn = page.locator('.lang-btn[data-lang="en"]');
     await enBtn.click();
-    await expect(page).toHaveURL(/\/status\/?\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/status\/?$/);
 
-    // Back must return to the actual previous *page* ("/"), not just undo
-    // the toggle: replaceState never pushed a history entry for it.
+    // Back must return to the actual previous *page* (Home), not just undo
+    // the toggle: replaceState never pushed a history entry for it. The
+    // reader chose English, so Home comes back at its English URL.
     await page.goBack();
-    await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+    await expect.poll(() => new URL(page.url()).pathname).toBe("/en/");
 
     await page.goForward();
-    await expect(page).toHaveURL(/\/status\/?\?lang=en$/);
+    await expect(page).toHaveURL(/\/en\/status\/?$/);
   });
 
   test("language toggle keeps focus on the clicked button", async ({ page }) => {
@@ -5926,6 +5979,7 @@ test.describe("TECH Dashboard smoke", () => {
       "/categories/",
       "/arxiv/",
       "/knowledge/",
+      "/digest/",
       "/glossary/",
       "/archive/",
       "/status/",
@@ -7035,6 +7089,7 @@ test.describe("TECH Dashboard smoke", () => {
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
       });
+      await serveExternalImagesLocally(context);
       const scenarioPage = await context.newPage();
       await routeProductionHostToPreview(scenarioPage, baseURL!);
       await scenarioPage.route(
@@ -7531,6 +7586,7 @@ test.describe("TECH Dashboard smoke", () => {
         name: "Allow advertising",
       }),
     ).toBeVisible();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("Privacy prompt and narrow Search keep separate hit targets", async ({
@@ -8800,6 +8856,133 @@ test.describe("TECH Dashboard smoke", () => {
     await expectNoHorizontalOverflow();
   });
 
+  test("closing the menu restores the page at once and an immediate reopen stays open", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+
+    // One synchronous task: the browser delivers the dialog's own `close` event a
+    // frame later, so nothing the reader can see may depend on it.
+    const evidence = await page.evaluate(() => {
+      const menu = document.querySelector<HTMLDialogElement>("#site-menu")!;
+      const trigger = document.querySelector<HTMLButtonElement>("button.mobile-menu-trigger")!;
+      const scrollY = window.scrollY;
+      trigger.click();
+      const opened = { open: menu.open, locked: document.body.style.position === "fixed" };
+      trigger.click();
+      const closed = {
+        open: menu.open,
+        locked: document.body.style.position === "fixed",
+        focused: document.activeElement === trigger,
+        triggerInTabbar: trigger.closest(".mobile-tabbar") !== null,
+        expanded: trigger.getAttribute("aria-expanded"),
+        scrollRestored: window.scrollY === scrollY,
+      };
+      trigger.click();
+      return { opened, closed };
+    });
+    expect(evidence.opened).toEqual({ open: true, locked: true });
+    expect(evidence.closed).toEqual({
+      open: false,
+      locked: false,
+      focused: true,
+      triggerInTabbar: true,
+      expanded: "false",
+      scrollRestored: true,
+    });
+
+    // Let the late `close` event of the first close arrive.
+    const reopened = await page.evaluate(async () => {
+      for (let frame = 0; frame < 5; frame += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      const menu = document.querySelector<HTMLDialogElement>("#site-menu")!;
+      return {
+        open: menu.open,
+        hidden: menu.hidden,
+        locked: document.body.style.position === "fixed",
+        expanded: document.querySelector("button.mobile-menu-trigger")?.getAttribute("aria-expanded"),
+      };
+    });
+    expect(reopened).toEqual({ open: true, hidden: false, locked: true, expanded: "true" });
+    await expect(page.locator("#site-menu")).toBeVisible();
+  });
+
+  test("Search opened from the menu on a scrolled page appears inside the viewport", async ({ page }) => {
+    for (const viewport of [
+      { width: 390, height: 844, trigger: "button.mobile-menu-trigger" },
+      { width: 844, height: 900, trigger: "header .menu-trigger" },
+      { width: 1280, height: 900, trigger: "header .menu-trigger" },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto("/");
+      await page.evaluate(() => window.scrollTo(0, 1200));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(900);
+      const scrollY = await page.evaluate(() => window.scrollY);
+
+      await page.locator(viewport.trigger).click();
+      await page.locator("#site-menu").getByRole("button", { name: /Search/ }).click();
+      const input = page.locator("#pagefind-search-input");
+      await expect(input).toBeFocused();
+      const box = requirePresent(await input.boundingBox(), "search field has no layout box");
+      expect(box.y, `${viewport.width}px search field top`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${viewport.width}px search field bottom`).toBeLessThanOrEqual(viewport.height);
+      expect(await page.evaluate(() => window.scrollY), `${viewport.width}px reading position`).toBe(scrollY);
+    }
+  });
+
+  test("Search opened on a pinch-zoomed page moves the zoomed area to the field", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    // Look at the menu button in the bottom bar: the top half is now out of sight.
+    const trigger = page.locator("button.mobile-menu-trigger");
+    await trigger.focus();
+    await expect.poll(() => page.evaluate(() => window.visualViewport!.offsetTop)).toBeGreaterThan(300);
+
+    // Playwright's own click() does not know about the zoomed area.
+    await trigger.evaluate((button: HTMLButtonElement) => button.click());
+    await page.locator("#site-menu").getByRole("button", { name: /Search/ })
+      .evaluate((button: HTMLButtonElement) => button.click());
+    const input = page.locator("#pagefind-search-input");
+    await expect(input).toBeFocused();
+    await expect.poll(() => input.evaluate((field) => {
+      const view = window.visualViewport!;
+      const rect = field.getBoundingClientRect();
+      return rect.top >= view.offsetTop
+        && rect.bottom <= view.offsetTop + view.height
+        && rect.left < view.offsetLeft + view.width
+        && rect.right > view.offsetLeft;
+    }), "the search field is inside the zoomed area").toBe(true);
+  });
+
+  test("a menu tap made before the page script runs opens the menu once it is ready", async ({ page }) => {
+    let releaseScript = () => {};
+    const scriptHeld = new Promise<void>((resolve) => {
+      releaseScript = resolve;
+    });
+    let heldRequests = 0;
+    await page.route("**/_astro/Portal.astro*.js", async (route) => {
+      heldRequests += 1;
+      await scriptHeld;
+      await route.fallback();
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/archive/", { waitUntil: "commit" });
+    const menu = page.locator("#site-menu");
+    await page.locator(".mobile-tabbar button.mobile-menu-trigger").click();
+    await expect.poll(() => heldRequests, "the layout script is still loading").toBeGreaterThan(0);
+    await expect(menu).toBeHidden();
+
+    releaseScript();
+    await expect(menu).toBeVisible();
+    await expect(page.locator("button.mobile-menu-trigger")).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  });
+
   test("mobile featured panel and thumbnails keep fallback layout", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
@@ -9873,6 +10056,7 @@ test.describe("TECH Dashboard smoke", () => {
     expect(production.hidden, "production reveals the slot").toBe(false);
     expect(production.pending, "production clears the pending marker").toBe(false);
     expect(production.pushes, "production pushes exactly once").toBe(1);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("Spotlight summary stays above the mobile tabbar", async ({ page }) => {
@@ -10234,19 +10418,9 @@ test.describe("TECH Dashboard smoke", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    const payload = JSON.parse(
+    const payload = parseColdArchiveSearchPayload(JSON.parse(
       readFileSync("web/dist/cold-archive-search.json", "utf8"),
-    ) as {
-      entries: Array<{
-        entryId: string;
-        anchorId: string;
-        archiveMonth: string;
-        href: string;
-        titleJa: string;
-        titleEn: string;
-        tags: string[];
-      }>;
-    };
+    ));
     const coldTagCounts = new Map<string, number>();
     for (const entry of payload.entries) {
       for (const tag of new Set(entry.tags.map(normalizeTagKey))) {
@@ -10256,10 +10430,10 @@ test.describe("TECH Dashboard smoke", () => {
     // A LIVE cold row now keeps an in-site (noindex) route, so its archive
     // card links internally; the source-destination assertion below needs an
     // archive-ONLY record, which is what this recovery lane exists for.
-    const liveIdSet = new Set(
+    const liveAnchorSet = new Set(
       (JSON.parse(readFileSync("data/index.json", "utf8")) as {
-        entries: Array<{ id: string }>;
-      }).entries.map((entry) => entry.id),
+        entries: Array<{ url: string }>;
+      }).entries.map((entry) => coldArchiveAnchorId(entry.url)),
     );
     const record = requirePresent(
       payload.entries.find(
@@ -10267,7 +10441,7 @@ test.describe("TECH Dashboard smoke", () => {
           !entry.titleJa
           && entry.titleEn.length >= 12
           && entry.tags.length > 0
-          && !liveIdSet.has(entry.entryId),
+          && !liveAnchorSet.has(entry.anchorId),
       ),
       "built cold archive search index has an archive-only English-only title fixture",
     );
@@ -10357,12 +10531,10 @@ test.describe("TECH Dashboard smoke", () => {
       return {
         pathname: url.pathname,
         hash: url.hash,
-        lang: url.searchParams.get("lang"),
       };
     }).toEqual({
-      pathname: `/archive/${record.archiveMonth}/`,
+      pathname: `/en/archive/${record.archiveMonth}/`,
       hash: `#${record.anchorId}`,
-      lang: "en",
     });
     const target = page.locator(`#${record.anchorId}`);
     await expect(target).toBeVisible();
@@ -10419,7 +10591,14 @@ test.describe("TECH Dashboard smoke", () => {
       offenders: [],
     });
 
-    const coldDetail = await page.goto(`/e/${record.entryId}/`);
+    const archivedRow = requirePresent(
+      (JSON.parse(readFileSync(`data/archive/${record.archiveMonth}.json`, "utf8")) as {
+        entries: Array<{ id: string; url: string; archiveTier?: string }>;
+      }).entries.find((entry) =>
+        entry.archiveTier === "cold" && coldArchiveAnchorId(entry.url) === record.anchorId),
+      "cold archive record still has its archive row",
+    );
+    const coldDetail = await page.goto(`/e/${archivedRow.id}/`);
     expect(coldDetail?.status()).toBe(404);
   });
 
@@ -10428,17 +10607,9 @@ test.describe("TECH Dashboard smoke", () => {
   }) => {
     test.setTimeout(60_000);
     await page.goto("/");
-    const coldPayload = JSON.parse(
+    const coldPayload = parseColdArchiveSearchPayload(JSON.parse(
       readFileSync("web/dist/cold-archive-search.json", "utf8"),
-    ) as {
-      entries: Array<{
-        entryId: string;
-        href: string;
-        tags: string[];
-        titleJa?: string;
-        titleEn?: string;
-      }>;
-    };
+    ));
     const tagRecovery = JSON.parse(
       readFileSync("web/dist/tag-recovery.json", "utf8"),
     ) as Record<string, string>;
@@ -10513,11 +10684,9 @@ test.describe("TECH Dashboard smoke", () => {
   test("slow cold lookup starts tag Pagefind without waiting for the auxiliary index", async ({
     page,
   }) => {
-    const coldPayload = JSON.parse(
+    const coldPayload = parseColdArchiveSearchPayload(JSON.parse(
       readFileSync("web/dist/cold-archive-search.json", "utf8"),
-    ) as {
-      entries: Array<{ tags: string[] }>;
-    };
+    ));
     const tagRecovery = JSON.parse(
       readFileSync("web/dist/tag-recovery.json", "utf8"),
     ) as Record<string, string>;
@@ -11194,7 +11363,7 @@ test.describe("TECH Dashboard smoke", () => {
         await expect(enButton).toBeFocused();
         await page.keyboard.press("Enter");
         await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-        await expect(page).toHaveURL(/[?&]lang=en(?:&|$)/);
+        await expect(page).toHaveURL(/^https?:\/\/[^/]+\/en\//);
         await expect(search).toBeVisible();
         await expect(enButton).toBeFocused();
         await jaButton.click();
@@ -12642,7 +12811,7 @@ test.describe("TECH Dashboard smoke", () => {
     ).toBe(true);
 
     await privacyLink.click();
-    await expect(page).toHaveURL(/\/privacy\/?\?lang=en#anonymous-reactions$/);
+    await expect(page).toHaveURL(/\/en\/privacy\/?#anonymous-reactions$/);
     const privacyTarget = page.locator("#anonymous-reactions");
     await expect(privacyTarget).toBeVisible();
     await expect
@@ -14234,6 +14403,7 @@ test.describe("TECH Dashboard smoke", () => {
     ));
     expect(entry).toBeTruthy();
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    await serveExternalImagesLocally(context);
     try {
       const staticPage = await context.newPage();
       await staticPage.goto(new URL(`/e/${entry!.id}/`, baseURL).href);

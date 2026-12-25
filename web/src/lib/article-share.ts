@@ -1,4 +1,4 @@
-import { shareUrlWithLang, type SiteLang } from "./lang-url.ts";
+import { urlWithLang, type SiteLang } from "./lang-url.ts";
 import { SITE_URL } from "./site.ts";
 
 export interface ArticleShareInput {
@@ -34,7 +34,7 @@ export function buildArticleSharePayload(
     title,
     text: title,
     url: input.target === "detail"
-      ? shareUrlWithLang(url.toString(), lang)
+      ? urlWithLang(url.toString(), lang)
       : url.toString(),
   };
 }

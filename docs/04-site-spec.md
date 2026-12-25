@@ -74,6 +74,7 @@
 | パス               | 役割            | 実装          |
 | ------------------ | --------------- | ------------- |
 | `/`                | トップ (portal) | mockup-D 準拠 |
+| `/digest`          | 朝ダイジェスト  | [08](./08-morning-digest-design.md) 参照 |
 | `/category/:slug`  | カテゴリ別一覧  | §3.2 参照     |
 | `/entry/:id`       | エントリ詳細    | §3.3 参照     |
 | `/search`          | 検索 (Pagefind) | §3.4 参照     |
@@ -225,6 +226,11 @@ mockup-D に準拠。以下を補足:
   - 検索結果はカード形式 (Timeline と同構造) で表示
 - **フィルタ**: カテゴリ / 期間 (24h / 7d / 30d / all) / タグ
 - **言語**: 日英どちらでもヒット (両 summary をインデックス化)
+- **cold 記事**: live index から外れると個別ページがなくなり、Pagefind では月別 Archive ページまでしか見つからない。そのため `/cold-archive-search.json` でも検索する
+  - 照合するのはタイトルとタグ。結果から `/archive/{month}/` 内の該当記事へ移動する
+  - 形式 (schema v3): 記事ごとの短い配列と、月 / ソース / カテゴリ / 出典種別 / タグの辞書。要約・本文・記事 ID は載せない
+  - 形式に不正が 1 つでもあれば全体を破棄し、Pagefind の結果だけを表示する (値は補正しない)
+  - サイズ: 800,000 bytes を超えると CI に警告 (ビルドは成功)、1,000,000 bytes を超えるとビルドを停止
 
 ### 3.5 About (`/about`) 🟡
 
@@ -398,6 +404,7 @@ SVG インライン (外部アイコンフォント不使用)。カテゴリア�
 - JSON-LD: Article schema (エントリカードには不使用、トップは WebSite schema)
 - sitemap.xml: web 内の共有 route/data helper から静的生成。重複・外部・query URL を除外し、実本文 (`data/bodies.json`) を持つ detail だけを収録する。50,000 URL / uncompressed 50 MB と、生成済み canonical HTML との双方向 parity (`noindex` 宣言ページのみ非収録を許容) を fail-closed で検証
 - robots meta: 実本文のある detail は `index, follow`、本文なしの detail は到達可能なまま `noindex, follow`。判定は sitemap 収録と同じ `web/src/lib/detail-indexability.ts` から取る
+- 言語別 URL: 日本語版 `/<path>` と英語版 `/en/<path>` を `hreflang` (`ja` / `en` / `x-default`) で相互リンクし、canonical は各言語の自 URL。robots meta は両言語で同じ値、sitemap は日本語版だけを収録
 - 記事 destination: untiered / hot / warm は内部 detail、cold / dropped は canonical source URL。外部 link は共有 `rel="noopener noreferrer nofollow"`、`↗`、JA/EN の新規 tab 読み上げ補足を持ち、build は標準 HTML parser で実要素の href だけを復号・抽出し、各 HTML の canonical route を基準に解決して内部 detail link が生成済み route を指すことを検証
 - robots.txt: 検索エンジン許可 + canonical Sitemap directive (Cloudflare managed content signal は配信側で付加)
 
@@ -509,7 +516,7 @@ SVG インライン (外部アイコンフォント不使用)。カテゴリア�
 | F-3 | Reddit / Hacker News ソース追加                 | P2 候補                    |
 | F-4 | 通知 (Slack / Discord Webhook)                  | P2 候補、異常検知連動      |
 | F-5 | PWA 化 (オフライン閲覧)                         | P3 候補                    |
-| F-6 | i18n (英語 UI 提供)                             | P3 候補                    |
+| F-6 | i18n (英語 UI 提供)                             | 実装済み (§7.3)            |
 
 ---
 

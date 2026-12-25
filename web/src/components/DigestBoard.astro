@@ -1,0 +1,484 @@
+---
+/**
+ * DigestBoard — the body of /digest/: the sections that lib/morning-digest.ts
+ * picked, in reading order. It renders whatever digest it is given and reads no
+ * data itself. Layout and wording are specified in
+ * docs/08-morning-digest-design.md, section 6.
+ */
+import LanguageFallbackBadge from "./LanguageFallbackBadge.astro";
+import { boundedSocialDescription } from "../lib/bounded-description.ts";
+import {
+  CATEGORY_META,
+  categoryLabel,
+  summaryForLangWithFallback,
+  titleForLangWithFallback,
+  type NormalizedEntry,
+} from "../lib/data.ts";
+import {
+  isSameHeadline,
+  jstDayKey,
+  type DigestItem,
+  type MorningDigest,
+} from "../lib/morning-digest.ts";
+import { effectiveImportance } from "../lib/release-signal.ts";
+import { detailPath } from "../lib/route-inventory.ts";
+import { sourceAuthority, sourceLabel } from "../lib/source-meta.ts";
+
+export interface Props {
+  digest: MorningDigest;
+  /** Where the timeline lists the day, null when it shows no article from it. */
+  fullDayHref: string | null;
+}
+
+interface Section {
+  name: "lead" | "late" | "more" | "catch-up";
+  ja: string;
+  en: string;
+  items: DigestItem[];
+  /** Rows from other days than the one in the page heading say which. */
+  dated: boolean;
+  /** Longest summary, in characters. Summaries end at a sentence below it. */
+  summaryLimit: { ja: number; en: number };
+}
+
+const { digest, fullDayHref } = Astro.props;
+const LANGS = ["ja", "en"] as const;
+const compact = { ja: 130, en: 260 };
+
+const columns: Section[][] = [
+  [
+    {
+      name: "lead", ja: "まず読む", en: "Read first",
+      items: digest.lead, dated: false, summaryLimit: { ja: 180, en: 300 },
+    },
+    {
+      name: "late", ja: "あとから届いた重要な更新", en: "Important updates that arrived late",
+      items: digest.late, dated: true, summaryLimit: compact,
+    },
+  ],
+  [
+    {
+      name: "more", ja: "あわせて確認", en: "Also worth checking",
+      items: digest.more, dated: false, summaryLimit: compact,
+    },
+    {
+      name: "catch-up", ja: "直前3日間のおさらい", en: "Recap of the previous three days",
+      items: digest.catchUp, dated: true, summaryLimit: compact,
+    },
+  ],
+];
+const hasRows = columns.flat().some((section) => section.items.length > 0);
+/** An article of the day may stand under the late story it is about. */
+const coversOwnDay = digest.lead.length > 0
+  || digest.late.some((item) => item.related.some(
+    (entry) => jstDayKey(Date.parse(entry.publishedAt)) === digest.dayKey,
+  ));
+
+const monthAndDay = {
+  ja: new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", month: "long", day: "numeric" }),
+  en: new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", month: "short", day: "numeric" }),
+};
+const formatDay = (dayKey: string, lang: "ja" | "en") =>
+  monthAndDay[lang].format(new Date(`${dayKey}T12:00:00+09:00`));
+
+const titles = (entry: NormalizedEntry) =>
+  LANGS.map((lang) => {
+    const { text, isFallback, fallbackLang } = titleForLangWithFallback(entry, lang);
+    return { lang, text, fallbackLang: isFallback ? fallbackLang : undefined };
+  });
+const summaries = (entry: NormalizedEntry, limit: Section["summaryLimit"]) =>
+  LANGS.map((lang) => {
+    const { text, isFallback, fallbackLang } = summaryForLangWithFallback(entry, lang);
+    const textLang = (isFallback && fallbackLang) || lang;
+    return {
+      lang,
+      text: boundedSocialDescription(text, textLang, limit[textLang]),
+      fallbackLang: isFallback ? fallbackLang : undefined,
+    };
+  });
+const categoryColor = (entry: NormalizedEntry) =>
+  CATEGORY_META.find((category) => category.slug === entry.category)?.color;
+---
+
+<main class="md-page" aria-labelledby="digest-heading" data-morning-digest data-digest-day={digest.dayKey}>
+  {columns.map((sections, column) => (
+    <div class="md-column">
+      {column === 0 && !coversOwnDay && (
+        <p class="md-empty" data-digest-empty>
+          <span class="i18n-ja">いまのところ、この日の主要な更新はありません。</span>
+          <span class="i18n-en" lang="en">No major updates from this day so far.</span>
+        </p>
+      )}
+      {sections.filter((section) => section.items.length > 0).map((section) => {
+        const List = section.name === "lead" ? "ol" : "ul";
+        const headingId = `digest-${section.name}`;
+        return (
+          <section class="md-section" data-digest-section={section.name} aria-labelledby={headingId}>
+            <h2 id={headingId}>
+              <span class="i18n-ja">{section.ja}</span>
+              <span class="i18n-en" lang="en">{section.en}</span>
+            </h2>
+            <List class="md-list" role="list">
+              {section.items.map((item, index) => {
+                const { entry } = item;
+                const importance = effectiveImportance(entry);
+                const authority = sourceAuthority(entry.source, entry.sourceType);
+                return (
+                  <li
+                    class="md-item"
+                    data-digest-item
+                    data-entry-id={entry.id}
+                    data-importance-level={importance}
+                    data-day-key={item.dayKey}
+                    style={`--cat-color:${categoryColor(entry) ?? "var(--muted)"}`}
+                  >
+                    {section.name === "lead" && (
+                      <span class="md-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    )}
+                    <div class="md-body">
+                      <h3 class="hd-t md-title">
+                        <a href={detailPath(entry.id)}>
+                          {titles(entry).map(({ lang, text, fallbackLang }) => (
+                            <span class={`i18n-${lang}`} lang={fallbackLang ?? lang}>
+                              {fallbackLang && <LanguageFallbackBadge fallbackLang={fallbackLang} variant="title" />}{text}
+                            </span>
+                          ))}
+                        </a>
+                      </h3>
+                      {(section.dated || importance === 3) && (
+                        <p class="md-flags">
+                          {section.dated && (
+                            <time datetime={item.dayKey}>
+                              <span class="i18n-ja">{formatDay(item.dayKey, "ja")}公開</span>
+                              <span class="i18n-en" lang="en">Published {formatDay(item.dayKey, "en")}</span>
+                            </time>
+                          )}
+                          {importance === 3 && (
+                            <span class="badge importance-badge high">
+                              <span class="i18n-ja">重要度 高</span>
+                              <span class="i18n-en" lang="en">High priority</span>
+                            </span>
+                          )}
+                        </p>
+                      )}
+                      {summaries(entry, section.summaryLimit).map(({ lang, text, fallbackLang }) => (
+                        <p class={`md-summary i18n-${lang}`} lang={fallbackLang ?? lang}>
+                          {fallbackLang && <LanguageFallbackBadge fallbackLang={fallbackLang} variant="summary" />}{text}
+                        </p>
+                      ))}
+                      <p class="md-meta">
+                        <span class="md-category">{categoryLabel(entry.category)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{sourceLabel(entry.source, entry.url)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span class="i18n-ja">{authority.ja}</span>
+                        <span class="i18n-en" lang="en">{authority.en}</span>
+                      </p>
+                      {item.related.length > 0 && (
+                        <div class="md-related" data-digest-related>
+                          <span id={`digest-related-${entry.id}`}>
+                            <span class="i18n-ja">同じ話題</span>
+                            <span class="i18n-en" lang="en">Same story</span>
+                          </span>
+                          {/* A reposted headline adds nothing, so only its source is named. */}
+                          <ul role="list" aria-labelledby={`digest-related-${entry.id}`}>
+                            {item.related.map((related) => (
+                              <li>
+                                <a href={detailPath(related.id)}>
+                                  {titles(related).map(({ lang, text, fallbackLang }) => (
+                                    <span class={`i18n-${lang}`} lang={lang}>{sourceLabel(related.source, related.url)}{!isSameHeadline(entry, related) && <>: <span lang={fallbackLang ?? lang}>{text}</span></>}</span>
+                                  ))}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </List>
+          </section>
+        );
+      })}
+      {column === 1 && fullDayHref && (
+        <a class="md-all" href={fullDayHref} data-digest-all>
+          <span class="i18n-ja">{formatDay(digest.dayKey, "ja")}の記事一覧へ</span>
+          <span class="i18n-en" lang="en">Browse the articles from {formatDay(digest.dayKey, "en")}</span>
+        </a>
+      )}
+    </div>
+  ))}
+  {hasRows && (
+    <p class="md-method">
+      <span class="i18n-ja">各欄とも重要度の高い順です。同じ重要度なら、公式の発表や提供開始を先に並べています。<a href="/editorial-policy/#policy-importance-heading">重要度の決め方</a>は編集方針に、論文は <a href="/arxiv/">arXiv のページ</a>にまとめています。</span>
+      <span class="i18n-en" lang="en">Every list runs from the most important update down. At equal importance, official launches come first. The editorial policy explains <a href="/editorial-policy/#policy-importance-heading">how importance is set</a>, and papers have <a href="/arxiv/">their own arXiv page</a>.</span>
+    </p>
+  )}
+</main>
+
+<style>
+  .md-page {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 32px clamp(32px, 4vw, 72px);
+    align-items: start;
+    max-width: var(--content-max);
+    margin: 0 auto;
+    padding: 28px var(--page-gutter) 48px;
+  }
+
+  /* Without a story of its own the day has nothing to fill the wide column. */
+  .md-page:has(.md-empty) {
+    grid-template-columns: minmax(0, 720px);
+  }
+
+  .md-column {
+    display: grid;
+    gap: 36px;
+    min-width: 0;
+  }
+
+  .md-section h2 {
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border-strong);
+    font: 800 15px/1.4 var(--hd-heavy);
+  }
+
+  .md-section[data-digest-section="lead"] h2 {
+    border-bottom-color: var(--accent);
+  }
+
+  .md-list,
+  .md-related ul {
+    list-style: none;
+  }
+
+  .md-item {
+    position: relative;
+    padding: 16px 0 18px;
+  }
+
+  .md-item + .md-item {
+    border-top: 1px solid var(--border);
+  }
+
+  .md-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Shown above the headline but written after it: a screen reader user jumps
+     from headline to headline, so what belongs to a story has to follow it. */
+  .md-flags {
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .md-flags .badge {
+    padding: 1px 8px;
+    font-size: 12px;
+  }
+
+  .md-title {
+    font-size: 16px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .md-title a {
+    display: block;
+  }
+
+  .md-summary {
+    max-width: 46em;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.75;
+  }
+
+  .md-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    margin-top: 8px;
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .md-category::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 2px;
+    background: var(--cat-color);
+  }
+
+  .md-related {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+    color: var(--muted-2);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .md-related > span {
+    flex: none;
+    padding-block: 3px;
+  }
+
+  .md-related a,
+  .md-method a {
+    display: inline-block;
+    padding-block: 3px;
+    color: var(--text-2);
+    text-decoration: underline;
+    text-decoration-color: var(--muted-2);
+    text-underline-offset: 3px;
+  }
+
+  .md-related a:hover,
+  .md-method a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* The three stories to read first: a numeral in the story's category colour
+     and a headline size that stands apart from the list on the right. */
+  .md-section[data-digest-section="lead"] .md-item {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding: 22px 0 24px;
+  }
+
+  .md-number {
+    color: color-mix(in srgb, var(--cat-color) 74%, white 26%);
+    font: 900 36px/1 var(--hd-heavy);
+    letter-spacing: -0.04em;
+  }
+
+  .md-section[data-digest-section="lead"] .md-title {
+    font-size: 22px;
+    line-height: 1.42;
+  }
+
+  .md-section[data-digest-section="lead"] .md-summary {
+    margin-top: 8px;
+    color: var(--text-2);
+    font-size: 14.5px;
+    line-height: 1.8;
+  }
+
+  .md-all {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 8px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    color: var(--text);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .md-all:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .md-empty {
+    color: var(--text-2);
+    font-size: 15px;
+  }
+
+  .md-method {
+    grid-column: 1 / -1;
+    color: var(--muted-2);
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 980px) {
+    .md-page,
+    .md-page:has(.md-empty) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Wider screens keep the header and the footer line in place. A link reached
+     with the keyboard has to stop clear of both. */
+  @media (min-width: 721px) {
+    .md-page a {
+      scroll-margin-block: 128px 44px;
+    }
+  }
+
+  /* Touch screens: the whole row opens the story, like the home cards. With a
+     mouse only the headline does, so that the summary can still be selected. */
+  @media (max-width: 980px), (pointer: coarse) {
+    .md-title a::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    .md-related a {
+      position: relative;
+    }
+
+    /* 45px per line of text: a finger's width, and the label stays level with
+       the first line of its links. */
+    .md-related {
+      margin-top: 0;
+    }
+
+    .md-related > span,
+    .md-related a {
+      padding-block: 12.5px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .md-page {
+      gap: 28px;
+      padding: 18px 16px 32px;
+    }
+
+    .md-column {
+      gap: 28px;
+    }
+
+    .md-section[data-digest-section="lead"] .md-item {
+      grid-template-columns: 40px minmax(0, 1fr);
+      padding: 16px 0 18px;
+    }
+
+    .md-number {
+      font-size: 22px;
+      line-height: 1.3;
+    }
+
+    .md-section[data-digest-section="lead"] .md-title {
+      font-size: 18px;
+    }
+
+    .md-section[data-digest-section="lead"] .md-summary {
+      font-size: 14px;
+    }
+  }
+</style>

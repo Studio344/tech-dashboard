@@ -1,4 +1,5 @@
 import { mergeEntryEnrichment, withEstablishedIdentity } from "../pipeline/entry-merge.ts";
+import { stripUndecodableDeep } from "../pipeline/stored-text.ts";
 import { canonicalUrlKey } from "../pipeline/url.ts";
 import type { ArchiveTier, NormalizedEntry } from "../types.ts";
 
@@ -122,18 +123,21 @@ function compactArchiveEntry(entry: NormalizedEntry): NormalizedEntry {
   //
   // Evergreen is the exception. LL-044 assumes a hot row can always recover its
   // summaries from the live index, but the live index caps (PER_SOURCE_CAP /
-  // CATEGORY_CAPS / INDEX_LIMIT in worker/src/index.ts) evict permanently — an
-  // evicted entry never returns in `entries` here, so a stripped summary is
-  // gone for good. Evergreen rows are guaranteed to end up warm and
-  // individually addressable (R-022), so they must carry their own summaries
-  // rather than borrow them from a live slot they can lose at any run.
+  // CATEGORY_CAPS in worker/src/source-selection.ts, INDEX_LIMIT in
+  // worker/src/index.ts) can evict it at any run. An evicted entry may return
+  // while its feed still lists it, but it is collected with blank summaries, so
+  // nothing guarantees that a stripped one comes back. Evergreen rows are
+  // guaranteed to end up warm and individually addressable (R-022), so they
+  // must carry their own summaries rather than borrow them from a live slot.
   if (entry.archiveTier === "hot" && !entry.evergreen) {
     // summaryJa/summaryEn are required on NormalizedEntry but optional on the
     // serialised archive payload — cast to Partial to satisfy tsc.
     delete (compact as Partial<typeof compact>).summaryJa;
     delete (compact as Partial<typeof compact>).summaryEn;
   }
-  return compact;
+  // Rows read back from an existing month file pass through here too, so a
+  // character stored before this guard is removed on the next write.
+  return stripUndecodableDeep(compact);
 }
 
 export function groupArchiveEntries(

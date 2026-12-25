@@ -24,6 +24,7 @@
  * - Nothing here is displayed: contentSnippet is model input and grounding
  *   material only (harness/pipeline/normalize.ts documents why).
  */
+import { countUndecodableChars, stripUndecodableChars } from "../../harness/pipeline/stored-text.ts";
 import type { NormalizedEntry } from "../../harness/types.ts";
 
 /** Mirrors DEFAULT_SNIPPET_CONTEXT_MAX (harness/pipeline/normalize.ts). */
@@ -36,6 +37,13 @@ export const DEFAULT_ARTICLE_FETCH_CAP = 40;
 export const DEFAULT_ARTICLE_FETCH_TIMEOUT_MS = 8_000;
 /** Response bytes read at most; pages beyond this are truncated, not skipped. */
 export const MAX_ARTICLE_HTML_BYTES = 512 * 1024;
+/**
+ * Share of U+FFFD in the extracted text above which the page was read in the
+ * wrong charset (Shift_JIS / EUC-JP served without a usable declaration). What
+ * is left after removing the characters is not the article, so the page counts
+ * as unavailable. Below it they are stray characters and are simply removed.
+ */
+export const MAX_UNDECODABLE_RATIO = 0.02;
 const FETCH_CONCURRENCY = 3;
 const USER_AGENT = "tech-dashboard-bot/0.1 (+https://github.com/Studio344/tech-dashboard)";
 
@@ -216,7 +224,12 @@ export async function fetchArticleExcerpt(
     if (type && !/text\/html|application\/xhtml/i.test(type)) return null;
     const html = (await res.text()).slice(0, MAX_ARTICLE_HTML_BYTES);
     const text = extractArticleText(html);
-    return text ? capExcerpt(text) : null;
+    if (!text) return null;
+    if (countUndecodableChars(text) / text.length > MAX_UNDECODABLE_RATIO) return null;
+    // Strip before the cap so it measures real text, and after it because the
+    // cap can cut an astral character in half.
+    const excerpt = stripUndecodableChars(capExcerpt(stripUndecodableChars(text))).trim();
+    return excerpt || null;
   } catch {
     return null;
   } finally {

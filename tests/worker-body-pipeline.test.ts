@@ -40,7 +40,7 @@ import {
 import { serializedShardByteLengths } from "../worker/src/bodies-budget.ts";
 import { serializeBodyShards } from "../web/src/lib/body-shards.ts";
 import { validateArticleChat, type ArticleChatTurn } from "../worker/src/article-chat.ts";
-import { DEPLOYED_ARTICLE_CHAT_REVISION, type BodyCacheEntry } from "../worker/src/body-cache.ts";
+import { bodyCacheKeyForUrl, DEPLOYED_ARTICLE_CHAT_REVISION, type BodyCacheEntry } from "../worker/src/body-cache.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
 import type { KeyValueBinding, QueueBatchBinding } from "../worker/src/runtime-bindings.ts";
 import type { BodyJob } from "../worker/src/body-generate.ts";
@@ -517,11 +517,18 @@ describe("shared enrichment budget and pending body merge", () => {
     entry({ id: "old", publishedAt: "2026-06-01T00:00:00.000Z" }),
   ];
 
-  it("summary enqueue の未使用枠だけを body へ渡す", () => {
-    expect(bodyEnqueueAllowance(35, 1, 35)).toBe(34);
+  it("summary enqueue の未使用枠だけを、本文 1 件 = 要約 6 件分の費用として body へ渡す", () => {
+    expect(bodyEnqueueAllowance(35, 1, 35)).toBe(5);
     expect(bodyEnqueueAllowance(35, 35, 35)).toBe(0);
-    expect(bodyEnqueueAllowance(35, 10, 8)).toBe(8);
+    expect(bodyEnqueueAllowance(35, 10, 3)).toBe(3);
     expect(bodyEnqueueAllowance(0, 0, 35)).toBe(0);
+  });
+
+  it("本文を足しても、1 run の生成費用は要約だけで共有枠を使い切る run を超えない", () => {
+    for (let summaryJobs = 0; summaryJobs <= 35; summaryJobs++) {
+      const bodyJobs = bodyEnqueueAllowance(35, summaryJobs, 35);
+      expect(summaryJobs + 6 * bodyJobs).toBeLessThanOrEqual(35);
+    }
   });
 
   it("同一 run で merge 済みの本文を backlog から差し引く", () => {
@@ -1462,6 +1469,57 @@ describe("old consumer echoes the new fingerprint without a chat code revision",
     expect(result.health.chatRepairEnqueued).toBe(2);
     expect(result.health.chatRepairPendingIds).toHaveLength(2);
     expect(result.health.bodyMergePendingIds).toEqual([]);
+  });
+
+  /** One run over `chatless` articles whose body has no chat and `bodyless` ones without a body. */
+  const runWithMissing = (
+    { enqueueCap, chatless, bodyless }: { enqueueCap: number; chatless: number; bodyless: number },
+    cached: (key: string) => BodyCacheEntry | null = () => null,
+    previousChatRepairIds: string[] = [],
+  ) => {
+    const articles = (prefix: string, length: number) => Array.from({ length }, (_, index) =>
+      entry({ id: `${prefix}-${index}`, publishedAt: `2026-09-${10 + index}T00:00:00.000Z` }));
+    const missingChat = articles("missing-chat", chatless);
+    return runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: { get: async (key: string) => cached(key) } as unknown as KeyValueBinding, BODY_LOOKUP_CAP: "12", CHAT_LOOKUP_CAP: "12" }),
+      [...missingChat, ...articles("missing-body", bodyless)],
+      serializeBodies({
+        generatedAt: at,
+        count: missingChat.length,
+        bodies: Object.fromEntries(missingChat.map((item) =>
+          [item.id, { ...bodyGeneratedRecordText(item.id), model: "legacy-import", generatedAt: at }])),
+      }),
+      at,
+      DEPLOYED_PUBLISHER_FINGERPRINT,
+      { nowMs: Date.parse(at), enqueueCap, previousChatRepairIds },
+    );
+  };
+
+  it.each([
+    { enqueueCap: 12, chatless: 12, bodyless: 12, repairs: 5, newBodies: 7 },
+    { enqueueCap: 5, chatless: 12, bodyless: 12, repairs: 2, newBodies: 3 },
+    { enqueueCap: 1, chatless: 12, bodyless: 12, repairs: 0, newBodies: 1 },
+    // A slot that one side cannot use goes to the other.
+    { enqueueCap: 5, chatless: 12, bodyless: 1, repairs: 4, newBodies: 1 },
+    { enqueueCap: 5, chatless: 1, bodyless: 12, repairs: 1, newBodies: 4 },
+    { enqueueCap: 5, chatless: 0, bodyless: 12, repairs: 0, newBodies: 5 },
+  ])("splits $enqueueCap slots between $chatless articles without a chat and $bodyless without a body", async ({ repairs, newBodies, ...missing }) => {
+    const { health } = await runWithMissing(missing);
+    expect(health.chatRepairEnqueued).toBe(repairs);
+    expect(health.bodyMergePendingIds).toHaveLength(newBodies);
+    expect(health.bodyEnqueued).toBe(missing.enqueueCap);
+  });
+
+  it("repairs other chats first when the last repairs still left none", async () => {
+    // Two chats that fail every time would hold both repair slots for good otherwise.
+    const failing = ["missing-chat-0", "missing-chat-1"];
+    const failingKeys = await Promise.all(failing.map((id) => bodyCacheKeyForUrl(`https://example.com/${id}`)));
+    const { health } = await runWithMissing(
+      { enqueueCap: 5, chatless: 4, bodyless: 12 },
+      (key) => (failingKeys.includes(key) ? { ...newCache, chat: undefined } : null),
+      failing,
+    );
+    expect(health.chatRepairPendingIds).toEqual(["missing-chat-2", "missing-chat-3"]);
   });
 
   it("exposes incompatible chat as a release STOP when its source cannot support regeneration", async () => {

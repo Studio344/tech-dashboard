@@ -12,6 +12,7 @@ import { deriveQueueDisplay } from "../lib/queue-health.ts";
 import { deriveWorkerRunStatus, WORKER_RUN_STATE_COPY } from "../lib/run-health.ts";
 import { OPML_HREF, OPML_MEDIA_TYPE, OPML_TITLE } from "../lib/feed-catalog.ts";
 import { ADSENSE_CLIENT_ID, GA_MEASUREMENT_ID, SITE_URL } from "../lib/site.ts";
+import { urlWithLang } from "../lib/lang-url.ts";
 import type { LocalizedPageMetadata } from "../lib/social-metadata.ts";
 import ArxivIcon from "../components/icons/ArxivIcon.astro";
 
@@ -32,7 +33,7 @@ export interface Props {
   /** Emits <meta name="robots" content="noindex, follow"> for a shell or preview route. */
   noindex?: boolean;
   metadata?: LocalizedPageMetadata;
-  pageKey?: "timeline" | "categories" | "arxiv" | "knowledge" | "glossary" | "sources" | "archive" | "status" | "about" | "editorial" | "privacy" | "contact" | "search" | "not-found";
+  pageKey?: "timeline" | "digest" | "categories" | "arxiv" | "knowledge" | "glossary" | "sources" | "archive" | "status" | "about" | "editorial" | "privacy" | "contact" | "search" | "not-found";
   breadcrumb?: Array<{ label: string; href?: string }>;
   rssHref?: string;
   rssTitle?: string;
@@ -90,6 +91,9 @@ if (!resolvedDescriptionJa || !resolvedDescriptionEn) {
 const canonicalUrl: string | null = metadata
   ? metadata.canonicalUrl
   : canonicalFromPath;
+// Each page has one URL per language. web/functions/en/ serves the /en/ URL
+// from this same HTML by swapping in the `data-meta-content-en` values below.
+const canonicalUrlEn: string | null = canonicalUrl ? urlWithLang(canonicalUrl, "en") : null;
 const pageTitleJa = metadata?.titleJa ?? titleProp;
 const pageTitleEn = metadata?.titleEn ?? titleEnProp;
 const pageDescriptionJa: string = resolvedDescriptionJa;
@@ -100,6 +104,7 @@ const isCurrentHref = (href: string) =>
 
 const navItems = [
   { href: "/", key: "timeline", label: "Timeline", detail: "最新記事と今日見るべき更新", detailEn: "Latest articles and today's priorities" },
+  { href: "/digest", key: "digest", label: "Digest", detail: "1日分の主要更新を1ページで", detailEn: "One day of major updates on one page" },
   { href: "/glossary", key: "glossary", label: "Glossary", detail: "AI/LLM 用語とトレンドの用語集", detailEn: "AI, LLM, and trend glossary" },
   { href: "/archive", key: "archive", label: "Archive", detail: "月別に過去記事を確認", detailEn: "Browse articles by month" },
   { href: "/status", key: "status", label: "Status", detail: "収集 source と Worker 状態", detailEn: "Collection sources and Worker health" },
@@ -168,7 +173,23 @@ const footerLastRunRelative = footerLastRunAt
     <link rel="alternate" type="application/rss+xml" title={rssTitle} href={rssHref} />
     <link rel="alternate" type="application/feed+json" title="TECH Dashboard site-wide JSON Feed" href="/feed.json" />
     <link rel="outline" type={OPML_MEDIA_TYPE} title={OPML_TITLE} href={OPML_HREF} />
-    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {canonicalUrl && (
+      <link
+        rel="canonical"
+        href={canonicalUrl}
+        data-meta-key="canonical"
+        data-meta-content-ja={canonicalUrl}
+        data-meta-content-en={canonicalUrlEn}
+      />
+    )}
+    {/* The JA and EN URL carry the same three links, so the pair is reciprocal. */}
+    {canonicalUrl && !noindex && (
+      <>
+        <link rel="alternate" hreflang="ja" href={canonicalUrl} />
+        <link rel="alternate" hreflang="en" href={canonicalUrlEn} />
+        <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+      </>
+    )}
     {noindex && <meta name="robots" content="noindex, follow" />}
     {/*
       AdSense site-ownership tag. It loads nothing: the AdSense script itself
@@ -274,13 +295,15 @@ const footerLastRunRelative = footerLastRunAt
     <slot name="head" />
     <script is:inline>
       // Pre-paint: apply saved language to avoid flash.
-      // A shareable URL (?lang=en) is truthful and wins over any stored
+      // A shareable URL (/en/..., or the older ?lang=en) wins over any stored
       // preference, so a fresh browser with no localStorage reproduces the
       // language the link's author was viewing (see web/src/lib/lang-url.ts
       // for the deferred, unit-tested version of this same resolution).
       (function () {
         try {
-          var urlLang = new URLSearchParams(window.location.search).get("lang");
+          var urlLang = /^\/en(?=\/|$)/.test(window.location.pathname)
+            ? "en"
+            : new URLSearchParams(window.location.search).get("lang");
           var l;
           if (urlLang === "ja" || urlLang === "en") {
             l = urlLang;
@@ -295,6 +318,7 @@ const footerLastRunRelative = footerLastRunAt
             var localizedContent = element.getAttribute("data-meta-content-" + l);
             if (!localizedContent) return;
             if (element.tagName === "TITLE") element.textContent = localizedContent;
+            else if (element.tagName === "LINK") element.setAttribute("href", localizedContent);
             else element.setAttribute("content", localizedContent);
           });
         } catch (_) {
@@ -302,6 +326,22 @@ const footerLastRunRelative = footerLastRunAt
         }
       })();
 
+      // The menu buttons are painted before the deferred bundle wires them, so a
+      // tap in that gap would be lost. Remember it; the menu script takes it over
+      // and opens the menu. A later tap anywhere else cancels it.
+      (function () {
+        var earlyTrigger = null;
+        function remember(event) {
+          earlyTrigger = event.target instanceof Element
+            ? event.target.closest("[data-menu-trigger]")
+            : null;
+        }
+        document.addEventListener("click", remember);
+        window.__tdTakeEarlyMenuTap = function () {
+          document.removeEventListener("click", remember);
+          return earlyTrigger;
+        };
+      })();
     </script>
   </head>
   <body
@@ -555,7 +595,7 @@ const footerLastRunRelative = footerLastRunAt
           var showPrompt =
             window.location.hostname === productionAdvertisingHostname &&
             state === "undecided" &&
-            !/^\/privacy\/?$/.test(window.location.pathname);
+            !/^(?:\/en)?\/privacy\/?$/.test(window.location.pathname);
           document.documentElement.setAttribute("data-advertising-consent", state);
           document.documentElement.setAttribute(
             "data-privacy-consent-prompt",
@@ -703,7 +743,7 @@ const footerLastRunRelative = footerLastRunAt
         runCadenceLead,
         WORKER_RUN_STATE_COPY,
       } from "../lib/run-health.ts";
-      import { hrefWithLang } from "../lib/lang-url.ts";
+      import { basePathname, hrefWithLang } from "../lib/lang-url.ts";
       import { initializePrivacyConsent } from "../lib/privacy-consent-client.ts";
 
       initializeRelativeTimes();
@@ -879,6 +919,7 @@ const footerLastRunRelative = footerLastRunAt
             if (!localizedContent) return;
             if (element instanceof HTMLTitleElement) element.textContent = localizedContent;
             else if (element instanceof HTMLMetaElement) element.content = localizedContent;
+            else if (element instanceof HTMLLinkElement) element.href = localizedContent;
           });
           try { localStorage.setItem("td:lang", l); } catch {}
           syncAddressBar(l);
@@ -995,7 +1036,9 @@ const footerLastRunRelative = footerLastRunAt
         const closeMenu = (restoreFocus = false) => {
           restoreFocusOnClose = restoreFocus;
           if (menu.open) menu.close();
-          else finalizeMenuClose();
+          // Browsers deliver `close` a frame later. Waiting for it would leave the
+          // page scroll-locked with no focused control in the meantime.
+          finalizeMenuClose();
         };
         (window as any).__tdCloseMenu = closeMenu;
         const mobileNavigationBreakpoint = window.matchMedia("(max-width: 720px)");
@@ -1044,7 +1087,11 @@ const footerLastRunRelative = footerLastRunAt
             first.focus();
           }
         });
-        menu.addEventListener("close", finalizeMenuClose);
+        // Covers closes the browser starts itself. The event may also arrive late,
+        // after the reader has already reopened the menu; that one is stale.
+        menu.addEventListener("close", () => {
+          if (!menu.open) finalizeMenuClose();
+        });
         menu.addEventListener("click", (event) => {
           if (event.target !== menu) return;
           const rect = menu.getBoundingClientRect();
@@ -1055,6 +1102,9 @@ const footerLastRunRelative = footerLastRunAt
             event.clientY > rect.bottom;
           if (outside) closeMenu(true);
         });
+
+        const earlyTrigger = (window as any).__tdTakeEarlyMenuTap?.() as HTMLButtonElement | null | undefined;
+        if (earlyTrigger && isVisible(earlyTrigger)) openMenu(earlyTrigger);
       })();
 
       // Lazy-load Pagefind and wire to the existing input.
@@ -1116,7 +1166,7 @@ const footerLastRunRelative = footerLastRunAt
           Promise<readonly ColdArchiveSearchRecord[]> | null = null;
         let activeIndex = -1;
         let requestGeneration = 0;
-        const isSearchRoute = /^\/search\/?$/.test(window.location.pathname);
+        const isSearchRoute = /^\/search\/?$/.test(basePathname(window.location.pathname));
         const initialSearchQuery = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
         if (isSearchRoute && !input.value) input.value = initialSearchQuery;
         const syncSearchRoute = (query: string) => {
@@ -1267,7 +1317,11 @@ const footerLastRunRelative = footerLastRunAt
           const generation = nextRequestGeneration();
           establishSearchState();
           if (document.activeElement !== input) {
-            input.focus();
+            // The field is always placed inside the viewport, so keep the reader's
+            // scroll position instead of letting focus move the page. While the
+            // page is pinch-zoomed only a part of the viewport is visible, and the
+            // browser has to move that part to the field.
+            input.focus({ preventScroll: (window.visualViewport?.scale ?? 1) <= 1 });
           } else if (input.value.trim()) {
             void renderResults(input.value.trim(), generation);
           } else {

@@ -50,7 +50,7 @@ tech-dashboard/
 
 | 種別 | 実装 | 備考 |
 |---|---|---|
-| 常時 instruction | `.github/copilot-instructions.md` | tech-dashboard 固有の絶対ルール / LL |
+| 常時 instruction | `.github/copilot-instructions.md` | tech-dashboard 固有の絶対ルールの要点。詳細は `docs/rules/`、教訓は `docs/lessons/` を必要時に読む。`tests/lesson-checks.test.ts` が上限 32,000 bytes と教訓の静的検査を守る |
 | Custom agents | `.github/agents/TechDBAgent.agent.md`, `techdb-delivery-engineer.agent.md`, `techdb-qa-engineer.agent.md`, `persona-*.agent.md` | 統括、書き込み実装、read-only QA、利用者回遊を分離 |
 | User-level instruction | VS Code User `Main.instructions.md` | 全プロジェクト共通の応答スタイル |
 | Prompts | `.github/prompts/quality-audit.prompt.md`, `worker-health.prompt.md` | 単発の監査 / Worker health 確認を slash prompt 化 |

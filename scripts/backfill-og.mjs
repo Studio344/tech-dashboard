@@ -88,7 +88,7 @@ await runWithConcurrency(targets, async (e) => {
   done++;
   if (src) {
     hits++;
-    e.image = { src, origSrc: src, alt: e.title || "", width: 0, height: 0, source: "og" };
+    e.image = { src, alt: e.title || "", width: 0, height: 0, source: "og" };
   }
   if (done % 30 === 0) {
     process.stderr.write(`  progress ${done}/${targets.length} hits=${hits} elapsed=${((Date.now()-t0)/1000).toFixed(1)}s\n`);

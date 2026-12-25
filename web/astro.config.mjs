@@ -38,6 +38,20 @@ function buildPhaseTelemetry() {
   };
 }
 
+/** `astro dev` counterpart of web/functions/en/: serve /en/<path> from <path>. */
+function englishDevPaths() {
+  return {
+    name: "tech-dashboard-english-dev-paths",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        request.url = request.url.replace(/^\/en(?=[/?]|$)\/?/, "/");
+        next();
+      });
+    },
+  };
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: SITE_URL,
@@ -53,6 +67,7 @@ export default defineConfig({
   },
   integrations: [buildPhaseTelemetry()],
   vite: {
+    plugins: [englishDevPaths()],
     resolve: {
       preserveSymlinks: true,
     },

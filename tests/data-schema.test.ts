@@ -40,6 +40,7 @@ import {
 } from "../worker/src/body-queue.ts";
 import { bodyBudgetPriorityRank, DEFAULT_BODY_BUDGET_TARGET_BYTES } from "../worker/src/bodies-budget.ts";
 import { readBodyStorage } from "../worker/src/bodies-file.ts";
+import { INDEX_MAX_BYTES } from "../worker/src/index-payload.ts";
 import { validateArticleChat } from "../worker/src/article-chat.ts";
 import {
   BODY_SHARD_HARD_BYTES,
@@ -223,7 +224,7 @@ function asNormalizedEntry(entry: RawEntry): NormalizedEntry {
   };
 }
 const DATA_BUDGET = {
-  indexBytes: 8_000_000,
+  indexBytes: INDEX_MAX_BYTES,
   statsBytes: 500_000,
   archiveMonthBytes: 6_000_000,
 };

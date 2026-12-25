@@ -297,9 +297,15 @@ describe("mergeFreshAndPriorEntries keeps the published id when another source c
   const sourceDefs = new Map(Object.values(REGISTRY).map((source) => [source.id, source]));
   const url = "https://openai.com/index/introducing-example-model/";
 
-  function collected(sourceId: string, collectedAt: string, title: string, snippet: string): NormalizedEntry {
+  function collected(
+    sourceId: string,
+    collectedAt: string,
+    title: string,
+    snippet: string,
+    entryUrl = url,
+  ): NormalizedEntry {
     return normalize(
-      { externalId: url, url, title, contentSnippet: snippet, publishedAt: "2026-12-20T17:00:00.000Z" },
+      { externalId: entryUrl, url: entryUrl, title, contentSnippet: snippet, publishedAt: "2026-12-20T17:00:00.000Z" },
       REGISTRY[sourceId]!,
       collectedAt,
     );
@@ -357,6 +363,71 @@ describe("mergeFreshAndPriorEntries keeps the published id when another source c
       expect(published[0]!.source).toBe("openai-news");
       expect(published[0]!.collectedAt).toBe(at);
     }
+  });
+
+  it("names a URL once when both feeds bring it in one run, and keeps that id in any later order", () => {
+    const at = (hour: number) => `2026-12-24T0${hour}:00:00.000Z`;
+    const feed = (sourceId: string, hour: number) =>
+      collected(sourceId, at(hour), "Introducing Example Model", "Feed text about Codex.");
+    const firstId = feed("openai-news", 1).id;
+
+    let published: NormalizedEntry[] = [];
+    for (const [hour, sourceIds] of [
+      [1, ["openai-news", "openai-blog"]],
+      [2, ["openai-blog"]],
+      [3, ["openai-blog", "openai-news"]],
+      [4, ["openai-news"]],
+    ] as const) {
+      published = mergeFreshAndPriorEntries(
+        sourceIds.map((sourceId) => feed(sourceId, hour)),
+        published,
+        sourceDefs,
+        at(hour),
+      ).entries;
+      expect(published.map((entry) => entry.id)).toEqual([firstId]);
+    }
+  });
+
+  it("keeps the prior id when the same source changes the form of the URL", () => {
+    const prior = collected("openai-news", "2026-12-23T10:00:00.000Z", "Introducing Example Model", "Feed text about Codex.");
+    const fresh = collected(
+      "openai-news",
+      "2026-12-24T10:00:00.000Z",
+      "Introducing Example Model",
+      "Feed text about Codex.",
+      `${url}?utm_source=rss`,
+    );
+    expect(fresh.id).not.toBe(prior.id);
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], sourceDefs, "2026-12-24T10:00:00.000Z");
+
+    expect(entries.map((entry) => entry.id)).toEqual([prior.id]);
+  });
+
+  it("keeps the prior id/source when that source has left the registry", () => {
+    const remaining = new Map([...sourceDefs].filter(([id]) => id !== "openai-blog"));
+    const prior = collected("openai-blog", "2026-12-23T10:00:00.000Z", "Introducing Example Model", "Feed text about Codex.");
+    const fresh = collected("openai-news", "2026-12-24T10:00:00.000Z", "Introducing Example Model", "Feed text about Codex.");
+
+    const { entries } = mergeFreshAndPriorEntries([fresh], [prior], remaining, "2026-12-24T10:00:00.000Z");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ id: prior.id, source: "openai-blog" });
+  });
+
+  it("changes to the other source's id once the prior row's own source rejects it", () => {
+    // The id does move here; `npm run redirects:refresh` finds the old one in the history.
+    const qiitaUrl = "https://qiita.com/someone/items/fedcba9876543210fedc";
+    const title = "社内勉強会の議事録まとめ";
+    const prior = collected("qiita-vscode", "2026-12-23T00:00:00.000Z", title, title, qiitaUrl);
+    const fresh = collected("qiita-copilot", "2026-12-24T00:00:00.000Z", title, title, qiitaUrl);
+
+    const { entries, filteredPriorCount } = mergeFreshAndPriorEntries(
+      [fresh], [prior], sourceDefs, "2026-12-24T00:00:00.000Z",
+    );
+
+    expect(filteredPriorCount).toBe(1);
+    expect(entries.map((entry) => entry.id)).toEqual([fresh.id]);
   });
 
   it("re-derives category from the kept source so the row stays consistent with its source", () => {

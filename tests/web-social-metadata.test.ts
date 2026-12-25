@@ -145,7 +145,7 @@ describe("localized social metadata", () => {
     expect(HOME_PAGE_METADATA).toMatchObject({
       canonicalUrl: "https://techdb.studio344.net/",
       socialUrlJa: "https://techdb.studio344.net/",
-      socialUrlEn: "https://techdb.studio344.net/?lang=en",
+      socialUrlEn: "https://techdb.studio344.net/en/",
       type: "website",
       titleJa: HOME_TITLE_JA,
       titleEn: HOME_TITLE_EN,

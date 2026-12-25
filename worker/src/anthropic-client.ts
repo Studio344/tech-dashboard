@@ -20,7 +20,8 @@
  *   - `stop_reason: "refusal"` (whole chain declined) and `"max_tokens"`
  *     (truncated answer) throw, so the callers' existing model-chain and
  *     Cloudflare Queues retry/DLQ contracts handle them instead of a truncated
- *     body or partial JSON being written to KV.
+ *     body or partial JSON being written to KV. The error carries the token
+ *     usage of the answer, because those tokens are spent all the same.
  *
  * SDK retries are disabled (maxRetries: 0): the consumers already retry through
  * their model chain and Queues' `retry_delay` backoff, and SDK retries would
@@ -122,10 +123,79 @@ export function buildAnthropicRequest(
   };
 }
 
+/** Tokens of one model run. The four counts do not overlap. */
+export interface AnthropicModelUsage {
+  model: string;
+  inputTokens: number;
+  /** Thinking included. */
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+}
+
+export interface AnthropicUsage {
+  /** Every model that ran: one, or the declined ones before their fallback. */
+  models: AnthropicModelUsage[];
+  /** Part of the last run's output tokens; null when the API did not report it. */
+  thinkingTokens: number | null;
+}
+
+/**
+ * Token usage of a response; null when it carries none that can be read,
+ * because a good answer must not fail for that. After a refusal fallback the
+ * top level covers the answering model only, and `iterations` lists every run.
+ */
+function readUsage(message: Anthropic.Beta.Messages.BetaMessage): AnthropicUsage | null {
+  const usage: Anthropic.Beta.Messages.BetaUsage | undefined = message.usage;
+  if (!usage) return null;
+  const iterations = usage.iterations ?? [];
+  if (!Array.isArray(iterations)) return null;
+  const runs = iterations.length > 1 ? iterations : [{ ...usage, model: message.model }];
+  if (!runs.every((run) => Number.isInteger(run?.input_tokens) && Number.isInteger(run?.output_tokens))) return null;
+  return {
+    models: runs.map((run) => ({
+      // An entry may come without a model. Do not guess which one it was.
+      model: ("model" in run && run.model) || "unknown",
+      inputTokens: run.input_tokens,
+      outputTokens: run.output_tokens,
+      cacheReadTokens: run.cache_read_input_tokens ?? 0,
+      cacheWriteTokens: run.cache_creation_input_tokens ?? 0,
+    })),
+    thinkingTokens: usage.output_tokens_details?.thinking_tokens ?? null,
+  };
+}
+
+/** A response without a usable answer: refused, or cut off at max_tokens. */
+export class AnthropicAnswerError extends Error {
+  /** `refusal:<category>` or `max_tokens`. */
+  readonly code: string;
+  readonly usage: AnthropicUsage | null;
+
+  constructor(message: string, code: string, usage: AnthropicUsage | null) {
+    super(message);
+    this.code = code;
+    this.usage = usage;
+  }
+}
+
+/**
+ * Stable code for a failed call. A timeout has its own code because the API
+ * may still bill it, although no usage comes back.
+ */
+export function describeAnthropicFailure(err: unknown): string {
+  if (err instanceof AnthropicAnswerError) return err.code;
+  if (err instanceof Anthropic.APIConnectionTimeoutError) return "timeout";
+  if (err instanceof Anthropic.APIConnectionError) return "connection";
+  if (err instanceof Anthropic.APIError && err.status) return `http-${err.status}`;
+  return "other";
+}
+
 export interface AnthropicTextResult {
   text: string;
   /** The model that produced the answer (differs from the request after a fallback). */
   model: string;
+  /** null when the response carried no usage. */
+  usage: AnthropicUsage | null;
 }
 
 /**
@@ -133,17 +203,26 @@ export interface AnthropicTextResult {
  * Throws on a refusal or a truncated answer (see module comment).
  */
 export function extractAnthropicResult(message: Anthropic.Beta.Messages.BetaMessage): AnthropicTextResult {
+  const usage = readUsage(message);
   if (message.stop_reason === "refusal") {
     const category = message.stop_details?.category ?? "unknown";
-    throw new Error(`anthropic refusal (category=${category}) from ${message.model}`);
+    throw new AnthropicAnswerError(
+      `anthropic refusal (category=${category}) from ${message.model}`,
+      `refusal:${category}`,
+      usage,
+    );
   }
   if (message.stop_reason === "max_tokens") {
-    throw new Error(`anthropic output truncated at max_tokens (${message.model})`);
+    throw new AnthropicAnswerError(
+      `anthropic output truncated at max_tokens (${message.model})`,
+      "max_tokens",
+      usage,
+    );
   }
   const text = message.content
     .map((block) => (block.type === "text" ? block.text : ""))
     .join("");
-  return { text, model: message.model };
+  return { text, model: message.model, usage };
 }
 
 export interface AnthropicCallOptions {

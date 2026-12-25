@@ -22,9 +22,10 @@
  *   the reasoning-loop-empties failure. Two plain-text single-language calls
  *   each finish cleanly (verified by live API probe).
  *
- * Failure handling mirrors the summarizer: API timeout/error/missing key -> throw
- * -> Cloudflare Queues retries with backoff; KV daily write cap -> ack and
- * retry tomorrow (LL-043); persistent failure -> DLQ.
+ * Failure handling: API timeout/error/missing key -> throw -> Cloudflare Queues
+ * retries with backoff; KV daily write cap -> ack and retry tomorrow (LL-043);
+ * persistent failure -> DLQ. Unlike the summarizer (LL-504), this consumer does
+ * not read KV before it generates, and it keeps generating after the write cap.
  */
 import {
   type BodyJob,

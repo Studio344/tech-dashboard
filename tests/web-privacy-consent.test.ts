@@ -203,6 +203,7 @@ describe("privacy consent contract", () => {
       new URL("../web/src/lib/privacy-controls.ts", import.meta.url),
       "utf8",
     );
+    expect(page).toContain("<code>/en/</code>");
     expect(page).toContain("<code>?lang=en</code>");
     expect(page).toContain("<code>?q=</code>");
     expect(page).toContain("<code>?entry=</code>");

@@ -16,8 +16,11 @@
 //   4. GraphQL: KV operations per day (reads, writes) against the free-tier
 //      daily write limit.
 //   5. GraphQL: Worker invocations by status for the summarizer and the bridge.
-//   6. Workers Observability: the summarizer's recent log events (errors and
-//      `[summarizer]` warnings), when the token may read them.
+//   6. Workers Observability: tokens and outcome of every summary Queue
+//      delivery, from the summarizer's `summary-usage.v1` records
+//      (summary-usage.mjs).
+//   7. Workers Observability: the summarizer's other recent log events (errors
+//      and `[summarizer]` messages). 6 and 7 need a token that may read them.
 //
 // Only GET requests and read-only queries (GraphQL, telemetry query) are sent.
 // Nothing is written, purged, retried or redeployed. Each section reports its
@@ -31,6 +34,14 @@
 
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import {
+  SUMMARY_USAGE_EVENT,
+  aggregateUsage,
+  formatUsage,
+  isUsageEvent,
+  readUsageRecord,
+  usageVerdict,
+} from "./summary-usage.mjs";
 
 export const API_BASE = "https://api.cloudflare.com/client/v4";
 export const SUMMARY_QUEUE = "tech-dashboard-summary";
@@ -41,6 +52,11 @@ export const SCRIPTS = ["tech-dashboard-summarizer", "tech-dashboard-harness"];
 export const KV_FREE_DAILY_WRITE_LIMIT = 1000;
 const MAX_TEXT = 300;
 const MAX_EVENTS = 30;
+// More than MAX_EVENTS, because usage records are dropped from the log section.
+const LOG_EVENTS_READ = 200;
+// 2000 is the most the telemetry API returns per request.
+const USAGE_PAGE_SIZE = 2000;
+const MAX_USAGE_PAGES = 10;
 
 export class DiagnosisError extends Error {
   constructor(category, message) {
@@ -50,9 +66,13 @@ export class DiagnosisError extends Error {
   }
 }
 
-/** Remove the secrets and anything token-shaped from text before printing it. */
+/**
+ * Remove the secrets and anything token-shaped from text before printing it,
+ * and keep it on one line: a feed's URL may contain line breaks, which would
+ * close the report's code block or start a workflow command.
+ */
 export function redact(text, secrets = []) {
-  let out = String(text ?? "");
+  let out = String(text ?? "").replace(/[\p{Cc}\u2028\u2029]+/gu, " ");
   for (const secret of secrets) {
     if (secret && secret.length >= 4) out = out.split(secret).join("***");
   }
@@ -254,7 +274,57 @@ export function buildVerdicts(facts) {
         : `Summarizer invocations by status: ${facts.summarizerStatuses.map(([s, v]) => `${s}=${v}`).join(", ")}.`,
     );
   }
+  verdicts.push(
+    facts.summaryUsage
+      ? usageVerdict(facts.summaryUsage, facts.summarizerStatuses)
+      : "Summary generation usage: unknown (its section failed).",
+  );
   return verdicts;
+}
+
+/** One page of the summarizer's Workers Logs events, and how many match in all. */
+async function queryEvents(client, timeframe, { filters = [], ...query }) {
+  const body = await client.post(`${client.accountPath}/workers/observability/telemetry/query`, {
+    timeframe,
+    view: "events",
+    ...query,
+    parameters: {
+      filters: [
+        { key: "$workers.scriptName", operation: "eq", type: "string", value: "tech-dashboard-summarizer" },
+        ...filters,
+      ],
+    },
+  });
+  const events = body?.result?.events?.events ?? body?.result?.events;
+  return { events: Array.isArray(events) ? events : [], count: body?.result?.events?.count };
+}
+
+/**
+ * Every usage record event in the timeframe, page by page. The API reference
+ * names no sort order, so pages are merged on the event id. `matched` is the
+ * API's own count; the report compares it with what was read.
+ */
+async function readUsageEvents(client, timeframe) {
+  const found = new Map();
+  let matched;
+  let paging = {};
+  for (let page = 0; page < MAX_USAGE_PAGES; page++) {
+    const { events, count } = await queryEvents(client, timeframe, {
+      queryId: "techdb-summary-usage",
+      limit: USAGE_PAGE_SIZE,
+      filters: [{ key: "event", operation: "eq", type: "string", value: SUMMARY_USAGE_EVENT }],
+      ...paging,
+    });
+    const before = found.size;
+    for (const event of events) found.set(event?.$metadata?.id ?? event, event);
+    // The first page's count: later pages may count only what is left.
+    matched ??= count;
+    const offset = events.at(-1)?.$metadata?.id;
+    // Without a count, only a page that brings nothing new ends the reading.
+    if (found.size === before || found.size >= (matched ?? Infinity) || !offset) break;
+    paging = { offset, offsetDirection: "next" };
+  }
+  return { events: [...found.values()], matched: matched ?? found.size };
 }
 
 async function section(report, title, fn) {
@@ -391,26 +461,36 @@ export async function diagnose({ client, hours, nowMs = Date.now() }) {
     });
   }
 
+  const timeframe = { from: nowMs - hours * 3_600_000, to: nowMs };
+
+  await section(report, `Summary generation usage (last ${hours}h)`, async () => {
+    const { events, matched } = await readUsageEvents(client, timeframe);
+    facts.summaryUsage = aggregateUsage(events, matched);
+    const lines = formatUsage(facts.summaryUsage, facts.summarizerStatuses);
+    const unreadable = events.find((event) => !readUsageRecord(event));
+    if (unreadable) lines.push(`first unreadable event: ${JSON.stringify(unreadable.source ?? unreadable)}`);
+    return lines.map((line) => redact(line, client.secrets));
+  });
+
   await section(report, `Summarizer log events (last ${hours}h, newest ${MAX_EVENTS})`, async () => {
-    const body = await client.post(`${client.accountPath}/workers/observability/telemetry/query`, {
+    const { events } = await queryEvents(client, timeframe, {
       queryId: "techdb-summary-diagnosis",
-      timeframe: { from: nowMs - hours * 3_600_000, to: nowMs },
-      view: "events",
-      limit: MAX_EVENTS,
-      parameters: {
-        filters: [
-          { key: "$workers.scriptName", operation: "eq", type: "string", value: "tech-dashboard-summarizer" },
-        ],
-      },
+      limit: LOG_EVENTS_READ,
     });
-    const events = body?.result?.events?.events ?? body?.result?.events ?? [];
-    if (!Array.isArray(events) || events.length === 0) return ["no log events returned"];
-    return events.slice(0, MAX_EVENTS).map((e) => {
-      const at = e?.timestamp ? new Date(Number(e.timestamp)).toISOString() : "?";
-      const level = e?.$metadata?.level ?? e?.level ?? "?";
-      const message = e?.$metadata?.message ?? e?.message ?? e?.$metadata?.error ?? JSON.stringify(e?.source ?? "").slice(0, MAX_TEXT);
-      return `${at} [${level}] ${redact(message, client.secrets)}`;
-    });
+    if (events.length === 0) return ["no log events returned"];
+    const others = events.filter((e) => !isUsageEvent(e));
+    const lines = others
+      .sort((a, b) => Number(b?.timestamp ?? 0) - Number(a?.timestamp ?? 0))
+      .slice(0, MAX_EVENTS)
+      .map((e) => {
+        const at = e?.timestamp ? new Date(Number(e.timestamp)).toISOString() : "?";
+        const level = e?.$metadata?.level ?? e?.level ?? "?";
+        const message = e?.$metadata?.message ?? e?.message ?? e?.$metadata?.error ?? JSON.stringify(e?.source ?? "").slice(0, MAX_TEXT);
+        return `${at} [${level}] ${redact(message, client.secrets)}`;
+      });
+    const dropped = events.length - others.length;
+    if (dropped > 0) lines.push(`(${dropped} of the ${events.length} events read are usage records, see the section above)`);
+    return lines;
   });
 
   return { report, verdicts: buildVerdicts(facts), window: { start, end } };

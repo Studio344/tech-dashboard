@@ -691,7 +691,8 @@ describe("finished summaries reach main with the next data commit", () => {
     expect(main.index().health.summaryQueueBacklog).toBe(0);
   });
 
-  // docs/09-editorial-quality-plan.md: the summary gate is measured, not enforced.
+  // docs/09-editorial-quality-plan.md 4.2: the summary gate lives in the Web
+  // listings. The Publisher measures it and still writes every entry.
   it("reports what a summary gate would hold while still publishing every entry", async () => {
     interface Bucket { total: number; summaryReady: number; bodyReady: number; imageReady: number; complete: number }
     const readiness = () => (main.index().health as unknown as {
@@ -710,11 +711,12 @@ describe("finished summaries reach main with the next data commit", () => {
     }).editorialReadiness;
 
     expect((await runAndSummarize(0)).changed).toBe(true);
-    // Shadow stage: entries without a summary are on main exactly as before.
+    // The Publisher holds nothing back: entries without a summary are on main
+    // exactly as before, so the queue and the KV read-back keep working.
     expect(main.index().entries).toHaveLength(burst.length);
     expect(mergedCount()).toBe(0);
     expect(readiness()).toMatchObject({
-      stage: "shadow",
+      stage: "summary-gate",
       all: { total: burst.length, summaryReady: 0, bodyReady: 0, complete: 0 },
       newEntries: { total: burst.length, summaryReady: 0 },
       gateShadow: {
@@ -730,7 +732,7 @@ describe("finished summaries reach main with the next data commit", () => {
     expect((await runAndSummarize(3 * HOUR)).changed).toBe(true);
     expect(mergedCount()).toBe(burst.length);
     expect(readiness()).toMatchObject({
-      stage: "shadow",
+      stage: "summary-gate",
       all: { total: burst.length, summaryReady: burst.length },
       // Every entry was already on main, so the gate has nothing new to hold.
       newEntries: { total: 0, summaryReady: 0 },

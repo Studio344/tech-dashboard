@@ -4,8 +4,10 @@
  *
  * This is the measurement half of the publication gate described in
  * docs/09-editorial-quality-plan.md. It decides nothing: the Publisher only
- * reports the numbers in `health.editorialReadiness` ("shadow" stage), so the
- * gate can be sized on production data before any entry is withheld.
+ * reports the numbers in `health.editorialReadiness` and keeps every entry in
+ * the index. Since stage 1 the Web listings withhold entries without a real
+ * summary (web/src/lib/entry-publication.ts isListableEntry); body and image
+ * are still measured only.
  *
  * "Summary ready" reuses the queue's own predicate (`needsSummaryGeneration`),
  * so the reported backlog and this report can never disagree about what a
@@ -38,22 +40,31 @@ export interface EditorialReadinessBucket {
   complete: number;
 }
 
+/**
+ * Counts of entries without a real summary. The name dates from the shadow
+ * stage and is kept so earlier snapshots stay comparable; since stage 1 these
+ * are the entries the Web listings actually withhold.
+ */
 export interface EditorialGateShadow {
-  /** New entries the summary gate would withhold from this snapshot. */
+  /** New entries in this snapshot that the summary gate withholds from listings. */
   heldNewEntries: number;
   /**
    * Of those, entries the summary queue cannot serve because the source text
    * is too thin. A gate without an expiry would withhold them indefinitely.
    */
   heldNewEntriesWithoutGrounding: number;
-  /** Entries already published earlier that still have no real summary. */
+  /** Entries already in the index earlier that still have no real summary. */
   publishedWithoutSummary: number;
   publishedWithoutSummaryAndGrounding: number;
 }
 
 export interface EditorialReadinessReport {
-  /** "shadow": measured only. No entry is withheld on these numbers. */
-  stage: "shadow";
+  /**
+   * "summary-gate": stage 1. Web listings withhold entries without a real
+   * summary. The Publisher itself withholds nothing: every entry stays in the
+   * index. (Snapshots written before stage 1 carry "shadow".)
+   */
+  stage: "summary-gate";
   all: EditorialReadinessBucket;
   byImportance: Record<"1" | "2" | "3", EditorialReadinessBucket>;
   /** Entries that were not in the baseline index of this run. */
@@ -143,7 +154,7 @@ export function summarizeEditorialReadiness<T extends EditorialReadinessEntry>(
   }
 
   return {
-    stage: "shadow",
+    stage: "summary-gate",
     all,
     byImportance,
     newEntries,

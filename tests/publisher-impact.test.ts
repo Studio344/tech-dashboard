@@ -346,6 +346,44 @@ describe("Publisher incremental impact plan", () => {
     expect(plan.incremental.shadowSafe).toBe(false);
   });
 
+  // docs/09-editorial-quality-plan.md 4.2: a summary-pending entry is in no
+  // listing, but its /e/ route is still built and must stay in the plan.
+  it("keeps a summary-pending detail route while leaving it out of the listed tag counts", () => {
+    const pendingSummary = {
+      summaryJa: "このエントリは official-blog の更新です。AI 要約未生成のため、後続の Worker run で更新されます。",
+      summaryEn: "ai update from official-blog. AI summary not yet available; a future Worker run will refresh this entry.",
+    };
+    const listed = Array.from({ length: 9 }, (_, index) =>
+      entry(`00000000000001${index.toString(16)}0`, { tags: ["gate-tag"] }));
+    const pending = entry(HEX.changed, { tags: ["gate-tag"], ...pendingSummary });
+    const summarized = entry(HEX.changed, { tags: ["gate-tag"] });
+    const snapshot = (current: unknown) => files({
+      "data/index.json": { generatedAt: "2026-08-12T00:00:00Z", entries: [...listed, current] },
+      "data/bodies.json": { bodies: {} },
+      "data/stats.json": {},
+      "data/archive/_index.json": {},
+    });
+
+    const plan = buildPublisherImpactPlan({
+      approvalManifest: manifest(),
+      baseRef: "f".repeat(40),
+      beforeFiles: snapshot(pending),
+      afterFiles: snapshot(summarized),
+      changedPaths: ["data/index.json"],
+    });
+
+    // The pending route exists before the summary lands: no route growth, and
+    // the summary arriving is an update of the same route, not a new one.
+    expect(plan.before.detailRoutes).toBe(10);
+    expect(plan.after.detailRoutes).toBe(10);
+    expect(plan.incremental.detailUpsertIds).toEqual([HEX.changed]);
+    expect(plan.incremental.detailTombstoneIds).toEqual([]);
+    // Nine listed entries are below the tag-page minimum (10); the pending one
+    // does not count until it is summarized, which then creates the tag page.
+    expect(plan.before.tagBaseRoutes).toBe(0);
+    expect(plan.after.tagBaseRoutes).toBe(1);
+  });
+
   it("tracks archive month invalidation without unrelated IDs", () => {
     const unchanged = entry("00000000000000a1");
     const oldWarm = entry("00000000000000e1", { archiveTier: "warm", summaryEn: "Old summary." });

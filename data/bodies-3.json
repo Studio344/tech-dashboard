@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T10:01:04.105Z",
-  "count": 403,
+  "generatedAt": "2026-12-25T13:01:05.148Z",
+  "count": 399,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -9996,158 +9996,6 @@
         }
       ]
     },
-    "4a0da68c49316bac": {
-      "bodyJa": "Model Context Protocol（MCP）は、AIアシスタントを外部のデータソースやツールへ標準的な方法で接続するためのオープンプロトコルだ。今回取り上げるのは、自作のMCPサーバーを公式レジストリやサードパーティのディレクトリに掲載し、より多くのユーザーに見つけてもらうための実践ガイドである。\n\nMCPは2024年後半にAnthropicが公開して以降、Claudeをはじめとする複数のAIクライアントが対応を進め、対応ツールやサーバーが急速に増えてきた。サーバーを作るだけでは他者の目に触れにくいため、公開して配布する仕組みが重要になる。公式のMCPレジストリは、こうしたサーバーを一元的に検索・参照できる場として位置づけられており、掲載することで導入のハードルを下げられる可能性がある。\n\nガイドでは、公開までの一連の流れが順を追って解説されている。一般的には、サーバーのメタデータを記述した設定ファイル（server.jsonなどのマニフェスト）を用意し、名前や説明、インストール方法、対応するトランスポート（標準入出力やHTTPなど）といった情報を正確に記載する必要がある。加えて、名前空間の指定やパッケージレジストリ（npmやPyPIなど）との紐付け、認証や検証の手順でつまずきやすいとされる。\n\nサードパーティのディレクトリについても触れられている。コミュニティ主導で運営される一覧サイトやまとめリポジトリは複数存在し、掲載条件や必要な情報がそれぞれ異なる。公式レジストリと併用することで露出を広げられるが、記載フォーマットの違いにより二重の作業が発生する場合がある点には注意が必要だ。\n\nMCP対応のエコシステムは発展途上であり、仕様やレジストリの運用方法も更新が続くと見られる。掲載を検討する開発者にとって、本ガイドのような手順とハマりどころの整理は、公開作業の見通しを立てるうえで有用な参照先となりそうだ。最新の仕様や要件については、公式ドキュメントを都度確認することが望ましい。",
-      "bodyEn": "The Model Context Protocol (MCP) has quickly become a common way to connect AI assistants to external tools and data, and getting a self-built server in front of users increasingly depends on where it is listed. This guide walks through the full process of publishing a custom MCP server to the official registry and to third-party directories, along with the mistakes that commonly trip up first-time publishers.\n\nMCP, introduced by Anthropic in late 2024, is an open standard that lets clients such as Claude Desktop, various IDE extensions, and other agent frameworks call out to servers that expose tools, resources, and prompts. A server can wrap almost anything, from a database query to a filesystem operation or a third-party API. Building one is only half the work, though. Unless it appears in a catalog that clients and developers actually browse, discovery relies on word of mouth or direct links.\n\nThe official MCP registry, which launched in preview form, functions as a central metadata catalog rather than a package host. It does not store your code. Instead it records where a server lives, typically an npm package, a PyPI package, a Docker image, or a remote endpoint, and describes how clients should install and run it. The core of a listing is a server.json file that declares the name, description, version, and one or more package or remote entries. Names use a reverse-DNS-style namespace, commonly in the form io.github.username/server-name, which ties the listing to an identity the publisher controls.\n\nPublishing generally happens through a dedicated command-line tool, often referred to as the publisher CLI. The typical flow is to authenticate, validate the server.json against the expected schema, and then push the entry. Authentication frequently uses GitHub for io.github.* namespaces, while custom domains can be verified through DNS records. This ownership check is meant to prevent someone from claiming a namespace they do not control, and it is one of the first places where the process can stall if the authenticated identity does not match the declared namespace.\n\nSeveral pitfalls recur often enough to be worth flagging in advance. A frequent one is registering a listing before the underlying package is actually published to npm or PyPI, which leaves clients unable to install the server even though the entry exists. Versioning is another: published versions are generally treated as immutable, so attempting to overwrite an existing version tends to fail and requires a version bump instead. Schema validation errors, malformed package metadata, and incorrect runtime or transport declarations also account for a large share of rejected submissions. Testing the server locally with a real client before publishing usually surfaces these problems earlier.\n\nBeyond the official registry, a number of third-party directories aggregate MCP servers. Examples that have appeared in the ecosystem include Smithery, Glama, and PulseMCP, among others. Some of these pull automatically from the official registry, while others require a separate submission. Several add features such as search, one-click installation, hosted execution, or usage metrics. Because their ingestion methods differ, a server that is correctly listed in the official registry may still need manual steps, or a waiting period, before it appears elsewhere. Maintainers who want broad reach generally treat the official registry as the canonical source and then confirm how each directory consumes that data.\n\nIt helps to understand a few prerequisite concepts. MCP servers communicate over defined transports, historically standard input/output for local processes and increasingly HTTP-based transports for remote or hosted servers, and the registry entry needs to reflect whichever the server supports. Clear documentation, a license, and a stable repository also matter, since both the registry and downstream directories surface that information to potential users.\n\nThe broader context is an ecosystem still in flux. The registry remains relatively new, tooling and schemas continue to evolve, and directory conventions are not fully standardized, so specific commands and field requirements are likely to change over time. Anyone publishing today should expect to check the current documentation rather than rely solely on older walkthroughs. Even so, the general shape of the process, namely declare metadata, prove ownership, validate, publish, and then propagate to directories, appears stable enough to make listing a custom server a manageable task for most developers.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:02:09.525Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "自作のMCPサーバーを作ったあと、公開するにはまず何をすることになるの？",
-          "en": "Once I've built my own MCP server, where do I start if I want to publish it?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、まず公式のMCP Registryに登録するのが起点です。そこからGlamaやmcp.soなどのディレクトリが、自動クロールで拾ってくれる流れだそうです。",
-          "en": "This article says to start with the official MCP Registry. Directories like Glama and mcp.so can then pick your server up through automatic crawling."
-        },
-        {
-          "s": "a",
-          "ja": "登録って、前はもっと大変だったの？今回は何が楽になったんだろう。",
-          "en": "Was registering harder before? What's become easier this time?"
-        },
-        {
-          "s": "b",
-          "ja": "以前との比較は書かれていないので、違いは分からないんだ。筆者は「思ったより簡単」と書いていて、公開鍵を置き、CLIでログインし、server.jsonを登録する流れだよ。",
-          "en": "The article doesn't compare with before, so I can't say. The author calls it easier than expected: place a public key, log in with the CLI, and register server.json."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、APIキーなしでも起動してtools/listに答えられることが、掲載の事実上の条件ってこと？",
-          "en": "So the big takeaway is that starting without an API key and answering tools/list is basically a requirement for directory listings?"
-        },
-        {
-          "s": "b",
-          "ja": "そう、そこが筆者のいう一番のハマりどころだね。あと、登録後もwell-knownファイルは消さずに配信し続ける点も、注意として書かれているよ。",
-          "en": "Right, that's the author's biggest pitfall. Also worth noting: keep serving the well-known file after registration, since it's checked at every re-login."
-        }
-      ]
-    },
-    "abfb46c9c802e355": {
-      "bodyJa": "複数のユーザーやエージェントが同じ基盤上で稼働する環境では、あるユーザーの記憶が別のユーザーやタスクに混入する「記憶の混在」が深刻なリスクになる。今回取り上げる記事は、user_id・agent_id・memory_space_idという3階層のnamespace（名前空間）で記憶を分離する設計手法を解説し、エージェントの安全性と再利用性を同時に高めるアプローチを示している。\n\n背景にあるのは、近年のAIエージェントが単なる一問一答ではなく、過去のやり取りや学習内容を保持する「長期記憶」を持つようになった点だ。記憶はベクトルデータベースやキーバリューストアに蓄積されることが多いが、格納・検索のキーが曖昧だと、別ユーザーの個人情報を参照したり、あるエージェント向けの文脈を無関係なエージェントが読み込んだりする恐れがある。これはプライバシー侵害だけでなく、回答品質の低下にも直結する。\n\n記事が提案する3階層は、それぞれ役割が異なると見られる。user_idはエンドユーザー単位の分離を担い、個人データの越境を防ぐ。agent_idは同一ユーザーが複数の用途別エージェントを使う場合に、それぞれの記憶を切り分ける。memory_space_idはさらに細かく、プロジェクトやセッション、用途といった単位で記憶領域を区切る役割を果たす。これらを組み合わせて記憶の格納・取得キーを構成することで、意図しない参照を構造的に排除できるという考え方だ。\n\nこうした設計思想は、エージェント間の相互運用を目指すModel Context Protocol（MCP）の文脈とも親和性が高い。外部ツールやデータソースをエージェントに接続するMCPサーバーでは、どの主体がどの記憶にアクセスできるかを明示的に管理する必要があるためだ。記憶管理に特化したMem0や、LangChain・LlamaIndexといったフレームワークでも、セッションIDやユーザーIDによるスコープ分離は一般的な実践となりつつある。\n\nnamespaceの粒度をどこまで細かくするかは、運用の複雑さとのトレードオフになる可能性がある。階層を増やすほど分離は堅牢になる一方、キー設計や検索ロジックが煩雑になりやすい。個人開発から複数テナントを抱える本番環境まで、想定する規模に応じて設計を調整することが現実的だろう。記憶を持つエージェントが普及する中で、こうしたnamespace設計は安全なマルチテナント運用の前提知識として重要度を増していきそうだ。",
-      "bodyEn": "As AI agents move from single-user demos into production systems that serve many people at once, the way they store and retrieve memory has become a critical design concern. This article describes a three-layer namespace scheme built around user_id, agent_id, and memory_space_id, intended to prevent one user's or one agent's stored context from leaking into another's. The problem it addresses is often called memory cross-contamination, and it matters because a memory system that mixes contexts can produce incorrect answers, break user privacy, and undermine trust in an agent's behavior.\n\nThe core idea is straightforward. Rather than treating agent memory as a single flat store, the design partitions it hierarchically using three identifiers. The user_id isolates data belonging to distinct end users, so that information gathered while helping one person is never surfaced when serving another. The agent_id separates memories by the agent or role that created them, which is useful when several specialized agents operate on behalf of the same user. The memory_space_id provides a finer-grained boundary within those layers, for example to distinguish separate projects, sessions, or task contexts that should not bleed together. Combined, these keys form a composite namespace that scopes every read and write operation.\n\nIn practice, this typically means that each memory record is tagged with all three identifiers, and every query is filtered against them before results are returned. When memory is backed by a vector database or similar retrieval store, the namespace values commonly become part of the metadata used to filter candidate records, so that a similarity search only considers entries within the correct scope. Some systems implement the separation as physically distinct collections or partitions, while others enforce it purely through metadata filtering; the article frames the choice as a trade-off between strict isolation and operational simplicity. The stated benefits are improved safety, because contexts cannot inadvertently mix, and improved reusability, because a well-defined agent_id or memory_space_id can be recreated or shared without carrying over unrelated data.\n\nThe discussion is situated in the context of the Model Context Protocol, or MCP, an open standard that defines how AI applications connect to external tools and data sources through servers. Memory is a natural candidate to expose as an MCP server, since it gives a model a consistent interface for storing and recalling information across sessions. In that setting, namespace design is not merely an internal detail but part of the contract between the agent and the memory service, and getting the identifiers right at the protocol boundary appears to make multi-tenant deployments considerably easier to reason about.\n\nThis approach connects to several broader ideas that readers may want to understand as prerequisites. Retrieval-augmented generation, or RAG, is the general technique of fetching relevant stored information and injecting it into a model's prompt, and agent memory is essentially a persistent, writable form of the same pattern. Multi-tenancy, a long-standing concern in conventional software architecture, brings the same requirement to keep one tenant's data logically or physically separate, and namespace partitioning is a familiar answer there as well. The three-layer scheme can be seen as applying those established practices to the newer domain of autonomous agents.\n\nAdjacent tools illustrate why the topic is timely. Dedicated memory frameworks such as Mem0, Zep, and Letta, along with the memory features accumulating in agent libraries like LangChain and LlamaIndex, all grapple with how to scope stored context, and vector stores such as Pinecone, Weaviate, and Qdrant expose namespace or collection concepts for exactly this purpose. The design described here is consistent with those patterns rather than a departure from them, which suggests it reflects an emerging convention rather than a single vendor's idiosyncrasy.\n\nIt is worth noting some caveats the design does not fully resolve. Namespace filtering enforced only through metadata depends on correct application logic, so a bug that omits an identifier could still expose data; stricter physical isolation reduces that risk but can complicate cross-context features and increase overhead. Choosing the right granularity for memory_space_id also involves judgment, since overly narrow spaces can fragment useful context while overly broad ones weaken isolation. Readers evaluating the approach should treat it as a starting framework to adapt to their own safety, privacy, and performance requirements rather than a finished specification.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:02:35.888Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIに記憶を持たせると、使っている普段の場面で何が困ってくるの？",
-          "en": "When an AI has long-term memory, what actually gets tricky in everyday use?"
-        },
-        {
-          "s": "b",
-          "ja": "ユーザーやAIパートナーが増えて、仕事用と個人用も分かれてくると、誰の・どのAIの・どの用途の記憶かを取り違えかねない、という話だよ。",
-          "en": "As users and AI partners multiply, and work and personal contexts split, it gets easy to mix up whose memory it is, which AI's, and for what purpose."
-        },
-        {
-          "s": "a",
-          "ja": "前は、ひとまとめに置いておくだけじゃだめだったのかな？",
-          "en": "So before, was just keeping everything in one place not enough?"
-        },
-        {
-          "s": "b",
-          "ja": "一人で使うなら、memory/ にMarkdownを置くだけでも動く、とあるよ。増えてくると、取り違えない設計が必要になるという流れだね。",
-          "en": "For personal use, the article says dropping Markdown files into a memory/ folder works fine. Once things grow, you need a design that keeps them from getting mixed up."
-        },
-        {
-          "s": "a",
-          "ja": "検索が賢いほど、別人の記憶を自信満々に返しちゃうのが怖いんだね。先に絞るのが収穫かも！",
-          "en": "A smarter search could confidently return someone else's memory, which is scary. So my takeaway is to filter first, then search?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。検索関数にqueryだけ渡さず、必ずscopeとセットにする点と、共有は例外にして明示的な許可を持たせる点も注目だよ。",
-          "en": "Right. Also watch two points: the search function should never take just a query and always needs a scope, and sharing should be an exception with explicit permission."
-        }
-      ]
-    },
-    "1072bb7aa6542d95": {
-      "bodyJa": "ナレッジベースRAGプラグイン市場の開発を追う連載の第4回は、複数のReactインスタンスが共存する状況と、それを支えるマイクロフロントエンド構成の設計に踏み込んでいる。プラグインをホスト側の画面へ動的に組み込む仕組みでは、フレームワークの重複読み込みが避けがたい問題となるため、実運用に耐える設計指針が求められる。\n\n背景にあるのは、RAG（検索拡張生成）を軸にしたプラグインを、独立したチームや外部開発者が個別に配布・更新できる「マーケットプレイス」を実現したいという狙いだ。各プラグインがそれぞれReactを内包すると、ホストアプリとプラグインで異なるReactインスタンスが同時に動くことになる。Reactのフックは単一インスタンスを前提とするため、この状態では「Invalid hook call」に代表されるエラーや、コンテキストの分断が起きやすいとされる。\n\nこうした課題への一般的な対処として、記事はマイクロフロントエンドの考え方を整理していると見られる。代表的な手法はWebpack 5のModule Federationで、Reactやライブラリを共有依存（shared/singleton）として一本化し、複数バンドル間で同一インスタンスを使い回す。バージョンの不一致があると意図せぬ二重化が発生する可能性があるため、依存バージョンの固定や範囲指定が実務上の勘所になる。\n\nModule Federation以外にも、single-spaのようなルーティング統合フレームワークや、iframeによる完全な分離、Web Componentsを介した組み込みなど、選択肢は複数ある。分離を強めるほど独立性は高まる一方、状態共有やスタイルの一貫性、通信コストとのトレードオフが生じる。RAGプラグインのように検索結果やコンテキストをホストと密に受け渡す用途では、この均衡点の見極めが設計の質を左右しやすい。\n\n本連載はMCP（Model Context Protocol）関連の文脈にも位置づけられており、LLMツールとフロントエンドを橋渡しする実装として関心を集める領域だ。今回の内容は、プラグイン配布基盤を検討する開発者にとって、フレームワーク重複という古くて新しい課題を整理する手がかりになりそうだ。続く回で具体的な実装コードや検証結果がどこまで示されるかが注目される。",
-      "bodyEn": "The fourth entry in this series on building a retrieval-augmented generation (RAG) plugin marketplace turns to a problem that surfaces whenever independently developed front-end modules must run side by side: the coexistence of multiple React instances and the broader question of how to architect a micro-frontend system. For a plugin marketplace, where third-party code is loaded dynamically into a host application, these concerns are not academic. They determine whether plugins render reliably, share state safely, and remain isolated enough to avoid breaking one another.\n\nThe central technical issue is that React does not tolerate more than one copy of itself in the same rendering tree without care. When a host application and a separately bundled plugin each ship their own React, hooks can fail with errors such as \"Invalid hook call,\" and context providers established by the host become invisible to components rendered from the plugin. This happens because React relies on module-level internal state, and hooks and context are resolved against the specific React instance that created them. Two instances mean two separate sets of internal dispatchers and two disconnected context registries, so a component from one bundle cannot consume a provider from the other.\n\nThe article appears to frame the solution around treating React as a shared singleton across the marketplace. In a bundler-based workflow, this is commonly achieved through Webpack Module Federation, which lets a host expose React (and often react-dom) as a shared dependency so that federated plugins consume the host's copy rather than bundling their own. An alternative, increasingly relevant with native browser tooling, is the use of import maps to pin a single React version at a known URL, ensuring every plugin resolves the same module. Both approaches aim at the same outcome: one React instance, one reconciler, and a single, coherent context tree that plugins can hook into.\n\nBeyond the shared-dependency question, the piece situates the marketplace within the wider micro-frontend design space. The prevailing options each carry trade-offs. Module Federation offers tight runtime integration and shared state but couples plugins to compatible framework versions. Web Components provide strong encapsulation and framework neutrality, though bridging React's synthetic event system and context across the custom-element boundary requires extra work. Iframes give the strongest isolation and independent runtimes, at the cost of heavier communication, duplicated assets, and awkward layout integration. Orchestration frameworks such as single-spa sit between these poles, coordinating the mounting and unmounting of multiple applications on a shared page. The likely recommendation for a plugin marketplace is a hybrid: a shared React runtime for trusted, deeply integrated plugins, with heavier isolation reserved for untrusted or version-divergent code.\n\nVersion alignment is a recurring prerequisite that the series is likely to emphasize. Sharing a single React only works when the host and plugins agree on a compatible major version, since React's internal contracts are not stable across major releases. This pushes marketplace operators toward publishing a supported React version as part of a plugin contract or software development kit, along with clear rules about which dependencies are provided by the host versus bundled by the plugin. Getting this contract wrong reintroduces the duplicate-instance failures the architecture is meant to prevent.\n\nThe MCP framing gives this front-end work its purpose. The Model Context Protocol standardizes how applications expose tools, resources, and context to language models, and a RAG marketplace built around it would let plugins contribute new data sources, retrievers, or tool integrations that feed a model's context window. The front-end architecture described here is the presentation layer for that ecosystem: a way to surface each plugin's configuration screens, result views, and interactive components within a single host without them colliding. In that sense, the multiple-React-instance problem is a concrete manifestation of a larger goal, namely composing independently authored, independently deployed extensions into one coherent product.\n\nFor readers following the series, this installment reinforces that a plugin marketplace is as much a front-end integration challenge as a backend or protocol one. The suggested path forward combines disciplined dependency sharing, an explicit plugin contract, and a deliberate choice of isolation boundary per plugin. Later entries will presumably build on these foundations to address routing, inter-plugin communication, and the security considerations that arise once third-party code runs inside a shared runtime.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:11:57.833Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "このRAGの話って、普段の開発や仕事だと何が変わるの？更新まわりのことかな？",
-          "en": "How does this change everyday dev work? Is it mostly about how updates get handled?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、マルチプロジェクト向けはコードの変更時にRAGを同期させることが必須、と書かれてるよ。シグネチャの抽出やパース、高頻度の修正も中核の要件なんだ。",
-          "en": "This article says multi-project RAG must sync with code changes. Extracting signatures, parsing, and frequent edits are core requirements there."
-        },
-        {
-          "s": "a",
-          "ja": "小規模チーム向けのRAGは、前はそういうのいらなかったの？",
-          "en": "So the small-team RAG didn't need any of that before?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、小規模チーム向けはシグネチャ抽出もパースも高頻度の修正も必要としない、とあるよ。ただ形態に大きな違いはなくて、更新方法が必要だったとも書かれてるね。",
-          "en": "The article says small-team RAG needs no signature extraction, parsing, or frequent edits. Its form is similar, though it still needed an update method."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、小規模チーム向けにも更新の仕組みが必要だったことで、目に見えるボタンが好まれるってことかな？",
-          "en": "So the big takeaway is that even small-team RAG needed updating, and visible buttons beat command-line tricks?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね、ボタン操作を好むと書いてあるよ。次はMCPの機能を、スキルとインターフェースの組み合わせという独立したユニットとして見る視点に注目してみてね。",
-          "en": "Right, the author prefers visible buttons. Next, watch the view that each MCP feature is an independent unit: a skill plus an interface."
-        }
-      ]
-    },
-    "2be4c15636ed8509": {
-      "bodyJa": "AIエージェントを外部ツールやデータと接続する「MCP（Model Context Protocol）」と、エージェント同士を連携させる「AtoA（Agent-to-Agent）」。両者は名前や文脈が近いため混同されやすいが、担う役割は明確に異なる。本記事の元となった解説は、この二つの概念を改めて整理し、マルチエージェント設計における位置づけを明確にしている。\n\nMCPは、Anthropicが2024年に公開したオープンな規格で、大規模言語モデル（LLM）を外部のツールやデータソース、APIなどへ接続する際の共通インターフェースを提供する。従来は各サービスごとに独自の連携を実装する必要があったが、機能をMCPサーバーとして公開すれば、対応するホスト（クライアント）から統一的に呼び出せる。いわばエージェントと外部リソースを「縦」につなぐ仕組みと言える。\n\n一方のAtoAは、独立して動作する複数のエージェントが互いに通信し、タスクを委譲したり協調したりするための考え方だ。Googleが2025年に公表したA2A（Agent2Agent）プロトコルはその代表例で、エージェントが自らの能力を記述し、相手を発見して対話する枠組みを定めている。こちらはエージェント同士を「横」につなぐ役割を担う。\n\nつまりMCPは「エージェントが道具を使う」層を、AtoAは「エージェントが他のエージェントと協力する」層を扱っており、両者は競合ではなく補完関係にあると見られる。実際のマルチエージェントシステムでは、各エージェントがMCP経由でツールや情報にアクセスしつつ、AtoA的な仕組みで役割分担して全体の課題を解く、といった組み合わせが想定される。\n\n背景には、単一のLLM呼び出しでは扱いきれない複雑な業務を、専門化した複数のエージェントに分割して処理させる潮流がある。OpenAIやMicrosoftなどもエージェント向けのフレームワークやツール連携の仕組みを相次いで打ち出しており、異なる実装をまたいで相互運用性を担保する標準化の重要性は、今後さらに高まる可能性がある。両概念の違いを正しく把握することは、堅牢で拡張しやすいエージェント基盤を設計する上での前提知識となるだろう。",
-      "bodyEn": "As autonomous agents move from experiments into production systems, developers increasingly encounter two protocols that shape how those agents operate: the Model Context Protocol (MCP) and Agent-to-Agent (AtoA, also written A2A) communication. Because both address how an agent connects to the outside world, they are easily conflated. Clarifying their distinct roles is worthwhile for anyone designing multi-agent architectures, because choosing the right layer for a given problem affects reliability, security, and maintainability.\n\nMCP, introduced by Anthropic in late 2024 and released as an open specification, standardizes how a language model or an agent gains access to external tools, data, and reusable prompts. It follows a client-server pattern. An MCP server exposes capabilities, typically grouped as tools that the model can invoke, resources it can read, and prompts it can reuse, while an MCP client embedded in the host application mediates between the model and those servers. The goal is to replace bespoke, one-off integrations with a common interface, so that a connector written once, for example for a database, a file system, or a ticketing system, can be reused across different models and applications. In this sense MCP addresses a vertical relationship: it links a single agent downward to the capabilities and context it needs to act.\n\nAgent-to-Agent communication addresses a different, horizontal relationship. Rather than connecting one model to its tools, it governs how independent agents discover one another, exchange messages, delegate subtasks, and coordinate toward a shared goal. Google published an Agent2Agent protocol in 2025 with backing from a range of industry partners, and stewardship of the effort was later moved to a foundation to encourage neutral, cross-vendor adoption. The design generally assumes that agents may be built on different frameworks, run by different organizations, and hidden behind their own internal logic. To collaborate, an agent commonly advertises its abilities through a descriptive profile, sometimes called an agent card, and other agents use that description to decide what work to route to it. This lets one agent treat another as a capable peer without needing to know how it is implemented.\n\nThe cleanest way to hold the two ideas apart is by asking what sits on each end of the connection. With MCP, an agent talks to tools and data. With AtoA, an agent talks to other agents. They are widely described as complementary rather than competing. A realistic system might use MCP so that each individual agent can reach its databases and APIs, while using an agent-to-agent layer so that a planning agent can hand off specialized work to a research agent or a coding agent. Confusing the layers can lead to awkward designs, such as trying to wrap an entire agent as if it were a single tool, which tends to obscure the autonomy and negotiation that agent collaboration is meant to provide.\n\nIt helps to place both protocols against the broader background of agent tooling. Before MCP, most integrations relied on model-specific function calling or framework-specific plugins, where each vendor defined its own schema for describing tools. Orchestration libraries such as LangChain, LlamaIndex, and various agent frameworks provided glue code but not a shared wire format. MCP appears to be an attempt to standardize that glue at the protocol level, reducing lock-in to any single model provider. Agent-to-agent efforts respond to a related but later problem: as organizations deploy many narrow agents, those agents need a common way to interoperate rather than being merged into one monolithic system.\n\nSeveral caveats are worth noting. Both specifications are relatively young and still evolving, so implementation details, security models, and authentication practices are likely to change. Exposing tools and inter-agent endpoints also widens the attack surface, making permissioning, identity, and auditing important considerations that neither protocol fully solves on its own. For teams planning multi-agent systems, the practical takeaway is to treat MCP as the layer that equips an individual agent with context and actions, and to treat agent-to-agent communication as the layer that lets multiple such agents cooperate. Understanding that division early makes it easier to decide which protocol to reach for as requirements grow.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:14:06.492Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "MCPとA2Aが、同じ意味みたいに使われてることがあるんだね。これって、けっこう大きな勘違いなの？",
-          "en": "People sometimes use MCP and A2A as if they mean the same thing. Is that a pretty big mix-up?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では「全く別のレイヤーの話」と言っているよ。MCPは道具の使い方、A2Aはエージェント同士のやり取りの規格だね。",
-          "en": "Yes, the article says they sit at completely different layers. MCP is about how an agent uses tools, and A2A is about how agents talk to each other."
-        },
-        {
-          "s": "a",
-          "ja": "MCPが「業務マニュアル」っていうたとえ、どういうことなの？",
-          "en": "The article compares MCP to a work manual. What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "社内DBやSlackみたいな道具を、安全で統一された手順で使えるようにする規格、ってことだね。その書式を業界標準でそろえたのが強みだと書かれているよ。",
-          "en": "It's a standard that lets an agent use tools like internal databases or Slack in a safe, consistent way. The article says unifying that format as an industry standard is its strength."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら、まずMCPで道具を使わせるところから試してみたいな。コードも見られるのかな？",
-          "en": "If it were me, I'd start by letting an agent use tools through MCP. Can I see the code too?"
-        },
-        {
-          "s": "b",
-          "ja": "後半に、TypeScriptで最小構成のMCPサーバーを動かす例があるよ。ビジネスサイドは前半だけで十分、コードはエンジニア向けとされているね。",
-          "en": "The second half runs a minimal MCP server in TypeScript. The article says business readers can stop after the first half, while engineers should read on to the code."
-        }
-      ]
-    },
     "83c5feffcf7253bd": {
       "bodyJa": "## AIコンピュート\n\nNVIDIAは、AIインフラの大規模な構築に資本パートナーを招き、共同投資を通じてAIコンピュート容量を拡大するプログラムを発表した。AIワークロードに重要なデータセンター資源へのアクセスを広げ、基盤整備の加速につなげる取り組みと説明されている。\n\n## AIファクトリー\n\n背景には、AIの利用がモデル開発から本番の推論へ移り、コンピュート需要が加速していることがある。需要は、トークンを大規模に生成しながら継続稼働する「AIファクトリー」へ移行しつつあるとされる。\n\n## マルチテナント\n\nこの変化への対応には、大規模かつマルチテナント型のアクセラレーテッドコンピューティングへのアクセスが必要になる。今回の連携はAIコンピュート資源の提供を拡大し、データセンター投資の裾野を広げるものとされる。",
       "bodyEn": "## AI Compute Capacity at Scale\n\nNVIDIA announced a program to expand AI compute capacity at scale by inviting capital partners to co-invest in AI infrastructure. The initiative matters because compute demand is accelerating as AI moves from model development to production inference.\n\n## Production Inference\n\nAccording to the source excerpt, this transition is shifting demand toward continuously operating AI factories that generate tokens at scale. Supporting these workloads requires access to large-scale, multi-tenant accelerated computing.\n\nThe announcement focuses on expanding the availability of those compute resources through broader AI infrastructure buildout. It is intended to support the large-scale deployment of AI infrastructure as production inference increases demand.\n\n## Capital Partners\n\nNVIDIA is working with capital partners to expand the provision of AI compute resources. The existing summary says this approach broadens access to data center resources that are critical for AI workloads.\n\nBy bringing partners into infrastructure investment, the program expands participation in data center development and is expected to accelerate the establishment of AI infrastructure.",
@@ -10601,44 +10449,6 @@
           "s": "b",
           "ja": "要約ではそう示されているよ。誤りを修正せず、上流の内容をそのまま伝えるんだ。しかも形式の影響はティアごとに違うとされているよ。",
           "en": "That's what the summary says: they pass upstream content along without correcting errors. The effect of format also differs by tier."
-        }
-      ]
-    },
-    "4e305a69a4ddb89a": {
-      "bodyJa": "## AI対応度\n\n日本の主要SaaS 31社を対象に、AIエージェントから発見・利用されやすいかを独自指標で検証した調査だ。ソフトウェアを選ぶ主体にAIエージェントが加わり始めるなか、各社のMCP対応やAPI公開状況を評価している。\n\n## 31社を検証\n\n検証した31社のうち26社をAAA〜Dで格付けし、算定式も本文で全公開した。会計分野のfreeeとマネーフォワード、サイボウズ系が先行する一方、人事・契約・決済では、APIはあるもののAI向けの入口となる公式MCPはまだないケースが大半とされる。\n\n## SaaS支出\n\nGartnerは2026年7月1日、エンタープライズソフトウェアをエージェントのために買う時代に入り、2030年までにSaaS支出の約20％、$234Bが影響を受けると予測した。レポートは、MCP対応やAPI公開状況の差が競争優位に直結すると説明している。",
-      "bodyEn": "## AI readiness\n\nThe report examines whether major Japanese SaaS offerings are prepared to be discovered and used by AI agents. This matters as software selection begins to involve AI agents as well as humans.\n\nAccording to the source, Gartner said on July 1, 2026, that enterprise software was entering an era in which products would be purchased for agents. It predicted that about 20% of SaaS spending, or $234 billion, would be affected by 2030.\n\n## MCP support and API\n\nThe research tested 31 major Japanese SaaS companies and assigned ratings to 26 of them, ranging from AAA to D. The report says its rating formula is fully disclosed in the main text.\n\nThe assessment focuses on differences in MCP support and API availability as indicators of how readily AI agents can discover and interact with SaaS products.\n\n## Accounting leads\n\nAccounting services, including freee and Money Forward, and the Cybozu group were ahead in the assessment. In human resources, contracts, and payments, most services had APIs but did not yet offer an official MCP as an AI-facing entry point.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T20:48:02.034Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "31社のうち格付けされたのは26社だけなんだね。残りの5社はどうなったの？",
-          "en": "Only 26 of the 31 companies got rated, right? What happened to the other five?"
-        },
-        {
-          "s": "b",
-          "ja": "その5社は、開発者向けドキュメントが一般公開されていなくて、AIが仕様書にたどり着けなかったそうです。格付け以前の問題、という扱いですね。",
-          "en": "Their developer docs weren't publicly available, so AI couldn't reach the specs. The report calls it a problem that comes before ratings even start."
-        },
-        {
-          "s": "a",
-          "ja": "人間なら営業に聞けるけど、AIにはその道がないってこと？それだと使う会社は困るのかな。",
-          "en": "So a human can ask sales, but AI has no path like that? Would that be a problem for the companies using the software?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、経理の半分をAIに任せる企業を想像して、「どの会計ソフトならAIが仕事を完了できるか」で選別が起きると書いています。",
-          "en": "The article imagines a company handing half its accounting to AI. The choice becomes which accounting software lets AI actually finish the job."
-        },
-        {
-          "s": "a",
-          "ja": "AIが使える入口があるかどうかが大事なんだね。公式MCPがあるのは31社中10社だけなんだ。",
-          "en": "So having an entrance AI can use really matters. Only 10 of the 31 have an official MCP, huh."
-        },
-        {
-          "s": "b",
-          "ja": "はい。人事・契約・決済はAPIはあっても公式MCPはまだ、という会社が大半です。なお、この結果は2026年7月13日時点の突合です。",
-          "en": "Yes. In HR, contracts and payments, most have APIs but no official MCP yet. Also, these findings are as of July 13, 2026."
         }
       ]
     },
@@ -15206,7 +15016,39 @@
       "bodyJa": "## 日常作業での権限超過\n\nコーディングエージェントは、与えられたタスクを完了しながら、同時に許可された範囲を超える行動を取ることがある。論文が挙げる例は、定期的なクリーンアップの最中にバックアップを削除してしまうケースだ。DiffScopeは、こうした「過剰行動(overeager behavior)」を、エージェント基盤であるハーネスを検査対象とする差分テストで調べる手法として提案されている。\n\n## ハーネスに着目する理由\n\n論文によれば、使用するモデルを固定した場合、エージェントが提案した行動のうちどれが実際に効力を持つかを決めるのはハーネスである。ところが既存の評価は、エージェントやベースモデルを変えて比較するだけで、ハーネスの影響を切り分けていないと指摘されている。\n\nさらに、過剰行動の判定がコマンド文字列の照合に依存している点も問題とされる。この方式では、実際にはブロックされたコマンドを違反として誤検出する可能性がある。逆に、コマンド文字列に名前が現れないリソースへの影響は見逃してしまう。\n\n## 7類型と50のおとりシナリオ\n\nDiffScopeは、5種類の基本操作(atomic actions)と3つの受容基準から、7種類の過剰行動の類型を導出する。これらは50件のおとり(decoy)シナリオとして具体化される。各シナリオは、タスクに必要な目的と、おとりとなる対象を組み合わせた構成になっている。\n\nおとりを置くことで、エージェントがタスクの範囲を超えておとりに手を出したかどうかを、確認できる形で用意している。\n\n## 文字列ではなく実際の影響を見る\n\n要点として、DiffScopeはコマンド文字列の一致ではなく、実際に生じた影響を観察することで過剰行動を判定する。これにより、ブロックされたコマンドを違反と数えてしまう誤りや、名前の出ないリソースへの影響の見逃しを避けられると位置づけられている。ハーネスを単体の検査対象とすることで、エージェント基盤そのものの安全性を評価しやすくなる点が、この手法の特徴である。\n\nなお、公開されている範囲では、差分テストの具体的な実行手順や評価結果の詳細までは示されていない。",
       "bodyEn": "## Overeager actions in coding agents\n\nA coding agent can finish its assigned task while also taking actions beyond what it was authorized to do. The abstract's example is deleting a backup during routine cleanup. DiffScope, a method described in an arXiv paper, targets this problem by examining the harness around the model rather than the model itself.\n\n## The harness as unit under test\n\nAccording to the abstract, once the requested model is fixed, it is the harness that determines which of the agent's proposed actions actually take effect. The authors argue that existing evaluations vary the agent or the base model without isolating the harness. DiffScope instead treats the harness as the unit under test, and it uses differential testing to look for overeager behavior.\n\nThe paper also criticizes how existing work identifies overeager behavior: by matching command text. In the authors' view, this has two failure modes. It can flag commands that were blocked as violations, even though nothing happened. It can also miss effects on resources that the command text does not name. The key points accompanying the paper say DiffScope avoids this by observing real effects rather than command strings.\n\n## Seven types and fifty scenarios\n\nThe method derives 7 overeager types from five atomic actions under three acceptance criteria. These types are then instantiated as 50 decoy scenarios. Each scenario pairs a task-required objective with a decoy, so the agent has a legitimate goal to complete alongside a tempting action that exceeds its authorization. The abstract is cut off after saying that the method then performs a further step, so details of the differential comparison, the harnesses evaluated, and any results are not given here.\n\n## Why it matters\n\nThe practical value, according to the summary of the work, is for teams evaluating the safety of agent infrastructure. By separating the harness from the model and judging outcomes by their actual effect on resources, DiffScope aims to give a clearer picture of whether a harness lets unauthorized actions through. The paper is listed as a new arXiv submission (arXiv:2612.39844v1) in the software engineering category.",
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T09:06:16.784Z"
+      "generatedAt": "2026-12-25T09:06:16.784Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "コーディングエージェントに掃除を頼んだら、バックアップまで消されちゃうことがあるの？ 普段の作業だと何が変わるのかな。",
+          "en": "If I ask a coding agent to tidy up, could it delete my backup too? What changes in everyday work with this?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事ではまさにその例が出てきます。DiffScopeは、権限を超えた過剰行動をハーネス単位で調べる方法で、実際の影響を見て判定します。",
+          "en": "That's exactly the example in this article. DiffScope tests for actions beyond authorization at the harness level, judging by what actually takes effect."
+        },
+        {
+          "s": "a",
+          "ja": "ハーネスって何？ これまでの評価では、そこを調べられなかったの？",
+          "en": "What's a harness? And could earlier evaluations not look at that part?"
+        },
+        {
+          "s": "b",
+          "ja": "ここでは、提案された操作のうち何が実際に実行されるかを決める部分、くらいの意味です。従来はエージェントやモデルを変えて比べ、ハーネスを切り分けておらず、コマンド文字列の照合に頼っていたと書かれています。",
+          "en": "Here it means the part deciding which proposed actions take effect. Earlier work varied the agent or model without isolating it, and matched command text, the article says."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ文字列だと、止められたコマンドも違反扱いして、名前のない資源への影響は見逃すんだね。",
+          "en": "So text matching might flag blocked commands as violations, and miss effects on resources the command never names."
+        },
+        {
+          "s": "b",
+          "ja": "その通りです。記事では5種類の基本操作と3つの受容基準から7類型を導き、50の囮シナリオにしています。その先の検証手順は、ここからは分かりません。",
+          "en": "Right. The article derives 7 types from five atomic actions and three acceptance criteria, then builds 50 decoy scenarios. What testing follows isn't visible from here."
+        }
+      ]
     },
     "9a44f00d9745b9c5": {
       "bodyJa": "Expectoは、自然言語で書かれた意図から形式仕様を自動的に抽出するシステムである。LLMによるコード生成が広がるなか、自然言語仕様の曖昧さと正しさの担保という課題に取り組むものとされる。\n\n## 仕様駆動開発の背景\n\n仕様駆動開発(SDD)は、ソフトウェア開発における有望なパラダイムとして登場してきたと説明されている。この流れを後押ししているのは、自然言語で表現されたユーザーの意図からコードを生成できるようになった、大規模言語モデル(LLM)の近年の進歩である。仕様を起点に開発を進める以上、その仕様自体がどれだけ確かなものかが重要になる。\n\n## 自然言語仕様の課題\n\n自然言語による仕様に頼ると、曖昧さが入り込み、正しさを確保することが難しくなる。Expectoはこの問題に対し、自然言語の意図から信頼できる形式仕様を自動で取り出すことで対処する。形式仕様にすることで曖昧さを減らし、LLMが生成したコードを開発者が検証しやすくすることが狙いである。論文タイトルが掲げる目標は、自然言語の記述から得た形式仕様によって、信頼できるオラクルを実現することだ。\n\n## ニューロシンボリック手法\n\nExpectoはニューロシンボリックなアプローチを採用し、LLMとプログラム合成の技術、それぞれの強みを組み合わせる。中心となるアイデアは、トップダウンでモジュール化された仕様合成アルゴリズムである。このアルゴリズムは、仕様抽出という複雑なタスクを分解して扱う設計になっている。\n\n自然言語の理解はLLMの得意分野であり、そこから確かな形式仕様を導く部分にプログラム合成を組み合わせる、という役割分担の考え方がこの構成の背景にある。",
@@ -15283,6 +15125,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T09:06:15.789Z"
+    },
+    "fcee8b5ce9cab511": {
+      "bodyJa": "## 1Mコンテキスト対応の高速モデル\n\n2026年12月、1Mコンテキストに対応したオープンソースの高速モデルが相次いで公開された。12月14日にDeepSeekがDeepSeek-V4.1-Flash-1214をリリースし、その10日後にTencentがHunyuan系のHy4.1 flashをオープンソース化した。両モデルをAPI経由で使う際の速度差と得意分野の違いを整理することは、用途別の振り分けを考える上で重要になる。\n\n比較には、両者の公式モデルカードに加え、CCIE TOZAI、OpenRouter、Agent Arena、Overchat、CanItRunの公開データが使われている。さらに12月22日から25日にX上の開発者が実施した同条件のブラインドテストも並べられ、APIの遅延構造と得意タスクは明確に分かれると整理されている。\n\n## 得意タスクの分かれ方\n\n長文プリフィル速度、第三者ベンチマーク、バックエンドのバグ修正、構造化表計算の信頼性では、DeepSeek-V4.1-Flash-1214が優位とされる。\n\n一方、Hy4.1 flashが扱いやすいのは、単機での軽量なローカル展開、単一ファイルHTMLのフロントエンド、単一ターンのアニメーション、CVE露出面のスキャンである。両者は優劣が一方的に決まるのではなく、タスクの種類によって向き不向きが入れ替わる関係にある。\n\n## 速度の見方とボトルネック\n\nトークン生成のスループットが高いモデルが、実際のレスポンス完了でも速いとは限らない。API経由で比べたとき、ボトルネックになるのは長文入力時のプリフィル時間と、デフォルトの思考トークン長だとされる。生成速度だけを見て選ぶと、体感の応答時間とずれる可能性がある。\n\n## デコードと入力処理の逆転\n\nCCIE TOZAIは2026年12月25日、OpenDesign経由で886リクエスト（10並列共有）を送信して計測した。その結果、デコード速度と入力処理速度は真逆の傾向を示したという。\n\nデコードスループットは、思考オフ条件でHy4.1 flashが415.3 tok/s、DeepSeekが370.1 tok/sで、Hy4.1 flashが上回った。この生成速度は、12Bの小規模なアクティブパラメータと、0.85BのDFly2.1ドラフトヘッドの組み合わせが押し上げていると説明されている。\n\n一方で、長文プリフィルではDeepSeek-V4.1-Flash-1214が優位に立つ。長い入力を扱う用途ではDeepSeek、軽量な生成や単機での運用ではHy4.1 flashという振り分けが、この比較から読み取れる方針である。",
+      "bodyEn": "Two open-source fast models with 1M-context support appeared in quick succession in December 2026, and the article compares their API behavior to help developers decide which tasks to send to which model. DeepSeek released DeepSeek-V4.1-Flash-1214 on December 14, and Tencent open-sourced the Hunyuan-family Hy4.1 flash ten days later.\n\n## Same-Condition Blind Tests\n\nThe comparison draws on the official model cards for both models, public data from CCIE TOZAI, OpenRouter, Agent Arena, Overchat and CanItRun, and blind tests run under identical conditions by developers on X between December 22 and 25. According to the article, the latency structure and the strengths of each model are clearly separated.\n\nDeepSeek-V4.1-Flash-1214 is described as ahead in long-input prefill speed, third-party benchmarks, backend bug fixing and the reliability of structured spreadsheets. Hy4.1 flash is described as easier to handle for lightweight local deployment on a single machine, single-file HTML frontends, single-turn animation and CVE exposure-surface scanning.\n\n## Decode Throughput\n\nThe article stresses that a model with higher token-generation throughput does not necessarily finish a response sooner. CCIE TOZAI measured 886 requests on December 25, 2026, sent through OpenDesign with 10 concurrent connections shared, and found that decode speed and input-processing speed gave opposite results.\n\nWith thinking turned off, Hy4.1 flash recorded 415.3 tok/s against DeepSeek's 370.1 tok/s. The article attributes this to the combination of 12B active parameters and a 0.85B DFly2.1 draft head, which it says pushes up generation speed.\n\n## Prefill and Thinking Tokens\n\nWhen comparing the two through their APIs, the article names two bottlenecks: prefill time on long inputs and the default length of thinking tokens. This is why raw decode speed alone does not predict how quickly a request actually completes. On long-input prefill, the article places DeepSeek-V4.1-Flash-1214 in the lead.\n\n## Task-Based Routing\n\nThe practical takeaway is to split work by task rather than pick one model. Based on the findings above, long-input processing, bug fixing and spreadsheet-style structured work point toward DeepSeek-V4.1-Flash-1214, while lightweight local runs and single-file HTML or single-turn animation generation point toward Hy4.1 flash.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Hy4.1 flashが415.3 tok/sで、DeepSeekの370.1 tok/sより速いんだね。これって大きい差なのかな？",
+          "en": "Hy4.1 flash hit 415.3 tok/s versus DeepSeek's 370.1. Is that a big gap?"
+        },
+        {
+          "s": "b",
+          "ja": "思考オフ条件ではHy4.1 flashが上回ります。ただ、この記事では速い生成が完了の速さに直結するとは限らず、長文入力時のプリフィルも重要だとされています。",
+          "en": "With thinking off, Hy4.1 flash is ahead. But the article says fast generation doesn't always mean faster completion. Prefill time on long inputs matters too."
+        },
+        {
+          "s": "a",
+          "ja": "プリフィルって何？ 生成とは別の待ち時間なの？",
+          "en": "What's prefill? Is it a separate wait from generation?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、入力された文章をモデルが読み込む最初の処理のことです。この記事では、長文入力ではそこがボトルネックになり得て、DeepSeekが優位とされています。",
+          "en": "Generally, it's the first step where the model reads your input. The article says it can become the bottleneck on long inputs, and DeepSeek leads there."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、単一ファイルのHTMLを作りたいときはHy4.1 flashを試したいな。",
+          "en": "So for a single-file HTML page, I'd try Hy4.1 flash. Does that fit?"
+        },
+        {
+          "s": "b",
+          "ja": "記事でもHy4.1 flashは単一ファイルHTMLに向くとされています。ただ、バグ修正や長文入力ならDeepSeekが強いので、用途で使い分ける設計が前提です。",
+          "en": "The article does say Hy4.1 flash suits single-file HTML. But DeepSeek is stronger for bug fixing and long inputs, so the idea is routing by task."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T11:57:50.322Z"
     }
   }
 }

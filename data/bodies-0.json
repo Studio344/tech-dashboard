@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T10:01:04.105Z",
-  "count": 371,
+  "generatedAt": "2026-12-25T13:01:05.148Z",
+  "count": 368,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -8894,44 +8894,6 @@
       "model": "gpt-5.6-sol",
       "generatedAt": "2026-09-29T04:36:44.230Z"
     },
-    "da5ccac64787ac52": {
-      "bodyJa": "AIエージェントと外部ツールをつなぐ標準規格として普及が進むMCP(Model Context Protocol)向けに、サーバー実装を「実際のクライアントと同等の通信」で検証できるテストツール「mcp-testbench」が公開された。モックに頼る従来手法では見落としがちな、接続やプロトコル層の不具合を早期に発見できる点が特徴だ。\n\nMCPはAnthropicが2024年末に提唱した仕様で、AIモデルがファイルやAPI、データベースといった外部リソースへ安全にアクセスするための共通インターフェースを定める。通信はJSON-RPC 2.0をベースとし、標準入出力(stdio)やHTTPベースのトランスポート上で、初期化ハンドシェイクやツール一覧の取得、実行といったやり取りを行う。ClaudeをはじめとするAIクライアントや各種エディタ拡張が対応を進めており、対応サーバーの数も増えている。\n\nこうしたサーバーの開発では、ツール関数の入出力をモック化した単体テストが一般的だ。しかしモックは、あくまでアプリケーション内部のロジックを検証するにとどまり、実際のクライアントとの間で起こる初期化シーケンスの不一致、メッセージのフォーマット崩れ、トランスポート固有の接続断といった問題までは捕捉しにくい。結果として、テストは通るのに実運用のクライアントからは正しく動作しない、という食い違いが生じる可能性がある。\n\nmcp-testbenchは、テスト対象のサーバーに対して本物のMCPクライアントとして接続し、規約に沿った一連のやり取りを再現することで、この空白を埋めようとする。プロトコルレベルでの往復を伴うため、モックでは見えにくい相互運用性の問題を、より早い段階で洗い出せると見られる。\n\n同種の目的では、Anthropicが提供する公式デバッグツール「MCP Inspector」が広く使われているが、こちらは対話的な動作確認に軸足がある。自動テストやCIパイプラインへの組み込みを重視する開発者にとって、mcp-testbenchのようなツールは補完的な選択肢になり得るだろう。MCP対応サーバーが増えるほど、実装の品質と相互運用性を担保する検証基盤の重要性は、今後さらに高まっていくと考えられる。",
-      "bodyEn": "A new open-source utility called mcp-testbench aims to close a gap in how developers verify Model Context Protocol (MCP) servers by exercising them the way a genuine client would, rather than through simplified mocks. According to its author, the tool communicates with a server using the same handshake and message flow as a production MCP client, which makes it possible to surface connection and protocol-level defects that stub-based unit tests tend to overlook. For teams building MCP integrations, this addresses a recurring pain point: code that passes local tests but fails once a real host application tries to connect.\n\nMCP, introduced by Anthropic in late 2024, is an open standard that defines how large language model applications discover and call external tools, read resources, and use prompt templates. It uses a client-server model layered on JSON-RPC, with the host application embedding a client that talks to one or more servers over a transport such as stdio or streamable HTTP. Before any tools can be invoked, the two sides complete an initialization sequence that negotiates protocol versions and capabilities. Because so much depends on this early exchange, a server can be functionally correct at the business-logic level yet still break when the negotiation, message framing, or transport behavior does not match what a real client expects.\n\nThe core argument behind mcp-testbench is that mock-based testing hides exactly these failure modes. When developers write tests that call handler functions directly or replace the transport with an in-memory stub, they validate their own assumptions about the protocol rather than the protocol itself. Mismatches in how a server serializes responses, handles the initialization handshake, reports its tool list, or manages the lifecycle of a session can pass unnoticed until the server is wired into an actual host. By acting as a real client, the testbench appears designed to catch those discrepancies earlier in the development cycle, where they are cheaper to fix.\n\nIn practice, a tool of this kind is likely to drive a server through the full connection sequence, confirm that capability advertisement works, enumerate and call the tools a server exposes, and check that responses conform to the expected schema. Testing at this level can also reveal timing and streaming issues, error-handling paths, and edge cases in how a server behaves when a client sends malformed or unexpected requests. Running these checks in an automated suite, rather than manually, is valuable for continuous integration, where regressions in protocol conformance would otherwise be difficult to detect.\n\nThe tool enters an ecosystem that already includes several complementary options. Anthropic maintains the MCP Inspector, an interactive debugging application that lets developers connect to a server, browse its tools and resources, and issue calls by hand. That interactive approach is well suited to exploration and manual verification, whereas an automated testbench targets repeatable, scripted validation inside a build pipeline. The official MCP software development kits for TypeScript and Python also ship client implementations that developers can script against, so mcp-testbench positions itself as a more focused, testing-oriented layer on top of the same underlying protocol rather than a wholesale replacement for existing SDKs.\n\nThe broader context is the rapid growth of the MCP ecosystem across host applications such as Claude Desktop and various coding tools and IDE integrations. As more servers are published and connected to a wider range of clients, interoperability becomes a practical concern: a server that behaves correctly with one host may still stumble against another that implements the specification more strictly or uses a different transport. Tooling that validates conformance against realistic client behavior helps reduce that fragmentation, and it reflects a maturing phase in which the community is moving from proof-of-concept servers toward production-grade reliability.\n\nAs with any newly released project, prospective users should evaluate how completely mcp-testbench covers the current protocol revision, which transports it supports, and how actively it is maintained, since the MCP specification continues to evolve. Readers interested in adopting it would benefit from consulting the project's documentation directly to confirm its exact feature set and compatibility. Still, the underlying premise is sound: testing an MCP server as a real client, rather than through mocks, is a reasonable way to catch a class of bugs that would otherwise reach production, and it aligns with established testing practices in other protocol-driven domains.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T17:19:15.532Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "10個の組み込みチェックが最初から走るのって、大きいこと？テストを書かなくても動くのかな？",
-          "en": "Ten built-in checks run right away. Is that a big deal? Do I really not need to write any tests?"
-        },
-        {
-          "s": "b",
-          "ja": "ハンドシェイク完了やtools/listの妥当性などを確かめるチェックが標準で走ります。YAMLだけで完結して、テストコードは要らないそうです。",
-          "en": "Those checks cover things like handshake completion and tools/list validity. Everything is done in YAML, so you don't write test code. That's a nice low barrier to start."
-        },
-        {
-          "s": "a",
-          "ja": "「stdout汚染」ってなに？console.logを1行入れただけで壊れちゃうの？",
-          "en": "What's \"stdout pollution\"? Can a single console.log line really break things?"
-        },
-        {
-          "s": "b",
-          "ja": "stdioではstdoutがプロトコル専用の通り道なんです。そこにデバッグ出力が混ざると、JSON-RPCが壊れると書かれています。",
-          "en": "With stdio, stdout is reserved for the protocol. If debug output slips in, the JSON-RPC stream breaks. That's what the article describes."
-        },
-        {
-          "s": "a",
-          "ja": "自分のサーバーのPRで自動チェックしたいな。GitHubなら簡単に入れられる？",
-          "en": "I'd love automatic checks on my server's PRs. Is it easy to set up on GitHub?"
-        },
-        {
-          "s": "b",
-          "ja": "GitHub Actionが同梱で、4行で導入できます。失敗はPRのアノテーションに出て、exit code 1でパイプラインも止まります。GitLabなどは --reporter json です。",
-          "en": "A GitHub Action is bundled, and it takes four lines to add. Failures show as PR annotations and exit with code 1. For GitLab and others, use --reporter json."
-        }
-      ]
-    },
     "411907ab01fd02fe": {
       "bodyJa": "## 外部記憶への退避\n\nClaude Codeでは、自然な区切りで作業状態を外部記憶へ退避できるなら、/compactに頼らず文脈の継続性を保てると説明されている。重要な決定とセッション全体の要約を保存したうえで、/clearによってコンテキスト窓を空にし、次の作業へ移る方法だ。\n\n筆者は、作業終了時に重要な決定を外部記憶へ保存し、セッション全体も要約していた。その直後に/compactを実行したことで、同じ情報を二重要約していることに気づいたという。\n\n## /compactの実体\n\n/compactは、会話履歴を単純に短く畳むだけの処理ではない。その時点のコンテキスト全量を入力として、フラッグシップモデルを呼び出して要約する。200Kのコンテキスト窓では、auto-compactが発火する頃に約150〜180kトークンが入力されるとされる。\n\n生成された要約ブロブは、次のコンテキスト窓の先頭へ固定注入される。その窓も埋まれば同じ処理が再び行われるため、長いセッションでは、窓の大部分を読ませて要約し、次の窓へ持ち越す処理が繰り返される。作業途中の細かな状態まで引き継げる一方、現在の窓にある記憶を次の窓向けに一時的に詰め直す仕組みと捉えられる。\n\n## CPersonaとMCP\n\n筆者は外部記憶MCP serverとして自作の「CPersona」を使用している。ただし中心となるのは製品固有の機能ではなく、記憶をコンテキスト窓の外へ保存し、後から検索できる構造だ。同じ役割を持つmemory MCP serverでも、基本的な構造は変わらないという。\n\narchive_episodeへ渡すsummaryとkeywordsは、より安価なサブエージェントのSonnetに前計算させている。これにより、必要な情報を外部へ残しつつ、次の作業では空のコンテキスト窓から再開できる。",
       "bodyEn": "## External memory via MCP\n\nIntegrating external memory through MCP can let Claude Code preserve long-term working context without relying on /compact. This matters because decisions and session summaries can be stored outside the context window, reducing manual context management while retaining continuity between sessions.\n\nThe author’s workflow saves important decisions to external memory and summarizes the full session when work ends. Instead of immediately summarizing the same information again with /compact, the session can be cleared with /clear. At the next natural stage of work, the stored information remains available for retrieval.\n\n## The /compact command\n\nThe article describes /compact as more than a lightweight operation that simply shortens the conversation history. It is a summarization call to a flagship model, using the full context available at that point as input.\n\nWith a 200K context window, around 150–180k tokens may be supplied when auto-compact activates. The resulting summary blob is then inserted at the beginning of the next window. If that window also fills, the process happens again. A long-running session can therefore repeatedly summarize most of one window and carry the result into another.\n\nThis approach can preserve fine-grained intermediate state. In practical terms, however, /compact repackages memory from the current window into a temporary form that can be used in the next one.\n\n## Context window\n\nExternal memory changes where that continuity is kept. If relevant information is moved out at a natural stopping point, /clear can reset the context window completely while the saved decisions and session summary remain searchable.\n\nThe author uses a self-built external-memory MCP server called CPersona. The central pattern is not specific to that server: information is stored outside the context window and retrieved when needed. A memory MCP server serving the same role can follow the same basic structure.\n\n## Summary and keywords\n\nIn the described setup, the summary and keywords passed to archive_episode are precomputed by the less expensive Sonnet subagent. This separates preparation of the stored memory from repeatedly compacting a large active context.\n\nThe result is an alternative flow: archive the important state externally, clear the current window, and retrieve the saved memory for later work.",
@@ -9385,44 +9347,6 @@
           "s": "b",
           "ja": "そうですね。記事はクラウド側のブランチ保護ルールやアクセス制御へ寄せる考え方です。ただ、紹介されている範囲では細かい設定手順までは分かりません。",
           "en": "That fits the article's view: shift toward cloud-side branch protection and access controls. But the part we have doesn't go into detailed setup steps."
-        }
-      ]
-    },
-    "bb9bc3cbd6fcc508": {
-      "bodyJa": "AIエージェントに開発作業をどこまで任せられるのか。Claudeのサブエージェント機能を軸に、チーム編成を19体から5〜7体へと絞り込んだ実験の記録が公開され、実務でのエージェント体制設計における具体的な指針を示している。\n\n近年、Anthropicの「Claude Code」をはじめとするコーディング支援ツールでは、単一のAIに全工程を任せるのではなく、役割を分担した複数のサブエージェントを組み合わせる手法が注目を集めている。サブエージェントとは、特定のタスクに特化した子エージェントを親セッションから呼び出し、調査・実装・レビューなどを分業させる仕組みを指す。理論上はエージェントを増やすほど専門性が高まると考えられるが、実際には管理コストや連携の複雑さが増す傾向がある。\n\n今回の記事では、当初19体という多数のエージェントを用意したものの、かえって指示の重複やコンテキストの分断が生じたという。そこで役割を再整理し、5〜7体程度へ集約したところ、セッション全体の見通しと成果の質が改善したと報告されている。エージェント数の削減が一律に有効とは限らないが、タスクの粒度と人間の監督範囲を踏まえた適正規模が存在する可能性を示唆している。\n\n記事の要点は「任せる仕事・任せない仕事」の切り分けにある。定型的な調査、コード生成、テストの実行といった検証可能な作業は委譲しやすい一方、設計方針の決定やトレードオフの判断など、文脈依存で後戻りが難しい領域は人間が握るべきだとする整理は、プロンプトエンジニアリングの実践知として参考になる。\n\n同様の課題意識は業界全体で共有されつつある。OpenAIやGoogleもエージェント間の協調を実現する枠組みを模索しており、複数エージェントを束ねるオーケストレーションの設計は今後の焦点になると見られる。個人開発の現場から現れたこうした知見が、チーム規模の開発体制にどこまで一般化できるかは、引き続き検証が求められる段階にある。",
-      "bodyEn": "The third installment in a series on AI-driven development tackles a practical question that many teams face once they start automating with large language models: how many specialized AI agents does a project actually need? Written for the Qiita community and centered on Anthropic's Claude, the article describes an experiment in which the author scaled a working team of AI agents down from 19 to roughly five to seven, and uses that reduction to draw conclusions about which tasks are safe to delegate and which still benefit from human oversight.\n\nThe core architecture combines two building blocks that Claude Code users will recognize: sessions and sub-agents. A session is the persistent working context in which a conversation and its accumulated state unfold, while a sub-agent is a scoped worker with its own instructions, its own context window, and often a restricted set of tools. In this model a primary or orchestrating agent breaks a larger goal into smaller pieces and hands them to sub-agents, each of which reports back without polluting the main conversation's context. The appeal is clear: separating concerns keeps the top-level reasoning focused and can reduce the token bloat that tends to degrade performance in long-running tasks.\n\nThe headline finding is that more agents did not translate into better results. The initial roster of 19 agents, apparently organized around narrowly defined roles, proved difficult to coordinate and maintain. Overlapping responsibilities, ambiguous handoffs, and the overhead of routing work between many specialists appear to have outweighed the benefits of fine-grained specialization. Consolidating to a smaller set of five to seven broader agents is presented as the more sustainable configuration, where each agent covers a coherent area of responsibility rather than a single micro-task.\n\nMuch of the article's practical value lies in its attempt to codify what should and should not be handed off. Tasks described as good candidates for delegation tend to be well-bounded and verifiable, the kind of work where the definition of done is explicit and the output can be checked mechanically or by tests. Work that is retained under closer human control, by contrast, involves ambiguous requirements, architectural decisions with long-term consequences, or judgment calls where an incorrect autonomous action would be costly to reverse. This framing echoes a broader theme in the current agent-tooling conversation: autonomy is most reliable when the surrounding guardrails, acceptance criteria, and feedback loops are strong.\n\nThe discussion sits within a fast-moving ecosystem. Anthropic has been building out Claude Code as a terminal-based coding assistant, and sub-agents are among several features, alongside memory files, custom commands, and hooks, aimed at making longer and more structured workflows manageable. Comparable orchestration ideas appear in frameworks such as LangGraph, Microsoft's AutoGen, CrewAI, and OpenAI's Assistants and Agents tooling, all of which grapple with the same design tension between a single capable agent and a coordinated team of narrower ones. The recurring lesson across these tools is that multi-agent designs add coordination cost, so the number and granularity of agents should be justified by a real gain in reliability or clarity.\n\nFor readers new to these concepts, a few prerequisites help. The context window is the finite amount of text a model can consider at once, which is why isolating sub-agent work matters. Prompt engineering, the careful specification of each agent's role, constraints, and output format, remains central, because a sub-agent is only as dependable as the instructions and tools it is given. And the orchestrator pattern, in which one agent plans and delegates while others execute, is the structural backbone that the article's session-plus-sub-agent setup embodies.\n\nAs a single practitioner's account rather than a controlled study, the results should be read as informed guidance rather than definitive benchmarks; the optimal number of agents is likely to vary with project size, domain, and tolerance for error. Still, the underlying principle is a useful counterweight to the assumption that adding more specialized agents automatically improves an AI-assisted workflow. The more durable takeaway is to match delegation to task verifiability and to keep the human in the loop where consequences are hard to undo.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:27:56.621Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "19体から5〜7体に減らしたって、どう変えたの？全部やめたわけじゃないよね？",
-          "en": "They cut from 19 agents down to 5–7? Did they change everything, or just part of it?"
-        },
-        {
-          "s": "b",
-          "ja": "人間の最終判断者と3つのセッションはそのままで、変えたのは配下のサブエージェントだけです。最終QAも委譲せず、セッションが直接行うようになりました。",
-          "en": "The human final decision-maker and the three sessions stayed. Only the sub-agents under them changed. Final QA also moved to the sessions themselves, not delegated."
-        },
-        {
-          "s": "a",
-          "ja": "人が増えるほど速くなるわけじゃないんだ。なんで増やすと困るの？",
-          "en": "So more agents doesn't just mean faster? Why does adding more cause trouble?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では2つ挙げています。各エージェントが資料を読み直すので時間とコストが増えること、そして受け渡しで成果物全体の対応関係がずれることです。",
-          "en": "The article names two problems. Each agent rereads the materials, so time and cost rise. And handoffs can leave the deliverables out of sync with each other."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ大事なのは数じゃなくて、役割や責任をどう分けるかってことかな？",
-          "en": "So what matters isn't the number, but how you split up roles and responsibility. Is that right?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、記事では文脈、権限、成果物、完了条件、最終判断を分けることが大切だと書いています。ただ、これは個人のアプリ開発での実例を一般化したものです。",
-          "en": "Yes. The article says to separate context, authority, deliverables, completion criteria and final judgment. But it's a generalization from one solo app project, so keep that in mind."
         }
       ]
     },
@@ -9995,44 +9919,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-27T23:41:01.175Z"
-    },
-    "4a3ab08a9322ef13": {
-      "bodyJa": "## 毎朝7時\n\nClaude Code RoutinesとMCPを組み合わせ、毎朝7時にWeb検索からNotionへの記録までを自動化したワークフローの事例だ。起床後にNotionを開けば、その日のページがすでに作成されており、人が行う作業はゼロと説明されている。\n\n## 4カテゴリ\n\nブリーフィングは4カテゴリで構成される。テック・AIニュースでは、直近24時間の新モデルのリリース、半導体、クラウド/SaaS、主要テック企業の動向から3〜5件を扱う。開発者トレンドは、GitHub Trending、主要フレームワークのリリース情報、Hacker Newsで話題のトピックが対象となる。\n\nまた、米国市場サマリーには主要3指数の終値が含まれる。AIニュースと株式市況を自動収集してNotionのデータベースへ書き込むことで、毎日の定型的な情報収集を完全自動化している。",
-      "bodyEn": "## Automated workflow\n\nA developer built an automated workflow using Claude Code Routines and MCP to collect AI news and stock data every morning at 7 AM and write the results to Notion. The system matters as a practical example of fully automating recurring information gathering without human action.\n\nClaude automatically searches the web and creates that day’s briefing in a Notion database. According to the source, when the user wakes up and opens Notion, the day’s page is already available.\n\n## Tech and AI news\n\nThe briefing is organized into four categories. The source excerpt describes tech and AI news covering the previous 24 hours, with three to five items on new model releases, semiconductors, cloud and SaaS, and developments involving major technology companies.\n\nIt also includes developer trends drawn from GitHub Trending, release information for major frameworks, and topics attracting attention on Hacker News.\n\n## US market summary\n\nThe workflow also gathers stock-market information for a US market summary. The excerpt specifically identifies closing values for the three major indexes as part of that section.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T20:49:23.886Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "情報収集に毎朝20〜30分かかっていたのが、人がやることゼロになったんだね。これって大きいこと？",
-          "en": "So the 20–30 minutes of morning info-hunting dropped to zero effort from the person? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、巡回がやったりやらなかったりで大きなニュースを翌日に知ることもあった、とあります。時間だけでなく抜け漏れも減らせる、という話ですね。",
-          "en": "The article says the routine was hit-or-miss, and big news sometimes reached the author a day late. So it's about fewer gaps, not just saved time."
-        },
-        {
-          "s": "a",
-          "ja": "MCPコネクタって、そもそも何なの？コードを1行も書いてないって書いてあったけど。",
-          "en": "What's an MCP connector, anyway? The article says no code was written at all."
-        },
-        {
-          "s": "b",
-          "ja": "一般的には、AIが外のサービスとつながるための接続口のようなものです。ここではNotionに書き込む役で、設定はプロンプト1本とのことです。",
-          "en": "Generally, it's a kind of connection point that lets AI reach outside services. Here it handles writing to Notion, and the setup was just one prompt."
-        },
-        {
-          "s": "a",
-          "ja": "私も毎朝のチェックを任せたいな。Desktopアプリのスケジュールで始めればいいのかな？",
-          "en": "I'd love to hand off my morning checks too. Could I just start with the Desktop app's scheduled tasks?"
-        },
-        {
-          "s": "b",
-          "ja": "注意が必要です。Coworkのスケジュールタスクは、Claude Desktopが起動していないと実行されません。朝10時にPCを開くと8時の分が飛んでいた、という例も書かれています。",
-          "en": "Careful there. Cowork scheduled tasks don't run unless Claude Desktop is open. The article mentions opening the PC at 10 and finding the 8 AM task skipped."
-        }
-      ]
     },
     "3afd307d15f302ce": {
       "bodyJa": "Ollama v0.40.19 がリリースされました。今回の変更として示されているのは inkling2 に関するもので、短い履歴の高速化、ドラフト提案、会話スナップショットの三点です。\n\n## inkling2 の変更点\n\nリリースに記載されているのは、プルリクエスト #19881 一件です。タイトルは「inkling2: faster short histories, draft proposals and conv snapshots」で、投稿者は @dhiltgen です。公開日時は 2026年11月27日 21:04(UTC)とされています。\n\n変更の対象は inkling2 であり、一つのプルリクエストに三つの項目がまとめて含まれています。\n\n## 三つの項目\n\n一つ目は「faster short histories」です。名称からは、履歴が短い場合の処理を速くする改良と読み取れます。\n\n二つ目は「draft proposals」で、日本語では「ドラフト提案」にあたります。\n\n三つ目は「conv snapshots」で、会話のスナップショットを指す項目です。\n\nいずれも inkling2 に対する改良として並べられています。\n\n## 変更履歴の範囲\n\nリリースページには「Full Changelog」として v0.40.18...v0.40.19-rc0 の比較が示されています。v0.40.18 からの差分として、上記のプルリクエストが載っている形です。\n\nまた、このコミットは GitHub.com 上で作成され、GitHub の検証済み署名が付いていると表示されています。\n\n## 利用者にとっての意味\n\nローカルで LLM を動かす利用者にとっては、応答性の向上につながる更新だとされています。特に短い履歴での処理が速くなる点が、この更新の中心的な内容です。",

@@ -9,6 +9,11 @@ import {
   validateArticleChat,
   type ArticleChatTurn,
 } from "./article-chat.ts";
+import {
+  EDITORIAL_STAGE2_REVISION,
+  validateEditorialFields,
+  type EditorialFields,
+} from "./editorial-stage2.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "./publisher-contract.ts";
 import type { BodyJob } from "./body-generate.ts";
 
@@ -42,6 +47,40 @@ export function bodyCacheChatForPublisher(
   return validateArticleChat(entry.chat);
 }
 
+export const DEPLOYED_EDITORIAL_REVISION =
+  `${EDITORIAL_STAGE2_REVISION}@${DEPLOYED_PUBLISHER_FINGERPRINT}`;
+
+export interface EditorialCacheProvenance extends EditorialFields {
+  /** Set by the compiled body consumer, never taken from a Queue job. */
+  editorialRevision?: string;
+  publisherContractFingerprint?: string;
+}
+
+/** Stage 2 runs only for a job that this very build of the publisher enqueued. */
+export function isCurrentEditorialJob(
+  job: Pick<BodyJob, "publisherContractFingerprint">,
+): boolean {
+  return job.publisherContractFingerprint === DEPLOYED_PUBLISHER_FINGERPRINT;
+}
+
+/**
+ * The stage-2 fields the publisher may store, or null. As for the chat, the
+ * fields count only when the consumer that verified them was compiled from the
+ * same sources as this publisher: the publisher has no full text to check an
+ * analysis against, so it trusts the revision or nothing.
+ */
+export function bodyCacheEditorialForPublisher(
+  entry: EditorialCacheProvenance | null | undefined,
+  expectedFingerprint: string,
+): EditorialFields | null {
+  if (
+    expectedFingerprint !== DEPLOYED_PUBLISHER_FINGERPRINT ||
+    entry?.publisherContractFingerprint !== expectedFingerprint ||
+    entry.editorialRevision !== DEPLOYED_EDITORIAL_REVISION
+  ) return null;
+  return validateEditorialFields(entry);
+}
+
 /**
  * Per-URL body cache (KV) helpers — body-file architecture, Phase B (LL-115).
  *
@@ -57,7 +96,7 @@ export function bodyCacheChatForPublisher(
  * Key format: `b:{hex-sha256(url)}` — stable across Workers (subtle.digest) and
  * Node (crypto.subtle), 66 chars, well under KV's 512-byte key limit.
  */
-export interface BodyCacheEntry extends ArticleChatCacheProvenance {
+export interface BodyCacheEntry extends ArticleChatCacheProvenance, EditorialCacheProvenance {
   bodyJa: string;
   bodyEn: string;
   model: string;

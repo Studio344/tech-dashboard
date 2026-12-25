@@ -204,6 +204,39 @@ export async function fetchArticleExcerpt(
   url: string,
   options: ArticleFetchOptions = {},
 ): Promise<string | null> {
+  const text = await fetchArticleText(url, options);
+  if (text === null) return null;
+  // Strip before the cap so it measures real text, and after it because the
+  // cap can cut an astral character in half.
+  const excerpt = stripUndecodableChars(capExcerpt(text)).trim();
+  return excerpt || null;
+}
+
+/** Full-text material is cut here: it bounds the input tokens of a stage-2 job. */
+export const ARTICLE_FULL_TEXT_MAX_CHARS = 12_000;
+
+/**
+ * The article's main text for editorial stage 2 (editorial-stage2.ts), cut at
+ * `max` on a sentence boundary, or null under the same conditions as
+ * fetchArticleExcerpt. Read at generation time and never stored: only the
+ * 900-char excerpt is kept in the index. Never throws.
+ */
+export async function fetchArticleFullText(
+  url: string,
+  options: ArticleFetchOptions & { max?: number } = {},
+): Promise<string | null> {
+  const text = await fetchArticleText(url, options);
+  if (text === null) return null;
+  const max = options.max ?? ARTICLE_FULL_TEXT_MAX_CHARS;
+  const fullText = stripUndecodableChars(capExcerpt(text, max)).trim();
+  return fullText || null;
+}
+
+/** The page's extracted prose without undecodable characters, uncapped. */
+async function fetchArticleText(
+  url: string,
+  options: ArticleFetchOptions,
+): Promise<string | null> {
   if (!/^https?:\/\//i.test(url)) return null;
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? DEFAULT_ARTICLE_FETCH_TIMEOUT_MS;
@@ -226,10 +259,7 @@ export async function fetchArticleExcerpt(
     const text = extractArticleText(html);
     if (!text) return null;
     if (countUndecodableChars(text) / text.length > MAX_UNDECODABLE_RATIO) return null;
-    // Strip before the cap so it measures real text, and after it because the
-    // cap can cut an astral character in half.
-    const excerpt = stripUndecodableChars(capExcerpt(stripUndecodableChars(text))).trim();
-    return excerpt || null;
+    return stripUndecodableChars(text);
   } catch {
     return null;
   } finally {

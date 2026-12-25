@@ -11,7 +11,9 @@ import {
   type PublisherCommitFile,
   type PublisherEnv,
 } from "../worker/src/index.ts";
-import { cacheKeyForUrl } from "../worker/src/kv-cache.ts";
+import { cacheKeyForUrl, type CacheEntry } from "../worker/src/kv-cache.ts";
+import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
+import { runPublisherCli } from "../scripts/run-publisher.ts";
 import { listSources } from "../harness/registry.ts";
 import { BODY_SHARD_PATHS, serializeBodyShards } from "../web/src/lib/body-shards.ts";
 import { bodyShardDigests } from "../web/src/lib/body-shard-integrity.ts";
@@ -174,7 +176,7 @@ interface Heartbeat {
   [key: string]: unknown;
 }
 
-function createMain() {
+function createMain(envOverrides: Partial<PublisherEnv> = {}) {
   const emptyBodies = { generatedAt: new Date(T0 - 10 * HOUR).toISOString(), count: 0, bodies: {} };
   const shardFiles = serializeBodyShards(emptyBodies);
   const files = new Map<string, string>(shardFiles.map(({ path, content }) => [path, content]));
@@ -268,6 +270,7 @@ function createMain() {
     } as PublisherEnv["SUMMARY_QUEUE"],
     OG_BUDGET_PER_RUN: "0",
     ARTICLE_FETCH_CAP: "0",
+    ...envOverrides,
   };
 
   const commitFiles = async (
@@ -296,8 +299,8 @@ function createMain() {
 
   const index = () => JSON.parse(state.files.get("data/index.json")!) as {
     generatedAt: string;
-    health: { lastRunAt: string; batchIndex: number; sourcesAttempted: number };
-    entries: Array<{ url: string; sourceId: string }>;
+    health: { lastRunAt: string; batchIndex: number; sourcesAttempted: number; summaryQueueBacklog: number };
+    entries: Array<{ url: string; sourceId: string; summaryJa: string }>;
   };
   const urls = () => index().entries.map(({ url }) => url).sort();
   return { state, runAt, index, urls, env };
@@ -382,7 +385,8 @@ describe("Publisher runs space their data commits on main", () => {
     Object.assign(main.env, {
       ENABLE_BODY_QUEUE: "1",
       BODY_QUEUE: { sendBatch: async () => {} },
-      ENRICHMENT_ENQUEUE_MAX_TOTAL: "3",
+      // One body costs six slots: the two cooling summaries decide between 0 and 1.
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: "8",
       BODY_ENQUEUE_MAX_NEW: "3",
     });
     main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
@@ -514,5 +518,173 @@ describe("Publisher runs space their data commits on main", () => {
     expect(health.sourcesAttempted).toBe(
       [1, 2, 3].reduce((total, hours) => total + perBatch(sourceBatchIndexAt(T0 + hours * HOUR)), 0),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// LL-508: summary jobs go out every hour, but only a committing run keeps the
+// summaries it reads back from KV. On 2026-12-24 each run read back 35 at most,
+// so the finished ones piled up unread and their jobs were sent again.
+// ---------------------------------------------------------------------------
+
+const SUMMARY_JOBS_PER_RUN = 35;
+const FINISHED_SUMMARY = {
+  titleJa: "開発者向けの変更点のお知らせ",
+  summaryJa: "エージェント開発者に影響する変更点と、既存アプリの移行で確認すべき事項を整理した告知です。",
+  summaryEn: "An overview of what changes for people who build agents and what to verify before upgrading.",
+};
+
+/** The caps scripts/run-publisher.ts hands to the harness in production. */
+async function productionCaps(): Promise<Partial<PublisherEnv>> {
+  let env: PublisherEnv | undefined;
+  await runPublisherCli(
+    ["--dry-run"],
+    {
+      GITHUB_ACTIONS: "true",
+      GITHUB_REF: "refs/heads/main",
+      GITHUB_REPOSITORY: "Studio344/tech-dashboard",
+      GITHUB_TOKEN: "test-token",
+    },
+    {
+      runHarness: async (publisherEnv: PublisherEnv) => {
+        env = publisherEnv;
+        return { changed: false, stats: {} };
+      },
+      verifyBridgeContract: async () => undefined,
+    },
+  );
+  const {
+    ENQUEUE_MAX_NEW, KV_LOOKUP_CAP, ENRICHMENT_ENQUEUE_MAX_TOTAL,
+    ENABLE_BODY_QUEUE, BODY_ENQUEUE_MAX_NEW, BODY_LOOKUP_CAP,
+  } = env!;
+  return {
+    ENQUEUE_MAX_NEW, KV_LOOKUP_CAP, ENRICHMENT_ENQUEUE_MAX_TOTAL,
+    ENABLE_BODY_QUEUE, BODY_ENQUEUE_MAX_NEW, BODY_LOOKUP_CAP,
+  };
+}
+
+describe("finished summaries reach main with the next data commit", () => {
+  const WORDS = ["amber", "birch", "cedar", "delta", "ember", "fjord", "grove", "heron", "iris", "jade"];
+  // More than one run may enqueue, within what one source may hold live.
+  const burst = Array.from({ length: 45 }, (_, i) =>
+    item(`${WORDS[i % 10]}-${WORDS[Math.floor(i / 10)]}-toolkit`, -(i + 1) * MINUTE));
+  let main: ReturnType<typeof createMain>;
+  let finished: Map<string, CacheEntry>;
+  let bodyJobsSent: number;
+
+  beforeEach(async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const caps = await productionCaps();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    finished = new Map();
+    bodyJobsSent = 0;
+    main = createMain({
+      ...caps,
+      SUMMARY_CACHE: {
+        get: async (key: string) => finished.get(key) ?? null,
+        put: async () => undefined,
+      } as PublisherEnv["SUMMARY_CACHE"],
+      BODY_QUEUE: {
+        sendBatch: async (messages: unknown[]) => { bodyJobsSent += messages.length; },
+      } as PublisherEnv["BODY_QUEUE"],
+    });
+    main.state.feed = burst;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** One Publisher run; the summarizer then finishes all of its jobs before the next run. */
+  async function runAndSummarize(offsetMs: number) {
+    const sentBefore = main.state.summaryJobs.length;
+    const bodyJobsBefore = bodyJobsSent;
+    const { changed } = await main.runAt(offsetMs);
+    const jobs = main.state.summaryJobs.slice(sentBefore).flat();
+    const keys = await Promise.all(jobs.map(cacheKeyForUrl));
+    const alreadyFinished = jobs.filter((_, i) => finished.has(keys[i]!));
+    for (const key of keys) {
+      finished.set(key, {
+        ...FINISHED_SUMMARY,
+        bodyJa: "",
+        bodyEn: "",
+        importance: 2,
+        extraTags: [],
+        model: "test-model",
+        cachedAt: new Date().toISOString(),
+        publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+      });
+    }
+    return { changed, jobs, alreadyFinished, bodyJobs: bodyJobsSent - bodyJobsBefore };
+  }
+
+  const mergedCount = () =>
+    main.index().entries.filter(({ summaryJa }) => summaryJa === FINISHED_SUMMARY.summaryJa).length;
+
+  it("looks up at least what the hourly jobs can finish between two commits", async () => {
+    const caps = await productionCaps();
+    const jobsPerRun = Number(caps.ENQUEUE_MAX_NEW);
+    const finishedBetweenCommits = jobsPerRun * (DATA_COMMIT_QUIET_INTERVAL_MS / HOUR);
+    // Entries without a summary share the window, up to where Worker Health fails.
+    const tolerableBacklog = 2 * jobsPerRun;
+    expect(Number(caps.KV_LOOKUP_CAP)).toBeGreaterThanOrEqual(finishedBetweenCommits + tolerableBacklog);
+  });
+
+  it("merges every summary finished since the last commit, not one lookup window of them", async () => {
+    const first = await runAndSummarize(0);
+    expect(first.changed).toBe(true);
+    expect(first.jobs).toHaveLength(SUMMARY_JOBS_PER_RUN);
+    // The fields Worker Health judges, written by the Publisher itself.
+    expect(main.index().health).toMatchObject({
+      summaryQueueBacklog: burst.length,
+      kvLookupCount: burst.length,
+      kvLookupCap: 300,
+    });
+
+    // Deferred: sends the rest of the jobs, but what it read back does not reach main.
+    expect((await runAndSummarize(HOUR)).changed).toBe(false);
+    expect(finished.size).toBe(burst.length);
+    expect(mergedCount()).toBe(0);
+
+    expect((await runAndSummarize(3 * HOUR)).changed).toBe(true);
+    expect(mergedCount()).toBe(burst.length);
+    expect(main.index().health.summaryQueueBacklog).toBe(0);
+  });
+
+  it("never sends a job for a summary that is already finished", async () => {
+    const jobsPerRun: number[] = [];
+    for (const hours of [0, 1, 2, 3, 4]) {
+      const { jobs, alreadyFinished } = await runAndSummarize(hours * HOUR);
+      expect(alreadyFinished).toEqual([]);
+      jobsPerRun.push(jobs.length);
+    }
+    expect(jobsPerRun).toEqual([SUMMARY_JOBS_PER_RUN, burst.length - SUMMARY_JOBS_PER_RUN, 0, 0, 0]);
+  });
+
+  it("spends at most 35 summary jobs' worth per run, a body counting as six", async () => {
+    const sent: Array<{ summaries: number; bodies: number }> = [];
+    for (const hours of [0, 1, 3]) {
+      const { jobs, bodyJobs } = await runAndSummarize(hours * HOUR);
+      sent.push({ summaries: jobs.length, bodies: bodyJobs });
+    }
+    expect(sent).toEqual([
+      { summaries: 35, bodies: 0 },
+      { summaries: 10, bodies: 4 },
+      { summaries: 0, bodies: 5 },
+    ]);
+  });
+
+  it("stops the run when a lookup fails, instead of sending the jobs again", async () => {
+    await runAndSummarize(0);
+    const batchesBefore = main.state.summaryJobs.length;
+    vi.spyOn(finished, "get").mockImplementation((key) => {
+      if (key.startsWith("s:")) throw new Error("bridge kv get failed: 503");
+      return undefined;
+    });
+    await expect(main.runAt(HOUR)).rejects.toThrow("bridge kv get failed: 503");
+    expect(main.state.summaryJobs).toHaveLength(batchesBefore);
   });
 });

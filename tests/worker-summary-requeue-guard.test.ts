@@ -364,6 +364,7 @@ describe("cooling summaries do not turn into extra body jobs", () => {
     // 35 shared slots, 10 eligible summaries, 8 of them cooling.
     expect(bodyEnqueueAllowance(35, 2, 35, 8)).toBe(bodyEnqueueAllowance(35, 10, 35));
     expect(bodyEnqueueAllowance(35, 35, 35, 20)).toBe(0);
-    expect(bodyEnqueueAllowance(35, 2, 10, 0)).toBe(10);
+    // Without cooling jobs: 33 free slots pay for five bodies.
+    expect(bodyEnqueueAllowance(35, 2, 10, 0)).toBe(5);
   });
 });

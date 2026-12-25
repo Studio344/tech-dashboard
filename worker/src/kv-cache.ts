@@ -54,7 +54,7 @@ export async function cacheKeyForUrl(url: string): Promise<string> {
   return KEY_PREFIX + toHex(digest);
 }
 
-/** Read a single cache entry by URL. Returns null on miss or parse error. */
+/** Read a single cache entry by URL. Returns null on a miss; a failed read or bad JSON rejects. */
 export async function getCacheEntry(
   kv: KeyValueBinding,
   url: string,
@@ -63,22 +63,26 @@ export async function getCacheEntry(
   return (await kv.get<CacheEntry>(key, "json")) ?? null;
 }
 
+/** KV reads in flight at once: from the Publisher each one is a request to the bridge. */
+const KV_READ_BATCH = 35;
+
 /**
- * Read N cache entries in parallel. Returns a Map<url, CacheEntry>; missing
- * URLs are simply absent from the map. Use for the publisher's bounded
- * per-run lookup.
+ * Read N cache entries, one batch after the other. Returns a
+ * Map<url, CacheEntry>; missing URLs are simply absent from the map. A failed
+ * read rejects: taken for a miss, it would send a finished job again.
  */
 export async function getCacheEntries(
   kv: KeyValueBinding,
   urls: readonly string[],
 ): Promise<Map<string, CacheEntry>> {
   const out = new Map<string, CacheEntry>();
-  if (urls.length === 0) return out;
-  const keys = await Promise.all(urls.map(cacheKeyForUrl));
-  const values = await Promise.all(keys.map((k) => kv.get<CacheEntry>(k, "json")));
-  for (let i = 0; i < urls.length; i++) {
-    const v = values[i];
-    if (v) out.set(urls[i]!, v);
+  for (let start = 0; start < urls.length; start += KV_READ_BATCH) {
+    const batch = urls.slice(start, start + KV_READ_BATCH);
+    const values = await Promise.all(batch.map((url) => getCacheEntry(kv, url)));
+    for (let i = 0; i < batch.length; i++) {
+      const v = values[i];
+      if (v) out.set(batch[i]!, v);
+    }
   }
   return out;
 }

@@ -17,7 +17,7 @@
 | file | 範囲 | 件数 |
 |---|---|---|
 | [deploy-cloudflare.md](deploy-cloudflare.md) | Cloudflare Pages / Worker の deploy、build、incremental serving | 26 |
-| [worker-queue.md](worker-queue.md) | Worker、Queue consumer、KV、要約 backlog | 47 |
+| [worker-queue.md](worker-queue.md) | Worker、Queue consumer、KV、要約 backlog | 48 |
 | [publisher-ci.md](publisher-ci.md) | Publisher、CI workflow、fingerprint | 33 |
 | [data-schema.md](data-schema.md) | data/ の schema、archive、stats、migration | 41 |
 | [sources-taxonomy.md](sources-taxonomy.md) | 収集元、keyword filter、カテゴリ、Knowledge 適格性 | 41 |
@@ -34,7 +34,7 @@
 
 | 状態 | 意味 | 件数 |
 |---|---|---|
-| 既存テスト | 既存の test / hook / CI が違反を検出する | 371 |
+| 既存テスト | 既存の test / hook / CI が違反を検出する | 372 |
 | 静的検査 | `scripts/lesson-checks.mjs` が違反を検出する | 60 |
 | 人が判断 | 判断や運用手順で、機械検査できない | 62 |
 | 対象消滅 | 対象のコードや方針がもう無い | 7 |
@@ -543,3 +543,4 @@
 | LL-505 | releaseのたびに作り直す生成物をfingerprintの対象フォルダに置かない | publisher-ci | 既存テスト | tests/generate-entry-id-redirects.test.ts:290 (+ :91, :115, :442, tests/pr-branch-flow.test.ts:66) |
 | LL-506 | Pages Functionで静的HTMLを全文デコードすると、無料枠のCPU時間を超える | deploy-cloudflare | 既存テスト | tests/web-english-pages.test.ts:98 (+ :106) |
 | LL-507 | `preventScroll`付きのfocusは、ページの拡大中に入力欄を画面の外へ残す | ui-interaction-a11y | 既存テスト | tests/e2e/smoke.spec.ts:8934 |
+| LL-508 | data commitを間引いたら、KVから要約を読み戻す上限も見直す | worker-queue | 既存テスト | tests/publisher-commit-throttle.test.ts:627 (+ :636, :657, :667) |

@@ -155,15 +155,16 @@ export interface PublisherEnv extends GithubRepositoryEnv {
   SUMMARY_QUEUE?: QueueBatchBinding<SummaryJob>;
   ENABLE_SUMMARY_QUEUE?: string;
   ENQUEUE_MAX_NEW?: string;
-  // Shared per-run Queue write allowance. Summary jobs have priority and body
-  // jobs use the remaining capacity so combined KV writes stay bounded.
+  // Shared per-run Queue allowance, counted in summary jobs. Summary jobs have
+  // priority and body jobs use the remaining capacity, so combined generation
+  // cost and KV writes stay bounded (bodyEnqueueAllowance in body-queue.ts).
   ENRICHMENT_ENQUEUE_MAX_TOTAL?: string;
   // Recent summarizer retry URLs can be skipped briefly to avoid repeatedly
   // enqueueing the same incomplete-output failure every cron.
   SUMMARY_RETRY_COOLDOWN_MS?: string;
-  // Max number of fallback entries to look up in KV per cron. Cap exists to
-  // stay under Cloudflare's Worker subrequest budgets once the fallback
-  // backlog grows. See LL-042 follow-up.
+  // Max number of fallback entries to look up in KV per run. Entries past the
+  // cap count as KV misses, so it must cover every entry waiting for a summary
+  // (production value and reasoning: scripts/run-publisher.ts, LL-508).
   KV_LOOKUP_CAP?: string;
   // Max number of og:image lookup pages to fetch per run
   // (default DEFAULT_OG_BUDGET_PER_RUN in worker/src/og-image.ts).
@@ -174,7 +175,8 @@ export interface PublisherEnv extends GithubRepositoryEnv {
   BODY_QUEUE?: QueueBatchBinding<BodyJob>;
   ENABLE_BODY_QUEUE?: string;
   // Max body jobs to enqueue per cron (consumer writes one `b:` KV per job,
-  // bounded by the shared KV daily write budget, LL-043).
+  // bounded by the shared KV daily write budget, LL-043). In production the
+  // shared allowance above is tighter, so raising this alone changes nothing.
   BODY_ENQUEUE_MAX_NEW?: string;
   BODY_RETENTION_DAYS?: string;
   // Max current body candidates to inspect per run. Previous-run jobs receive
@@ -1607,9 +1609,10 @@ export async function runHarness(
   // incorrectly treated them as "has real summary — skip". Result: a growing
   // tail (484 entries, 400+ permanently stuck) that never got enqueued.
   //
-  // The harness is still constrained by the Free-plan external subrequest cap,
-  // and scheduled invocations also do GitHub/raw/source/OG fetches. Keep KV
-  // reads low and rely on round-robin so every fallback is eventually checked.
+  // The cap was then kept low for the Worker subrequest limit and left to the
+  // round-robin window. That stopped working once most runs were deferred
+  // (R-026): a deferred run drops the summaries it reads back, so the run that
+  // commits has to read all of them (LL-508).
   const KV_LOOKUP_CAP = Math.max(
     1,
     Number(env.KV_LOOKUP_CAP ?? "20"),
@@ -1631,10 +1634,11 @@ export async function runHarness(
   // cooldown to end before it is merged.
   const coolingFallback = allFallback.filter((e) => summaryRetryCooldownUrls.has(e.url));
   const lookedUpUrls = new Set([...needsKvLookup, ...coolingFallback].map((e) => e.url));
-  // uncheckedFallbackUrls: fallback entries skipped this cron because
+  // uncheckedFallbackUrls: fallback entries skipped this run because
   // allFallback.length > KV_LOOKUP_CAP. We know they're fallbacks (no real
   // summary) even without a KV read, so summary job selection treats them
-  // the same as KV-miss entries.
+  // the same as KV-miss entries. If their summary is already in KV, that job
+  // is a duplicate.
   const uncheckedFallbackUrls = new Set(
     allFallback.filter((e) => !lookedUpUrls.has(e.url)).map((e) => e.url),
   );
@@ -1878,7 +1882,7 @@ export async function runHarness(
   );
   // Merge generated bodies into the sharded storage and enqueue body-less
   // entries. Summary jobs keep priority within the
-  // shared Queue write allowance; body jobs consume only the unused capacity.
+  // shared Queue allowance; body jobs consume only the unused capacity.
   // Identity transfers are persisted even if the Queue is unavailable.
   const bodyGeneratedAt = new Date().toISOString();
   const configuredBodyEnqueueCap = Math.max(
@@ -2852,9 +2856,12 @@ export async function runBodyPipeline(
     const budget = enforceShardedBodiesBudget(merge.payload, retainedEntries, budgetTargetBytes);
 
     // 2) Reserve at most five of the same shared body Queue slots for missing
-    //    chats. These are ordinary body jobs: the consumer writes a fresh
-    //    body+chat cache, but mergeBodies keeps already-published prose intact.
-    //    This is bounded even if an old consumer overwrites the same KV key.
+    //    chats. While new bodies are waiting too, chats get half of the slots
+    //    (rounded down) or those new bodies leave empty, whichever is more, so
+    //    that a small allowance still reaches articles without a body. These
+    //    are ordinary body jobs: the consumer writes a fresh body+chat cache,
+    //    but mergeBodies keeps already-published prose intact. This is bounded
+    //    even if an old consumer overwrites the same KV key.
     let chatRepairBlocked = 0;
     const repairableJobs = [...new Map(
       [...chatRepairCandidates, ...normalCacheMissingChat].map((job) => [job.entry.id, job]),
@@ -2868,14 +2875,20 @@ export async function runBodyPipeline(
           return false;
         }
         return true;
-      });
-    const repairJobs = repairableJobs.slice(0, Math.min(5, enqueueCap));
-    const bodyJobs = selectBodyJobsToEnqueue(
+      })
+      // Chats the last repair did not fix go last. With two slots, two chats that
+      // fail every time would block all the others.
+      .sort((a, b) =>
+        Number(previousChatRepairSet.has(a.entry.id)) - Number(previousChatRepairSet.has(b.entry.id)));
+    const newBodyJobs = selectBodyJobsToEnqueue(
       selection,
       hits,
       publisherContractFingerprint,
-      Math.max(0, enqueueCap - repairJobs.length),
+      enqueueCap,
     );
+    const repairSlots = Math.max(enqueueCap - newBodyJobs.length, Math.floor(enqueueCap / 2));
+    const repairJobs = repairableJobs.slice(0, Math.min(5, repairSlots));
+    const bodyJobs = newBodyJobs.slice(0, enqueueCap - repairJobs.length);
     const toEnqueue = [...bodyJobs, ...repairJobs];
     let enqueued = 0;
     if (toEnqueue.length > 0) {

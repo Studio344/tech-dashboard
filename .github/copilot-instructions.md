@@ -80,6 +80,7 @@
 - **R-026** 収集・大きな JSON 処理・検証・data commit は `.github/workflows/publisher.yml` の Node job だけで行う。`tech-dashboard-harness` は OIDC 検証付き KV / Queue bridge と `/health` だけで、scheduled harness・`cpu_ms`・publish token を戻さない。
   - 開始時の main SHA に固定し、Queue / KV effects は、data 変更時は gate と push の成功後、commit を見送る run は zero-file の final snapshot CAS の成功後だけ flush する。失敗・drift 時は flush しない。
   - 毎時実行、data commit は原則 2 時間 (新着なしは 3 時間) 以上の間隔。自動の full reconcile は `02:17 UTC` 以降の 1 日 1 回だけ (明示の手動実行は可) で、dispatch は `dry_run` と `full_reconcile` を毎回明示する。
+  - commit 間隔か `ENQUEUE_MAX_NEW` を変える時は、要約を読み戻す上限 `KV_LOOKUP_CAP` (175 以上に保つ) も見直す (LL-508)。
   - 実行・commit の間隔、batch 数、Pages 設定、R2 / D1 作成、Worker deploy、shadow 化、cutover はそれぞれ新しい明示承認が必要。incremental の `serve` は hard-disable のまま、本番 deploy は Pages Git Integration の単一経路を保つ。
   - Workers Free の request / CPU、Pages の file 数・build 時間の上限は余裕を残した target で fail-closed にする。entry 単位の生成失敗は 503 にしない。repository secret を増やさない。
 

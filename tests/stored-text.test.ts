@@ -11,8 +11,12 @@ import { normalize } from "../harness/pipeline/normalize.ts";
 import { stripUndecodableChars, stripUndecodableDeep } from "../harness/pipeline/stored-text.ts";
 import { buildArchiveMonthFile } from "../harness/publishers/archive-core.ts";
 import type { NormalizedEntry, RawEntry, SourceDefinition } from "../harness/types.ts";
+import { ARTICLE_CHAT_TURNS, type ArticleChatTurn } from "../worker/src/article-chat.ts";
 import { fetchArticleExcerpt } from "../worker/src/article-excerpt.ts";
+import { mergeBodies, type BodiesPayload } from "../worker/src/bodies-file.ts";
+import { DEPLOYED_ARTICLE_CHAT_REVISION } from "../worker/src/body-cache.ts";
 import { toPublishedIndexEntry } from "../worker/src/index-payload.ts";
+import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
 
 const FFFD = "\uFFFD";
 const LONE_HIGH = "\uD83D";
@@ -182,5 +186,118 @@ describe("stored forms carry no U+FFFD", () => {
     const fetchImpl = (async () =>
       new Response(html, { headers: { "content-type": "text/html" } })) as typeof fetch;
     expect(await fetchArticleExcerpt("https://example.com/sjis", { fetchImpl })).toBeNull();
+  });
+});
+
+/**
+ * Body shards are the other stored text tests/data-schema.test.ts checks for
+ * U+FFFD (bodyJa / bodyEn). mergeBodies is the one place a generated body or
+ * chat enters them.
+ */
+describe("body shard records", () => {
+  const generatedAt = "2026-12-25T09:00:00.000Z";
+  const chatOrigin = {
+    publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+    articleChatRevision: DEPLOYED_ARTICLE_CHAT_REVISION,
+  };
+  const empty: BodiesPayload = { generatedAt: "", count: 0, bodies: {} };
+  const chat = (broken?: string): ArticleChatTurn[] =>
+    Array.from({ length: ARTICLE_CHAT_TURNS }, (_, index) => ({
+      s: index % 2 === 0 ? ("a" as const) : ("b" as const),
+      ja: index === 0 && broken !== undefined ? broken : `発言${index + 1}です。`,
+      en: `Turn ${index + 1} text.`,
+    }));
+
+  it("mergeBodies() stores a new body without U+FFFD or lone surrogates", () => {
+    const merge = mergeBodies(
+      empty,
+      [{
+        id: "x1",
+        bodyJa: `壊れ${FFFD}た本文です。続きの ${FFFD} 文です。`,
+        bodyEn: `A cut emoji ${LONE_HIGH} and a stray ${LONE_LOW}half. The end.`,
+      }],
+      new Set(["x1"]),
+      generatedAt,
+    );
+    expect(merge.added).toBe(1);
+    expect(hasUndecodable(merge.payload)).toBe(false);
+    expect(merge.payload.bodies.x1?.bodyJa).toBe("壊れた本文です。続きの 文です。");
+    expect(merge.payload.bodies.x1?.bodyEn).toBe("A cut emoji and a stray half. The end.");
+  });
+
+  it("mergeBodies() judges completeness on the cleaned text", () => {
+    // Only the trailing U+FFFD made this look unfinished; without it the body
+    // ends in a full stop and is a real body.
+    const finished = mergeBodies(
+      empty,
+      [{ id: "x1", bodyJa: `本文です。${FFFD}`, bodyEn: `Body text.${FFFD}` }],
+      new Set(["x1"]),
+      generatedAt,
+    );
+    expect(finished.payload.bodies.x1).toMatchObject({ bodyJa: "本文です。", bodyEn: "Body text." });
+
+    // Nothing but undecodable characters is not a body.
+    const garbage = mergeBodies(
+      empty,
+      [{ id: "x1", bodyJa: FFFD.repeat(40), bodyEn: FFFD.repeat(40) }],
+      new Set(["x1"]),
+      generatedAt,
+    );
+    expect(garbage.added).toBe(0);
+    expect(garbage.payload.bodies.x1).toBeUndefined();
+  });
+
+  it("mergeBodies() cleans a chat stored with a new body and one grafted onto an existing body", () => {
+    const fresh = mergeBodies(
+      empty,
+      [{ id: "x1", bodyJa: "新しい本文。", bodyEn: "New body.", chat: chat(`発言${FFFD}です。`), ...chatOrigin }],
+      new Set(["x1"]),
+      generatedAt,
+    );
+    expect(fresh.payload.bodies.x1?.chat).toHaveLength(ARTICLE_CHAT_TURNS);
+    expect(fresh.payload.bodies.x1?.chat?.[0]?.ja).toBe("発言です。");
+    expect(hasUndecodable(fresh.payload)).toBe(false);
+
+    const stored = { bodyJa: "既存の本文。", bodyEn: "Existing body.", model: "m", generatedAt };
+    const grafted = mergeBodies(
+      { generatedAt, count: 1, bodies: { x1: stored } },
+      [{ id: "x1", bodyJa: "別の本文。", bodyEn: "Other body.", chat: chat(`発言${LONE_HIGH}です。`), ...chatOrigin }],
+      new Set(["x1"]),
+      generatedAt,
+    );
+    expect(grafted.payload.bodies.x1?.chat?.[0]?.ja).toBe("発言です。");
+    expect(grafted.payload.bodies.x1?.bodyJa).toBe(stored.bodyJa);
+    expect(hasUndecodable(grafted.payload)).toBe(false);
+  });
+
+  it("mergeBodies() drops a chat whose turn is empty once cleaned, and keeps the body", () => {
+    const merge = mergeBodies(
+      empty,
+      [{ id: "x1", bodyJa: "新しい本文。", bodyEn: "New body.", chat: chat(FFFD.repeat(3)), ...chatOrigin }],
+      new Set(["x1"]),
+      generatedAt,
+    );
+    expect(merge.added).toBe(1);
+    expect(merge.payload.bodies.x1?.bodyJa).toBe("新しい本文。");
+    expect(merge.payload.bodies.x1?.chat).toBeUndefined();
+  });
+
+  it("mergeBodies() leaves clean input and records already stored exactly as they were", () => {
+    const stored = { bodyJa: `既存${FFFD}の本文。`, bodyEn: "Existing body.", model: "m", generatedAt };
+    const incoming = { id: "x2", bodyJa: "きれいな本文 😀。", bodyEn: "Clean body 😀.", model: "m2", cachedAt: generatedAt };
+    const merge = mergeBodies(
+      { generatedAt, count: 1, bodies: { x1: stored } },
+      [incoming],
+      new Set(["x1", "x2"]),
+      generatedAt,
+    );
+    // Existing data is not rewritten by this guard.
+    expect(merge.payload.bodies.x1).toBe(stored);
+    expect(merge.payload.bodies.x2).toEqual({
+      bodyJa: incoming.bodyJa,
+      bodyEn: incoming.bodyEn,
+      model: "m2",
+      generatedAt,
+    });
   });
 });

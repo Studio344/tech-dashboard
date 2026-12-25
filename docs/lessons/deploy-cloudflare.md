@@ -142,11 +142,6 @@
 - **対策**: 各objectは60秒request timeoutを維持したまま、transient errorだけを最大3回、1秒/2秒backoffで再試行する。retry回数と対象keyをbounded logへ出し、4xx contract rejection、metadata不一致、digest/byte mismatchは再試行せずfail-closedにする。
 - **教訓**: immutable/content-addressed writeの大規模fan-outでは、永続的なcontract failureと一過性transport/storage failureを分離する。冪等性が証明できる単位だけを小さい固定回数で再試行し、全job retryや無制限backoffへ広げない。成功済みobjectとactivation pointerを分離しておけば、失敗時もpartial cutoverせず安全に再実行できる。
 
-1. 作業中の「想定外の挙動」「ユーザーからの行動修正フィードバック」「ツール失敗の根本原因」を都度メモする。
-2. タスク完了の **前** に、本ファイルの `📚 Lessons Learned` へ LL-XXX として追記する。恒久ルール化すべきものは `🚨 絶対ルール` に R-XXX として昇格する。
-3. 古くなった LL/R は更新または削除する（誤情報を残さない）。
-4. 追記・更新は **コード修正と同一 commit** に含める（persona §8.1 の 3 点セットと同じ）。
-
 ### LL-493: bridge-last rolloutの事前gateへ新版Publisherの実処理結果を要求しない
 - **事象**: 旧consumer drainの代替安全条件へ、新版cacheから本番sidecarへ6発言がgraftされたread-backをmain merge前の必須条件として置きかけた。
 - **根本原因**: R-027のbridge-last順序では、旧bridgeが新版Publisherのfingerprintを拒否する。main mergeと別承認のbridge置換が終わる前は新版jobを処理できず、post-releaseの実結果をpre-mergeに要求すると達成不能な循環gateになる。1 runのbounded repair telemetryも全件進捗の証拠ではない。

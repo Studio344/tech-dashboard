@@ -94,11 +94,17 @@ describe("lesson checks", () => {
   it("detects the independently written violations", () => {
     expect(existsSync(HOLDOUT_PATH)).toBe(true);
     const holdout = JSON.parse(readFileSync(HOLDOUT_PATH, "utf8")) as Array<{ id: string; sample: Sample }>;
-    const missed = holdout.filter(({ id, sample }) => {
-      const candidates = rules.filter((rule) => rule.id === id);
-      return !candidates.some((rule) => detects(rule, sample));
+    // A sample whose anchor is gone throws. List it like a miss, so that one
+    // stale sample does not hide the others.
+    const missed = holdout.flatMap(({ id, sample }) => {
+      try {
+        const found = rules.some((rule) => rule.id === id && detects(rule, sample));
+        return found ? [] : [`${id} ${sample.path}: not detected`];
+      } catch (error) {
+        return [`${id} ${(error as Error).message}`];
+      }
     });
     console.info(`[lessons] holdout detection ${holdout.length - missed.length}/${holdout.length}`);
-    expect(missed.map(({ id, sample }) => `${id} ${sample.path}`)).toEqual([]);
+    expect(missed).toEqual([]);
   }, 30_000);
 });

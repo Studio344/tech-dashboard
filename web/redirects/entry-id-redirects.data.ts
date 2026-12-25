@@ -2,9 +2,9 @@
 
 export const ENTRY_ID_REDIRECTS_SOURCE = {
   "ref": "origin/main",
-  "sha": "ff8846b9e0ef96208ad5ec581638125482f28d76",
+  "sha": "489e61802746b72825e58affc09b0982d0c523e7",
   "since": "2026-05-07",
-  "indexCommits": 2838
+  "indexCommits": 2854
 } as const;
 
 export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url: string }>> = {
@@ -44,9 +44,17 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "06c9d7eb97b7a261",
     "url": "blog.github.com/ai-and-ml/github-copilot/how-to-use-evals-to-make-github-copilot-more-effective"
   },
+  "0aef2c5ece459942": {
+    "to": "039a7468a772207d",
+    "url": "openai.com/index/introducing-gpt-5-2-codex"
+  },
   "0c4b4609362400a0": {
     "to": "07bc15a2a10b8b32",
     "url": "openai.com/index/next-generation-game-development"
+  },
+  "0cd00164af7c74d4": {
+    "to": "419e48626e1f605b",
+    "url": "openai.com/index/openai-amd-strategic-partnership"
   },
   "0cf2083f1222dc5a": {
     "to": "6434478feb881825",
@@ -140,6 +148,14 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "5b6e3a91dabb9e3c",
     "url": "zenn.dev/yamadatt/articles/20260623-sakana-fugu-trial"
   },
+  "1e0e4cd70f48d7e0": {
+    "to": "45bb052344610ea6",
+    "url": "openai.com/index/gpt-5-1-for-developers"
+  },
+  "1e10239ce68eed48": {
+    "to": "4a95cbecd0b05dd1",
+    "url": "openai.com/global-affairs/learning-accelerator"
+  },
   "1f4d46606f9e7e69": {
     "to": "f7709e3f76e02fc1",
     "url": "zenn.dev/kenjiigarashi/articles/249737952f0171"
@@ -228,6 +244,14 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "d35b1519a8640dbf",
     "url": "qiita.com/yoku_nete_yoku_taberu/items/6f8f5e2c734162131fc3"
   },
+  "2fd4281214cc68f3": {
+    "to": "f894045145c129b0",
+    "url": "openai.com/index/gpt-oss-model-card"
+  },
+  "3048bfe7b71ce45c": {
+    "to": "5971d93ecc9f3f10",
+    "url": "openai.com/index/scaling-ai-for-everyone"
+  },
   "31ff0a3c28735354": {
     "to": "c52bf34e8e57095a",
     "url": "qiita.com/leomarokun/items/0c27c41c21259d300393"
@@ -256,6 +280,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "55a96b1198c1e231",
     "url": "github.blog/ai-and-ml/generative-ai/agent-pull-requests-are-everywhere-heres-how-to-review-them"
   },
+  "35a20c28fc2e653b": {
+    "to": "abe14edb7328d833",
+    "url": "openai.com/index/introducing-gpt-5"
+  },
   "367290208939518b": {
     "to": "fa91af45787dd3ac",
     "url": "openai.com/index/daybreak-securing-the-world"
@@ -263,6 +291,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "3698b552f450b37b": {
     "to": "c7d0360a5c6d234c",
     "url": "qiita.com/ishizakahiroshi/items/6821655d5af59a32e50c"
+  },
+  "3915b6029762e6ca": {
+    "to": "4322e0a04a2f2f18",
+    "url": "openai.com/index/introducing-agentkit"
   },
   "392ba8337e062d06": {
     "to": "cac3cc7ed5215b0b",
@@ -276,6 +308,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "a1ad21a344a26aa4",
     "url": "qiita.com/quotidia/items/aa6018b15dba0ed1ec62"
   },
+  "3b10f106cc2e0017": {
+    "to": "27cabb53eb17097e",
+    "url": "openai.com/index/gpt-5-1"
+  },
   "3b5f099ed4c45dd8": {
     "to": "071616418be82625",
     "url": "openai.com/index/k-12-educators-practical-skills"
@@ -287,6 +323,14 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "3c856e14c2cee86b": {
     "to": "15ce9ca6b6a57fe4",
     "url": "qiita.com/EitaroSeta/items/93b9ace3094d222c6b4a"
+  },
+  "3d60d1867fe19804": {
+    "to": "0b0d7410cdf9c563",
+    "url": "openai.com/index/deployment-simulation"
+  },
+  "3d693bd7f6080166": {
+    "to": "c4b5d6688c513842",
+    "url": "openai.com/index/introducing-apps-in-chatgpt"
   },
   "3e5e727e385d3f8c": {
     "to": "93db8516427cde42",
@@ -303,6 +347,14 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "3f37decf3b63071e": {
     "to": "58238e1296cd7ef6",
     "url": "zenn.dev/sonicmoov/articles/63a6ae419db43a"
+  },
+  "3f6a86e314b73f53": {
+    "to": "ef95479cb08886f4",
+    "url": "openai.com/index/gpt-5-system-card"
+  },
+  "410b73ceade64a88": {
+    "to": "0de62cceb219a202",
+    "url": "openai.com/index/hello-gpt-4o"
   },
   "413130c4bc9704a2": {
     "to": "d015d2e8e0f35f72",
@@ -392,9 +444,17 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "c1a202d98cf03f4c",
     "url": "blog.github.com/ai-and-ml/github-copilot/how-to-choose-the-next-safe-step-in-application-modernization"
   },
+  "5106599d18bfb9d0": {
+    "to": "c16d8c444c2a4f2f",
+    "url": "openai.com/index/five-new-stargate-sites"
+  },
   "51249bc7bb86d3d9": {
     "to": "aa8320a5789c7548",
     "url": "openai.com/index/market-beyond-your-means"
+  },
+  "526bca9f39042368": {
+    "to": "a025182abffce511",
+    "url": "openai.com/index/introducing-gpt-5-4-mini-and-nano"
   },
   "5379a7284808af16": {
     "to": "02ebf69d607fa22e",
@@ -407,6 +467,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "569fc3e078bdf317": {
     "to": "7bed20f42f96d7b0",
     "url": "github.blog/ai-and-ml/github-copilot/better-tools-made-copilot-code-review-worse-heres-how-we-actually-improved-it"
+  },
+  "5716d5642331846f": {
+    "to": "2e62a5fb1b7afb28",
+    "url": "openai.com/index/improving-health-intelligence-in-chatgpt"
   },
   "5a2d819181fce7fc": {
     "to": "19b6dcac1a640d8e",
@@ -460,6 +524,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "1590ff0a5ae6a287",
     "url": "blog.github.com/ai-and-ml/how-github-copilot-fusion-picks-a-model-and-other-questions-from-github-copilot-day"
   },
+  "67f19d9b7f3dedda": {
+    "to": "5876030d22f52975",
+    "url": "openai.com/index/introducing-gpt-realtime"
+  },
   "693734ba6164934a": {
     "to": "746710df5f7c56a9",
     "url": "openai.com/academy/codex-plugins-and-skills"
@@ -476,6 +544,14 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "fd77f4b301df5a17",
     "url": "zenn.dev/a1221/articles/ai-rules-generator-introduction"
   },
+  "6a426fe92cf44696": {
+    "to": "da78028046f079dd",
+    "url": "openai.com/index/gpt-5-3-codex-system-card"
+  },
+  "6b24a011de8546cb": {
+    "to": "e0b0ffefbb1cf177",
+    "url": "openai.com/index/amazon-partnership"
+  },
   "6becde8661f98efb": {
     "to": "435d8fb94b601d80",
     "url": "qiita.com/aktsmm/items/275d0084a7da045aaeb0"
@@ -487,6 +563,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "6d4a270fe2c9b0e0": {
     "to": "ced334a97a1cc925",
     "url": "qiita.com/visualbuildme/items/56619319dd04948d7e60"
+  },
+  "6de1e9ed2fbc4f5e": {
+    "to": "674280dc89bd1d97",
+    "url": "openai.com/index/codex-now-generally-available"
   },
   "6e464f21a4b1a474": {
     "to": "3498c7c37e40ce0c",
@@ -560,6 +640,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "a5b2df02cccb73ff",
     "url": "qiita.com/puppyhawk/items/0f2ea99fb02d28da93ad"
   },
+  "7aab28410d3b602b": {
+    "to": "3781118b991c826c",
+    "url": "openai.com/index/introducing-gpt-5-2"
+  },
   "7ae8d8b105d7ca20": {
     "to": "aa501d3dab433baa",
     "url": "github.blog/ai-and-ml/github-copilot/github-recognized-as-a-leader-in-the-gartner-magic-quadrant-for-enterprise-ai-coding-agents-for-the-third-year-in-a-row"
@@ -576,9 +660,17 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "88604715e73f2ef3",
     "url": "openai.com/index/testing-ads-in-chatgpt"
   },
+  "7cf65d86465dec5a": {
+    "to": "b2aeb9e0a2458f75",
+    "url": "openai.com/index/introducing-gpt-5-for-developers"
+  },
   "7e4ea8591dc24218": {
     "to": "2f7e247a7d4e96d4",
     "url": "openai.com/index/introducing-b2b-signals"
+  },
+  "7ef19bfafdcada94": {
+    "to": "e3299246bd92b097",
+    "url": "openai.com/index/introducing-gpt-oss"
   },
   "7f153ba7cb5120a7": {
     "to": "0d46206059b93d21",
@@ -636,9 +728,17 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "0086b01994d29056",
     "url": "zenn.dev/minedia/articles/2026-05-25-ai-consumer-panel-digital-twin"
   },
+  "874c998d10e7bad7": {
+    "to": "34abd5cd788a9a77",
+    "url": "openai.com/index/sora-2-system-card"
+  },
   "884c4982c205fc98": {
     "to": "4a9d556487aa9a3b",
     "url": "openai.com/index/cybersecurity-in-the-intelligence-age"
+  },
+  "88bb9f86c040befd": {
+    "to": "57ab6ea60aa8fec6",
+    "url": "openai.com/index/stargate-advances-with-partnership-with-oracle"
   },
   "890bba2c1f9331b9": {
     "to": "c6bea13f03b08267",
@@ -659,6 +759,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "8cdede971d97f330": {
     "to": "93c5b99364b12c73",
     "url": "qiita.com/shingo_tada/items/b74b43924b1f3f475798"
+  },
+  "8d698b13e6c5d25a": {
+    "to": "3b0c8b1e780bab96",
+    "url": "openai.com/index/sora-2"
   },
   "8d8909c11667b60c": {
     "to": "ea228a44265eb9d9",
@@ -683,6 +787,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "939a328ce39f3c27": {
     "to": "f7709e3f76e02fc1",
     "url": "zenn.dev/kenjiigarashi/articles/249737952f0171"
+  },
+  "98b07c780f94cbb7": {
+    "to": "cacd29c8084b54ee",
+    "url": "openai.com/index/introducing-stargate-norway"
   },
   "98b6d8ed63a96316": {
     "to": "f51884b3b28d7cd8",
@@ -716,6 +824,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "df55124286315754",
     "url": "github.blog/ai-and-ml/github-copilot/beyond-code-generation-a-developers-guide-to-agentic-engineering"
   },
+  "9c950e309ba7defd": {
+    "to": "07d7016d3e74f2e5",
+    "url": "openai.com/index/mrc-supercomputer-networking"
+  },
   "9eb4ab95dfb804c7": {
     "to": "c4c1018ae834ae55",
     "url": "github.blog/ai-and-ml/github-copilot/how-to-bring-your-software-delivery-workflow-into-github-with-agent-apps"
@@ -739,6 +851,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "a2e70efe0c832a30": {
     "to": "d814af4e3c8c23d4",
     "url": "zenn.dev/chimao222/articles/ai-dev-copilot-app-jetbrains-20260801"
+  },
+  "a3b557de42638604": {
+    "to": "9dff56a8278cee24",
+    "url": "openai.com/index/introducing-life-sci-bench"
   },
   "a438734bbf44c7a0": {
     "to": "dcbd42062143cc5f",
@@ -772,6 +888,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "2153aacf510eba4a",
     "url": "qiita.com/kinamocchi_tech/items/a05fc8a783b969c45315"
   },
+  "ab6933b8b4b64dd8": {
+    "to": "c046c76ac9c42002",
+    "url": "openai.com/index/introducing-openai-partner-network"
+  },
   "ada2dbd15a65e4ea": {
     "to": "ea8a203a37ea8885",
     "url": "openai.com/index/delivering-low-latency-voice-ai-at-scale"
@@ -779,6 +899,14 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "aefca50e8b5b6785": {
     "to": "97bbb882ab6a677b",
     "url": "zenn.dev/ju571n/articles/ai-agent-config-attack-surface"
+  },
+  "af58193a4eeed442": {
+    "to": "7e8199c202ca8536",
+    "url": "openai.com/index/diagnose-rare-childhood-diseases"
+  },
+  "af98c1b17cd55130": {
+    "to": "77dfbd693e3c80b9",
+    "url": "openai.com/index/enhancing-news-in-chatgpt-with-the-atlantic"
   },
   "afbaecb5150b4928": {
     "to": "34cabe08a65c3236",
@@ -796,6 +924,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "2023da006e121a3e",
     "url": "openai.com/business/guides-and-resources/how-enterprises-are-scaling-ai"
   },
+  "b20093ded9ee84cb": {
+    "to": "773e3f0e1755702d",
+    "url": "openai.com/index/gpt-5-2-for-science-and-math"
+  },
   "b26ff7b1e729f887": {
     "to": "94600ddd1be1a466",
     "url": "openai.com/index/surprising-agent-behavior-in-eim1"
@@ -807,6 +939,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "b37cdcb52b0aca51": {
     "to": "aca4e95acc180126",
     "url": "zenn.dev/mavericks/articles/5c0afc418be18d"
+  },
+  "b4028af50114b19c": {
+    "to": "b063078a32abf943",
+    "url": "openai.com/index/gpt-5-first-look"
   },
   "b4b88af6e35acacd": {
     "to": "c262c1e3671794ea",
@@ -828,6 +964,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "25ae8f6a7898db73",
     "url": "blog.github.com/engineering/engineering-principles/building-the-agent-host-protocol-for-sessions-that-continue-across-devices"
   },
+  "b94dc19c0d622cff": {
+    "to": "0fd5d62a025995b1",
+    "url": "openai.com/index/introducing-chatgpt-atlas"
+  },
   "bc4d287bb5ae08d5": {
     "to": "ad80ea19940150e1",
     "url": "openai.com/index/hp-frontier-partnership"
@@ -840,9 +980,25 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "99109e731f731cd5",
     "url": "zenn.dev/yamato_snow/articles/llm-as-judge-debugging"
   },
+  "bd3f6d1d8f9df23d": {
+    "to": "cb12abfe87e1cbfe",
+    "url": "openai.com/index/announcing-the-stargate-project"
+  },
   "bde879815d559e22": {
     "to": "231f2aed4e89a534",
     "url": "blog.github.com/ai-and-ml/github-copilot/these-are-the-copilot-skills-github-employees-use-every-day"
+  },
+  "be02256d49a8338a": {
+    "to": "08cca3995c357aea",
+    "url": "openai.com/index/disney-sora-agreement"
+  },
+  "c019696b54c7f847": {
+    "to": "84bd25754110702a",
+    "url": "openai.com/index/next-chapter-of-microsoft-openai-partnership"
+  },
+  "c0eb32321288194e": {
+    "to": "d063cddb05b816ee",
+    "url": "openai.com/index/introducing-gpt-5-4"
   },
   "c142742fd3de0389": {
     "to": "bd230bb927187dcd",
@@ -900,13 +1056,29 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "0d00ecd4c9f0695f",
     "url": "openai.com/index/managing-ai-investments-in-agentic-era"
   },
+  "c8e89fd43ccdf296": {
+    "to": "f0ccb06092cfba17",
+    "url": "openai.com/index/openai-grove"
+  },
+  "c9093614bdc216d8": {
+    "to": "512fe2bc8682b938",
+    "url": "openai.com/index/openai-nvidia-systems-partnership"
+  },
   "c9a19b13917f0157": {
     "to": "ba8e392e1baa3233",
     "url": "blog.github.com/open-source/maintainers/the-best-things-in-open-source-are-built-together"
   },
+  "c9a4fe1a54dac0f3": {
+    "to": "03e18a60e12b4960",
+    "url": "openai.com/index/aws-and-openai-partnership"
+  },
   "c9ce376b0b582fe7": {
     "to": "9ea039800e3cd2f5",
     "url": "zenn.dev/acntechjp/articles/feb79f5abbe462"
+  },
+  "ca9c8a296763f62f": {
+    "to": "8244ac15c6f11171",
+    "url": "openai.com/index/people-first-ai-fund-grantees"
   },
   "cb4f638784301c3b": {
     "to": "f9c5095dcdcc7bb0",
@@ -992,6 +1164,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "c3242eb99cc5f08b",
     "url": "github.blog/ai-and-ml/github-copilot/how-we-make-ai-coding-more-cost-efficient-without-sacrificing-task-quality"
   },
+  "dd6376fd825fcc6a": {
+    "to": "c43b6830a36b86a0",
+    "url": "openai.com/index/introducing-gpt-5-3-codex"
+  },
   "dd7f10d15d4ab5b4": {
     "to": "b0f03583222c338b",
     "url": "netflixtechblog.com/the-evolution-of-cassandra-data-movement-at-netflix-6e13329c80a1"
@@ -1007,6 +1183,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "e0ae7309867a4a59": {
     "to": "4fab3ffc908850a0",
     "url": "openai.com/academy/codex-automations"
+  },
+  "e33bf3a3ad2ef65d": {
+    "to": "b27cd2b72358d16f",
+    "url": "openai.com/index/buy-it-in-chatgpt"
   },
   "e3c4adf9b84366c4": {
     "to": "bbbde5bf2fbb0faa",
@@ -1092,9 +1272,17 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
     "to": "6ee6eacc69d2e60c",
     "url": "openai.com/index/chatgpt-enterprise-spend-controls"
   },
+  "f5ccee0c5c2b3c1c": {
+    "to": "aed0c3653dbd1180",
+    "url": "openai.com/index/openai-and-broadcom-announce-strategic-collaboration"
+  },
   "f60a9e6c0d68bb13": {
     "to": "4874a18392507e5f",
     "url": "github.blog/ai-and-ml/github-copilot/from-one-off-prompts-to-workflows-how-to-use-custom-agents-in-github-copilot-cli"
+  },
+  "f612505288b62a2a": {
+    "to": "850c3ca0372aec5d",
+    "url": "openai.com/index/providing-chatgpt-to-the-entire-us-federal-workforce"
   },
   "f61d462d7b94a554": {
     "to": "5df3c5278cb076a0",
@@ -1107,6 +1295,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "f8fd4e988b2e85bf": {
     "to": "2715abfc214c8491",
     "url": "zenn.dev/tkpurine/articles/local-llm-study-003-gemma-vs-ornith"
+  },
+  "f988cf0e41ae51a1": {
+    "to": "737504b1d62e16dd",
+    "url": "openai.com/index/march-funding-updates"
   },
   "f9a75264c77b061c": {
     "to": "d05e499602bb056e",

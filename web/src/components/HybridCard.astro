@@ -37,6 +37,8 @@ import { effectiveImportance } from "../lib/release-signal.ts";
 import { entryDestination, EXTERNAL_ENTRY_REL } from "../lib/entry-destination.ts";
 import { sourceLabel } from "../lib/source-meta.ts";
 import { SOURCE_TYPE_LABEL, cardSpan, coverPattern, hasUsablePhoto } from "../lib/hybrid-design.ts";
+import { cardExpandedSummary } from "../lib/article-analysis.ts";
+import { bodyForEntry } from "../lib/bodies.ts";
 import LanguageFallbackBadge from "./LanguageFallbackBadge.astro";
 import ExternalLinkHint from "./ExternalLinkHint.astro";
 import ArticleShare from "./ArticleShare.astro";
@@ -62,8 +64,15 @@ const catInitial = catMeta?.initial ?? entry.category.slice(0, 2);
 
 const titleJa = titleForLangWithFallback(entry, "ja");
 const titleEn = titleForLangWithFallback(entry, "en");
-const summaryJa = summaryForLangWithFallback(entry, "ja");
-const summaryEn = summaryForLangWithFallback(entry, "en");
+// An importance-3 card with a stage-2 record shows its longer summary (both
+// languages exist by contract, so no language fallback applies to it).
+const expandedSummary = cardExpandedSummary(importance, bodyForEntry(entry));
+const summaryJa = expandedSummary
+  ? { text: expandedSummary.ja, fallbackLang: undefined }
+  : summaryForLangWithFallback(entry, "ja");
+const summaryEn = expandedSummary
+  ? { text: expandedSummary.en, fallbackLang: undefined }
+  : summaryForLangWithFallback(entry, "en");
 const hasSummary = Boolean(summaryJa.text || summaryEn.text);
 const typeLabel = SOURCE_TYPE_LABEL[entry.sourceType];
 const rel = relativeTime(entry.publishedAt, now);
@@ -96,6 +105,7 @@ const queueCopy = summaryQueueCardCopy(summaryQueue.state);
   data-archive-tier={entry.archiveTier}
   data-card-kind={photo ? "photo" : "cover"}
   data-importance-level={String(importance)}
+  data-summary-length={expandedSummary ? "long" : undefined}
   data-pagefind-body
   style={`--c:${catColor}`}
 >

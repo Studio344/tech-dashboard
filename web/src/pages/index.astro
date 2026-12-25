@@ -153,6 +153,14 @@ const homeJsonLd = {
   <Fragment slot="head">
     <link rel="alternate" type="application/rss+xml" title={MAJOR_RSS_FEED.title} href={MAJOR_RSS_FEED.href} />
     <script type="application/ld+json" set:html={serializeJsonLd(homeJsonLd)} />
+    {/* The lead photo is the LCP element only where it is the large left
+        half of the lead (>720px). There it is preloaded from the head at high
+        priority. On phones it is a 100px thumbnail and the lead's text is the
+        LCP element, so the photo must not compete with the render-blocking
+        stylesheets: no preload, and the image tag carries no fetchpriority. */}
+    {feat && isLeadPhoto(feat) && (
+      <link rel="preload" as="image" href={feat.image!.src} fetchpriority="high" media="(min-width: 721px)" />
+    )}
   </Fragment>
   <section class="banner">
     <div class="banner-bg-grid"></div>
@@ -409,7 +417,6 @@ const homeJsonLd = {
                 src={featImg}
                 alt={feat.image?.alt || feat.title}
                 loading="eager"
-                fetchpriority="high"
                 decoding="async"
                 onerror="this.closest('.featured-thumb')?.classList.add('failed')"
               />

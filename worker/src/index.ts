@@ -31,6 +31,7 @@ import {
 } from "../../harness/pipeline/source-grounding.ts";
 import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
 import { summarizeEditorialReadiness } from "../../harness/pipeline/editorial-readiness.ts";
+import { detectEventBundles } from "../../harness/pipeline/event-bundles.ts";
 import { applyDeterministicContentFallback } from "./content-fallback.ts";
 import { indexSizeWarning, toPublishedIndexEntry } from "./index-payload.ts";
 import { selectIndexEntries } from "./source-selection.ts";
@@ -50,7 +51,12 @@ import {
   type SummaryJob,
   type SummaryJobBatch,
 } from "./summary-queue.ts";
-import { readSummaryFailures, SUMMARIZER_ISSUE_KEY } from "./summary-cooldown.ts";
+import {
+  countSummaryFailures,
+  readSummaryFailures,
+  SUMMARIZER_ISSUE_KEY,
+  type SummaryFailureCounts,
+} from "./summary-cooldown.ts";
 import { type BodyJob } from "./body-generate.ts";
 import { editorialStage2Request } from "./editorial-stage2.ts";
 import {
@@ -402,14 +408,25 @@ export function recentRetryCooldownUrls(
   return new Set(readSummaryFailures(issue, nowMs, cooldownMs).map(({ url }) => url));
 }
 
-async function readSummaryRetryCooldownUrls(env: PublisherEnv): Promise<Set<string>> {
+/**
+ * One read of the summarizer's failure marker: the URLs to keep out of this
+ * run's enqueue, and the failure counts for `health.summaryFailures`. The
+ * counts are null when the marker could not be read: unknown is not zero.
+ */
+async function readSummaryFailureMarker(
+  env: PublisherEnv,
+): Promise<{ cooldownUrls: Set<string>; failures: SummaryFailureCounts | null }> {
   const cooldownMs = Number(env.SUMMARY_RETRY_COOLDOWN_MS ?? DEFAULT_SUMMARY_RETRY_COOLDOWN_MS);
   try {
     const issue = await env.SUMMARY_CACHE.get<unknown>(SUMMARIZER_ISSUE_KEY, "json");
-    return recentRetryCooldownUrls(issue, Date.now(), Number.isFinite(cooldownMs) ? cooldownMs : 0);
+    const nowMs = Date.now();
+    return {
+      cooldownUrls: recentRetryCooldownUrls(issue, nowMs, Number.isFinite(cooldownMs) ? cooldownMs : 0),
+      failures: countSummaryFailures(issue, nowMs),
+    };
   } catch (err) {
     console.warn(`[worker] summarizer retry cooldown read failed: ${err}`);
-    return new Set();
+    return { cooldownUrls: new Set(), failures: null };
   }
 }
 
@@ -1623,7 +1640,13 @@ export async function runHarness(
   );
   const summarySelectionNowMs = Date.now();
   const allFallback = sorted.filter(needsGeneratedContent);
-  const summaryRetryCooldownUrls = await readSummaryRetryCooldownUrls(env);
+  const { cooldownUrls: summaryRetryCooldownUrls, failures: summaryFailures } =
+    await readSummaryFailureMarker(env);
+  if (summaryFailures && summaryFailures.total > 0) {
+    console.log(
+      `[worker] summary failures in the last ${summaryFailures.windowHours}h: retry=${summaryFailures.retry} rejected=${summaryFailures.rejected} deadLettered=${summaryFailures.deadLettered}`,
+    );
+  }
   // Cooling URLs keep their places in this window. Other entries in their
   // place would turn up more stored summaries, and the Queue slots that saves
   // would go to body jobs, which cost more than a summary.
@@ -1967,6 +1990,15 @@ export async function runHarness(
       + ` heldNewWithoutGrounding=${editorialReadiness.gateShadow.heldNewEntriesWithoutGrounding}`
       + ` complete=${editorialReadiness.all.complete}/${editorialReadiness.all.total}`,
   );
+  // Stage 3 shadow (docs/09-editorial-quality-plan.md 5.3): list the articles
+  // that report the same thing. Nothing is merged; every entry stays as it is.
+  const eventBundles = detectEventBundles(finalEntries, Date.now());
+  console.log(
+    `[worker] event bundles (${eventBundles.stage}): compared=${eventBundles.compared}`
+      + ` bundles=${eventBundles.bundles} duplicate=${eventBundles.duplicateBundles}`
+      + ` sameEvent=${eventBundles.sameEventBundles} surplus=${eventBundles.surplusEntries}`
+      + ` oversize=${eventBundles.oversizeGroups}`,
+  );
   const health = {
     lastRunAt: new Date().toISOString(),
     batchIndex: batchIndex + 1,
@@ -1981,6 +2013,9 @@ export async function runHarness(
     fallbackTotal,
     fallbackPercent,
     editorialReadiness,
+    eventBundles,
+    // Absent, not zero, when the summarizer's marker could not be read.
+    ...(summaryFailures ? { summaryFailures } : {}),
     kvLookupCap: KV_LOOKUP_CAP,
     kvLookupCount: needsKvLookup.length,
     queueMode,

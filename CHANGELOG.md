@@ -14,12 +14,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 追加
 
-- 要約・本文・記事対話の生成を Anthropic Claude API (`claude-opus-5-5`) だけで行うようにしました。GitHub Copilot 経由の呼び出し、Copilot 用の認証スクリプト (`auth:setup` / `auth:rotate` / `auth:device`) とモデル確認 (`worker:models`) は廃止しました。各 Queue consumer には `ANTHROPIC_API_KEY` secret が必須で、未登録の間は job が明示エラーで retry し、consumer の `/health` が `ok: false` と `configError` を返します。モデル設定は `claude-` で始まる ID だけを受け付けます。
-- Worker 3 本 (`tech-dashboard-summarizer`、`tech-dashboard-body`、`tech-dashboard-harness`) の deploy と `ANTHROPIC_API_KEY` の登録を、手動実行専用の GitHub Actions「Deploy Workers」から行えるようにしました。フォークからの PR や通常の push では動かず、secret は保護ルール付きの environment `cloudflare-production` に置きます。
-- 要約が届かないときの切り分け用に、手動実行専用の読み取り診断 GitHub Actions「Diagnose Cloudflare」を追加しました。summary Queue と DLQ の滞留、KV の日別書き込み数 (無料枠の 1,000/日との比較)、summarizer と bridge の実行 status、summarizer のログを読み、Step Summary に結果と判定を出します。Cloudflare 側は何も書き換えません。token の権限が足りない項目は、その項目だけ `FAILED` と理由を表示します。
 - 要約の生成に使ったトークン数と、その結果を記録して集計できるようにしました。自動検証に通らなかった要約や途中で切れた回答は、保存されなくてもトークンを使いますが、その量を確かめる方法がありませんでした。要約 Worker (`tech-dashboard-summarizer`) が Queue の配信 1 回ごとに 1 件の構造化ログ (`event: "summary-usage.v1"`) を Workers Logs に残し、GitHub Actions「Diagnose Cloudflare」が Step Summary に、結果ごとの件数、種類・モデル・日 (UTC) ごとのトークン数、保存されなかった回答に使った割合とその理由、その回答にトークンを多く使った記事を出します。使用量が返らなかった呼び出しがあるなど、合計が実際より少ない可能性があるときは、その理由も出します。この記録のために API 呼び出しや KV への読み書きは増やしておらず、プロンプト、モデル、再試行の動きも変えていません。本文と記事対話 (`tech-dashboard-body`)、ローカルの収集とバックフィルは、まだ記録していません。見方は README の「要約生成のトークン使用量」にあります。`worker/src/**` と `worker-summarizer/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。release の時点で生成済みでもサイトのデータに未反映の要約と本文は 1 回作り直しになるため、未反映が最も少ない data commit の直後に release を始めてください。`health.summaryQueueBacklog` と `health.bodyBacklog` が減るのを待つ必要はありません (読み戻しの上限を直すまで減りにくく、その修正もこの release に入ります。下の「修正」)。
-- 主要情報の汎用的な新着追跡として、Node Publisherが初回は既存記事を基準点にし、以後の要約済み実効重要度 High (3/3) だけを月別append-only履歴と単調増加cursorへ記録するようにしました。JSON manifestと月別履歴は`/updates/`（cursorは初期値`"0"`を含む10進文字列）、RSSは最新100eventを`/rss/major.xml`で配信します。SEO向けnoindexは閲覧可能記事の追跡を止めません。外部サービスへの自動投稿はまだ有効化していません。
-- 記事詳細、Timeline・Knowledge の記事カード、Home の Spotlight にシェア操作を追加しました。コンパクトな Top 3・Ticker・一覧行は記事詳細から共有できます。利用可能な端末では共有シートを開き、非対応時は表示言語を保持したタイトルと記事URLをコピーします。コピーも拒否された場合は、手動で選択・コピーできるダイアログを表示します。
 - 画面幅 1180px 以下で右レールが隠れる間も、記事の目次と話題のトピックを使えるようにしました。記事詳細では本文の直前に折りたたみ式の目次（初期は閉じた状態、キーボードで開閉可、各リンク 44px 以上）を、Home ではカテゴリフィルターの直下に右レールと同じ順位 (`rankTopicTags`) の話題トピックをチップ列で表示します。1181px 以上の表示は変わりません。
 - 英語版に独立した URL を付けました。日本語版の `/status/` に対して英語版は `/en/status/` で、記事詳細を含む全ページが対象です。JavaScript を実行しない crawler にも英語の title・description・canonical が届き、日本語版と英語版は `hreflang` (`ja` / `en` / `x-default`) で相互にリンクします。英語表示への切り替え、シェア、OG URL も `/en/` を使います。以前の `?lang=en` 付き URL は引き続き英語で開き、canonical は `/en/` 側を指します。日本語版の URL、`noindex` の対象、`sitemap.xml` の収録範囲は変わりません。`web/src/**` と `web/functions/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 前日 (日本時間) の主要な更新を 1 ページで読める「朝ダイジェスト」(`/digest/`) を試作として追加しました。「まず読む」3 件に続けて「あわせて確認」を最大 7 件並べます。重要度 高の記事は件数に関係なく載せ、公開から遅れてサイトに届いた分は翌朝のページに載せます。更新が少ない日は、直前 3 日の更新を日付付きで補います。既存のデータだけで作るため、毎日の生成費用は増えません。メニューの「Digest」から開けます。検索エンジンの index 対象からは外しています。あわせて、Timeline の日付見出しと編集方針の「重要度と掲載順の基準」へ直接移動したとき、見出しが固定ヘッダーに隠れないようにしました。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
@@ -37,29 +32,8 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - Daily Summary の「主要な更新」は、上の Spotlight と Top 3 に出ている記事を繰り返さなくなりました。その結果 1 件も残らないときは「主要な更新は上の『いま読むべき重要記事』に表示しています。」と表示します。
 - 右カラムの「鮮度」から「過去7日」の件数を外しました (Daily Summary の 7 日合計と集計範囲が違う数字が並んでいたため)。Daily Summary、右カラム、カテゴリページの補足パネルで英語のままだった見出しやラベル (Yesterday、7-day、Last 7 days、Top categories + lanes、Freshness、Category focus、Top sources など) は表示言語に合わせて切り替わり、読み上げ用のラベルと表も同じ言語になります。Daily Summary 上部の「Daily Summary」の表記は英語のままです。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事詳細から、左端の細い色の線を 2 か所外しました。関連記事カードの左端にあった 2px のカテゴリ色の線をなくし、折りたたみ式の目次 (幅 1180px 以下) の項目は、ポインターを載せたときに背景色だけが変わります (左の線は出ません)。文字の位置、カードの枠線、右レールの目次の現在位置の線は変わりません。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- 「Deploy Workers」の environment `cloudflare-production` から承認者の設定を外し、手動実行すると承認待ちなしで deploy が進むようにしました (実行できる branch は main / develop のまま)。人の確認は main への merge 前の承認で行います。
-- Google AdSense の審査対策として、記事詳細ページ (`/e/<id>/`) を一律に検索エンジンの index 対象から外しました。要約と解説本文は短い抜粋から LLM が書いたもので事実確認をしていないため、人手で書いた・確認した内容が揃うまでは sitemap に載せず `noindex, follow` で配信します。ページ自体は従来どおり開けるので、一覧カード、フィード、外部からのリンクは 404 になりません。切り替えは `web/src/lib/detail-index-policy.ts` の `DETAIL_PAGES_INDEXABLE` 1 か所で、ページ単位の条件 (本文あり、release/changelog 以外など) はそのまま残しています。
-- 全ページ共通レイアウト (`web/src/layouts/Portal.astro`) の `<head>` に Google Analytics 4 (測定 ID `G-2340PJKDVF`、gtag.js) を追加しました。測定 ID は `web/src/lib/site.ts` の `GA_MEASUREMENT_ID` に置き、本番のカスタムドメイン (`SITE_URL` の hostname) でだけ読み込むため、pages.dev・ローカルプレビュー・E2E からは送信しません。プライバシーページに「このサイトでは、利用状況の把握のために Google Analytics を使用しています。」の開示と第三者サービス欄を追加し、更新日を 2026-12-10 にしました。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- 全ページの `<head>` に AdSense のサイト確認用 meta タグ (`google-adsense-account`) を出すようにしました。広告 script は従来どおり同意後にだけ読み込み、この tag 自体は何も読み込みません。
-- Home の補足文字 (右カラムの対象範囲の注記、Daily Summary の日付・バッジ凡例・保持期間の注記) を 12px に揃え、凡例は狭い幅で見出しの下へ折り返すようにしました。Ticker は Spotlight に加えて Top 3 と同じ記事も表示せず、右カラムの「過去7日」は英語表示で「Last 7 days」になります。
-- 記事詳細ページ (`/e/<id>/`) の枠幅 (`--content-max`) を 1680px から 1480px に狭めました。トップ・一覧ページの 1360px は変わりません。Header、パンくず、Footer は従来どおり各ページの枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- トップ・一覧ページの枠幅 (`--content-max`) を 1360px から 1480px に広げ、記事詳細ページと同じ幅に揃えました。全ページが 1480px の枠を共有するため、記事詳細ページ用の幅の上書きは削除しました。Header、パンくず、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- 全ページ共通の枠幅 (`--content-max`) を 1480px から 1560px に広げました。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- arXiv・Knowledge・用語集のレーンページ (`.layout.lane-layout`) が独自の 1240px 上限を持ち、Header・パンくず・ページヒーローと左端がずれていた問題を直しました。レーンページも共通の枠幅を使い、左レールが他の要素と同じ左端から始まります。
-- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。本文の読み幅 (日本語 40em = 640px、英語 68ch) はそのままに、見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。
-- Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。
-- リポジトリを GitHub organization `Studio344` へ移したため、Publisher の実行元チェック、bridge の OIDC 検証 (`PUBLISHER_REPOSITORY` / `PUBLISHER_WORKFLOW_REF`)、「Deploy Workers」の実行条件、本番ヘルスチェックとサイトのリポジトリリンクを `Studio344/tech-dashboard` に合わせました。「Deploy Workers」は target `bridge` で `update_dispatch_token` を選ぶと、environment secret `DISPATCH_TOKEN` を bridge の `GITHUB_DISPATCH_TOKEN` として登録します。
-- bridge の OIDC 検証で、`sub` を GitHub の immutable subject 形式 (owner ID と repository ID 入り) で照合するようにしました。期待値は `PUBLISHER_OIDC_SUBJECT_PREFIX` で設定し、未設定の bridge は `/health` が `503 bridge-misconfigured` を返します。移管後のリポジトリが immutable subject を使っていたため、Publisher が bridge で 401 になっていた問題を直します。
-- 本番の要約 Worker と本文 Worker のモデルを `claude-sonnet-5-5` に変えました (各 `wrangler.toml`)。毎時の生成コストを抑えるためです。ローカルの collector とバックフィル系スクリプトのコード既定は `claude-opus-5-5` のままです。
-- AI解説本文を記事IDの決定論的hashで4つのJSON shardへ分け、合計18MB (hard 20MB)・各shard 9MB (hard 10MB)の別々の容量gateで保持するようにしました。初回のPublisher runは同一main SHAの既存本文と会話をlosslessに4 shardへ移し、旧単一ファイルは復旧用に凍結して残します。Web、Publisher、CI、migrationは4 shardの完全性とindexに記録したSHA-256を照合し、初回移行後は容量不足による旧9MB除外をbounded Queueへ戻します。
 - `data/index.json` に二重に入っていた記事画像の URL を 1 つにしました。`image.origSrc` は画像のある 1,824 件すべてで `image.src` と同じ値だったため、異なる場合だけ保存します。2026-12-24 時点の main のデータでは、7,930,258 bytes が 6,930,660 bytes になる計算です。このファイルが 8,000,000 bytes を超えると Publisher が data commit の前に止まり、新しい記事が公開されなくなりますが、残りは 69,742 bytes でした。あわせて、7,500,000 bytes に達したら残りの bytes を Publisher の run に警告として出し、ログの `bytes` を文字数ではなく実際の bytes にしました。release 後の最初の run だけは、複数月の archive からも重複分をまとめて外すため、変更ファイルが増えます。表示は変わりません。`harness/**`、`worker/src/**`、`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 過去記事の検索に使う `/cold-archive-search.json` を、956,872 bytes から 372,674 bytes に減らしました。タグや収集元のように繰り返し出てくる値を辞書にまとめ、リンク先などブラウザ側で組み立てられる値を省いています。検索結果は変わりません。このファイルが 1,000,000 bytes を超えると site の build が止まります。記事は増え続けるため、元の形式では 2027 年 1 月下旬、新しい形式では早くて 2027 年 8 月に達する見込みです。800,000 bytes を超えたら、build は成功のまま、残りの bytes を CI に警告として出します。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- 本文保存の容量上限で生成対象から除外中の記事がある場合、Status で本文待ちの合計と除外件数を分けて表示し、全件が一定時間で処理されるかのような見込み時刻を表示しないようにしました。`/metrics.json` の本文 Queue ETA も数値ではなく `null` にします。
-- 旧body consumerが新版jobのfingerprintを転記して生成した旧配役の対話を、新PublisherがPoko対話として取り込まないようにしました。body consumerのコード由来の会話revisionを検証し、通常本文・既存本文への追加の両方で旧cacheを拒否します。本文と保存済みのJA/EN6発言は保持し、欠けた対話は共有Queue枠内でboundedに修復します。通常の旧consumer drainは維持し、会話promptだけの変更に限る代替安全条件は別承認が必要です。
-- 記事詳細の幅配分を CSS viewport に合わせました。狭いデスクトップ・パネル幅では記事を中央の読みやすい単列へ寄せ、Categories はヘッダーと記事のカテゴリ導線から引き続き利用できます。1181px 以上では本文の読み幅を保ったまま右の目次・出典情報を表示し、広い画面では右レールを段階的に広げました。ポコとTECHガイドの対話見出しがサイトヘッダーと重なる問題や、レールと目次がスクロール時にヘッダーへ隠れる問題を直し、狭い画面のパンくず・関連トピックと目次の操作面も広げました。丸い↑ボタンは記事を読んでいる間も画面右下の同じ位置に表示し、本文やレール上に重なっても操作できます。mobile tabbar・記事のfooterは固定の間隔で避け、メニュー等のモーダル操作中だけ隠します。日本語の操作名は「ページ上部へ」、英語では「Scroll to top」です。
-- 記事詳細の日本語・英語の AI 解説を左揃えの読書カラムへ整え、過度な字間伸長を解消しました。出典・公開日時・重要度は見出し直下で確認でき、関連トピックは読める表示名と全件開示へ、比較指標と収集記録はキーボードでも開ける記事情報へ整理しました。カテゴリ内での重要度比較も表示中の重要度と同じ尺度に揃え、要約の生成状態と元記事への確認導線は本文近くに残しています。
-- develop向けPRとdevelop pushのCIは、同じremote main SHAから取得した生成dataをunit、Web build、E2Eで共有します。mainの36時間鮮度ゲートを維持し、PRが変更した生成dataは上書きせず拒否します。
-- 記事末尾のAI対話を、ポコの選ばれた非公開デザイン参照の特徴から描き起こした試作SVGと、TECH Dashboard 独自の「TECHガイド」で見せるようにしました。参照画像そのものはサイトへ配置しません。対話欄では制作過程でなくAI生成と記事の要約・収集情報をもとにした内容であることを簡潔に説明し、狭い幅では絵の下の全幅に配置して日本語の語中分断を防ぎます。スマートフォンでも両方のキャラクターを表示し、対話の読み幅を保ちます。既存の保存済み台本と記事の事実は変更せず、旧配役への明らかな呼びかけのみ表示時に調整します。今後の対話生成も新配役に合わせます。
 
 ### 修正
 
@@ -68,17 +42,13 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - デスクトップの記事カードで、3 行で省略したタイトルの下に 4 行目の上端が見えていた表示を直しました。
 - 記事カードを押すと元記事 (外部サイト) へ直接移動する場合があった問題を直しました。AI 要約がまだ無い記事には記事ページ `/e/<id>/` を作らず、カードを元記事へリンクしていたためです (2026-08-25 の thin content 対策)。要約待ちの記事にも記事ページを作り、Spotlight・Top 3・記事カード・関連記事・Ticker など、サイト内のカードとタイトルは常に本サイトの記事ページへ移動します。要約待ちのページは、タイトル・出典の抜粋・「元記事を読む」を表示し、要約が届くと同じ URL に要約が入ります。検索エンジン向けには常に `noindex, follow` で sitemap に載せず、広告枠も出しません。データから削除済み (`dropped`) の記事と、アーカイブ月ページだけに残る cold 記事は、従来どおり元記事へリンクします。RSS・JSON feed の項目リンクは変えていません。朝ダイジェストと主要更新 (`/updates/`) は、従来どおり要約のある記事だけを載せます。記事 ID の転送表の決め方も変わりません。`scripts/publisher-impact.ts` が参照する `web/src/lib/**` を変えたため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 収集した記事に読めない文字 (U+FFFD) が 1 つでも入ると、Publisher が data commit を出せなくなる不具合を直しました。2026-12-25 は記事 1 件のためにデータ検査が失敗し、2026-12-24T23:31Z を最後に data commit が止まりました。feed と記事ページは UTF-8 として読むため、別の文字コードのページ、途中で切れた多バイト文字、配信元が既に持っていた U+FFFD は、検査なしでタイトルと抜粋に入っていました。この文字と、絵文字などが文字数の上限で半分に切れた残りを、取り込み時 (タイトル、feed の抜粋、記事ページの抜粋) と、`data/index.json`・月別 archive へ書き出す時の両方で取り除きます。書き出し時にも取り除くので、要約 cache など他の経路から入った文字や、既に archive にある文字も、次の Publisher 実行で消えます。記事ページの抜粋は、U+FFFD が本文の 2% を超える場合は文字コードの読み違いとみなし、取得できなかったものとして feed の抜粋を使い続けます。データ検査 (`tests/data-schema.test.ts`) は緩めていません。本文 shard (`data/bodies-*.json`) は対象外です。`harness/**` と `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 読めない文字 (U+FFFD) と、半分に切れた絵文字などの残りを、本文 shard (`data/bodies-*.json`) へ保存する前にも取り除くようにしました。2026-12-25 の修正は `data/index.json` と月別 archive だけが対象で、AI 解説本文と記事対話は対象外でした。本文と対話にこの文字が 1 つ入ると、同じデータ検査 (`tests/data-schema.test.ts`) で data commit が止まります。Publisher が生成済みの本文と対話を KV から取り込む時 (`mergeBodies`) に取り除き、本文が文末まで書かれているかの判定と対話の検証は、取り除いた後の文字列で行います。取り除くと発言が空になる対話は保存せず、本文だけを保存します。保存済みの本文と対話は書き換えません。データ検査は緩めていません。`worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - CI の e2e を不安定にしていたメニューと検索の不具合を直しました。(1) メニューを閉じた直後、スクロール固定の解除とフォーカスの復帰が 1 フレーム以上遅れ、すぐ開き直すとメニューが消えることがありました。閉じると同時に復帰します。(2) ページの script が読み込まれる前にメニューを押すと反応が失われていました。押したことを覚えておき、準備ができしだい開きます。(3) 幅 720px 以下でスクロール中にメニューから検索を開くと、検索欄が画面の外 (ページ先頭) に出ていました。画面内に表示し、読んでいた位置も保ちます。あわせて e2e は、記事カードの外部画像と favicon を実サイトから取得せずローカルの画像で返すようにし、外部サイトの応答速度で timeout しないようにしました。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 同じ URL を 2 つの収集元が配信する記事 (openai-blog / openai-news、github-blog-ai / github-copilot、qiita-copilot / qiita-vscode など) で、記事 ID が収集のたびに入れ替わり、それまでの `/e/<id>/` が 404 になる問題を直しました (2026-11-20 以降の main data 履歴で 78 URL)。Publisher と archive の統合は内容を新しい方から取りつつ、ID・収集元・収集元が決めるカテゴリーを既に公開済みの行に固定します。既存の旧 ID は `scripts/generate-entry-id-redirects.mjs` が生成する対応表 (`web/redirects/entry-id-redirects.data.ts`。古い Pages Functions バンドラは JSON の import 属性を解釈できないため TypeScript モジュールとして生成) で、ページが無い場合だけ現 ID へ 301 します。`harness/**`、`worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の手順が必要です。
 - 要約待ちの記事が減らず、Worker Health が 2026-12-24 19:01 JST から毎回失敗していた問題を直しました。要約 Worker は止まっておらず、出来上がった要約を Publisher が KV から読み戻せていませんでした。1 回の実行で読み戻す要約は 35 件までで、main に残るのは data commit をした実行が読んだ分だけでした。この日は data commit を 2〜3 時間に 1 回へ間引き、新着も 1 日 0〜27 件 (前日までの 6 日間) から約 270 件に増えたため、読み戻しが追いつかなくなりました。読まれなかった記事は要約が無いものとして再投入され、出来ている要約まで作り直していました。読み戻しの上限 `KV_LOOKUP_CAP` を 35 から 300 に上げ、待っている記事をすべて確認してから、足りない分だけを投入します。要約の確認は従来どおり同時に 35 件までです。あわせて、Worker Health のエラー文に考えられる原因を並べました。KV の確認が上限で止まっていればその上限を先に、そうでなければ Queue の配信停止・大量の新着・release による要約の無効化を挙げます (判定の閾値は変えていません)。`worker/src/**` と `scripts/run-publisher.ts` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。release の時点で main に反映されていない要約は作り直しになります。そのため Worker Health は、release 後の最初の data commit から次の data commit まで失敗し続けることがあります。
 - 料金やプランを扱う一部の日本語記事に、AI 要約がいつまでも付かない問題を直しました。原因は要約の検証 (commercial plan の grounding) で、出典に「日本語」「日本円」「米国太平洋時間」や、プランと関係のない文脈の国名があると、それをプランの対象地域とみなして要約にも同じ国名を要求していたことです。該当の 4 記事は毎時 enqueue されては検証で落ち、job が DLQ へ送られていました (2026-12-23 実測: 24 時間で DLQ 72 件、成功 3 件)。国名は、言語・通貨・時間帯の一部ではなく、プランや料金の語の近くにあるときだけ対象地域として扱います。インド向けプランのように対象地域が明記された記事には、従来どおり地域・プラン・料金の記載を要求します。
 - 要約 Worker (`tech-dashboard-summarizer`) の失敗時の動きを変えました。検証で落ちた要約を作り直すとき、何が落ちたかをプロンプトに添えます。作り直しても検証を通らない要約は KV に保存せず、job を DLQ へ送らずに ack し、`/health` の `issue` に `status: "rejected"` と理由コード (`commercial-plan-conflict:summaryJa` など) を残します。その記事は Publisher が次回以降の実行で再 enqueue し、落ちた URL には従来の retry と同じ 2 時間の cooldown がかかります。出力が空・JSON として読めない場合と API エラーは、従来どおり Queue の retry と DLQ の対象です。`harness/**`、`worker/src/**`、`worker-summarizer/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
-- 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
-- GitHub Releases の記事は、投稿者アバターの代わりにリポジトリのソーシャルカード (リポジトリページの og:image) を使うようにしました。取得はリポジトリごとに 1 回で、同じリポジトリのリリースすべてで共有します。
-- Publisher の og:image 取得を `worker/src/og-image.ts` に移して改修しました。1 回の実行あたりの上限 `OG_BUDGET_PER_RUN` を 1 から 24 に上げています (同じホストへは 4 件まで)。取得の失敗は種類 (blocked / timeout / no-image / low-quality / http-error / network) ごとに `og.v1` へ記録し、種類に応じた待ち時間 (最初の再試行は 6 時間〜30 日後で、失敗するたびに倍、上限 30 日) の後で再取得します。一度失敗した URL を二度と取得しない以前の動作はなくなりました。YouTube 記事には動画 ID から組み立てた `i.ytimg.com` のサムネイルを使い、arXiv の記事ページは取得しません。データを壊す恐れのあった `npm run ogp:backfill` (`scripts/fetch-missing-ogp.mjs`) は廃止しました。
 - 本番ヘルスチェック (`npm run health:prod`、Worker Health) が summary Queue の滞留を見るようにしました。`data/index.json` の要約待ち件数 (`summaryQueueBacklog` と cooldown 中の `summaryQueueCooldownCount` の合計) が 1 回の上限 `queueCap` を超えると警告、2 倍以上で失敗にします。2026-11-27 に Cloudflare の Queue が Paused になり backlog が 66〜87 まで積み上がった状態を、どこにもエラーが出ないまま見逃していたためです。
-- 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
-- 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
 - 掲載から外れた記事が再び収集されたとき、月別 archive に保存していた AI 要約が、仮の文 (定型文やタイトルの写し) で上書きされる問題を直しました。2026 年 12 月だけで 9 記事、延べ 12 回起きていました。archive へ統合するとき、仮の文では保存済みの要約を置き換えません。保存済みの要約も、今の題名と抜粋に照らして検証し (不要な文の混入、出典との食い違い、原文の写し)、通った言語だけを残します。日英そろった新しい AI 要約が届けば、従来どおり入れ替わります。すでに失われた要約は、この変更では戻りません。`harness/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 - 記事のタイトルに `<meta …>` や `<body>` のような HTML の書き方が入っていると、その記事の英語表示 (`?lang=en`) が 500 になることがある問題を直しました。Astro は属性値の `<` と `>` をそのまま出力するため、head を英語へ置き換える Pages Function がタイトルの文字をタグと読み違えていました。ブラウザーと同じ手順で head を読み (`web/functions/_shared/head-tags.ts`)、値の中の文字をタグとして扱わないようにしました。新しい `/en/` の URL も同じ処理を使います。`web/functions/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 
@@ -109,6 +79,91 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - 記事詳細 (1181px 付近) で、ヒーローが縦に長いと右レールが高さ 0 になって消える問題を直しました。右レールは最低 280px (固定時の高さがそれより小さい場合はその高さ) を保って内側でスクロールし、ページをスクロールすると従来どおり固定時の高さまで伸びます。
 - 記事カードのフッターが 2 行に折り返したとき (先頭カードの 981px 付近)、シェアボタンの 44px の操作範囲が上の行の時刻に 4px 重なる問題を直しました。1 行のフッターは変わりません。
 - Home をタブレット幅 (721〜900px) かつ高さ 900px 以下の画面で開くと、「次に見る Top 3」の見出しが固定フッターの下に隠れていた問題を直しました (幅 900px・高さ 844px で見出し下端が 897.6px、表示できる範囲は 806px まで)。この画面サイズでは、バナーのボタン 2 段を見出しの右に並べ、Ticker を 901px 以上と同じ 1 行 (ラベル・見出し・操作ボタン) にし、「今日見るべきもの」の上の余白を 901px 以上と揃えます。見出し下端は 771〜789px になります。Ticker の操作ボタンは 44px のままで、Spotlight の高さ 400px も変えていません。高さが 900px を超えるタブレットと、720px 以下・901px 以上の表示は変わりません。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+
+## 2026-12-19
+
+### 変更
+
+- 全ページ共通レイアウト (`web/src/layouts/Portal.astro`) の `<head>` に Google Analytics 4 (測定 ID `G-2340PJKDVF`、gtag.js) を追加しました。測定 ID は `web/src/lib/site.ts` の `GA_MEASUREMENT_ID` に置き、本番のカスタムドメイン (`SITE_URL` の hostname) でだけ読み込むため、pages.dev・ローカルプレビュー・E2E からは送信しません。プライバシーページに「このサイトでは、利用状況の把握のために Google Analytics を使用しています。」の開示と第三者サービス欄を追加し、更新日を 2026-12-10 にしました。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 記事詳細ページ (`/e/<id>/`) の枠幅 (`--content-max`) を 1680px から 1480px に狭めました。トップ・一覧ページの 1360px は変わりません。Header、パンくず、Footer は従来どおり各ページの枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- トップ・一覧ページの枠幅 (`--content-max`) を 1360px から 1480px に広げ、記事詳細ページと同じ幅に揃えました。全ページが 1480px の枠を共有するため、記事詳細ページ用の幅の上書きは削除しました。Header、パンくず、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- 全ページ共通の枠幅 (`--content-max`) を 1480px から 1560px に広げました。Header、パンくず、ページヒーロー、Footer は従来どおり枠幅に揃います。`web/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
+- arXiv・Knowledge・用語集のレーンページ (`.layout.lane-layout`) が独自の 1240px 上限を持ち、Header・パンくず・ページヒーローと左端がずれていた問題を直しました。レーンページも共通の枠幅を使い、左レールが他の要素と同じ左端から始まります。
+- 記事詳細で、本文 (`.ed-body-prose`) と記事対話・注記が記事枠の中央に寄り、見出しブロックや AI 要約と左端がずれていた問題を直しました。本文の読み幅 (日本語 40em = 640px、英語 68ch) はそのままに、見出し・AI 要約・AI 生成の注記・本文・記事対話が同じ左端から始まります。
+
+### 修正
+
+- 記事の画像で、内容と関係のないプレースホルダーを「画像なし」として扱うようにしました。対象は GitHub アバター (`avatars.githubusercontent.com`、Gravatar)、arXiv のサイトロゴ、GitHub ブログ / changelog の汎用バナー (`/changelog-social/`、テーマ既定画像、`generic-*` アップロード)、`og-default` / `opengraph-default` 画像です。判定は `web/src/lib/image-quality.ts` の 1 か所にまとめ、表示時 (index と archive の読み込み)、収集時 (`normalize`)、Publisher の og:image 処理で共通に使います。これまで 60px のアバターなどが高さ 320px のヒーロー枠に引き伸ばされ、ぼやけていました。
+- GitHub Releases の記事は、投稿者アバターの代わりにリポジトリのソーシャルカード (リポジトリページの og:image) を使うようにしました。取得はリポジトリごとに 1 回で、同じリポジトリのリリースすべてで共有します。
+- Publisher の og:image 取得を `worker/src/og-image.ts` に移して改修しました。1 回の実行あたりの上限 `OG_BUDGET_PER_RUN` を 1 から 24 に上げています (同じホストへは 4 件まで)。取得の失敗は種類 (blocked / timeout / no-image / low-quality / http-error / network) ごとに `og.v1` へ記録し、種類に応じた待ち時間 (最初の再試行は 6 時間〜30 日後で、失敗するたびに倍、上限 30 日) の後で再取得します。一度失敗した URL を二度と取得しない以前の動作はなくなりました。YouTube 記事には動画 ID から組み立てた `i.ytimg.com` のサムネイルを使い、arXiv の記事ページは取得しません。データを壊す恐れのあった `npm run ogp:backfill` (`scripts/fetch-missing-ogp.mjs`) は廃止しました。
+- 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
+
+## 2026-12-02
+
+### 変更
+
+- 「Deploy Workers」の environment `cloudflare-production` から承認者の設定を外し、手動実行すると承認待ちなしで deploy が進むようにしました (実行できる branch は main / develop のまま)。人の確認は main への merge 前の承認で行います。
+- Home の補足文字 (右カラムの対象範囲の注記、Daily Summary の日付・バッジ凡例・保持期間の注記) を 12px に揃え、凡例は狭い幅で見出しの下へ折り返すようにしました。Ticker は Spotlight に加えて Top 3 と同じ記事も表示せず、右カラムの「過去7日」は英語表示で「Last 7 days」になります。
+
+## 2026-11-29
+
+### 変更
+
+- Google AdSense の審査対策として、記事詳細ページ (`/e/<id>/`) を一律に検索エンジンの index 対象から外しました。要約と解説本文は短い抜粋から LLM が書いたもので事実確認をしていないため、人手で書いた・確認した内容が揃うまでは sitemap に載せず `noindex, follow` で配信します。ページ自体は従来どおり開けるので、一覧カード、フィード、外部からのリンクは 404 になりません。切り替えは `web/src/lib/detail-index-policy.ts` の `DETAIL_PAGES_INDEXABLE` 1 か所で、ページ単位の条件 (本文あり、release/changelog 以外など) はそのまま残しています。
+- 全ページの `<head>` に AdSense のサイト確認用 meta タグ (`google-adsense-account`) を出すようにしました。広告 script は従来どおり同意後にだけ読み込み、この tag 自体は何も読み込みません。
+
+## 2026-11-28
+
+### 追加
+
+- 要約が届かないときの切り分け用に、手動実行専用の読み取り診断 GitHub Actions「Diagnose Cloudflare」を追加しました。summary Queue と DLQ の滞留、KV の日別書き込み数 (無料枠の 1,000/日との比較)、summarizer と bridge の実行 status、summarizer のログを読み、Step Summary に結果と判定を出します。Cloudflare 側は何も書き換えません。token の権限が足りない項目は、その項目だけ `FAILED` と理由を表示します。
+
+## 2026-11-27
+
+### 変更
+
+- Daily Summary のカテゴリ一覧で、長い名前 (例: OpenHands/OpenCode) がタブレット幅で切れないよう、スラッシュの後で 2 行目へ折り返すようにしました (最大 2 行)。
+- リポジトリを GitHub organization `Studio344` へ移したため、Publisher の実行元チェック、bridge の OIDC 検証 (`PUBLISHER_REPOSITORY` / `PUBLISHER_WORKFLOW_REF`)、「Deploy Workers」の実行条件、本番ヘルスチェックとサイトのリポジトリリンクを `Studio344/tech-dashboard` に合わせました。「Deploy Workers」は target `bridge` で `update_dispatch_token` を選ぶと、environment secret `DISPATCH_TOKEN` を bridge の `GITHUB_DISPATCH_TOKEN` として登録します。
+- bridge の OIDC 検証で、`sub` を GitHub の immutable subject 形式 (owner ID と repository ID 入り) で照合するようにしました。期待値は `PUBLISHER_OIDC_SUBJECT_PREFIX` で設定し、未設定の bridge は `/health` が `503 bridge-misconfigured` を返します。移管後のリポジトリが immutable subject を使っていたため、Publisher が bridge で 401 になっていた問題を直します。
+
+## 2026-11-26
+
+### 追加
+
+- 要約・本文・記事対話の生成を Anthropic Claude API (`claude-opus-5-5`) だけで行うようにしました。GitHub Copilot 経由の呼び出し、Copilot 用の認証スクリプト (`auth:setup` / `auth:rotate` / `auth:device`) とモデル確認 (`worker:models`) は廃止しました。各 Queue consumer には `ANTHROPIC_API_KEY` secret が必須で、未登録の間は job が明示エラーで retry し、consumer の `/health` が `ok: false` と `configError` を返します。モデル設定は `claude-` で始まる ID だけを受け付けます。
+- Worker 3 本 (`tech-dashboard-summarizer`、`tech-dashboard-body`、`tech-dashboard-harness`) の deploy と `ANTHROPIC_API_KEY` の登録を、手動実行専用の GitHub Actions「Deploy Workers」から行えるようにしました。フォークからの PR や通常の push では動かず、secret は保護ルール付きの environment `cloudflare-production` に置きます。
+
+### 変更
+
+- 本番の要約 Worker と本文 Worker のモデルを `claude-sonnet-5-5` に変えました (各 `wrangler.toml`)。毎時の生成コストを抑えるためです。ローカルの collector とバックフィル系スクリプトのコード既定は `claude-opus-5-5` のままです。
+
+## 2026-10-08
+
+### 修正
+
+- 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
+
+## 2026-10-07
+
+### 変更
+
+- AI解説本文を記事IDの決定論的hashで4つのJSON shardへ分け、合計18MB (hard 20MB)・各shard 9MB (hard 10MB)の別々の容量gateで保持するようにしました。初回のPublisher runは同一main SHAの既存本文と会話をlosslessに4 shardへ移し、旧単一ファイルは復旧用に凍結して残します。Web、Publisher、CI、migrationは4 shardの完全性とindexに記録したSHA-256を照合し、初回移行後は容量不足による旧9MB除外をbounded Queueへ戻します。
+- 本文保存の容量上限で生成対象から除外中の記事がある場合、Status で本文待ちの合計と除外件数を分けて表示し、全件が一定時間で処理されるかのような見込み時刻を表示しないようにしました。`/metrics.json` の本文 Queue ETA も数値ではなく `null` にします。
+
+## 2026-09-29
+
+### 追加
+
+- 主要情報の汎用的な新着追跡として、Node Publisherが初回は既存記事を基準点にし、以後の要約済み実効重要度 High (3/3) だけを月別append-only履歴と単調増加cursorへ記録するようにしました。JSON manifestと月別履歴は`/updates/`（cursorは初期値`"0"`を含む10進文字列）、RSSは最新100eventを`/rss/major.xml`で配信します。SEO向けnoindexは閲覧可能記事の追跡を止めません。外部サービスへの自動投稿はまだ有効化していません。
+- 記事詳細、Timeline・Knowledge の記事カード、Home の Spotlight にシェア操作を追加しました。コンパクトな Top 3・Ticker・一覧行は記事詳細から共有できます。利用可能な端末では共有シートを開き、非対応時は表示言語を保持したタイトルと記事URLをコピーします。コピーも拒否された場合は、手動で選択・コピーできるダイアログを表示します。
+
+### 変更
+
+- 旧body consumerが新版jobのfingerprintを転記して生成した旧配役の対話を、新PublisherがPoko対話として取り込まないようにしました。body consumerのコード由来の会話revisionを検証し、通常本文・既存本文への追加の両方で旧cacheを拒否します。本文と保存済みのJA/EN6発言は保持し、欠けた対話は共有Queue枠内でboundedに修復します。通常の旧consumer drainは維持し、会話promptだけの変更に限る代替安全条件は別承認が必要です。
+- 記事詳細の幅配分を CSS viewport に合わせました。狭いデスクトップ・パネル幅では記事を中央の読みやすい単列へ寄せ、Categories はヘッダーと記事のカテゴリ導線から引き続き利用できます。1181px 以上では本文の読み幅を保ったまま右の目次・出典情報を表示し、広い画面では右レールを段階的に広げました。ポコとTECHガイドの対話見出しがサイトヘッダーと重なる問題や、レールと目次がスクロール時にヘッダーへ隠れる問題を直し、狭い画面のパンくず・関連トピックと目次の操作面も広げました。丸い↑ボタンは記事を読んでいる間も画面右下の同じ位置に表示し、本文やレール上に重なっても操作できます。mobile tabbar・記事のfooterは固定の間隔で避け、メニュー等のモーダル操作中だけ隠します。日本語の操作名は「ページ上部へ」、英語では「Scroll to top」です。
+- 記事詳細の日本語・英語の AI 解説を左揃えの読書カラムへ整え、過度な字間伸長を解消しました。出典・公開日時・重要度は見出し直下で確認でき、関連トピックは読める表示名と全件開示へ、比較指標と収集記録はキーボードでも開ける記事情報へ整理しました。カテゴリ内での重要度比較も表示中の重要度と同じ尺度に揃え、要約の生成状態と元記事への確認導線は本文近くに残しています。
+- develop向けPRとdevelop pushのCIは、同じremote main SHAから取得した生成dataをunit、Web build、E2Eで共有します。mainの36時間鮮度ゲートを維持し、PRが変更した生成dataは上書きせず拒否します。
+- 記事末尾のAI対話を、ポコの選ばれた非公開デザイン参照の特徴から描き起こした試作SVGと、TECH Dashboard 独自の「TECHガイド」で見せるようにしました。参照画像そのものはサイトへ配置しません。対話欄では制作過程でなくAI生成と記事の要約・収集情報をもとにした内容であることを簡潔に説明し、狭い幅では絵の下の全幅に配置して日本語の語中分断を防ぎます。スマートフォンでも両方のキャラクターを表示し、対話の読み幅を保ちます。既存の保存済み台本と記事の事実は変更せず、旧配役への明らかな呼びかけのみ表示時に調整します。今後の対話生成も新配役に合わせます。
 
 ## 2026-09-17
 

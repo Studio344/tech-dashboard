@@ -3225,12 +3225,21 @@ test.describe("TECH Dashboard smoke", () => {
       await expect(digest).toHaveCount(0);
     }
 
+    // Every state carries exactly one disclosure. A pending page has nothing
+    // AI-generated on it, so its note says that instead of claiming a summary.
+    await expect(disclaimer).toHaveCount(1);
+    await expect(disclaimer).toBeVisible();
     if (hasPending) {
-      await expect(disclaimer).toHaveCount(0);
+      await expect(disclaimer).toHaveAttribute("data-disclosure-state", "summary-pending");
+      await expect(disclaimer.locator(".i18n-ja")).toContainText("AI 生成の要約・解説はまだありません");
+      await expect(disclaimer.locator(".i18n-en")).toContainText(
+        "no AI-generated summary or explainer yet",
+      );
+      await expect(disclaimer.locator(".i18n-ja")).not.toContainText("正確性");
     } else {
-      await expect(disclaimer).toBeVisible();
-      await expect(disclaimer.locator(".i18n-ja")).toContainText("AI 生成");
-      await expect(disclaimer.locator(".i18n-en")).toContainText("AI-generated");
+      await expect(disclaimer).toHaveAttribute("data-disclosure-state", "generated");
+      await expect(disclaimer.locator(".i18n-ja")).toContainText(/^AI 生成の要約/);
+      await expect(disclaimer.locator(".i18n-en")).toContainText(/^AI-generated summary/);
     }
   });
 
@@ -3640,6 +3649,10 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
     await expect(page.locator("article.entry-detail")).toBeVisible();
     await expect(page.locator(".ed-pending-summary")).toBeVisible();
+    await expect(page.locator(".ed-disclaim")).toHaveAttribute(
+      "data-disclosure-state",
+      "summary-pending",
+    );
     await expect(page.locator("[data-ad-placement]")).toHaveCount(0);
     const sourceCta = page.locator(`article.entry-detail a[rel="noopener noreferrer nofollow"][target="_blank"]`).first();
     await expect(sourceCta, "the source stays one explicit click away").toBeVisible();

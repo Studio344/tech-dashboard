@@ -52,6 +52,17 @@ const hasFullArticleLayout = (entry: ArticleFixture) => {
 const layoutEntry =
   entries.find((entry) => entry.id === "60582ab80f6848d9" && hasFullArticleLayout(entry))
   ?? entries.find(hasFullArticleLayout);
+// Every non-dropped entry has a page since 2026-12-25, so "addressable and no
+// body" no longer implies a summary: the two body-less states are picked apart
+// here, and each is held to its own contract.
+/** A page that carries the AI summary and no explainer body. */
+const summaryOnlyEntry = entries.find((entry) =>
+  isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id],
+);
+/** A page whose summary has not been generated yet (absent when all are summarized). */
+const summaryPendingEntry = entries.find((entry) =>
+  isAddressableDetailEntry(entry) && !hasUsableDetailSummary(entry) && !bodies[entry.id],
+);
 /** Floor of the article right rail's height (--entry-rail-min-h in portal.css), +1px rounding. */
 const RAIL_MIN_HEIGHT = 281;
 
@@ -420,13 +431,15 @@ test("article shows only the selected language and pairs each reading metric wit
   page,
 }) => {
   expect(layoutEntry, "an addressable article with bilingual prose and dialogue").toBeTruthy();
-  // Summary-pending entries render the pending panel instead of the AI
-  // disclosure / summary-only aside, so pick one with a real summary.
-  const summaryOnly = entries.find((entry) =>
-    isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id],
-  );
-  expect(summaryOnly, "an addressable summary-only article").toBeTruthy();
-  for (const id of [layoutEntry!.id, summaryOnly!.id]) {
+  expect(summaryOnlyEntry, "an addressable summary-only article").toBeTruthy();
+  const pages = [
+    { id: layoutEntry!.id, pending: false },
+    { id: summaryOnlyEntry!.id, pending: false },
+    // Summary-pending entries have a page since 2026-12-25; a fully
+    // summarized data snapshot is a valid state with none to visit.
+    ...(summaryPendingEntry ? [{ id: summaryPendingEntry.id, pending: true }] : []),
+  ];
+  for (const { id, pending } of pages) {
     for (const width of [390, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/e/${id}/`);
@@ -449,11 +462,32 @@ test("article shows only the selected language and pairs each reading metric wit
         expect(state.overflow, scope).toBeLessThanOrEqual(0);
 
         await expect(page.locator(".ed-disclaim"), `${scope}: one disclosure`).toHaveCount(1);
-        await expect(page.locator(`.ed-disclaim > .i18n-${lang}`)).toContainText(
-          lang === "ja"
-            ? /AI 生成.*転載・翻訳ではありません.*正確性は元記事/
-            : /AI-generated.*not a copy or translation.*Verify accuracy/,
+        const disclosure = page.locator(`.ed-disclaim > .i18n-${lang}`);
+        await expect(page.locator(".ed-disclaim"), `${scope}: disclosure state`).toHaveAttribute(
+          "data-disclosure-state",
+          pending ? "summary-pending" : "generated",
         );
+        if (pending) {
+          // Nothing on a pending page is AI-generated, so the note must say
+          // so instead of presenting the page as an AI summary.
+          await expect(disclosure, scope).toContainText(
+            lang === "ja"
+              ? /AI 生成の要約・解説はまだありません.*タイトル.*転載・翻訳ではありません.*元記事/
+              : /no AI-generated summary or explainer yet.*title.*not a copy or translation.*original source/,
+          );
+          await expect(disclosure, scope).not.toContainText(
+            lang === "ja" ? /AI 生成の要約(と解説[^。]*)?で、|正確性/ : /^AI-generated summary|Verify accuracy/,
+          );
+        } else {
+          await expect(disclosure, scope).toContainText(
+            lang === "ja"
+              ? /AI 生成.*転載・翻訳ではありません.*正確性は元記事/
+              : /AI-generated.*not a copy or translation.*Verify accuracy/,
+          );
+          await expect(disclosure, scope).not.toContainText(
+            lang === "ja" ? "まだありません" : "no AI-generated summary",
+          );
+        }
         if (width < 1181) continue;
 
         await expect(page.locator(`.reading-card dt > .i18n-${lang}`)).toHaveText(
@@ -1551,17 +1585,51 @@ test("canonical source provenance and summary-only details retain their honest s
     await expect(collection).toContainText(sourceLabel(redirected.source));
   }
 
-  const withoutBody = entries.find((entry) =>
-    isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id],
-  );
-  expect(withoutBody, "an addressable summary-only article").toBeTruthy();
-  await page.goto(`/e/${withoutBody!.id}/`);
+  expect(summaryOnlyEntry, "an addressable summary-only article").toBeTruthy();
+  await page.goto(`/e/${summaryOnlyEntry!.id}/`);
+  await expect(page.locator("article.entry-detail")).toHaveAttribute("data-summary-state", "ready");
   await expect(page.locator(".ed-body-prose")).toHaveCount(0);
+  await expect(page.locator(".ed-tldr")).toBeVisible();
   await expect(page.locator(".ed-summary-only")).toBeVisible();
+  await expect(page.locator(".ed-pending-summary")).toHaveCount(0);
   await expect(page.locator(".ed-disclaim")).toBeVisible();
+  await expect(page.locator(".ed-disclaim")).toHaveAttribute("data-disclosure-state", "generated");
   await expect(page.locator(".ed-meta-strip")).toBeHidden();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.locator(".ed-meta-details > summary").click();
   await expect(page.locator(".ed-meta-strip")).toBeVisible();
   await expect(page.locator(".ed-meta-details > summary")).toBeFocused();
+
+  // The third honest state: no summary yet. The page says so, shows no AI
+  // summary block or "AI summary only" note, and its one disclosure describes
+  // what is really there instead of calling the page AI-generated.
+  // Fully summarized data is a valid state with no such page to visit.
+  if (!summaryPendingEntry) return;
+  await page.goto(`/e/${summaryPendingEntry.id}/`);
+  await expect(page.locator("article.entry-detail")).toHaveAttribute("data-summary-state", "pending");
+  await expect(page.locator(".ed-body-prose")).toHaveCount(0);
+  await expect(page.locator(".ed-tldr")).toHaveCount(0);
+  await expect(page.locator(".ed-summary-only")).toHaveCount(0);
+  await expect(page.locator(".ed-pending-summary")).toBeVisible();
+  await expect(page.locator(".ed-pending-summary .i18n-ja").first()).toHaveText("AI 要約 準備待ち");
+  const pendingDisclosure = page.locator(".ed-disclaim");
+  await expect(pendingDisclosure).toHaveCount(1);
+  await expect(pendingDisclosure).toBeVisible();
+  await expect(pendingDisclosure).toHaveAttribute("data-disclosure-state", "summary-pending");
+  await expect(pendingDisclosure).not.toHaveAttribute("data-generation-scope", /.*/);
+  const pendingExcerpt = page.locator(".ed-pending-summary [data-source-excerpt]");
+  await expect(pendingDisclosure.locator(".i18n-ja")).toContainText(
+    (await pendingExcerpt.count()) > 0 ? "タイトルと収集元の抜粋" : "タイトルだけ",
+  );
+  await expect(pendingDisclosure.locator(".i18n-ja")).toContainText(
+    /AI 生成の要約・解説はまだありません.*転載・翻訳ではありません.*元記事/,
+  );
+  const [pendingBox, disclosureBox] = await Promise.all([
+    page.locator(".ed-pending-summary").boundingBox(),
+    pendingDisclosure.boundingBox(),
+  ]);
+  expect(disclosureBox!.y, "the disclosure follows the pending state")
+    .toBeGreaterThanOrEqual(pendingBox!.y + pendingBox!.height);
+  await expect(page.locator(".ed-header-cta")).toBeVisible();
+  await expect(page.locator("[data-ad-placement]")).toHaveCount(0);
 });

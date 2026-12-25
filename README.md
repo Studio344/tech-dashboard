@@ -113,6 +113,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 | 07  | [Fully-free incremental serving shadow](docs/07-incremental-serving-shadow.md) | detail-only増分生成、R2/D1 shadow、無料枠、cutover/rollback gate |
 | 08  | [朝ダイジェスト 設計](docs/08-morning-digest-design.md)                  | `/digest/` の選定ルール、画面、決めてほしいこと |
 | 08b | [cold 記事の個別URLの扱い (提案・未承認)](docs/08-cold-article-links.md) | ページの無くなった記事のリンクを月別アーカイブへ送る案 |
+| 09  | [編集品質の引き上げ 段階計画](docs/09-editorial-quality-plan.md)         | 掲載ゲート、複数ソース統合、文章量と考察、速報性、画像の実測と段階計画 |
 | 02c | [ユーザカスタマイズ](docs/02-customization.md)                          | OPML / YouTube / HN クエリの追加方法         |
 
 モック: [`docs/mockups/`](docs/mockups/) (mockup-D が確定デザイン)

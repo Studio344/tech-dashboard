@@ -381,7 +381,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | パス | 画面 | 主要コンポーネント |
 |---|---|---|
 | `/` | Timeline (トップ) | `DailySummary`, `TimelineList`, `Sidebar` |
-| `/digest` | Digest (朝ダイジェスト、試作) | 前日 (日本時間) の主要更新を 1 ページに表示。まず読む 3 件 / あわせて確認 最大 7 件 / あとから届いた重要な更新 / 少ない日は直前 3 日の更新 ([設計](./08-morning-digest-design.md)) |
+| `/digest` | Digest (朝ダイジェスト、試作) | 前日 (日本時間) の主要更新を 1 ページに表示。まず読む 3 件 / あわせて確認 最大 7 件 (重要度 高は上限に関係なく全件) / あとから届いた重要な更新 / 少ない日は直前 3 日の更新 ([設計](./08-morning-digest-design.md)) |
 | `/c/[slug]` | カテゴリ別 (14 種) | `CategoryHero`, `TimelineList` |
 | `/categories` | カテゴリ一覧 | カテゴリグリッド + 7 日スパークライン |
 | `/knowledge` | Knowledge | evergreen source 別の知見カード + 匿名公開いいね |

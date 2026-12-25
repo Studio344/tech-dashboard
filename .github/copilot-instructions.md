@@ -87,8 +87,8 @@
 - **R-004** サイト URL は `web/src/lib/site.ts` の `SITE_URL` だけを使い、ハードコードしない。
 - **R-005** `web/src/**` は root の runtime code を import しない (`import type` は可)。必要な metadata は `web/src/lib/` に置く。
 - **R-014** HTML / CSS / client JS を変える前に `.claude/skills/modern-web-guidance/SKILL.md` で検索し、該当 guide に従う。mobile・固定・overflow の崩れは `ui-display-guard` も使う。
-- **R-015** primary navigation は explore shortcut 3 つ (Categories / arXiv / Knowledge) と Menu。mobile tabbar は Home / Categories / arXiv / Knowledge / Menu の 5 つ。shortcut を `#site-menu` に重複させず、二次導線 (Timeline / Digest / Glossary / Archive / Status / About / Privacy / Search) は menu に置く。nav を変えたら詳細の E2E 項目を全て確認する。
-- **R-016** ⚠️ 旧規定「トップレベルページに breadcrumb を出さない」は、現行実装と E2E (Home は 0 件、主要 12 route は各 1 件を要求) と逆になっている。owner が改定を決めるまで、この規定を根拠に実装や E2E を変えない。
+- **R-015** primary navigation は explore shortcut 3 つ (Categories / arXiv / Knowledge) と Menu。mobile tabbar は Home / Categories / arXiv / Knowledge / Menu の 5 つ。shortcut を `#site-menu` に重複させず、二次導線 (Timeline / Digest / Glossary / Archive / Status / About / Editorial / Privacy / Contact / Search) は menu に置く。nav を変えたら詳細の E2E 項目を全て確認する。
+- **R-016** ⚠️ 旧規定「トップレベルページに breadcrumb を出さない」は、現行実装と E2E (Home は 0 件、それ以外の主要 route は各 1 件を要求) と逆になっている。owner が改定を決めるまで、この規定を根拠に実装や E2E を変えない。
 - **R-021** 見た目の確認は印象で終えず、DOM 寸法・console / network・画像の読込失敗・focus のいずれかを証拠にする。外部画像は失敗前提で fallback を持つ。
 - **R-023** lane ページ (`/arxiv`, `/knowledge`) は Timeline の `Sidebar` を使わず、`.layout.lane-layout` と左の `aside.lane-rail` を使う。Knowledge 一覧は `KnowledgeCard.astro`。
 - **R-030** 言語切替は見出しだけでなく、本文・説明・empty / error・tooltip・accessible name まで全 visible copy に適用し、E2E で固定する。

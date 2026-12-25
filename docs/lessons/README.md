@@ -80,7 +80,7 @@
 | LL-037 | Worker での summarize は CPU 時間 30s 上限に阻まれる | worker-queue | 既存テスト | tests/worker-config.test.ts:85 (Worker は bridge のみ、cpu_ms 指定なし) と tests/worker-config.test.ts:98 |
 | LL-038 | Queue consumer の cache.v1 blob R/M/W は 30s CPU 予算を食う | worker-queue | 静的検査 | tests/kv-cache-key.test.ts:15 は key の形だけを検証。consumer が legacy の cache.v1 blob へ書き戻すことを止める検査は無い (現在の書き込みは 0 件) |
 | LL-042 | per-URL KV を全エントリで読むと 1000 subrequest/inv を簡単に超える | worker-queue | 既存テスト | tests/worker-queue.test.ts:138 (lookup 不要 entry を除外) と tests/worker-config.test.ts:128 (KV_LOOKUP_CAP) |
-| LL-043 | Workers KV 書き込みは 1000/day (free tier) の日次上限がある | worker-queue | 静的検査 | 件数上限は tests/worker-config.test.ts:157 で保護済み。日次上限エラーを ack する分岐 (worker-summarizer/src/index.ts:485、worker-body/src/index.ts:420) にはテストが無い |
+| LL-043 | Workers KV 書き込みは 1000/day (free tier) の日次上限がある | worker-queue | 静的検査 | 件数上限は tests/worker-config.test.ts:157 で保護済み。日次上限エラーを ack する分岐は、worker-summarizer/src/index.ts 側を tests/worker-summary-requeue-guard.test.ts の「summarizer stops generating once the daily KV write cap is reached」が検証する。worker-body/src/index.ts 側にはテストが無い |
 | LL-044 | archive / stats の主キーは ID ではなく canonical URL にする | data-schema | 既存テスト | tests/data-schema.test.ts:1118 と tests/history-core.test.ts:93 |
 | LL-045 | feed に per-item 日付が無い source は collector で URL から実日付を取りに行く | sources-taxonomy | 既存テスト | tests/data-schema.test.ts:404 |
 | LL-046 | モバイル固定 UI は DOM 子要素数と CSS 列数を二重管理しない | ui-layout | 既存テスト | tests/e2e/smoke.spec.ts:8336 (5 項目の数・幅・右端と横スクロールなしを検証) |
@@ -170,7 +170,7 @@
 | LL-130 | broad tech-news feed は `keywordFilterScope: "title"` を明示しないと snippet が consumer title を relevance 通過させる | sources-taxonomy | 既存テスト | tests/source-filter.test.ts:798 |
 | LL-131 | title-only 化は snippet false-positive を止める一方、model family / security / cloud service 語彙不足で高信頼 false-negative を作る | sources-taxonomy | 既存テスト | tests/source-filter.test.ts:705 |
 | LL-132 | mutation CLI は no-arg も含めて fail-closed にし、同時 write は atomic rename で partial JSON を見せない | data-schema | 既存テスト | tests/clean-source-noise-cli.test.ts:64 and tests/fill-title-en-cli.test.ts:216; older one-shot scripts that overwrite directly are not covered |
-| LL-133 | TS を import する CLI は repository の tsx 経由で起動し、Node20 smoke と docs/tests を一致させる | git-agent-ops | 静的検査 | 14 .mjs scripts import .ts modules and all current launchers use tsx (package.json:13); nothing fails if one is switched to plain node |
+| LL-133 | TS を import する CLI は repository の tsx 経由で起動し、Node20 smoke と docs/tests を一致させる | git-agent-ops | 静的検査 | 14 .mjs scripts in scripts/ import .ts modules and their launchers use tsx (package.json:13); web/scripts/preview.mjs also imports .ts but is started with plain node (web/package.json:10); nothing fails if one is switched to plain node |
 | LL-134 | Truthful labels still mislead when identical words hide different semantics | ui-layout | 人が判断 | label semantics are judgement; no existing test for Featured/Top-3 source diversity was found |
 | LL-135 | broad shared relevance に `code/tool/platform/processor` のような generic 単語を残すと consumer/automotive/marketing タイトルが通過する | sources-taxonomy | 既存テスト | tests/source-filter.test.ts:748 |
 | LL-136 | verification skill は architecture contract が変わったら同時更新する | git-agent-ops | 人が判断 | keeping verification skills in step with architecture changes is a review procedure |
@@ -441,7 +441,7 @@
 | LL-401 | semantic conflict解決後はhelper定義と全consumerのscopeを実行時に検証する | git-agent-ops | 人が判断 | lexical reachability after a semantic merge needs scope analysis or running the test, not a text pattern |
 | LL-402 | rankingに使うtrust signalは検索結果にも可視化する | search-seo-feeds | 既存テスト | tests/e2e/smoke.spec.ts:10773 |
 | LL-403 | `pipefail`下で大きなfile listを`grep -q`へpipeしない | git-agent-ops | 静的検査 | tests/worker-config.test.ts:492 and :517 reject only `git diff ... \| grep` forms (worker/ in pre-push); other producers piped to grep -q and new two-way exit-code checks in hooks are not covered |
-| LL-404 | 表示言語のURL共有はlocalStorage優先度・truthfulな同期・既存query保持を1つのcontractにする | i18n | 既存テスト | tests/web-lang-url.test.ts:16 |
+| LL-404 | 表示言語のURL共有はlocalStorage優先度・truthfulな同期・既存query保持を1つのcontractにする | i18n | 既存テスト | tests/web-lang-url.test.ts:39 (優先順位)、:87 (描画前の script)、:111 (query と hash の保持) |
 | LL-405 | 過去に2回rejectされたUI要素の再導入は、視認性だけでなく可視breakpointの一致で判定する | ui-layout | 人が判断 | product judgement on re-introducing a twice-rejected UI element |
 | LL-406 | 全feed一括分類のsourceはtitle+contentSnippetのINCLUDE/EXCLUDEルールで分割し、live+archive全corpusで検証する | sources-taxonomy | 既存テスト | tests/normalize.test.ts:307 |
 | LL-407 | Worker deploy の edge propagation は immediate な /health 確認では判定できない | deploy-cloudflare | 既存テスト | tests/verify-worker-deploy.test.ts:208 |

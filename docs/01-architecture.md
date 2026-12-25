@@ -51,7 +51,7 @@ Production では registry の有効ソースを対象とする。Publisher 実�
 13. `research` – arXiv / Papers with Code / 研究ブログ
 14. `tech-news` – Apple / Microsoft / Google / AWS / NVIDIA / TechCrunch / The Verge / Ars Technica など横断技術ニュース
 
-カテゴリに収まらない概念 (benchmarks, RAG, open models, enterprise 等) はエントリ側の `tags[]` で補完する ([04-site-spec.md §1.1.1](04-site-spec.md#111-タグ補完と昇格ルール) 参照)。
+カテゴリに収まらない概念 (benchmarks, RAG, open models, enterprise 等) はエントリ側の `tags[]` で補完する ([04-site-spec.md §1.1.1](04-site-spec.md#111-タグ-横断的分類-) 参照)。
 
 **拡張性**: ソース追加は `harness/collectors/*.ts` を 1 ファイル追加 + `registry.ts` に 1 行足すだけで済む構造とする (原則 3: Workflow 志向)。RSS/Atom、HTML detail fetch、HN Algolia、YouTube RSS、OPML を既存 collector で扱う。
 

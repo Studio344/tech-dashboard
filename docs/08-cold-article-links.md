@@ -100,7 +100,7 @@ Safety Fellowship には 12-01 まで要約があった。同じ日に別の収�
 
 1. 記事ページがあれば、今と同じくそれを返す。
 2. 無ければ、転送表で古いIDを今のIDに読み替える。表に無いIDはそのまま使う。
-3. そのIDが静的ファイル `/cold-anchors/<IDの先頭1文字>.json` にあれば、`/archive/YYYY-MM/#archive-entry-…` へ 302 で送る。`?lang=en` は引き継ぐ。
+3. そのIDが静的ファイル `/cold-anchors/<IDの先頭1文字>.json` にあれば、`/archive/YYYY-MM/#archive-entry-…` へ 302 で送る。`?lang=en` は引き継ぐ。`/en/e/<id>/` は `/en/archive/YYYY-MM/#archive-entry-…` へ送る。
 4. 無ければ今と同じ。転送表にあれば 301、無ければ 404。
 
 静的ファイルには、記事ページの無い cold 記事だけを入れる。ビルドのたびに月別アーカイブと同じデータから作るので、両者はずれない。
@@ -121,12 +121,12 @@ Safety Fellowship には 12-01 まで要約があった。同じ日に別の収�
 
 ## 受け入れテスト
 
-- 8件の古いIDと8件の保管先のIDが、1回の 302 で表の位置へ届く。`?lang=en` も残る。
+- 8件の古いIDと8件の保管先のIDが、1回の 302 で表の位置へ届く。`?lang=en` も残る。`/en/e/` からは `/en/archive/` の同じ位置へ届く。
 - 静的ファイルのすべてのIDについて、送り先のカードがビルド済みの月別ページにあり、記事ページは無い。
 - 記事ページのあるIDは 200 のまま。今のIDに記事ページがある古いIDは 301 のまま。
 - 知らないIDと Safety Fellowship は 404。
 - 静的ファイルが無い時や壊れている時は、404 か今の 301 に戻り、エラーが記録に残る。
-- HEAD は GET と同じ状態コードと行き先を返す。今は、転送表にあるIDへの HEAD が 404 になる。
+- HEAD は GET と同じ状態コードと行き先を返す。今は、転送表にあるIDの `/e/` への HEAD が 404 になる（`/en/e/` は HEAD にも 301 を返す）。
 - ビルドのファイル数は16個だけ増える。`npm run publisher:contract -- --dry-run` が CURRENT になる。
 
 ## 変えるファイル（目安）
@@ -137,7 +137,7 @@ Safety Fellowship には 12-01 まで要約があった。同じ日に別の収�
 | `web/src/pages/cold-anchors/[shard].json.ts`（新規） | その16個を静的ファイルとして出す | 対象 |
 | `web/functions/_shared/cold-anchor.ts`（新規） | 静的ファイルを読み、送り先を組み立てる | 対象 |
 | `web/functions/e/[id].ts` | 「案C の動き」の順に変え、HEAD も受ける。`env` が無い時も、今の 301 と 404 を返す（既存テストは `env` 無しで呼ぶ） | 対象 |
-| `web/functions/_shared/english-pages.ts`（`feature/en-urls` が先に入った場合だけ） | `/en/e/<id>/` の 404 の処理も同じ順にし、送り先を `/en/archive/YYYY-MM/#…` にする | 対象 |
+| `web/functions/_shared/english-pages.ts` | `/en/e/<id>/` の 404 の処理も同じ順にし、送り先を `/en/archive/YYYY-MM/#…` にする | 対象 |
 | `harness/half-life.ts`、`harness/types.ts` | コメントを実際の動きに合わせる | 対象 |
 | `worker/publisher-contract.json` | `npm run publisher:contract -- --apply` で更新する | － |
 | `scripts/generate-entry-id-redirects.mjs`、`web/redirects/entry-id-redirects.data.ts` | 月別アーカイブに載っている cold 記事も行き先に認め、`--since 2026-05-07` で一度作り直す。48件増える（9件のうち、もう表にある2件と送り先の無い1件を除く6件と、ほかの42件） | 対象外 |

@@ -211,7 +211,7 @@
 - **根本原因**: summaryとbodyが同じKV write予算を消費するのに固定capを別々に持ち、summaryの未使用枠をbodyへ渡していなかった。生成対象と反映対象もrunを跨ぐidentityを共有せず、round-robinの次の窓へ進んでいた。さらにpendingと通常candidateを別budgetとして扱い、結合後のlookup総数を制限していなかった。
 - **対策**: 合計35件/runの共有enqueue上限を設け、実際にenqueueできたsummary件数を差し引いた残りだけをbodyへ割り当てる。body enqueue成功IDをhealthへ保存し、次回runでは通常candidateより先に一度lookupする。lookupはpendingを先に総上限へ充当し、残枠だけを通常candidateへ渡す。missは継続保持せず通常候補へ戻し、成功分だけを次回pendingとして記録する。
 - **教訓**: 同じ外部quotaを使う複数enrichmentは固定capの合計でなく、優先pipelineの実消費量から残枠を動的に配分する。非同期生成と次回反映は同じidentityで接続し、成功、部分成功、missの各状態が枠を永久占有しない引き継ぎ契約を持たせる。優先集合と通常集合を結合するI/Oは各集合でなく結合後の総数を単一capで制限する。
-- **追補 (2026-12-25, LL-508)**: 共有枠は件数ではなく費用で数える。要約1件を1、本文1件を6と数える (`bodyEnqueueAllowance`)。本文はClaudeを3回呼び、費用は要約1件の約5.3倍と見積もったためである。本文は1 runで最大5件になる。対話の修復に使えるのは、本文の枠の半分 (端数切り捨て) か、新しい本文を入れて余る枠の、多い方までとする。前回の修復でも対話が出来なかった記事は後に回す。修復の枠は2件まで減ることがあり、失敗し続ける2件が枠を占めると、ほかの修復が止まるためである。
+- **追補 (2026-12-25, LL-508)**: 共有枠は件数ではなく費用で数える。要約1件を1、本文1件を6と数える (`bodyEnqueueAllowance`)。本文はClaudeを3回呼び、費用は要約1件の約5.3倍と見積もったためである。本文は1 runで最大5件になる。対話の修復に使えるのは、本文の枠の半分 (端数切り捨て) か、新しい本文を入れて余る枠の、多い方までとする。前回の修復でも対話が出来なかった記事は後に回す。新しい本文が待っている時、修復の枠は2件以下 (本文の枠が1件なら0件) に減る。失敗し続ける記事がその枠を占めると、ほかの修復が止まるためである。
 
 ### LL-328: enrichment telemetryはproducerからUIまで同じoptional contractで配線する
 - **事象**: AI解説本文の生成枠を改善しても、旧heartbeatには本文Queueや共有枠のfieldが無く、Statusとfooterで0件と表示すると「backlogなし」と誤読される状態だった。producerは`bodyDrainEstimateHours`、Webは`bodyQueueDrainEstimateHours`を期待するfield driftもあり、Queueが`disabled`、`missing-binding`、`error`でもbacklog 0から処理待ちなしと表示できた。run停止中も保存済みETAを確定的に表示し、EntryCardだけが共通Queue helperを迂回して停止中にも解消目安を出していた。StatusのAI利用可否も最後にpublishされた観測値を現在状態のように表示していた。記事詳細もsidecar本文の有無だけでは、要約待ちとQueue投入済み本文を区別できなかった。

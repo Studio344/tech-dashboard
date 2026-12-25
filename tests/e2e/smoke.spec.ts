@@ -7585,6 +7585,7 @@ test.describe("TECH Dashboard smoke", () => {
         name: "Allow advertising",
       }),
     ).toBeVisible();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("Privacy prompt and narrow Search keep separate hit targets", async ({
@@ -10054,6 +10055,7 @@ test.describe("TECH Dashboard smoke", () => {
     expect(production.hidden, "production reveals the slot").toBe(false);
     expect(production.pending, "production clears the pending marker").toBe(false);
     expect(production.pushes, "production pushes exactly once").toBe(1);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("Spotlight summary stays above the mobile tabbar", async ({ page }) => {

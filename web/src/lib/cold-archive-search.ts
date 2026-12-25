@@ -4,15 +4,16 @@ import {
 } from "./archive.ts";
 import {
   COLD_ARCHIVE_SEARCH_MAX_BYTES,
-  COLD_ARCHIVE_SEARCH_SCHEMA_VERSION,
+  COLD_ARCHIVE_SEARCH_WARN_BYTES,
   createColdArchiveSearchRecord,
-  type ColdArchiveSearchPayload,
-  type ColdArchiveSearchRecord,
+  encodeColdArchiveSearchPayload,
+  type ColdArchiveSearchBuildRecord,
+  type ColdArchiveSearchWirePayload,
 } from "./cold-archive-search-core.ts";
 import { titleForLang } from "./data.ts";
 import { sourceAuthority } from "./source-meta.ts";
 
-const records: ColdArchiveSearchRecord[] = [];
+const records: ColdArchiveSearchBuildRecord[] = [];
 const anchorIds = new Set<string>();
 
 for (const [month, file] of Object.entries(ARCHIVE_BY_MONTH)) {
@@ -47,16 +48,11 @@ records.sort((left, right) =>
   || left.anchorId.localeCompare(right.anchorId),
 );
 
-export const COLD_ARCHIVE_SEARCH_RECORDS: readonly ColdArchiveSearchRecord[] =
+export const COLD_ARCHIVE_SEARCH_RECORDS: readonly ColdArchiveSearchBuildRecord[] =
   Object.freeze(records);
 
-export const COLD_ARCHIVE_SEARCH_PAYLOAD: ColdArchiveSearchPayload =
-  Object.freeze({
-    schemaVersion: COLD_ARCHIVE_SEARCH_SCHEMA_VERSION,
-    generatedAt: ARCHIVE_GENERATED_AT,
-    count: records.length,
-    entries: records,
-  });
+export const COLD_ARCHIVE_SEARCH_PAYLOAD: ColdArchiveSearchWirePayload =
+  Object.freeze(encodeColdArchiveSearchPayload(records, ARCHIVE_GENERATED_AT));
 
 export const COLD_ARCHIVE_SEARCH_SERIALIZED = JSON.stringify(
   COLD_ARCHIVE_SEARCH_PAYLOAD,
@@ -67,5 +63,11 @@ const serializedBytes = new TextEncoder()
 if (serializedBytes > COLD_ARCHIVE_SEARCH_MAX_BYTES) {
   throw new Error(
     `Cold archive search index exceeds ${COLD_ARCHIVE_SEARCH_MAX_BYTES} bytes: ${serializedBytes}`,
+  );
+}
+// Annotation only: growing data must not turn a build red before the limit.
+if (serializedBytes > COLD_ARCHIVE_SEARCH_WARN_BYTES) {
+  console.warn(
+    `::warning::Cold archive search index is ${serializedBytes} bytes: ${COLD_ARCHIVE_SEARCH_MAX_BYTES - serializedBytes} bytes left before the build stops.`,
   );
 }

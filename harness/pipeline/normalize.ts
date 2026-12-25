@@ -398,7 +398,6 @@ export function normalize(
   const image = raw.mediaThumbnail && !isLowQualityImageSrc(raw.mediaThumbnail)
     ? {
       src: raw.mediaThumbnail,
-      origSrc: raw.mediaThumbnail,
       alt: raw.title,
       width: 0,
       height: 0,

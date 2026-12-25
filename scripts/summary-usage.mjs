@@ -8,14 +8,34 @@
 // repository would go stale without anyone noticing.
 
 export const SUMMARY_USAGE_EVENT = "summary-usage.v1";
-const OUTCOMES = ["stored", "rejected", "deferred", "paused", "retry"];
+export const BODY_USAGE_EVENT = "body-usage.v1";
+/**
+ * The two record kinds. The body consumer logs the same call shape
+ * (worker-body/src/usage-log.ts), so one report reads both; `stored` names
+ * what a stored call bought.
+ */
+export const SUMMARY_USAGE = {
+  event: SUMMARY_USAGE_EVENT,
+  label: "Summary generation",
+  worker: "summarizer",
+  stored: "summary",
+  outcomes: ["stored", "rejected", "deferred", "paused", "retry"],
+};
+export const BODY_USAGE = {
+  event: BODY_USAGE_EVENT,
+  label: "Body generation",
+  worker: "body worker",
+  stored: "body",
+  outcomes: ["stored", "deferred", "retry"],
+};
 const RESULTS = ["stored", "unwritten", "rejected", "failed"];
 const TOKEN_FIELDS = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"];
 const TOP_ENTRIES = 10;
 
 /** Whether a telemetry event is a usage record, readable or not. */
 export function isUsageEvent(event) {
-  return JSON.stringify(event ?? null).includes(SUMMARY_USAGE_EVENT);
+  const text = JSON.stringify(event ?? null);
+  return text.includes(SUMMARY_USAGE_EVENT) || text.includes(BODY_USAGE_EVENT);
 }
 
 function parseJson(text) {
@@ -44,12 +64,12 @@ function isCall(call) {
   return RESULTS.includes(call?.result) && Array.isArray(call.reasons) && isUsage(call.usage);
 }
 
-function isUsageRecord(value) {
+function isUsageRecord(value, kind) {
   return (
-    value?.event === SUMMARY_USAGE_EVENT &&
+    value?.event === kind.event &&
     typeof value.url === "string" &&
     Number.isInteger(value.delivery) &&
-    OUTCOMES.includes(value.outcome) &&
+    kind.outcomes.includes(value.outcome) &&
     Array.isArray(value.calls) &&
     value.calls.every(isCall)
   );
@@ -61,10 +81,10 @@ function isUsageRecord(value) {
  * ends up, so every place that can hold it is tried, as an object and as a
  * JSON string.
  */
-export function readUsageRecord(event) {
+export function readUsageRecord(event, kind = SUMMARY_USAGE) {
   for (const value of [event?.source, event?.source?.message, event?.$metadata?.message]) {
     const record = typeof value === "string" ? parseJson(value) : value;
-    if (isUsageRecord(record)) return record;
+    if (isUsageRecord(record, kind)) return record;
   }
   return null;
 }
@@ -130,9 +150,9 @@ function entryUsage(url, deliveries) {
  * API says match the query; it exceeds `events.length` when the read stopped
  * early.
  */
-export function aggregateUsage(events, matched = events.length) {
+export function aggregateUsage(events, matched = events.length, kind = SUMMARY_USAGE) {
   const deliveries = events
-    .map((event) => ({ ...readUsageRecord(event), at: Number(event?.timestamp) }))
+    .map((event) => ({ ...readUsageRecord(event, kind), at: Number(event?.timestamp) }))
     .filter((delivery) => delivery.calls)
     .sort((a, b) => a.at - b.at);
   const calls = deliveries.flatMap((d) => d.calls);
@@ -149,7 +169,22 @@ export function aggregateUsage(events, matched = events.length) {
   }
 
   const byUrl = groupBy(deliveries, (d) => d.url);
+  // Body records only: tokens by the kind of call, and what became of
+  // editorial stage 2. The summary aggregate keeps exactly its own fields.
+  const bodyOnly = kind === SUMMARY_USAGE ? {} : {
+    kind,
+    callKinds: groupBy(calls.filter((call) => typeof call.kind === "string"), (call) => call.kind)
+      .map(([callKind, own]) => ({ callKind, calls: own.length, ...sumTokens(modelRows(own)) }))
+      .sort((a, b) => b.total - a.total || a.callKind.localeCompare(b.callKind)),
+    stage2: groupBy(
+      deliveries.filter((d) => typeof d.stage2?.status === "string" && d.stage2.status !== "skipped"),
+      (d) => (d.stage2.reason ? `${d.stage2.status} (${d.stage2.reason})` : d.stage2.status),
+    )
+      .map(([status, own]) => [status, own.length])
+      .sort(([a, m], [b, n]) => n - m || a.localeCompare(b)),
+  };
   return {
+    ...bodyOnly,
     matched,
     unreadable: events.length - deliveries.length,
     records: deliveries.length,
@@ -157,7 +192,7 @@ export function aggregateUsage(events, matched = events.length) {
     to: deliveries.at(-1)?.at,
     entries: byUrl.length,
     storedEntries: storedUrls.size,
-    outcomes: OUTCOMES.map((outcome) => [outcome, deliveries.filter((d) => d.outcome === outcome).length]),
+    outcomes: kind.outcomes.map((outcome) => [outcome, deliveries.filter((d) => d.outcome === outcome).length]),
     calls: calls.length,
     results: RESULTS.map((result) => [result, calls.filter((call) => call.result === result).length]),
     tokens: sumTokens(modelRows(calls)),
@@ -203,32 +238,32 @@ function block(title, lines) {
   return lines.length > 0 ? [title, ...lines.map((line) => `  ${line}`)] : [];
 }
 
-function noRecordText(statuses) {
+function noRecordText(statuses, kind) {
   const none = "no usage record in the window";
-  if (!statuses) return `${none}; the number of summarizer invocations is unknown.`;
+  if (!statuses) return `${none}; the number of ${kind.worker} invocations is unknown.`;
   const invocations = statuses.reduce((sum, [, n]) => sum + n, 0);
-  if (invocations === 0) return `${none}; the summarizer was not invoked.`;
-  return `${none} although the summarizer was invoked ${invocations} time(s). Those were health checks only, the usage record is not deployed yet, or Workers Logs did not keep it. If the log events section counts usage records, the filter of this query is wrong.`;
+  if (invocations === 0) return `${none}; the ${kind.worker} was not invoked.`;
+  return `${none} although the ${kind.worker} was invoked ${invocations} time(s). Those were health checks only, the usage record is not deployed yet, or Workers Logs did not keep it. If the log events section counts usage records, the filter of this query is wrong.`;
 }
 
 /** Every known reason why the totals can be too low, or why there are none. */
-function usageGaps({ matched, records, unreadable, unknownUsage }, statuses) {
+function usageGaps({ matched, records, unreadable, unknownUsage, kind = SUMMARY_USAGE }, statuses) {
   const read = records + unreadable;
   const gaps = [];
   if (read < matched) {
     gaps.push(`INCOMPLETE: read ${read} of ${matched} usage event(s), so the totals are too low.`);
   }
   if (unreadable > 0) {
-    gaps.push(`UNREADABLE: ${unreadable} event(s) could not be read as ${SUMMARY_USAGE_EVENT}, so their tokens are missing.`);
+    gaps.push(`UNREADABLE: ${unreadable} event(s) could not be read as ${kind.event}, so their tokens are missing.`);
   }
-  if (records === 0 && gaps.length === 0) gaps.push(noRecordText(statuses));
+  if (records === 0 && gaps.length === 0) gaps.push(noRecordText(statuses, kind));
   if (unknownUsage.calls > 0) {
     const why = unknownUsage.reasons.length > 0 ? ` (${pairs(unknownUsage.reasons).join(", ")})` : "";
     gaps.push(`UNKNOWN: ${unknownUsage.calls} call(s) reported no usage${why} but may have been billed, so the real total can be higher.`);
   }
   const cutOff = statuses?.filter(([status]) => status !== "success") ?? [];
   if (cutOff.length > 0) {
-    gaps.push(`UNLOGGED: summarizer invocations ended as ${pairs(cutOff).join(", ")}. A Queue delivery among them may have no record, and its tokens are then missing.`);
+    gaps.push(`UNLOGGED: ${kind.worker} invocations ended as ${pairs(cutOff).join(", ")}. A Queue delivery among them may have no record, and its tokens are then missing.`);
   }
   return gaps;
 }
@@ -255,6 +290,11 @@ export function formatUsage(usage, statuses) {
     `stored again for an entry already stored in the window: ${storedAgain.calls} call(s), ${storedAgain.tokens} tokens`,
     ...block("by model:", usage.models.map((m) => `${m.model}: runs=${m.runs}, ${tokenText(m)}`)),
     ...block(
+      "by kind of call:",
+      (usage.callKinds ?? []).map((k) => `${k.callKind}: calls=${k.calls}, ${tokenText(k)}`),
+    ),
+    ...block("editorial stage 2, deliveries by result:", pairs(usage.stage2 ?? [])),
+    ...block(
       "by day (UTC, the first and the last day can be partial):",
       usage.days.map((d) => `${d.day}: calls=${d.calls}, tokens=${d.tokens}, not stored=${d.notStored} (${percent(d.notStored, d.tokens)})`),
     ),
@@ -270,10 +310,11 @@ export function formatUsage(usage, statuses) {
 /** One sentence for the verdict list, followed by the gaps in the numbers. */
 export function usageVerdict(usage, statuses) {
   const gaps = usageGaps(usage, statuses);
-  if (usage.records === 0) return `Summary generation usage: ${gaps.join(" ")}`;
+  const kind = usage.kind ?? SUMMARY_USAGE;
+  if (usage.records === 0) return `${kind.label} usage: ${gaps.join(" ")}`;
   const { tokens, notStored, calls, entries, storedEntries } = usage;
   return [
-    `Summary generation used ${tokens.total} tokens in ${calls} call(s): ${notStored.tokens} (${percent(notStored.tokens, tokens.total)}) bought no stored summary, and ${entries - storedEntries} of ${entries} entries got none.`,
+    `${kind.label} used ${tokens.total} tokens in ${calls} call(s): ${notStored.tokens} (${percent(notStored.tokens, tokens.total)}) bought no stored ${kind.stored}, and ${entries - storedEntries} of ${entries} entries got none.`,
     ...gaps,
   ].join(" ");
 }

@@ -200,7 +200,10 @@ type TelemetryQuery = {
 function kindOf(call: Call) {
   if (call.url.endsWith("/graphql")) return "graphql";
   if (!call.url.endsWith("/telemetry/query")) return "other";
-  return (call.body as TelemetryQuery).parameters.filters.some((f) => f.key === "event") ? "usage" : "logs";
+  const event = (call.body as TelemetryQuery).parameters.filters.find((f) => f.key === "event");
+  if (!event) return "logs";
+  // "usage" is the summarizer's record, as before the body consumer logged its own.
+  return event.value === "body-usage.v1" ? "body-usage" : "usage";
 }
 
 function eventsAnswer(events: unknown[], count: number | null = events.length): Answer {
@@ -405,5 +408,90 @@ describe("summary generation usage in the diagnosis", () => {
     expect(logs?.lines[0]).toBe("2026-11-27T11:59:59.000Z [warn] [summarizer] line 39");
     expect(logs?.lines[29]).toBe("2026-11-27T11:59:30.000Z [warn] [summarizer] line 10");
     expect(logs?.lines[30]).toBe("(2 of the 42 events read are usage records, see the section above)");
+  });
+});
+
+describe("body generation usage in the diagnosis", () => {
+  /** One body delivery: a stage-2 body call of the writer and the check of the verifier. */
+  function bodyUsageEvent(id: string) {
+    const usage = (model: string, inputTokens: number, outputTokens: number) => ({
+      thinkingTokens: null,
+      models: [{ model, inputTokens, outputTokens, cacheReadTokens: 0, cacheWriteTokens: 0 }],
+    });
+    return {
+      timestamp: NOW - 60_000,
+      $metadata: { id, level: "info" },
+      source: {
+        event: "body-usage.v1",
+        url: `https://example.com/${id}`,
+        entryId: id,
+        source: "example-source",
+        delivery: 1,
+        outcome: "stored",
+        stage2: { status: "applied", fullTextChars: 5000, sentences: 40, flagged: 0 },
+        callCount: 2,
+        totalTokens: 9000,
+        unstoredTokens: 0,
+        calls: [
+          { kind: "stage2-body-ja", model: "claude-sonnet-5-5", result: "stored", reasons: [], usage: usage("claude-sonnet-5-5", 3000, 2000) },
+          { kind: "stage2-verify", model: "claude-opus-5-5", result: "stored", reasons: [], usage: usage("claude-opus-5-5", 3500, 500) },
+        ],
+      },
+    };
+  }
+
+  async function diagnoseBody(bodyEvents: unknown[]) {
+    const { calls, impl } = fakeFetch((call) => {
+      const kind = kindOf(call);
+      if (kind === "body-usage") return eventsAnswer(bodyEvents);
+      return kind === "graphql" ? invocationsAnswer("success", 9) : healthyHandler(call);
+    });
+    const client = diag.createClient({ token: TOKEN, accountId: ACCOUNT, fetchImpl: impl });
+    const result = await diag.diagnose({ client, hours: 24, nowMs: NOW });
+    const report: Section[] = result.report;
+    return {
+      titles: report.map((s) => s.title),
+      body: report.find((s) => s.title.startsWith("Body generation usage")),
+      verdicts: result.verdicts as string[],
+      queries: calls.filter((call) => kindOf(call) === "body-usage").map((call) => call.body as TelemetryQuery),
+    };
+  }
+
+  it("reads the body consumer's records in a section of its own, before the summary usage", async () => {
+    const { titles, body, verdicts, queries } = await diagnoseBody([bodyUsageEvent("b1")]);
+    expect(titles.slice(-3)).toEqual([
+      "Body generation usage (last 24h)",
+      "Summary generation usage (last 24h)",
+      "Summarizer log events (last 24h, newest 30)",
+    ]);
+    expect(body?.ok).toBe(true);
+    expect(body?.lines).toContain("tokens: total=9000, input=6500, output=2500, cache_read=0, cache_write=0");
+    expect(body?.lines).toContain("  stage2-verify: calls=1, total=4000, input=3500, output=500, cache_read=0, cache_write=0");
+    expect(body?.lines).toContain("  applied=1");
+    expect(verdicts).toContain(
+      "Body generation used 9000 tokens in 2 call(s): 0 (0.0%) bought no stored body, and 0 of 1 entries got none.",
+    );
+    expect(queries).toEqual([
+      {
+        queryId: "techdb-body-usage",
+        timeframe: { from: NOW - 24 * 3_600_000, to: NOW },
+        view: "events",
+        limit: 2000,
+        parameters: {
+          filters: [
+            { key: "$workers.scriptName", operation: "eq", type: "string", value: "tech-dashboard-body" },
+            { key: "event", operation: "eq", type: "string", value: "body-usage.v1" },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("says that no body record is in the window before the consumer is released", async () => {
+    const { body, verdicts } = await diagnoseBody([]);
+    expect(body?.ok).toBe(true);
+    expect(verdicts).toContain(
+      "Body generation usage: no usage record in the window; the number of body worker invocations is unknown.",
+    );
   });
 });

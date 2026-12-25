@@ -20,7 +20,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 | `data/index.json` / `data/archive/*` / `data/stats.json` 更新 commit | Publisher workflow → built-in `GITHUB_TOKEN` | 全品質ゲート後、差分があるときのみ data allowlist を 1 commit にまとめる | サイトに反映されない、記事数推移が古いまま | GitHub Actions `Publisher` |
 | サイト build / deploy | Cloudflare Pages (Git Integration) | `main` の push 検知 | サイトが古いまま | Cloudflare Pages dashboard |
 | Worker コード deploy | GitHub Actions「Deploy Workers」(`.github/workflows/deploy-workers.yml`) | `workflow_dispatch` のみ。consumers (main / develop) → bridge (main) の順に手動実行。secret は environment `cloudflare-production` (main / develop 限定、承認者なし) | Worker 側のロジック修正が反映されない | run の最終 step (`secret list` で key の有無、bridge は `verify-worker-deploy.mjs`) |
-| summary pipeline の読み取り診断 | GitHub Actions「Diagnose Cloudflare」(`.github/workflows/diagnose-cloudflare.yml`、`scripts/diagnose-cloudflare.mjs`、`scripts/summary-usage.mjs`) | `workflow_dispatch` のみ (main / develop)。deploy 用 token で Queue と DLQ の滞留、KV の日別書き込み数、Worker の実行 status、summarizer のログ ([要約生成のトークン使用量と成否](#要約生成のトークン使用量)の記録を含む) を読むだけで、何も書き換えない | 要約が KV に入らない原因 (consumer 未処理か KV 書き込み失敗か) を切り分けられない | run の Step Summary の Verdicts と各 section の OK / FAILED |
+| summary pipeline の読み取り診断 | GitHub Actions「Diagnose Cloudflare」(`.github/workflows/diagnose-cloudflare.yml`、`scripts/diagnose-cloudflare.mjs`、`scripts/summary-usage.mjs`) | `workflow_dispatch` のみ (main / develop)。deploy 用 token で Queue と DLQ の滞留、KV の日別書き込み数、Worker の実行 status、summarizer のログ ([要約生成のトークン使用量と成否](#要約生成のトークン使用量)の記録を含む)、[本文生成のトークン使用量](#本文生成のトークン使用量)の記録を読むだけで、何も書き換えない | 要約が KV に入らない原因 (consumer 未処理か KV 書き込み失敗か) を切り分けられない | run の Step Summary の Verdicts と各 section の OK / FAILED |
 | Worker コード deploy 補助 (手元) | `scripts/git-hooks/pre-push` | `RUN_WORKER_DEPLOY=1 git push` かつ `main` push に `worker/` 差分あり | Worker 側のロジック修正が反映されない | push 時の出力 (deploy 成功後 `node scripts/verify-worker-deploy.mjs` で fingerprint 伝播を bounded polling 確認、非 blocking) |
 
 本文 Queue の `health.bodyBacklog` は本文待ちの件数、`health.bodyBudgetEvictedIds` は保存容量の上限により**run をまたいで生成対象から除外中**の ID 集合です（今回 prune した件数ではありません）。Status は両方を区別して表示します。`/metrics.json.bodyQueueBudgetExcludedCount` は未記録なら `null`、空集合なら `0`、除外中なら重複を除いた件数です。除外がある間、`/metrics.json.bodyQueueDrainEstimateHours` は `null` とし、Status でも全件が処理されるかのような有限 ETA を出しません。Publisher が保存する `health.bodyQueueDrainEstimateHours` は変更しません。
@@ -89,6 +89,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 - **履歴の正本はJSON**: `/updates/index.json`に`baselineSnapshotAt`、`latestCursor`、各月の`firstCursor`/`lastCursor`/`href`を公開します。`latestCursor`、月別の`firstCursor`/`lastCursor`、各eventの`cursor`は**10進数のJSON文字列**です（初期値は`"0"`、eventは`"1"`から）。`count`はJSON数値のままです。利用側は最終処理済みcursorを文字列で保持し、大小比較は辞書順でなく`BigInt(cursor)`などの数値順で行います。新しい月の`/updates/YYYY-MM.json`を取得して、最終処理済みcursorより大きいeventをsequence順に処理します。月別履歴は期限で削除しません。静的配信なので`?since=`などのqueryは月別取得の代用になりません。前回cursorが`"0"`なら全月を順に再生できます。
 - Publisherの最初の実行では、**実行前のmain snapshot**に既にある適格記事を基準点へ登録し、その実行の新着からsequence 1で記録します。2回目以降、実効重要度 High (3/3)、実要約あり、詳細へ到達可能、hot/warm、元記事の公開日がsnapshot時刻以前、という条件を満たす記事だけをappendします。同一元記事・同一モデル発表、通常のpatch/prerelease、要約待ち、off-topic記事は出しません。`observedAt`は初めて適格になったPublisher snapshot時刻、`sourcePublishedAt`は元記事の公開日です。検索向け`publicationHold/noindex`は記事の閲覧可否ではないため、新着配信の禁止条件にはしません。
 - `/rss/major.xml`は**上記履歴の最新100件だけ**をRSSへ投影します。GUIDはstableなevent ID、`pubDate`は`observedAt`、`link`は当サイトの詳細です。RSSだけでは長期間未取得時に取りこぼすため、完全な再生にはJSONの月別cursorを使います。既存の全体RSS`/rss.xml`は変更せず、OPML`/feeds.opml`に両方を掲載します。
+- 全体RSS・カテゴリ別RSS・arXiv・Knowledge・JSON Feedの各項目は、`link`(JSON Feedは`url`)が当サイトの詳細`/e/<id>/`です。項目の識別子はリンク先と分けています。RSSの`<guid isPermaLink="false">`は元記事URL、JSON Feedの`id`は記事IDで、どちらもリンク先を変えても動かしません(動かすと購読者に全件が再配信されます)。元記事URLは本文末尾の「元記事: URL」と、JSON Feedの`external_url`に残します。実装は`web/src/lib/rss.ts`の`feedItemSiteUrl` / `feedItemBodyText`です。
 - 朝ダイジェスト`/digest/`（試作）は、前日（日本時間）の主要更新を1ページにまとめます。遅れて届いたHighの記事は、上記履歴の`observedAt`で判定して翌朝のページに載せます。選定ルールは[朝ダイジェスト 設計](docs/08-morning-digest-design.md)を参照してください。
 - 記事詳細と主要カードのシェアは端末の共有シートを使い、非対応時はタイトルとURLをコピーします。クリップボードも使えない場合は手動コピー用ダイアログを開きます。元記事へ直接遷移するカードは元記事を共有し、当サイトの詳細は表示言語に対応するURL (英語なら`/en/e/<id>/`) を共有します。
 - 記事詳細に有効な AI 対話がある場合は、選ばれた非公開の外見参照からこのサイト用に独自に描き起こしたポコ（疑問を持つ聞き手）と、TECH Dashboard 独自の編集キャラクター「TECHガイド」（回答役）のイラストで表示します。参照画像そのものはリポジトリや Web に含めず、ポコの SVG は承認済み公式素材ではなく試作です。保存済みの旧配役の対話は上書きせず、明らかな旧名への呼びかけだけ表示時に整えます。要約・本文・対話の事実は変更せず、対話や本文が無い記事に偽のキャストや生成予告は表示しません。
@@ -283,7 +284,33 @@ GitHub Actions「Diagnose Cloudflare」を手動実行すると、Step Summary �
 - 拒否や `max_tokens` 切れで捨てた回答も、API が返した使用量を記録します。timeout、接続エラー、HTTP エラーでは使用量が返らないため、0 ではなく `usage: null` と記録します。このうち HTTP エラーは課金されません。
 - 数えるのはトークンだけで、金額は出しません。
 - 記録のために API 呼び出しや KV への読み書きは増やしていません。KV の無料枠は 1 日 1,000 回の書き込みで、保存できなかった要約は作り直しになるためです。
-- 記録するのは要約だけです。本文と記事対話 (`worker-body/`)、ローカルの `npm run collect`、バックフィル系スクリプトは、まだ記録していません。
+- ローカルの `npm run collect` とバックフィル系スクリプトは、まだ記録していません。
+
+### 本文生成のトークン使用量
+
+本文 Worker (`tech-dashboard-body`) も同じ仕組みで、Queue の配信 1 回ごとに 1 件の構造化ログ (`event: "body-usage.v1"`) を残します (実装: `worker-body/src/usage-log.ts`)。「Diagnose Cloudflare」の `Body generation usage (last Nh)` に、要約と同じ集計に加えて次の 2 つが出ます。
+
+- `by kind of call`: 呼び出しの種類ごとのトークン数。`body-ja` / `body-en` (現行形式の本文)、`chat` (記事対話)、`stage2-body-ja` / `stage2-body-en` / `stage2-analysis` (編集品質 段階 2 の本文・要約・考察)、`stage2-verify` (別モデルによる照合)
+- `editorial stage 2, deliveries by result`: 段階 2 を試した配信の結果。`applied` (考察つきで保存)、`no-analysis` (考察だけ外して保存)、`fallback` (現行形式で保存) と、その理由
+
+記録の形は要約と同じで、`calls[]` に `kind` が、記録に `stage2` (`status`、`reason`、全文の文字数、照合した文の数、不支持とされた文の数) が加わります。`outcome` は `stored` / `deferred` / `retry` の 3 つです。本文 Worker の実行 status は読んでいないため、記録が 0 件のときは「実行回数は不明」と出ます。
+
+### 編集品質 段階 2 (重要度 3 のみ)
+
+重要度 3 の記事の**新しい本文**だけ、元記事の全文を材料にして、長い本文 (日本語 1,200〜2,000 字が上限の帯)、記事ページ用の長い要約 (200〜300 字)、本文とは別項目の考察 (`analysisJa` / `analysisEn`、300〜500 字) を作ります (実装: `worker/src/editorial-stage2.ts`、`worker-body/src/index.ts`。計画と費用: [docs/09-editorial-quality-plan.md](docs/09-editorial-quality-plan.md) 6.5)。
+
+- 書いたモデルとは別のモデル (`BODY_VERIFY_MODEL`) が、書き手と共有しない呼び出しで、全文と照らして**全ての文**を確認します。要約か本文の文が 1 つでも不支持なら現行形式に戻し、考察の文が不支持なら考察だけ外して掲載します。照合の回答が読めないときも通過にはしません。
+- 考察の固有名詞と数値は、全文か、考察が挙げた過去記事 (このサイトの掲載済み記事、最大 3 件) に無ければ、照合の前に機械的に外します。
+- 全文が取れない、または 1,200 字未満の記事は現行形式のままです。重要度 2 以下、既に本文がある記事、記事対話の修復 job は対象外で、作り直しません。
+- 段階 2 を試すのは投入 1 回につき 1 度だけです (Queue の再配信では試しません)。
+
+| 変数 (`worker-body/wrangler.toml`) | 値 | 用途 |
+|---|---|---|
+| `BODY_EDITORIAL_STAGE2` | `1` | `1` 以外にすると段階 2 を止め、全ての job が現行形式になる |
+| `BODY_VERIFY_MODEL` | `claude-opus-5-5` | 照合するモデル。`BODY_MODEL` / `BODY_MODEL_FALLBACKS` と同じモデルを指定すると job を失敗させる |
+| `BODY_VERIFY_EFFORT` | `medium` | 照合の思考の深さ |
+
+現在の設定は本文 Worker の `/health` の `editorialStage2` で確認できます (止めているときは `null`)。
 
 ## デプロイ & 自動更新 (GitHub Actions Publisher + Cloudflare Pages)
 
@@ -706,7 +733,7 @@ tech-dashboard/
 │  ├─ apply-summary-cache.mjs          # 品質 gate 済みの要約を data/_summary-cache.json から data/index.json へ再反映
 │  ├─ resummarize.mjs                  # 既存エントリの不足要約/本文を Claude API で一括補充 (緊急用)
 │  ├─ diagnose-cloudflare.mjs          # summary pipeline の読み取り診断 (GitHub Actions「Diagnose Cloudflare」)
-│  ├─ summary-usage.mjs                # 上の診断で使う、要約生成のトークン使用量と成否の集計
+│  ├─ summary-usage.mjs                # 上の診断で使う、要約生成と本文生成のトークン使用量と成否の集計
 │  ├─ scan-secrets.mjs                 # redacted secret scanner (current / staged / history / range)
 │  ├─ install-hooks.sh                 # repo-managed git hooks 有効化
 │  ├─ git-hooks/pre-commit             # staged secret scan + TypeScript 型チェック

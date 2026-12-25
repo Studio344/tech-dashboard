@@ -6,6 +6,7 @@ import {
 import { dailyDisplayCount, dailyEntryCount } from "./daily-summary.ts";
 import {
   ALL_ENTRIES,
+  DETAIL_PAGE_ENTRIES,
   MAIN_TIMELINE_ENTRIES,
   PUBLISHABLE_ENTRIES,
   CATEGORY_META,
@@ -96,7 +97,10 @@ export function buildDashboardMetrics(now = new Date()): DashboardMetrics {
   const sourceCoverageLabel = activeSourceCount === totalSourceCount
     ? String(activeSourceCount)
     : `${activeSourceCount}/${totalSourceCount}`;
-  const fallback = fallbackMetrics(ALL_ENTRIES);
+  // Counted over the entries that have a page, not over the listing: listings
+  // hold only summarized entries, so counting there would always report 0
+  // waiting and hide the backlog the status page exists to show.
+  const fallback = fallbackMetrics(DETAIL_PAGE_ENTRIES);
   const optionalMetric = (value: unknown): number | null => {
     const numeric = Number(value);
     return value === undefined || value === null || !Number.isFinite(numeric)
@@ -112,9 +116,9 @@ export function buildDashboardMetrics(now = new Date()): DashboardMetrics {
     generatedAt: latestIso([GENERATED_AT, STATS.generatedAt, WORKER_HEALTH?.lastRunAt ?? null]),
     indexGeneratedAt: GENERATED_AT,
     statsGeneratedAt: STATS.generatedAt,
-    // liveEntries = entries with a real AI summary (quality/health count). Kept
-    // distinct from the listed Timeline set (ALL_ENTRIES, which also includes
-    // pending-summary entries) so allTimeEntries >= liveEntries stays true.
+    // liveEntries = entries with a real AI summary (quality/health count).
+    // Listings (ALL_ENTRIES) hold exactly these entries since the listing gate
+    // (docs/09-editorial-quality-plan.md 4.2).
     liveEntries: PUBLISHABLE_ENTRIES.length,
     // Canonical news-Timeline size: matches the category sidebar total and the
     // sum of per-category counts. Use this for any bare "Live entries" headline

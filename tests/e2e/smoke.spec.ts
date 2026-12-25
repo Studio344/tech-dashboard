@@ -254,6 +254,19 @@ async function expectMobileFirstDecisionNearViewport(page: Page): Promise<void> 
 }
 
 /**
+ * At <=720px the category chips are folded behind the header toggle
+ * (CategoryFilter.astro). Opens the panel when that toggle is shown and
+ * closed; a no-op on wider viewports, where the toggle is not rendered.
+ */
+async function openCategoryFilterIfFolded(page: Page): Promise<void> {
+  const toggle = page.locator("[data-category-filter] [data-category-filter-toggle]");
+  if (!(await toggle.isVisible())) return;
+  if ((await toggle.getAttribute("aria-expanded")) === "true") return;
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+}
+
+/**
  * Opts the reader into every default-muted timeline category via the filter
  * UI, so tests that exercise contracts on those lanes' cards (e.g. the
  * pending-summary copy on cline releases) see them despite the default mute
@@ -262,6 +275,7 @@ async function expectMobileFirstDecisionNearViewport(page: Page): Promise<void> 
 async function enableMutedTimelineCategories(page: Page): Promise<void> {
   const filter = page.locator("[data-category-filter]");
   if ((await filter.count()) === 0) return;
+  await openCategoryFilterIfFolded(page);
   const mutedChips = filter.locator('[data-category-toggle][data-state="muted"]');
   while ((await mutedChips.count()) > 0) {
     await mutedChips.first().click();
@@ -3942,6 +3956,206 @@ test.describe("TECH Dashboard smoke", () => {
     ).toEqual([]);
   });
 
+  // Reader feedback 2026-12-25: on a phone the filter must not sit open above
+  // the article list. It folds to one header row that is the toggle, and that
+  // row still says how many categories are on / how many articles are hidden.
+  for (const route of ["/", "/page/2/"]) {
+    test(`mobile category filter is folded behind a 44px toggle that keeps its state readable (${route})`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(route);
+
+      const filter = page.locator("[data-category-filter]");
+      const toggle = filter.locator("[data-category-filter-toggle]");
+      const chips = filter.locator("[data-category-toggle]");
+      const summary = filter.locator("[data-category-filter-summary]");
+      const note = filter.locator("[data-category-filter-note]");
+      const shownCount = summary.locator(".i18n-ja [data-category-filter-shown-count]");
+
+      await expect(filter).toBeVisible();
+      await expect(toggle).toBeVisible();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle).toHaveAttribute("aria-controls", "cat-filter-panel");
+      await expect(toggle).toHaveAccessibleName("表示カテゴリのフィルターを開閉");
+      await expect(chips).toHaveCount(CATEGORY_COUNT);
+      for (const index of [0, CATEGORY_COUNT - 1]) {
+        await expect(chips.nth(index), "closed panel renders no chip").toBeHidden();
+      }
+
+      // Closed state still reports the filter: shown categories and, when
+      // muted lanes have cards on this page, the hidden-card count.
+      const mutedByDefault = await chips.evaluateAll(
+        (nodes) => nodes.filter((node) => node.getAttribute("aria-pressed") === "false").length,
+      );
+      expect(mutedByDefault, "the registry has default-muted lanes").toBeGreaterThan(0);
+      await expect(summary).toBeVisible();
+      await expect(shownCount).toHaveText(String(CATEGORY_COUNT - mutedByDefault));
+      await expect(summary).toContainText(`/ ${CATEGORY_COUNT} カテゴリを表示`);
+      const hiddenCards = await page
+        .locator('[data-category-filter-scope] article.card[data-catvis="muted"]')
+        .count();
+      if (hiddenCards > 0) {
+        await expect(note).toBeVisible();
+        await expect(note.locator(".i18n-ja")).toContainText(`${hiddenCards} 件を非表示中`);
+        await expect(toggle).toHaveAccessibleDescription(
+          new RegExp(`${CATEGORY_COUNT} カテゴリを表示.*${hiddenCards} 件を非表示中`),
+        );
+      } else {
+        await expect(note).toBeHidden();
+        await expect(toggle).toHaveAccessibleDescription(new RegExp(`${CATEGORY_COUNT} カテゴリを表示`));
+      }
+
+      // elementFromPoint only answers inside the viewport.
+      await filter.evaluate((panel) => panel.scrollIntoView({ block: "center" }));
+      const closed = await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>("[data-category-filter]")!;
+        const header = panel.querySelector<HTMLElement>(".cat-filter-header")!;
+        const button = panel.querySelector<HTMLElement>("[data-category-filter-toggle]")!;
+        const title = panel.querySelector<HTMLElement>(".cat-filter-title")!;
+        const panelRect = panel.getBoundingClientRect();
+        const headerRect = header.getBoundingClientRect();
+        const buttonRect = button.getBoundingClientRect();
+        const titleRect = title.getBoundingClientRect();
+        const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("[data-category-filter-toggle]") === button;
+        return {
+          panelHeight: panelRect.height,
+          headerHeight: headerRect.height,
+          headerWidth: headerRect.width,
+          buttonWidth: buttonRect.width,
+          buttonHeight: buttonRect.height,
+          // The whole header row is the tap target, not just the chevron.
+          titleHitsToggle: hit(titleRect.left + 4, titleRect.top + titleRect.height / 2),
+          rowEndHitsToggle: hit(headerRect.right - 4, headerRect.top + headerRect.height / 2),
+          aboveArticles: panelRect.bottom <= (document.querySelector("#timeline, [data-day-group], .day-header")!.getBoundingClientRect().top + 1),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(closed.buttonWidth, "toggle box width").toBeGreaterThanOrEqual(44);
+      expect(closed.buttonHeight, "toggle box height").toBeGreaterThanOrEqual(44);
+      expect(closed.headerHeight, "tappable row height").toBeGreaterThanOrEqual(44);
+      expect(closed.headerWidth, "tappable row spans the panel").toBeGreaterThanOrEqual(300);
+      expect(closed.titleHitsToggle, "tapping the title toggles").toBe(true);
+      expect(closed.rowEndHitsToggle, "tapping the row end toggles").toBe(true);
+      expect(closed.panelHeight, "folded filter is one compact row").toBeLessThanOrEqual(72);
+      expect(closed.aboveArticles, "folded filter stays above the article list").toBe(true);
+      expect(closed.overflow).toBeLessThanOrEqual(0);
+
+      // Keyboard: Enter opens, Tab lands on the first chip, Space closes.
+      await toggle.focus();
+      await expect(toggle).toBeFocused();
+      const focusRing = await toggle.evaluate((node) => {
+        const ring = getComputedStyle(node, "::after");
+        return { style: ring.outlineStyle, width: Number.parseFloat(ring.outlineWidth) };
+      });
+      expect(focusRing.style, "keyboard focus draws a ring on the row").toBe("solid");
+      expect(focusRing.width).toBeGreaterThanOrEqual(2);
+      await page.keyboard.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(filter).toHaveAttribute("data-collapsed", "false");
+      for (const index of [0, CATEGORY_COUNT - 1]) {
+        await expect(chips.nth(index), "open panel shows every chip").toBeVisible();
+      }
+      await expect(toggle, "focus stays on the toggle after opening").toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(chips.first()).toBeFocused();
+
+      // Toggling a chip updates the state line, and it survives closing.
+      const firstOn = filter.locator('[data-category-toggle][aria-pressed="true"]').first();
+      await firstOn.click();
+      await expect(shownCount).toHaveText(String(CATEGORY_COUNT - mutedByDefault - 1));
+      await toggle.focus();
+      await page.keyboard.press("Space");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(filter).toHaveAttribute("data-collapsed", "true");
+      await expect(chips.first()).toBeHidden();
+      await expect(shownCount).toHaveText(String(CATEGORY_COUNT - mutedByDefault - 1));
+
+      // A reload starts folded again and replays the stored choice.
+      await page.reload();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(chips.first()).toBeHidden();
+      await expect(shownCount).toHaveText(String(CATEGORY_COUNT - mutedByDefault - 1));
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    });
+  }
+
+  // The note has one count element per language. The English one stayed at
+  // "0 hidden" because only the first (Japanese) element was updated.
+  test("mobile category filter reports the hidden-article count in English too", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const filter = page.locator("[data-category-filter]");
+    const note = filter.locator("[data-category-filter-note]");
+    const hiddenCards = await page
+      .locator('[data-category-filter-scope] article.card[data-catvis="muted"]')
+      .count();
+    expect(hiddenCards, "Home has cards in default-muted lanes").toBeGreaterThan(0);
+
+    await page.locator('header .lang-btn[data-lang="en"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
+    await expect(note).toBeVisible();
+    await expect(note.locator(".i18n-ja")).toBeHidden();
+    await expect(note.locator(".i18n-en")).toBeVisible();
+    await expect(note.locator(".i18n-en")).toHaveText(`${hiddenCards} hidden`);
+    await expect(
+      note.locator(".i18n-en [data-category-filter-hidden-count]"),
+    ).toHaveText(String(hiddenCards));
+
+    // Muting one more lane that has cards raises the English count as well.
+    await filter.locator("[data-category-filter-toggle]").click();
+    const visibleSlug = await page
+      .locator('[data-category-filter-scope] article.card[data-catvis="visible"]')
+      .first()
+      .getAttribute("data-category");
+    await filter.locator(`[data-category-toggle="${visibleSlug}"]`).click();
+    const hiddenAfter = await page
+      .locator('[data-category-filter-scope] article.card[data-catvis="muted"]')
+      .count();
+    expect(hiddenAfter).toBeGreaterThan(hiddenCards);
+    await expect(note.locator(".i18n-en")).toHaveText(`${hiddenAfter} hidden`);
+  });
+
+  test("category filter stays always-open with no toggle above the 720px fold", async ({ page }) => {
+    for (const width of [721, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const filter = page.locator("[data-category-filter]");
+      const chips = filter.locator("[data-category-toggle]");
+      await expect(filter, `${width}px shows the filter`).toBeVisible();
+      await expect(filter.locator("[data-category-filter-toggle]"), `${width}px renders no toggle`).toBeHidden();
+      await expect(filter.locator("[data-category-filter-summary]"), `${width}px renders no state line`).toBeHidden();
+      await expect(chips).toHaveCount(CATEGORY_COUNT);
+      for (const index of [0, CATEGORY_COUNT - 1]) {
+        await expect(chips.nth(index), `${width}px keeps chip ${index} visible`).toBeVisible();
+      }
+      // The toggle is out of the tab order, and the note keeps its place as a
+      // direct flex item of the header (its wrapper has no box).
+      const desktop = await filter.evaluate((panel) => {
+        const note = panel.querySelector<HTMLElement>("[data-category-filter-note]")!;
+        const header = panel.querySelector<HTMLElement>(".cat-filter-header")!;
+        const title = panel.querySelector<HTMLElement>(".cat-filter-title")!;
+        return {
+          stateDisplay: getComputedStyle(panel.querySelector(".cat-filter-state")!).display,
+          headerDisplay: getComputedStyle(header).display,
+          noteVisible: !note.hidden,
+          noteRight: note.getBoundingClientRect().right,
+          noteTop: note.getBoundingClientRect().top,
+          headerRight: header.getBoundingClientRect().right,
+          titleBottom: title.getBoundingClientRect().bottom,
+        };
+      });
+      expect(desktop.stateDisplay, `${width}px state wrapper has no box`).toBe("contents");
+      expect(desktop.headerDisplay, `${width}px header stays a flex row`).toBe("flex");
+      if (desktop.noteVisible && width < 1181) {
+        // Outside the narrow rail the note sits at the row end beside the title.
+        expect(Math.abs(desktop.noteRight - desktop.headerRight), `${width}px note hugs the row end`).toBeLessThanOrEqual(1);
+        expect(desktop.noteTop, `${width}px note shares the title row`).toBeLessThan(desktop.titleBottom);
+      }
+    }
+  });
+
   test("mobile category filter shows every lane in a compact two-column grid", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
@@ -3950,6 +4164,10 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(filter).toBeVisible();
     const chips = filter.locator("[data-category-toggle]");
     await expect(chips).toHaveCount(CATEGORY_COUNT);
+    // Since 2026-12-25 the grid is folded behind the header toggle at <=720px;
+    // the geometry contract below is for the opened panel.
+    await openCategoryFilterIfFolded(page);
+    await expect(chips.first()).toBeVisible();
 
     const geometry = await page.evaluate(() => {
       const panel = document.querySelector<HTMLElement>("[data-category-filter]");

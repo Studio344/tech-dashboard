@@ -10,6 +10,14 @@
  *      setup error.
  *   2. Write { bodyJa, bodyEn, model, cachedAt } to the SUMMARY_CACHE KV
  *      namespace under a `b:` per-URL key.
+ *   3. Log one usage record with the tokens and the result of every Claude
+ *      call (usage-log.ts), whatever the outcome.
+ *
+ * A NEW body job of an importance-3 entry asks for editorial stage 2
+ * (worker/src/editorial-stage2.ts, on with BODY_EDITORIAL_STAGE2=1): the
+ * article's full text is fetched and the body, a longer summary and a separate
+ * analysis are written from it, then checked sentence by sentence by another
+ * model. When any of that fails, the job continues with step 1 as usual.
  *
  * Why a separate Worker (mirrors the summarizer, LL-037/LL-108):
  *   Body generation is the heaviest LLM work (two long opus calls per entry).
@@ -29,10 +37,41 @@
  */
 import {
   type BodyJob,
+  type EditorialStage2Request,
+  type RelatedPastArticle,
   buildBodyPromptEn,
   buildBodyPromptJa,
   cleanBodyText,
 } from "../../worker/src/body-generate.ts";
+import { fetchArticleFullText } from "../../worker/src/article-excerpt.ts";
+import {
+  buildAnalysisPrompt,
+  buildStage2BodyPromptEn,
+  buildStage2BodyPromptJa,
+  buildVerificationPrompt,
+  decideStage2,
+  findUnsupportedTokens,
+  parseAnalysis,
+  parseStage2Body,
+  parseVerification,
+  readStage2Request,
+  stage2Evidence,
+  stage2FocusItems,
+  stage2Sentences,
+  STAGE2_MIN_FULL_TEXT_CHARS,
+  validateEditorialFields,
+  VERIFIER_SYSTEM_PROMPT,
+  type EditorialFields,
+  type Stage2Decision,
+  type Stage2Draft,
+} from "../../worker/src/editorial-stage2.ts";
+import {
+  buildBodyUsageRecord,
+  type BodyCall,
+  type BodyCallKind,
+  type BodyOutcome,
+  type Stage2Report,
+} from "./usage-log.ts";
 import {
   hasMaterialBodyGroundingConflict,
   hasSufficientBodySourceGrounding,
@@ -40,7 +79,9 @@ import {
 } from "../../harness/pipeline/source-grounding.ts";
 import {
   DEPLOYED_ARTICLE_CHAT_REVISION,
+  DEPLOYED_EDITORIAL_REVISION,
   isCurrentArticleChatJob,
+  isCurrentEditorialJob,
   type BodyCacheEntry,
   putBodyCacheEntry,
 } from "../../worker/src/body-cache.ts";
@@ -49,8 +90,10 @@ import { UNVERSIONED_JOB_FINGERPRINT } from "../../worker/src/kv-cache.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../../worker/src/publisher-contract.ts";
 import {
   ANTHROPIC_API_KEY_MISSING,
+  AnthropicAnswerError,
   callAnthropicText,
   DEFAULT_ANTHROPIC_MODEL,
+  describeAnthropicFailure,
   type AnthropicEffort,
   parseAnthropicEffort,
   parseModelChain,
@@ -79,6 +122,12 @@ interface Env {
   BODY_TIMEOUT_MS?: string;
   /** Covers thinking + answer (default 16000). */
   BODY_MAX_TOKENS?: string;
+  /** "1" turns editorial stage 2 on for importance-3 jobs; anything else is off. */
+  BODY_EDITORIAL_STAGE2?: string;
+  /** Claude model of the independent check. Must write none of the text. */
+  BODY_VERIFY_MODEL?: string;
+  /** low | medium | high | xhigh | max (default medium). */
+  BODY_VERIFY_EFFORT?: string;
 }
 
 const BODY_SYSTEM_PROMPT =
@@ -88,6 +137,7 @@ const DEFAULT_TIMEOUT_MS = 180_000;
 // max_tokens covers thinking + the visible answer on current Claude models.
 const DEFAULT_MAX_TOKENS = 16_000;
 const DEFAULT_EFFORT: AnthropicEffort = "high";
+const DEFAULT_VERIFY_EFFORT: AnthropicEffort = "medium";
 const ISSUE_KEY = "body.issue.v1";
 const ISSUE_TTL_SECONDS = 6 * 60 * 60;
 const RECENT_ISSUE_MS = 60 * 60_000;
@@ -97,6 +147,61 @@ type IssueScope = "entry" | "runtime";
 // a near-empty response slipping through as "complete").
 const MIN_BODY_CHARS = 120;
 
+/** Every Claude call of one delivery and what became of stage 2, for the usage record. */
+interface JobTrace {
+  calls: BodyCall[];
+  stage2: Stage2Report;
+}
+
+function newTrace(): JobTrace {
+  return { calls: [], stage2: { status: "skipped", reason: "not-requested" } };
+}
+
+/** An answer came back and is not used: its tokens are spent all the same. */
+function reject(call: BodyCall, reason: string): void {
+  call.result = "rejected";
+  call.reasons = [reason];
+}
+
+/**
+ * One Claude call, added to the trace whether it answers or fails. Throws what
+ * the API client throws (error, refusal, truncation).
+ */
+async function callTracked(
+  config: BodyLlmConfig,
+  trace: JobTrace,
+  kind: BodyCallKind,
+  model: string,
+  prompt: string,
+  timeoutMs: number,
+  overrides: { systemPrompt?: string; effort?: AnthropicEffort } = {},
+): Promise<{ text: string; call: BodyCall }> {
+  try {
+    const result = await callAnthropicText(
+      {
+        model,
+        systemPrompt: overrides.systemPrompt ?? BODY_SYSTEM_PROMPT,
+        userPrompt: prompt,
+        maxTokens: config.maxTokens,
+        effort: overrides.effort ?? config.effort,
+      },
+      { anthropicKey: config.anthropicKey, timeoutMs },
+    );
+    const call: BodyCall = { kind, model, result: "accepted", reasons: [], usage: result.usage };
+    trace.calls.push(call);
+    return { text: result.text, call };
+  } catch (err) {
+    trace.calls.push({
+      kind,
+      model,
+      result: "failed",
+      reasons: [describeAnthropicFailure(err)],
+      usage: err instanceof AnthropicAnswerError ? err.usage : null,
+    });
+    throw err;
+  }
+}
+
 /**
  * One plain-text Claude call. Returns the cleaned body string and throws on an
  * API error, refusal, truncation or a near-empty answer, so the model chain /
@@ -104,25 +209,19 @@ const MIN_BODY_CHARS = 120;
  */
 async function callBodyModel(
   config: BodyLlmConfig,
+  trace: JobTrace,
+  kind: BodyCallKind,
   model: string,
   prompt: string,
   timeoutMs: number,
-): Promise<string> {
-  const result = await callAnthropicText(
-    {
-      model,
-      systemPrompt: BODY_SYSTEM_PROMPT,
-      userPrompt: prompt,
-      maxTokens: config.maxTokens,
-      effort: config.effort,
-    },
-    { anthropicKey: config.anthropicKey, timeoutMs },
-  );
-  const content = cleanBodyText(result.text);
+): Promise<{ text: string; call: BodyCall }> {
+  const { text, call } = await callTracked(config, trace, kind, model, prompt, timeoutMs);
+  const content = cleanBodyText(text);
   if (content.length < MIN_BODY_CHARS) {
+    reject(call, "short-body");
     throw new Error(`empty/short body (${content.length} chars)`);
   }
-  return content;
+  return { text: content, call };
 }
 
 export function isBodyEntryComplete(
@@ -148,12 +247,17 @@ export function buildBodyCacheEntry(
   model: string,
   cachedAt = new Date().toISOString(),
   chat?: ArticleChatTurn[],
+  editorial?: EditorialFields,
 ): BodyCacheEntry {
   const acceptedChat = isCurrentArticleChatJob(job) ? validateArticleChat(chat) : null;
+  const acceptedEditorial = isCurrentEditorialJob(job) ? validateEditorialFields(editorial) : null;
   return {
     bodyJa,
     bodyEn,
     ...(acceptedChat ? { chat: acceptedChat, articleChatRevision: DEPLOYED_ARTICLE_CHAT_REVISION } : {}),
+    ...(acceptedEditorial
+      ? { ...acceptedEditorial, editorialRevision: DEPLOYED_EDITORIAL_REVISION }
+      : {}),
     model,
     cachedAt,
     publisherContractFingerprint:
@@ -170,19 +274,24 @@ export function buildBodyCacheEntry(
  */
 async function generateArticleChat(
   config: BodyLlmConfig,
+  trace: JobTrace,
   model: string,
   job: BodyJob,
   timeoutMs: number,
 ): Promise<ArticleChatTurn[] | undefined> {
   try {
-    const raw = await callBodyModel(config, model, buildArticleChatPrompt(job.entry), timeoutMs);
+    const { text: raw, call } = await callBodyModel(
+      config, trace, "chat", model, buildArticleChatPrompt(job.entry), timeoutMs,
+    );
     const turns = parseArticleChat(raw);
     if (!turns) {
+      reject(call, "chat-structure");
       console.warn(`[body] chat discarded for ${job.url}: structural contract not met`);
       return undefined;
     }
     const text = chatGroundingText(turns);
     if (hasMaterialBodyGroundingConflict(job.entry, { bodyJa: text.ja, bodyEn: text.en })) {
+      reject(call, "chat-grounding-conflict");
       console.warn(`[body] chat discarded for ${job.url}: grounding conflict`);
       return undefined;
     }
@@ -200,14 +309,42 @@ export interface BodyLlmConfig {
   effort: AnthropicEffort;
   chain: string[];
   maxTokens: number;
+  /** Absent: editorial stage 2 is off and every job gets the standard format. */
+  stage2?: { verifyModel: string; verifyEffort: AnthropicEffort };
+}
+
+/**
+ * Stage 2 is on only with BODY_EDITORIAL_STAGE2=1, and then needs a verifier
+ * model that writes none of the text: the check is independent only when
+ * another model makes it. A missing or shared model throws, as a typo in any
+ * other setting does, instead of running the check with the writing model.
+ */
+function resolveStage2Settings(env: Env, chain: readonly string[]): BodyLlmConfig["stage2"] {
+  if (env.BODY_EDITORIAL_STAGE2?.trim() !== "1") return undefined;
+  const verifyModel = parseModelChain(env.BODY_VERIFY_MODEL ?? "", undefined)[0];
+  if (!verifyModel) {
+    throw new Error("BODY_EDITORIAL_STAGE2=1 requires BODY_VERIFY_MODEL (a Claude model id).");
+  }
+  if (chain.includes(verifyModel)) {
+    throw new Error(
+      `BODY_VERIFY_MODEL "${verifyModel}" also writes bodies (BODY_MODEL / BODY_MODEL_FALLBACKS). The independent check needs a different model.`,
+    );
+  }
+  return {
+    verifyModel,
+    verifyEffort: parseAnthropicEffort(env.BODY_VERIFY_EFFORT, DEFAULT_VERIFY_EFFORT),
+  };
 }
 
 /** Settings shared by the queue path and /health; never touches the key. */
 function resolveBodySettings(env: Env): Omit<BodyLlmConfig, "anthropicKey"> {
+  const chain = parseModelChain(env.BODY_MODEL || DEFAULT_ANTHROPIC_MODEL, env.BODY_MODEL_FALLBACKS);
+  const stage2 = resolveStage2Settings(env, chain);
   return {
     effort: parseAnthropicEffort(env.BODY_EFFORT, DEFAULT_EFFORT),
-    chain: parseModelChain(env.BODY_MODEL || DEFAULT_ANTHROPIC_MODEL, env.BODY_MODEL_FALLBACKS),
+    chain,
     maxTokens: parsePositiveInt(env.BODY_MAX_TOKENS, DEFAULT_MAX_TOKENS, "BODY_MAX_TOKENS"),
+    ...(stage2 ? { stage2 } : {}),
   };
 }
 
@@ -220,13 +357,212 @@ export function resolveBodyLlmConfig(env: Env): BodyLlmConfig {
   return { anthropicKey: requireAnthropicKey(env), ...resolveBodySettings(env) };
 }
 
-async function processJob(env: Env, job: BodyJob): Promise<void> {
+interface Stage2Text {
+  bodyJa: string;
+  bodyEn: string;
+  editorial: EditorialFields;
+}
+
+/**
+ * Editorial stage 2 for one importance-3 job (worker/src/editorial-stage2.ts):
+ * body, longer summary and analysis from the article's full text, then the
+ * independent check of every sentence. Returns null when the article must get
+ * the standard format instead, and says why in `trace.stage2`. Never throws:
+ * whatever goes wrong here, the caller still owes the article a body.
+ *
+ * Cost bound: at most four calls (JA, EN, analysis, check), once per enqueue.
+ */
+async function tryStage2(
+  config: BodyLlmConfig,
+  stage2: NonNullable<BodyLlmConfig["stage2"]>,
+  trace: JobTrace,
+  model: string,
+  job: BodyJob,
+  request: EditorialStage2Request,
+  timeoutMs: number,
+): Promise<Stage2Text | null> {
+  const own: BodyCall[] = [];
+  const fallback = (reason: string, extra: Partial<Stage2Report> = {}): null => {
+    for (const call of own) if (call.result === "accepted") reject(call, `stage2:${reason}`);
+    trace.stage2 = { status: "fallback", reason, ...extra };
+    console.warn(`[body] stage 2 fell back to the standard format for ${job.url}: ${reason}`);
+    return null;
+  };
+
+  const fullText = await fetchArticleFullText(job.url);
+  if (!fullText) return fallback("full-text-unavailable");
+  const fullTextChars = fullText.length;
+  if (
+    fullTextChars < STAGE2_MIN_FULL_TEXT_CHARS ||
+    fullTextChars <= (job.entry.contentSnippet?.trim().length ?? 0)
+  ) {
+    return fallback("full-text-short", { fullTextChars });
+  }
+
+  let draft: Stage2Draft;
+  try {
+    const parts: { summary: string; body: string }[] = [];
+    for (const [kind, prompt, lang] of [
+      ["stage2-body-ja", buildStage2BodyPromptJa(job.entry, fullText), "ja"],
+      ["stage2-body-en", buildStage2BodyPromptEn(job.entry, fullText), "en"],
+    ] as const) {
+      const { text, call } = await callTracked(config, trace, kind, model, prompt, timeoutMs);
+      own.push(call);
+      const parsed = parseStage2Body(text);
+      const body = parsed ? cleanBodyText(parsed.body) : "";
+      if (
+        !parsed ||
+        body.length < MIN_BODY_CHARS ||
+        !looksCompleteBodyText(body, lang) ||
+        !looksCompleteBodyText(parsed.summary, lang)
+      ) {
+        return fallback(`unusable-${kind}`, { fullTextChars });
+      }
+      parts.push({ summary: parsed.summary, body });
+    }
+    draft = {
+      summaryJa: parts[0]!.summary,
+      bodyJa: parts[0]!.body,
+      summaryEn: parts[1]!.summary,
+      bodyEn: parts[1]!.body,
+    };
+  } catch (err) {
+    return fallback(`call-failed:${describeAnthropicFailure(err)}`, { fullTextChars });
+  }
+  // The checks the standard format has to pass as well, before paying for more.
+  if (hasMaterialBodyGroundingConflict(job.entry, draft)) {
+    return fallback("grounding-conflict", { fullTextChars });
+  }
+  if (!validateEditorialFields({ ...draft, verifierModel: stage2.verifyModel })) {
+    return fallback("unusable-summary", { fullTextChars });
+  }
+
+  // The analysis is optional from here on: without it the article is published
+  // with the longer body and summary and no analysis.
+  let analysisDropped: string | undefined;
+  let analysisCall: BodyCall | undefined;
+  let cited: RelatedPastArticle[] = [];
+  try {
+    const { text, call } = await callTracked(
+      config, trace, "stage2-analysis", model,
+      buildAnalysisPrompt(job.entry, fullText, request.related), timeoutMs,
+    );
+    own.push(call);
+    analysisCall = call;
+    const parsed = parseAnalysis(text, request.related.length);
+    if (!parsed) {
+      analysisDropped = "analysis-unparseable";
+    } else {
+      cited = parsed.citedIndexes.map((index) => request.related[index]!);
+      const evidence = stage2Evidence(job.entry, fullText, cited);
+      const unsupported = [
+        ...findUnsupportedTokens(parsed.analysisJa, evidence, "ja"),
+        ...findUnsupportedTokens(parsed.analysisEn, evidence, "en"),
+      ];
+      if (unsupported.length > 0) {
+        analysisDropped = "analysis-unsupported-tokens";
+        console.warn(
+          `[body] analysis dropped for ${job.url}: ${unsupported.length} name(s) or number(s) not in the source or the cited past articles`,
+        );
+      } else {
+        draft = { ...draft, analysisJa: parsed.analysisJa, analysisEn: parsed.analysisEn };
+      }
+    }
+  } catch (err) {
+    analysisDropped = `analysis-call-failed:${describeAnthropicFailure(err)}`;
+  }
+  if (analysisDropped) {
+    cited = [];
+    if (analysisCall) reject(analysisCall, `stage2:${analysisDropped}`);
+  }
+
+  // Independent check: another model, in a call that shares nothing with the
+  // writing calls, rules on every sentence. An answer that cannot be read is
+  // not a pass.
+  const sentences = stage2Sentences(draft);
+  const focus = stage2FocusItems(sentences, stage2Evidence(job.entry, fullText));
+  let decision: Stage2Decision;
+  try {
+    const { text, call } = await callTracked(
+      config, trace, "stage2-verify", stage2.verifyModel,
+      buildVerificationPrompt(job.entry, fullText, cited, sentences, focus), timeoutMs,
+      { systemPrompt: VERIFIER_SYSTEM_PROMPT, effort: stage2.verifyEffort },
+    );
+    own.push(call);
+    const verification = parseVerification(text, sentences.length, focus.length);
+    if (!verification) {
+      return fallback("verification-unreadable", { fullTextChars, sentences: sentences.length });
+    }
+    decision = decideStage2(sentences, focus, verification);
+  } catch (err) {
+    return fallback(`verification-failed:${describeAnthropicFailure(err)}`, {
+      fullTextChars,
+      sentences: sentences.length,
+    });
+  }
+  const measured = {
+    fullTextChars,
+    sentences: sentences.length,
+    flagged: decision.flagged.length,
+    divergence: decision.divergence,
+  };
+  if (decision.verdict === "fallback") return fallback("verification-rejected", measured);
+  if (decision.verdict === "no-analysis" && draft.analysisJa) {
+    analysisDropped = "analysis-verification-rejected";
+    if (analysisCall) reject(analysisCall, `stage2:${analysisDropped}`);
+    draft = { ...draft, analysisJa: undefined, analysisEn: undefined };
+    cited = [];
+  }
+  const withAnalysis = Boolean(draft.analysisJa && draft.analysisEn);
+  trace.stage2 = {
+    status: withAnalysis ? "applied" : "no-analysis",
+    ...(withAnalysis ? {} : { reason: analysisDropped ?? "analysis-missing" }),
+    ...measured,
+  };
+  return {
+    bodyJa: draft.bodyJa,
+    bodyEn: draft.bodyEn,
+    editorial: {
+      summaryJa: draft.summaryJa,
+      summaryEn: draft.summaryEn,
+      ...(withAnalysis
+        ? {
+            analysisJa: draft.analysisJa,
+            analysisEn: draft.analysisEn,
+            analysisRelatedIds: cited.map((item) => item.id),
+          }
+        : {}),
+      verifierModel: stage2.verifyModel,
+    },
+  };
+}
+
+/** The job's stage-2 request when this delivery may run it; otherwise the reason it may not. */
+function stage2RequestFor(
+  config: BodyLlmConfig,
+  job: BodyJob,
+  delivery: number,
+): { request: EditorialStage2Request } | { skipped: string } {
+  const request = readStage2Request(job.editorial);
+  if (!request) return { skipped: "not-requested" };
+  if (!config.stage2) return { skipped: "disabled" };
+  if (!isCurrentEditorialJob(job)) return { skipped: "job-fingerprint-mismatch" };
+  // A redelivery repeats the whole job. Stage 2 is tried once per enqueue, so
+  // that a failing article cannot multiply its cost through Queue retries.
+  if (delivery > 1) return { skipped: "redelivery" };
+  return { request };
+}
+
+async function processJob(env: Env, job: BodyJob, trace: JobTrace, delivery: number): Promise<void> {
   const config = resolveBodyLlmConfig(env);
   const { chain } = config;
   const timeoutMs = Number(env.BODY_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS);
   if (!hasSufficientBodySourceGrounding(job.entry)) {
     throw new Error(`insufficient source grounding for ${job.url}`);
   }
+  const stage2Plan = stage2RequestFor(config, job, delivery);
+  let stage2Request = "request" in stage2Plan ? stage2Plan.request : null;
+  if ("skipped" in stage2Plan) trace.stage2 = { status: "skipped", reason: stage2Plan.skipped };
   const canGenerateChat = isCurrentArticleChatJob(job);
   if (!canGenerateChat) {
     console.warn("[body] chat generation skipped: job fingerprint differs from compiled consumer");
@@ -248,25 +584,57 @@ async function processJob(env: Env, job: BodyJob): Promise<void> {
         `[body] fallback ${attemptIndex + 1}/${chain.length} (${attemptModel}) for ${job.url}: previous model failed`,
       );
     }
+    const attemptStart = trace.calls.length;
     try {
-      const bodyJa = await callBodyModel(config, attemptModel, buildBodyPromptJa(job.entry), timeoutMs);
-      const bodyEn = await callBodyModel(config, attemptModel, buildBodyPromptEn(job.entry), timeoutMs);
-      // A max_tokens-truncated body must never be persisted: the 2026-08-29
-      // audit found 16.9% of the indexed corpus cut mid-word by the old opus
-      // config. Throwing advances the model chain / Queue retry instead.
-      if (!looksCompleteBodyText(bodyJa, "ja")) throw new Error("truncated bodyJa (no terminal punctuation)");
-      if (!looksCompleteBodyText(bodyEn, "en")) throw new Error("truncated bodyEn (no terminal punctuation)");
+      // Stage 2 first, once: on the first model of the chain only, and when it
+      // returns nothing the standard format below takes over on the same model.
+      let stage2Text: Stage2Text | null = null;
+      if (stage2Request && config.stage2) {
+        const request = stage2Request;
+        stage2Request = null;
+        stage2Text = await tryStage2(config, config.stage2, trace, attemptModel, job, request, timeoutMs);
+      }
+      let bodyJa: string;
+      let bodyEn: string;
+      if (stage2Text) {
+        ({ bodyJa, bodyEn } = stage2Text);
+      } else {
+        const ja = await callBodyModel(config, trace, "body-ja", attemptModel, buildBodyPromptJa(job.entry), timeoutMs);
+        const en = await callBodyModel(config, trace, "body-en", attemptModel, buildBodyPromptEn(job.entry), timeoutMs);
+        // A max_tokens-truncated body must never be persisted: the 2026-08-29
+        // audit found 16.9% of the indexed corpus cut mid-word by the old opus
+        // config. Throwing advances the model chain / Queue retry instead.
+        if (!looksCompleteBodyText(ja.text, "ja")) {
+          reject(ja.call, "truncated-body");
+          reject(en.call, "truncated-body");
+          throw new Error("truncated bodyJa (no terminal punctuation)");
+        }
+        if (!looksCompleteBodyText(en.text, "en")) {
+          reject(ja.call, "truncated-body");
+          reject(en.call, "truncated-body");
+          throw new Error("truncated bodyEn (no terminal punctuation)");
+        }
+        bodyJa = ja.text;
+        bodyEn = en.text;
+      }
       const chat = canGenerateChat
-        ? await generateArticleChat(config, attemptModel, job, timeoutMs)
+        ? await generateArticleChat(config, trace, attemptModel, job, timeoutMs)
         : undefined;
-      entry = buildBodyCacheEntry(job, bodyJa, bodyEn, attemptModel, new Date().toISOString(), chat);
+      entry = buildBodyCacheEntry(
+        job, bodyJa, bodyEn, attemptModel, new Date().toISOString(), chat, stage2Text?.editorial,
+      );
       break;
     } catch (err) {
       lastError = err;
+      // What this model did answer is discarded with the attempt.
+      for (const call of trace.calls.slice(attemptStart)) {
+        if (call.result === "accepted") reject(call, "attempt-failed");
+      }
     }
   }
   if (!entry) throw lastError ?? new Error(`all body models failed for ${job.url}`);
   if (!isBodyEntryComplete(entry, job.entry)) {
+    for (const call of trace.calls) if (call.result === "accepted") reject(call, "ungrounded-body");
     throw new Error(`incomplete or ungrounded body for ${job.url}`);
   }
   await putBodyCacheEntry(env.SUMMARY_CACHE, job.url, entry);
@@ -390,6 +758,9 @@ export default {
           effort: settings?.effort ?? null,
           timeoutMs: Number(env.BODY_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS),
           maxTokens: settings?.maxTokens ?? null,
+          editorialStage2: settings?.stage2
+            ? { ...settings.stage2, revision: DEPLOYED_EDITORIAL_REVISION }
+            : null,
           cacheBinding,
           anthropicSecretConfigured,
           configError: configError ?? (anthropicSecretConfigured ? null : ANTHROPIC_API_KEY_MISSING),
@@ -412,11 +783,16 @@ export default {
 
   async queue(batch: MessageBatch<BodyJob>, env: Env): Promise<void> {
     for (const msg of batch.messages) {
+      const trace = newTrace();
+      let outcome: BodyOutcome;
       try {
-        await processJob(env, msg.body);
+        await processJob(env, msg.body, trace, msg.attempts ?? 1);
         msg.ack();
+        outcome = "stored";
       } catch (err) {
         const summary = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+        // The same condition as the branch below, which stays as it was.
+        outcome = summary.includes("KV put() limit exceeded") ? "deferred" : "retry";
         // LL-043: KV daily write cap -> ack and let the next cron re-enqueue.
         if (summary.includes("KV put() limit exceeded")) {
           console.warn(`[body] ack ${msg.body.url}: daily KV write cap reached, will retry tomorrow`);
@@ -428,6 +804,8 @@ export default {
           msg.retry();
         }
       }
+      // After the ack or retry, so that logging cannot change either.
+      console.log(buildBodyUsageRecord(msg.body, msg.attempts ?? 1, outcome, trace.calls, trace.stage2));
     }
   },
 } satisfies ExportedHandler<Env, BodyJob>;

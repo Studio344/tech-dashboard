@@ -22,8 +22,11 @@ import type { NormalizedEntry } from "../../harness/types.ts";
 import { validateArticleChat, type ArticleChatTurn } from "./article-chat.ts";
 import {
   bodyCacheChatForPublisher,
+  bodyCacheEditorialForPublisher,
   type ArticleChatCacheProvenance,
+  type EditorialCacheProvenance,
 } from "./body-cache.ts";
+import type { EditorialFields } from "./editorial-stage2.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "./publisher-contract.ts";
 import {
   BODY_SHARD_PATHS,
@@ -32,7 +35,7 @@ import {
   type BodyStorageMode,
 } from "../../web/src/lib/body-shards.ts";
 
-export interface BodyRecord {
+export interface BodyRecord extends EditorialFields {
   bodyJa: string;
   bodyEn: string;
   /** Optional article chat (validated: exactly six alternating turns). */
@@ -408,7 +411,7 @@ export function mergeBodiesWithGuards(
   };
 }
 
-export interface NewBody extends ArticleChatCacheProvenance {
+export interface NewBody extends ArticleChatCacheProvenance, EditorialCacheProvenance {
   id: string;
   bodyJa: string;
   bodyEn: string;
@@ -429,6 +432,29 @@ function withoutUndecodableBodyText(body: NewBody): NewBody {
   const bodyEn = stripUndecodableChars(body.bodyEn);
   if (bodyJa === body.bodyJa && bodyEn === body.bodyEn) return body;
   return { ...body, bodyJa: bodyJa.trim(), bodyEn: bodyEn.trim() };
+}
+
+/**
+ * Stage-2 fields of a NEW record (editorial-stage2.ts): the longer summary and,
+ * when it passed verification, the analysis. Only with the provenance of this
+ * build, only complete sentences, and only together with the body they were
+ * written and checked with: a record that already holds a real body is never
+ * given them afterwards, so published articles are not regenerated.
+ */
+function editorialFieldsForRecord(body: NewBody): EditorialFields {
+  const fields = bodyCacheEditorialForPublisher(
+    stripUndecodableDeep(body),
+    DEPLOYED_PUBLISHER_FINGERPRINT,
+  );
+  if (!fields) return {};
+  const complete = (ja: string | undefined, en: string | undefined) =>
+    Boolean(ja && en && looksCompleteBodyText(ja, "ja") && looksCompleteBodyText(en, "en"));
+  if (!complete(fields.summaryJa, fields.summaryEn)) return {};
+  if (fields.analysisJa !== undefined && !complete(fields.analysisJa, fields.analysisEn)) {
+    const { analysisJa: _ja, analysisEn: _en, analysisRelatedIds: _ids, ...rest } = fields;
+    return rest;
+  }
+  return fields;
 }
 
 /**
@@ -474,6 +500,7 @@ export function mergeBodies(
     bodies[nb.id] = {
       bodyJa: nb.bodyJa,
       bodyEn: nb.bodyEn,
+      ...editorialFieldsForRecord(nb),
       ...(chat ? { chat } : {}),
       model: nb.model ?? "claude-opus-4.8",
       generatedAt: nb.cachedAt ?? generatedAt,

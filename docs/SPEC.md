@@ -375,6 +375,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - モデル: 本番の consumer は `claude-sonnet-5-5` (`wrangler.toml` の `SUMMARIZE_MODEL` / `BODY_MODEL`)。コード既定は `claude-opus-5-5` で、`claude-*` のみ受け付ける。effort は要約 medium、本文 high
 - 認証: `ANTHROPIC_API_KEY` secret (必須)。未設定時は job が明示エラーで retry し、consumer `/health` が `ok: false` と `configError` を返す
 - 出力: JSON `{ titleJa, summaryJa, summaryEn }` を期待。本文は専用 body consumer が別生成する
+- 重要度 3 の新しい本文だけ、body consumer が元記事の全文から本文・長い要約・考察を作り、別モデル (`BODY_VERIFY_MODEL`、本番は `claude-opus-5-5`) が全文と照合する (編集品質 段階 2。`worker/src/editorial-stage2.ts`、[09-editorial-quality-plan.md](09-editorial-quality-plan.md) 6.5)。通らなければ現行形式で作る
 
 ---
 

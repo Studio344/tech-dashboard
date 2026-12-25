@@ -18,7 +18,8 @@
 //   5. GraphQL: Worker invocations by status for the summarizer and the bridge.
 //   6. Workers Observability: tokens and outcome of every summary Queue
 //      delivery, from the summarizer's `summary-usage.v1` records
-//      (summary-usage.mjs).
+//      (summary-usage.mjs), and the same for every body Queue delivery, from
+//      the body consumer's `body-usage.v1` records.
 //   7. Workers Observability: the summarizer's other recent log events (errors
 //      and `[summarizer]` messages). 6 and 7 need a token that may read them.
 //
@@ -35,7 +36,8 @@
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
-  SUMMARY_USAGE_EVENT,
+  BODY_USAGE,
+  SUMMARY_USAGE,
   aggregateUsage,
   formatUsage,
   isUsageEvent,
@@ -49,6 +51,8 @@ export const SUMMARY_DLQ = "tech-dashboard-summary-dlq";
 // Same namespace id as worker/wrangler.toml and worker-summarizer/wrangler.toml.
 export const SUMMARY_KV_NAMESPACE = "6d67debb991742efadfec473a121f5fc";
 export const SCRIPTS = ["tech-dashboard-summarizer", "tech-dashboard-harness"];
+const SUMMARIZER_SCRIPT = "tech-dashboard-summarizer";
+export const BODY_SCRIPT = "tech-dashboard-body";
 export const KV_FREE_DAILY_WRITE_LIMIT = 1000;
 const MAX_TEXT = 300;
 const MAX_EVENTS = 30;
@@ -274,6 +278,14 @@ export function buildVerdicts(facts) {
         : `Summarizer invocations by status: ${facts.summarizerStatuses.map(([s, v]) => `${s}=${v}`).join(", ")}.`,
     );
   }
+  // Only a run that read the body consumer's records has this key.
+  if ("bodyUsage" in facts) {
+    verdicts.push(
+      facts.bodyUsage
+        ? usageVerdict(facts.bodyUsage, undefined)
+        : "Body generation usage: unknown (its section failed).",
+    );
+  }
   verdicts.push(
     facts.summaryUsage
       ? usageVerdict(facts.summaryUsage, facts.summarizerStatuses)
@@ -282,15 +294,15 @@ export function buildVerdicts(facts) {
   return verdicts;
 }
 
-/** One page of the summarizer's Workers Logs events, and how many match in all. */
-async function queryEvents(client, timeframe, { filters = [], ...query }) {
+/** One page of a Worker's Workers Logs events (the summarizer's by default), and how many match in all. */
+async function queryEvents(client, timeframe, { filters = [], script = SUMMARIZER_SCRIPT, ...query }) {
   const body = await client.post(`${client.accountPath}/workers/observability/telemetry/query`, {
     timeframe,
     view: "events",
     ...query,
     parameters: {
       filters: [
-        { key: "$workers.scriptName", operation: "eq", type: "string", value: "tech-dashboard-summarizer" },
+        { key: "$workers.scriptName", operation: "eq", type: "string", value: script },
         ...filters,
       ],
     },
@@ -304,15 +316,20 @@ async function queryEvents(client, timeframe, { filters = [], ...query }) {
  * names no sort order, so pages are merged on the event id. `matched` is the
  * API's own count; the report compares it with what was read.
  */
-async function readUsageEvents(client, timeframe) {
+async function readUsageEvents(
+  client,
+  timeframe,
+  { kind = SUMMARY_USAGE, script = SUMMARIZER_SCRIPT, queryId = "techdb-summary-usage" } = {},
+) {
   const found = new Map();
   let matched;
   let paging = {};
   for (let page = 0; page < MAX_USAGE_PAGES; page++) {
     const { events, count } = await queryEvents(client, timeframe, {
-      queryId: "techdb-summary-usage",
+      queryId,
+      script,
       limit: USAGE_PAGE_SIZE,
-      filters: [{ key: "event", operation: "eq", type: "string", value: SUMMARY_USAGE_EVENT }],
+      filters: [{ key: "event", operation: "eq", type: "string", value: kind.event }],
       ...paging,
     });
     const before = found.size;
@@ -462,6 +479,23 @@ export async function diagnose({ client, hours, nowMs = Date.now() }) {
   }
 
   const timeframe = { from: nowMs - hours * 3_600_000, to: nowMs };
+
+  // The body consumer's records (worker-body/src/usage-log.ts): bodies, article
+  // chats and the editorial stage-2 calls. Its invocation statuses are not
+  // read, so a window without records says that their number is unknown.
+  facts.bodyUsage = null;
+  await section(report, `Body generation usage (last ${hours}h)`, async () => {
+    const { events, matched } = await readUsageEvents(client, timeframe, {
+      kind: BODY_USAGE,
+      script: BODY_SCRIPT,
+      queryId: "techdb-body-usage",
+    });
+    facts.bodyUsage = aggregateUsage(events, matched, BODY_USAGE);
+    const lines = formatUsage(facts.bodyUsage, undefined);
+    const unreadable = events.find((event) => !readUsageRecord(event, BODY_USAGE));
+    if (unreadable) lines.push(`first unreadable event: ${JSON.stringify(unreadable.source ?? unreadable)}`);
+    return lines.map((line) => redact(line, client.secrets));
+  });
 
   await section(report, `Summary generation usage (last ${hours}h)`, async () => {
     const { events, matched } = await readUsageEvents(client, timeframe);

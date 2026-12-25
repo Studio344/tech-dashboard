@@ -1,3 +1,5 @@
+import { type HeadTag, readHead } from "./head-tags.ts";
+
 export interface LocalizedMetadataContext {
   request: Request;
   next(): Promise<Response>;
@@ -54,120 +56,61 @@ function escapeHtmlAttribute(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function attributeValue(attributes: string, name: string): string | null {
-  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = attributes.match(
-    new RegExp(`${escapedName}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"),
-  );
-  const encoded = match?.[1] ?? match?.[2];
-  return encoded === undefined ? null : decodeHtmlAttribute(encoded);
+function attributeValue(tag: HeadTag, name: string): string | null {
+  const attribute = tag.attributes.get(name);
+  return attribute ? decodeHtmlAttribute(attribute.value) : null;
 }
 
-function setAttribute(tag: string, name: string, value: string): string {
-  const escaped = escapeHtmlAttribute(value);
-  const attributePattern = new RegExp(
-    `(\\s${name}\\s*=\\s*)(?:"[^"]*"|'[^']*')`,
-    "i",
-  );
-  if (attributePattern.test(tag)) {
-    return tag.replace(attributePattern, (_full, prefix: string) => `${prefix}"${escaped}"`);
-  }
-  return tag.replace(/\s*\/?>$/, (ending) => ` ${name}="${escaped}"${ending}`);
-}
-
-interface OpeningTag {
+/** Replaces `html.slice(start, end)`. */
+interface Edit {
   start: number;
   end: number;
-  source: string;
+  text: string;
 }
 
-function openingTags(html: string, tagName: string): OpeningTag[] {
-  const lower = html.toLowerCase();
-  const needle = `<${tagName.toLowerCase()}`;
-  const tags: OpeningTag[] = [];
-  let cursor = 0;
-
-  while (cursor < html.length) {
-    const start = lower.indexOf(needle, cursor);
-    if (start < 0) break;
-    const boundary = lower[start + needle.length];
-    if (boundary && !/[\s/>]/.test(boundary)) {
-      cursor = start + needle.length;
-      continue;
-    }
-
-    let quote: "'" | '"' | null = null;
-    let end = start + needle.length;
-    for (; end < html.length; end += 1) {
-      const character = html[end];
-      if (quote) {
-        if (character === quote) quote = null;
-      } else if (character === "'" || character === '"') {
-        quote = character;
-      } else if (character === ">") {
-        end += 1;
-        break;
-      }
-    }
-    if (end > html.length || html[end - 1] !== ">") break;
-    tags.push({ start, end, source: html.slice(start, end) });
-    cursor = end;
-  }
-
-  return tags;
-}
-
-function setHtmlLanguage(html: string, lang: "en"): string {
-  const tag = openingTags(html, "html")[0];
-  if (!tag) return html;
-  const replacement = setAttribute(
-    setAttribute(tag.source, "lang", lang),
-    "data-lang",
-    lang,
-  );
-  return `${html.slice(0, tag.start)}${replacement}${html.slice(tag.end)}`;
+function setAttribute(tag: HeadTag, name: string, value: string): Edit {
+  const text = `="${escapeHtmlAttribute(value)}"`;
+  const attribute = tag.attributes.get(name);
+  return attribute
+    ? { start: attribute.start, end: attribute.end, text }
+    : { start: tag.attributesEnd, end: tag.attributesEnd, text: ` ${name}${text}` };
 }
 
 export function localizeGeneratedMetadataHtml(
   html: string,
   lang: "en",
 ): LocalizedHtmlResult {
+  const { tags } = readHead(html);
+  const edits: Edit[] = [];
   const localizedKeys: string[] = [];
-  let output = setHtmlLanguage(html, lang);
 
-  for (const key of REQUIRED_LOCALIZED_META_KEYS) {
-    if (key === "title") {
-      const matches = openingTags(output, "title").filter(
-        (tag) => attributeValue(tag.source, "data-meta-key") === key,
-      );
-      if (matches.length !== 1) continue;
-      const tag = matches[0];
-      if (!tag) continue;
-      const localized = attributeValue(tag.source, `data-meta-content-${lang}`);
-      const closeStart = output.toLowerCase().indexOf("</title", tag.end);
-      if (localized === null || closeStart < 0) continue;
-      localizedKeys.push(key);
-      output = `${output.slice(0, tag.end)}${escapeHtmlText(localized)}${output.slice(closeStart)}`;
-      continue;
-    }
+  const root = tags.find(({ name }) => name === "html");
+  if (root) edits.push(setAttribute(root, "lang", lang), setAttribute(root, "data-lang", lang));
 
-    const matches = openingTags(output, "meta").filter(
-      (tag) => attributeValue(tag.source, "data-meta-key") === key,
+  // "canonical" is not a required key: noindex shells such as /search/ have none.
+  for (const key of [...REQUIRED_LOCALIZED_META_KEYS, "canonical"]) {
+    const element = key === "title" ? "title" : key === "canonical" ? "link" : "meta";
+    const [tag, duplicate] = tags.filter(
+      (candidate) => candidate.name === element && attributeValue(candidate, "data-meta-key") === key,
     );
-    if (matches.length !== 1) continue;
-    const tag = matches[0];
-    if (!tag) continue;
-    const localized = attributeValue(tag.source, `data-meta-content-${lang}`);
-    if (localized === null) continue;
+    const localized = tag && !duplicate ? attributeValue(tag, `data-meta-content-${lang}`) : null;
+    if (!tag || localized === null) continue;
+    edits.push(tag.text
+      ? { ...tag.text, text: escapeHtmlText(localized) }
+      : setAttribute(tag, element === "link" ? "href" : "content", localized));
     localizedKeys.push(key);
-    const replacement = setAttribute(tag.source, "content", localized);
-    output = `${output.slice(0, tag.start)}${replacement}${output.slice(tag.end)}`;
   }
 
-  return { html: output, localizedKeys };
+  let output = "";
+  let copied = 0;
+  for (const { start, end, text } of edits.sort((a, b) => a.start - b.start)) {
+    output += html.slice(copied, start) + text;
+    copied = end;
+  }
+  return { html: output + html.slice(copied), localizedKeys };
 }
 
-function localizedMetadataUnavailable(): Response {
+export function localizedMetadataUnavailable(): Response {
   return new Response("Localized metadata unavailable", {
     status: 500,
     headers: {
@@ -175,6 +118,27 @@ function localizedMetadataUnavailable(): Response {
       "Content-Type": "text/plain; charset=utf-8",
       "X-Content-Type-Options": "nosniff",
     },
+  });
+}
+
+export function isHtmlResponse(response: Response): boolean {
+  return /^text\/html\b/i.test(response.headers.get("content-type") ?? "");
+}
+
+/** `source` with its body replaced by localized HTML, minus stale validators. */
+export function englishHtmlResponse(html: BodyInit, source: Response): Response {
+  const headers = new Headers(source.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  headers.set("Content-Language", "en");
+  headers.set("X-Content-Type-Options", "nosniff");
+
+  return new Response(html, {
+    status: source.status,
+    statusText: source.statusText,
+    headers,
   });
 }
 
@@ -187,8 +151,7 @@ export async function handleLocalizedMetadataRequest(
   }
 
   const response = await context.next();
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!response.ok || !/^text\/html\b/i.test(contentType)) return response;
+  if (!response.ok || !isHtmlResponse(response)) return response;
 
   const localized = localizeGeneratedMetadataHtml(await response.text(), "en");
   const localizedKeys = new Set(localized.localizedKeys);
@@ -196,16 +159,5 @@ export async function handleLocalizedMetadataRequest(
     return localizedMetadataUnavailable();
   }
 
-  const headers = new Headers(response.headers);
-  headers.delete("content-encoding");
-  headers.delete("content-length");
-  headers.delete("etag");
-  headers.set("Content-Language", "en");
-  headers.set("X-Content-Type-Options", "nosniff");
-
-  return new Response(localized.html, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  return englishHtmlResponse(localized.html, response);
 }

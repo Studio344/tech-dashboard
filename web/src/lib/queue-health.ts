@@ -91,6 +91,33 @@ export interface QueueDisplayOptions {
   runState?: WorkerRunState;
 }
 
+/**
+ * Entries that wait for a summary, and the hours to send them all. The
+ * Publisher counts those in the retry cooldown apart, because it does not
+ * enqueue them, but they still wait: without them the site would say "queue
+ * clear" too early. Null for a snapshot without a backlog.
+ */
+export function summaryQueueWaiting(
+  health:
+    | {
+        summaryQueueBacklog?: number;
+        summaryQueueCooldownCount?: number;
+        summaryQueueDrainEstimateHours?: number;
+        queueCap?: number;
+      }
+    | null
+    | undefined,
+): { backlog: number; drainEstimateHours: number } | null {
+  if (health?.summaryQueueBacklog === undefined) return null;
+  const backlog = health.summaryQueueBacklog + (health.summaryQueueCooldownCount ?? 0);
+  return {
+    backlog,
+    drainEstimateHours: health.queueCap
+      ? Math.ceil(backlog / health.queueCap)
+      : health.summaryQueueDrainEstimateHours ?? 0,
+  };
+}
+
 export function countBudgetExcludedIds(ids: unknown): number | null {
   if (ids === undefined) return null;
   if (!Array.isArray(ids)) return null;

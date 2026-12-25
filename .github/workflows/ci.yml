@@ -17,11 +17,12 @@ jobs:
     name: feature → develop → main branch flow
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
-          # check-approval-authorship.mjs walks history for the manifest.
+          # check-approval-authorship.mjs walks history for the manifest, and
+          # redirects:refresh reads every version of data/index.json.
           fetch-depth: 0
 
       - name: Enforce integration and release PR branches
@@ -34,6 +35,21 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-approval-authorship.mjs "$PR_BASE_SHA..HEAD"
+
+      # 記事IDの転送表は main の data と一緒に古くなるので、release PR でだけ確かめる。
+      # 失敗したら npm run redirects:refresh -- --apply で更新し、表を develop への PR で入れる。
+      - name: Setup Node (release PR)
+        if: github.event.pull_request.base.ref == 'main'
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Check the entry-id redirects against current main (release PR)
+        if: github.event.pull_request.base.ref == 'main'
+        run: |
+          npm ci
+          npm run redirects:refresh -- --dry-run
 
   data-snapshot:
     name: pin immutable main data

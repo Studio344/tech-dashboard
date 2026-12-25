@@ -127,7 +127,7 @@ fingerprintを変えるreleaseは次の順序を固定する。
 
 1. CI合格済みPR headのsummarizer/body consumerを明示承認のうえ先にdeployする。
 2. 旧consumerのin-flight処理が残っていないことを確認する。
-3. PRをmergeする。
+3. 記事IDの転送表を確認してから ([README](../README.md)の「記事IDの転送表」)、PRをmergeする。
 4. 旧harnessが新markerとのmismatchでdata publishを停止したことを確認する。
 5. 明示承認のうえ`tech-dashboard-harness`をFree bridgeへdeployする。`wrangler deployments list`が100%を示した直後でも、release verifierからの`/health`が最大60秒ほど旧fingerprintを返すことがある。immediateな1回の応答だけで「bundleが壊れている」と判断せず、`node scripts/verify-worker-deploy.mjs` (bounded polling、既定120s timeout / 5s interval / 3回連続一致) で観測経路の安定収束を確認する。これは全edge PoPの収束証明ではない。
 6. bridge `/health`、Publisher workflow、data commit、Queue drain、Pages production、公開URLを順に確認する。
@@ -139,7 +139,9 @@ fingerprintを変えるreleaseは次の順序を固定する。
 | Publisher conclusion / age | GitHub Actions `Publisher / publish`。診断用`Publisher / dry-run`は除外 |
 | data freshness / collection outcome | `data/index.json.generatedAt`と完全な`health.sourcesAttempted / sourcesOk / sourcesFailed` |
 | bridge readiness | `tech-dashboard-harness/health` |
-| summary issue | `tech-dashboard-summarizer/health` |
+| summary issue / 直近6時間に失敗した記事の件数 (後で成功した記事を含むことがある) | `tech-dashboard-summarizer/health` (`issue` / `recentFailureCount`) |
+| cooldown中の要約の件数 | `data/index.json.health.summaryQueueCooldownCount` (`/status`ではbacklogに足して表示) |
+| summary generation usage / outcome | `tech-dashboard-summarizer`の構造化ログ (`summary-usage.v1`) をGitHub Actions「Diagnose Cloudflare」で集計。見方は[README](../README.md#要約生成のトークン使用量) |
 | backlog / fallback / bodies | `data/index.json.health` と `/status` |
 | production aggregate | `npm run health:prod` / `worker-health.yml` |
 

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, serveExternalImagesLocally, test } from "./hermetic-test.ts";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
 import {
   isAddressableDetailEntry,
@@ -768,7 +768,7 @@ test("article return control stays visible at one viewport anchor throughout rea
     await page.waitForURL((url) => url.href.endsWith("#"));
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
     await expect(page.locator("body > header .logo")).toBeFocused();
-    expect(new URL(page.url()).pathname).toBe(`/e/${layoutEntry!.id}/`);
+    expect(new URL(page.url()).pathname).toBe(`${lang === "en" ? "/en" : ""}/e/${layoutEntry!.id}/`);
   }
 });
 
@@ -781,6 +781,7 @@ test("article floating action preserves a readable in-flow fallback without Java
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
   });
+  await serveExternalImagesLocally(context);
   try {
     const noScript = await context.newPage();
     await noScript.goto(page.url());

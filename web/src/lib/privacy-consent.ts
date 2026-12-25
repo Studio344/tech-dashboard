@@ -103,7 +103,7 @@ export function shouldShowPrivacyConsentPrompt(
   return (
     isProductionAdvertisingHost(hostname)
     && state === "undecided"
-    && !/^\/privacy\/?$/.test(pathname)
+    && !/^(?:\/en)?\/privacy\/?$/.test(pathname)
   );
 }
 

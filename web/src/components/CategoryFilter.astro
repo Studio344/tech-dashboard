@@ -4,7 +4,12 @@
  * like cline) stay greyed out until the reader enables them; any category can
  * be muted the same way. The choice persists per browser (localStorage) and
  * applies to the Timeline list only — search, category pages, and RSS are
- * unaffected. Always visible (no accordion) per site-owner feedback.
+ * unaffected. Always visible (no accordion) per site-owner feedback above
+ * 720px. At <=720px (the mobile-tabbar breakpoint) the chips fold behind the
+ * header row, which becomes one toggle button (reader feedback 2026-12-25:
+ * the first view should be articles); the closed row still shows how many
+ * categories are on and how many articles are hidden. The fold is CSS-only
+ * (portal.css), so the toggle button is not rendered above 720px.
  * See web/src/lib/category-visibility.ts for the policy.
  */
 import { CATEGORY_META } from "../lib/data.ts";
@@ -20,29 +25,59 @@ const categories = CATEGORY_META.map((category) => ({
   color: category.color,
   defaultMuted: isDefaultMutedCategory(category.slug),
 }));
+const shownByDefault = categories.filter((category) => !category.defaultMuted).length;
 ---
 
-<section class="cat-filter" data-category-filter aria-labelledby="cat-filter-heading">
+<section
+  class="cat-filter"
+  data-category-filter
+  data-collapsed="true"
+  aria-labelledby="cat-filter-heading"
+>
   <div class="cat-filter-header">
     <h3 id="cat-filter-heading" class="cat-filter-title">
       <span class="cat-filter-icon" aria-hidden="true">⚙</span>
       <span class="i18n-ja">表示カテゴリのフィルター</span>
       <span class="i18n-en" lang="en">Category filter</span>
     </h3>
-    <span
-      class="cat-filter-note"
-      data-category-filter-note
-      hidden
-    >
-      <span class="i18n-ja">
-        <span data-category-filter-hidden-count>0</span> 件を非表示中
+    <span class="cat-filter-state" id="cat-filter-state">
+      <span class="cat-filter-summary" data-category-filter-summary>
+        <span class="i18n-ja">
+          <span data-category-filter-shown-count>{shownByDefault}</span> / {categories.length} カテゴリを表示
+        </span>
+        <span class="i18n-en" lang="en">
+          <span data-category-filter-shown-count>{shownByDefault}</span> of {categories.length} categories shown
+        </span>
       </span>
-      <span class="i18n-en" lang="en">
-        <span data-category-filter-hidden-count>0</span> hidden
+      <span
+        class="cat-filter-note"
+        data-category-filter-note
+        hidden
+      >
+        <span class="i18n-ja">
+          <span data-category-filter-hidden-count>0</span> 件を非表示中
+        </span>
+        <span class="i18n-en" lang="en">
+          <span data-category-filter-hidden-count>0</span> hidden
+        </span>
       </span>
     </span>
+    <button
+      type="button"
+      class="cat-filter-toggle"
+      data-category-filter-toggle
+      aria-expanded="false"
+      aria-controls="cat-filter-panel"
+      aria-describedby="cat-filter-state"
+    >
+      <span class="visually-hidden">
+        <span class="i18n-ja">表示カテゴリのフィルターを開閉</span>
+        <span class="i18n-en" lang="en">Toggle category filter</span>
+      </span>
+      <span class="cat-filter-chevron" aria-hidden="true"></span>
+    </button>
   </div>
-  <div class="cat-filter-chips" role="group" aria-label="表示するカテゴリ / Categories to show">
+  <div id="cat-filter-panel" class="cat-filter-chips" role="group" aria-label="表示するカテゴリ / Categories to show">
     {categories.map((category) => (
       <button
         type="button"
@@ -61,9 +96,13 @@ const categories = CATEGORY_META.map((category) => ({
 </section>
 
 <script>
-  import { initCategoryVisibility } from "../lib/category-visibility-client.ts";
+  import {
+    initCategoryFilterDisclosure,
+    initCategoryVisibility,
+  } from "../lib/category-visibility-client.ts";
 
   for (const filterRoot of document.querySelectorAll("[data-category-filter]")) {
+    initCategoryFilterDisclosure(filterRoot);
     const scope = document.querySelector("[data-category-filter-scope]");
     if (scope) initCategoryVisibility(filterRoot, scope);
   }

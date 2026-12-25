@@ -1,0 +1,104 @@
+---
+// The analysis of a stage-2 article (worker/src/editorial-stage2.ts). It is
+// commentary, so it stands apart from the body under its own heading and says
+// what it is. Past articles it cites are linked below it; one that is no
+// longer in the index is left out.
+import { ALL_ENTRIES, titleForLangWithFallback } from "../lib/data.ts";
+import { entryDestination } from "../lib/entry-destination.ts";
+import type { ArticleAnalysis } from "../lib/article-analysis.ts";
+
+interface Props {
+  analysis: ArticleAnalysis;
+}
+
+const { analysis } = Astro.props;
+const related = analysis.relatedIds
+  .map((id) => ALL_ENTRIES.find((entry) => entry.id === id))
+  .filter((entry) => entry !== undefined)
+  .map((entry) => ({
+    destination: entryDestination(entry),
+    ja: titleForLangWithFallback(entry, "ja").text || entry.title,
+    en: titleForLangWithFallback(entry, "en").text || entry.title,
+  }));
+---
+
+<section class="ed-analysis" aria-labelledby="ed-analysis-heading" data-article-analysis>
+  <h2 class="ed-analysis-h" id="ed-analysis-heading">
+    <span class="i18n-ja">考察</span>
+    <span class="i18n-en" lang="en">Analysis</span>
+  </h2>
+  <p class="ed-analysis-note">
+    <span class="i18n-ja">ここから下は事実の解説ではなく、元記事と当サイトの過去記事をもとに AI が書いた見解です。</span>
+    <span class="i18n-en" lang="en">What follows is not a statement of facts but commentary written by AI from the original article and this site's earlier articles.</span>
+  </p>
+  <div class="ed-analysis-prose i18n-ja" lang="ja">
+    {analysis.ja.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+  <div class="ed-analysis-prose i18n-en" lang="en">
+    {analysis.en.map((paragraph) => <p>{paragraph}</p>)}
+  </div>
+  {related.length > 0 && (
+    <div class="ed-analysis-related">
+      <p class="ed-analysis-related-label">
+        <span class="i18n-ja">考察で参照した過去記事</span>
+        <span class="i18n-en" lang="en">Earlier articles this analysis refers to</span>
+      </p>
+      <ul>
+        {related.map((item) => (
+          <li>
+            <a href={item.destination.href} target={item.destination.target} rel={item.destination.rel}>
+              <span class="i18n-ja">{item.ja}</span>
+              <span class="i18n-en" lang="en">{item.en}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</section>
+
+<style>
+  .ed-analysis {
+    margin: 36px 0 8px;
+    padding: 20px 22px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--surface-2, transparent);
+  }
+  .ed-analysis-h {
+    margin: 0 0 6px;
+    font-size: 19px;
+    line-height: 1.45;
+    font-weight: 700;
+    color: var(--text);
+    scroll-margin-top: 84px;
+  }
+  .ed-analysis-note {
+    margin: 0 0 16px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .ed-analysis-prose p {
+    margin: 0 0 1.1em;
+    color: var(--text);
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+  .ed-analysis-prose.i18n-en p { line-height: 1.75; }
+  .ed-analysis-prose p:last-child { margin-bottom: 0; }
+  .ed-analysis-related {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-strong);
+    font-size: 13.5px;
+  }
+  .ed-analysis-related-label { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
+  .ed-analysis-related ul { margin: 0; padding-left: 1.2em; }
+  .ed-analysis-related li { margin: 4px 0; line-height: 1.6; overflow-wrap: anywhere; }
+  .ed-analysis-related a { color: var(--accent); }
+  @media (max-width: 640px) {
+    .ed-analysis { padding: 16px; }
+    .ed-analysis-h { font-size: 18px; }
+  }
+</style>

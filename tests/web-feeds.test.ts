@@ -205,6 +205,8 @@ const {
   RSS_ITEM_LIMIT,
   categoryRssHref,
   escapeXml,
+  feedItemBodyText,
+  feedItemSiteUrl,
   serializeRssFeed,
 } = await import("../web/src/lib/rss.ts");
 const { buildFeedDecisionDigest } = await import(
@@ -540,7 +542,7 @@ describe("public feeds", () => {
     );
     expect(xml).toContain("<title>検証済みタイトル</title>");
     expect(xml).toContain(
-      "<description>出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n検証済み要約。</description>",
+      "<description>出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n検証済み要約。\n\n元記事: https://example.com/agent-1</description>",
     );
     expect(xml).toContain("<title>TECH Dashboard — AI Daily</title>");
     expect(xml).not.toContain("RAW_TITLE");
@@ -549,7 +551,7 @@ describe("public feeds", () => {
     expect(xml.match(/<item>/g)).toHaveLength(feedEntries.length);
     for (const entry of feedEntries) {
       expect(xml).toContain(
-        `<description>${escapeXml(buildFeedDecisionDigest(entry).text)}</description>`,
+        `<description>${escapeXml(feedItemBodyText(entry))}</description>`,
       );
     }
   });
@@ -627,7 +629,7 @@ describe("public feeds", () => {
     expect(xml).not.toContain("Claude の検証済みタイトル");
     for (const entry of feedEntries.filter((item) => item.category === "agent-fw")) {
       expect(xml).toContain(
-        `<description>${escapeXml(buildFeedDecisionDigest(entry).text)}</description>`,
+        `<description>${escapeXml(feedItemBodyText(entry))}</description>`,
       );
     }
     for (const item of items) {
@@ -671,7 +673,7 @@ describe("public feeds", () => {
     expect(xml).toContain("https://arxiv.org/abs/2607.01234");
     expect(xml).not.toContain("https://example.com/research-report");
     expect(xml).toContain(
-      `<description>${escapeXml(buildFeedDecisionDigest(arxivFeedEntries[0]!).text)}</description>`,
+      `<description>${escapeXml(feedItemBodyText(arxivFeedEntries[0]!))}</description>`,
     );
   });
 
@@ -688,13 +690,15 @@ describe("public feeds", () => {
       "application/rss+xml; charset=utf-8",
     );
     expect(items).toHaveLength(knowledgeFeedEntries.length);
-    expect(links).toEqual(knowledgeFeedEntries.map((entry) => entry.url));
+    expect(links).toEqual(
+      knowledgeFeedEntries.map((entry) => feedItemSiteUrl(entry)),
+    );
     expect(xml).toContain("<title>TECH Dashboard | Knowledge &amp; Best Practices</title>");
     expect(xml).not.toContain("https://example.com/agent-1");
     expect(xml).not.toContain("https://arxiv.org/abs/2607.01234");
     for (const entry of knowledgeFeedEntries) {
       expect(xml).toContain(
-        `<description>${escapeXml(buildFeedDecisionDigest(entry).text)}</description>`,
+        `<description>${escapeXml(feedItemBodyText(entry))}</description>`,
       );
     }
   });
@@ -804,9 +808,13 @@ describe("public feeds", () => {
     expect(channel.description).toBe('Agent "updates" & \'trusted\' releases');
     expect(channel.item).toMatchObject({
       title: 'Agents & tools <release> "verified"',
-      link: "https://example.com/article?a=1&b=2",
+      link: "https://techdb.studio344.net/e/agent-entry-1/",
+      guid: {
+        "#text": "https://example.com/article?a=1&b=2",
+        "@_isPermaLink": "false",
+      },
       description:
-        "出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n日本語で A > B & B < C を確認。",
+        "出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n日本語で A > B & B < C を確認。\n\n元記事: https://example.com/article?a=1&b=2",
       category: ["agent-fw", "tools & agents", "model <release>"],
     });
   });
@@ -823,7 +831,7 @@ describe("public feeds", () => {
       summary:
         "出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n検証済み要約。",
       content_text:
-        "出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n検証済み要約。",
+        "出典: OpenAI Blog | 種別: 公式 | 重要度: 2/3\n\n検証済み要約。\n\n元記事: https://example.com/agent-1",
       _source: "openai-blog",
       _importance: 2,
     });
@@ -832,5 +840,63 @@ describe("public feeds", () => {
     );
     expect(JSON.stringify(feed)).not.toContain("RAW_TITLE");
     expect(JSON.stringify(feed)).not.toContain("RAW_SUMMARY");
+  });
+
+  // Regression guard (2026-12-25): feed items lead to the in-site page that
+  // carries the summary and analysis. The item identity must NOT follow the
+  // link, or every subscriber would receive the whole feed again.
+  it("links every RSS item in-site while keeping the source URL as GUID and attribution", async () => {
+    const responses = await Promise.all([
+      getRss({} as never),
+      getCategoryRss({ params: { category: "agent-fw" } } as never),
+      getArxivRss({} as never),
+      getKnowledgeRss({} as never),
+    ]) as Response[];
+    const entryByUrl = new Map(feedEntries.map((entry) => [entry.url, entry]));
+    let checked = 0;
+
+    for (const response of responses) {
+      const xml = await response.text();
+      const items = xml.match(/<item>[\s\S]*?<\/item>/g) ?? [];
+      expect(items.length).toBeGreaterThan(0);
+      for (const item of items) {
+        const link = item.match(/<link>([^<]+)<\/link>/)?.[1];
+        const guid = item.match(/<guid isPermaLink="false">([^<]+)<\/guid>/)?.[1];
+        const entry = entryByUrl.get(guid ?? "");
+        if (!entry) throw new Error(`RSS item GUID is not a source URL: ${item}`);
+        expect(link).toBe(`https://techdb.studio344.net/e/${entry.id}/`);
+        expect(item).not.toContain('isPermaLink="true"');
+        expect(item).toContain(`元記事: ${entry.url}</description>`);
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(feedEntries.length);
+  });
+
+  it("percent-encodes the entry id in the in-site feed link", () => {
+    expect(feedItemSiteUrl({ id: "a b/c?d" })).toBe(
+      "https://techdb.studio344.net/e/a%20b%2Fc%3Fd/",
+    );
+  });
+
+  it("links every JSON Feed item in-site with a stable id and the source as external_url", async () => {
+    const response = (await getJsonFeed({} as never)) as Response;
+    const feed = await response.json() as {
+      items: Array<{
+        id: string;
+        url: string;
+        external_url: string;
+        content_text: string;
+      }>;
+    };
+
+    expect(feed.items).toHaveLength(feedEntries.length);
+    for (const [index, item] of feed.items.entries()) {
+      const entry = feedEntries[index]!;
+      expect(item.id).toBe(entry.id);
+      expect(item.url).toBe(`https://techdb.studio344.net/e/${entry.id}/`);
+      expect(item.external_url).toBe(entry.url);
+      expect(item.content_text.endsWith(`\n\n元記事: ${entry.url}`)).toBe(true);
+    }
   });
 });

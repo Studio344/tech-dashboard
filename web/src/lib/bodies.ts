@@ -28,6 +28,12 @@ export interface BodyRecord {
   bodyEn: string;
   /** Optional article chat; validated by article-chat.ts before rendering. */
   chat?: unknown;
+  /** Stage-2 fields (importance 3); read through article-analysis.ts only. */
+  summaryJa?: unknown;
+  summaryEn?: unknown;
+  analysisJa?: unknown;
+  analysisEn?: unknown;
+  analysisRelatedIds?: unknown;
   model?: string;
   generatedAt?: string;
 }

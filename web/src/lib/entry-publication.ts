@@ -40,7 +40,31 @@ export function isPublishableEntry(entry: PublicationEntry): boolean {
     && !isDeterministicFallbackEntry(entry);
 }
 
+/**
+ * Listing gate (docs/09-editorial-quality-plan.md 4.2, stage 1): an entry is
+ * shown in a listing only once it has a real AI summary. No expiry and no
+ * importance exception: an entry whose summary never arrives is never listed.
+ *
+ * "Has a real summary" is isPublishableEntry, the same decision the feeds and
+ * the decision-critical slots already used. It must keep agreeing with the
+ * summary queue's own predicate (needsSummaryGeneration,
+ * harness/pipeline/summary-quality.ts) on pending boilerplate, empty text and
+ * title echoes; tests/editorial-listing-gate.test.ts pins that agreement.
+ *
+ * The entry stays in data/index.json and keeps its /e/ page
+ * (isDetailPageEntry): only listings withhold it.
+ */
 export function isListableEntry(entry: PublicationEntry): boolean {
+  return isPublishableEntry(entry);
+}
+
+/**
+ * Entries that get an /e/[id]/ page: every listable entry, plus entries still
+ * waiting for a summary that have a real title. A summary-pending page is
+ * `noindex`, carries no ad and is not in the search index; it exists so a
+ * direct or shared URL keeps working and fills in when the summary lands.
+ */
+export function isDetailPageEntry(entry: PublicationEntry): boolean {
   if (isMutableReleaseAliasEntry(entry)) return false;
   if (isPublishableEntry(entry)) return true;
   return (

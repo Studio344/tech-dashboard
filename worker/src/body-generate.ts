@@ -39,6 +39,27 @@ export interface BodyJob {
   url: string;
   publisherContractFingerprint?: string;
   entry: BodyPromptEntry & Pick<NormalizedEntry, "id">;
+  /**
+   * Set by the publisher on NEW body jobs of importance-3 entries only
+   * (editorial-stage2.ts). Absent on every other job, including chat repair
+   * jobs, so those keep the standard format and cost.
+   */
+  editorial?: EditorialStage2Request;
+}
+
+/** A past article of this site that the analysis may cite and link. */
+export interface RelatedPastArticle {
+  id: string;
+  title: string;
+  titleEn?: string;
+  summaryJa: string;
+  summaryEn: string;
+  publishedAt?: string;
+}
+
+export interface EditorialStage2Request {
+  stage: 2;
+  related: RelatedPastArticle[];
 }
 
 const FALLBACK_SUMMARY_JA_PREFIX = "このエントリは ";
@@ -46,13 +67,13 @@ const FALLBACK_SUMMARY_EN_NEEDLE = "AI summary not yet available";
 const FALLBACK_BODY_EN_NEEDLE = "completed from the existing summary and collection metadata";
 const FALLBACK_BODY_JA_NEEDLE = "元記事の要約と収集時のメタデータから";
 
-function compact(value: string | undefined, max: number): string {
+export function compact(value: string | undefined, max: number): string {
   const text = (value ?? "").replace(/\s+/g, " ").trim();
   if (!text) return "";
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
-function isFallbackText(value: string | undefined): boolean {
+export function isFallbackText(value: string | undefined): boolean {
   const text = value ?? "";
   return (
     text.startsWith(FALLBACK_SUMMARY_JA_PREFIX) ||
@@ -177,6 +198,31 @@ function sectionRange(plan: BodyLengthPlan, separator: string): string {
 }
 
 /**
+ * Hard constraints shared by the standard body prompts below and the stage-2
+ * prompts (editorial-stage2.ts): a body written from the full article text is
+ * held to the same rules as one written from the excerpt.
+ */
+export const BODY_HARD_RULES_JA: readonly string[] = [
+  "・記事情報に無い事実を書かない。製品名・企業名・人名・バージョン番号・数値・日付・価格・対応プラットフォーム・ベンチマーク・引用のうち、記事情報に現れないものを持ち込まない。",
+  "・記事情報の外にある背景を補わない。周辺ツール、他社や業界の動向、前提知識の解説を足さない。読み応えを出すための一般論での水増しを禁止する。",
+  "・記事情報から読み取れないことは書かずに省く。動機・ロードマップ・今後の影響を推し量らない。",
+  "・材料が少ないときは短く書いて終える。分量を満たすために内容を作らない。",
+  "・収集元のタイトルと抜粋を事実の上限とし、料金・対象地域・対応OS・既存版からの展開を別の機能や新製品へ置き換えない。",
+  "・記事情報は読者には見えない編集用の材料である。「抜粋」「収集元」「記事情報」「既存の要約」「タグ」などの材料名やその有無・薄さに本文の中で触れない。書かれていないことは黙って省き、「抜粋では触れられていない」「記事情報によれば」のような言い回しを使わない。記事そのものを解説する文体で書く。",
+  "・タグは分類用のラベルであり事実ではない。タグに含まれる語を根拠として本文に持ち込まない。",
+];
+
+export const BODY_HARD_RULES_EN: readonly string[] = [
+  "- State no fact that is absent from the Article info block. Do not introduce product names, companies, people, version numbers, figures, dates, prices, supported platforms, benchmarks, or quotations that do not appear there.",
+  "- Do not supply background from outside the block: no adjacent tools, no competitor or industry moves, no prerequisite-concept explainers. Do not pad with general knowledge to make the piece feel substantial.",
+  "- Leave out anything the block does not support. Do not speculate about motives, roadmaps, or downstream impact.",
+  "- When the material is thin, write a shorter body and stop. Never invent content to reach a length.",
+  "- Treat the collected title and source excerpt as the factual boundary. Preserve pricing, region, platform, and expansion facts instead of replacing them with a different feature or a new-product claim.",
+  "- The Article info block is editorial material the reader never sees. Do not mention it, its parts, or their absence in the body: no \"the excerpt\", \"the collected context\", \"the existing summary\", \"the tags\", \"not detailed in the excerpt\". Leave unsupported points out silently and write as if explaining the article itself.",
+  "- Tags are classification labels, not facts. Never cite or reason from them in the body.",
+];
+
+/**
  * Japanese explainer prompt (plain text, no JSON). Length scales with the
  * source excerpt (bodyLengthPlan). Sections carry "## " heading lines (the ONLY
  * allowed markup) so the detail page can render 項目 + TOC; legacy bodies
@@ -189,13 +235,7 @@ export function buildBodyPromptJa(e: BodyPromptEntry): string {
     "あなたはプロのテック編集者です。以下の「記事情報」に書かれていることだけを材料に、日本語の解説本文を書いてください。",
     "",
     "絶対条件 (1つでも破った出力は破棄されます):",
-    "・記事情報に無い事実を書かない。製品名・企業名・人名・バージョン番号・数値・日付・価格・対応プラットフォーム・ベンチマーク・引用のうち、記事情報に現れないものを持ち込まない。",
-    "・記事情報の外にある背景を補わない。周辺ツール、他社や業界の動向、前提知識の解説を足さない。読み応えを出すための一般論での水増しを禁止する。",
-    "・記事情報から読み取れないことは書かずに省く。動機・ロードマップ・今後の影響を推し量らない。",
-    "・材料が少ないときは短く書いて終える。分量を満たすために内容を作らない。",
-    "・収集元のタイトルと抜粋を事実の上限とし、料金・対象地域・対応OS・既存版からの展開を別の機能や新製品へ置き換えない。",
-    "・記事情報は読者には見えない編集用の材料である。「抜粋」「収集元」「記事情報」「既存の要約」「タグ」などの材料名やその有無・薄さに本文の中で触れない。書かれていないことは黙って省き、「抜粋では触れられていない」「記事情報によれば」のような言い回しを使わない。記事そのものを解説する文体で書く。",
-    "・タグは分類用のラベルであり事実ではない。タグに含まれる語を根拠として本文に持ち込まない。",
+    ...BODY_HARD_RULES_JA,
     "",
     "書式:",
     `・${plan.jaMinChars}〜${plan.jaMaxChars} 文字。複数の段落に分け、段落の区切りは空行 (改行2つ) のみ。`,
@@ -221,13 +261,7 @@ export function buildBodyPromptEn(e: BodyPromptEntry): string {
     "You are a professional technology editor. Write an English explainer body for the item below, using ONLY what the \"Article info\" block states as your material.",
     "",
     "Hard constraints (output that breaks any one of these is discarded):",
-    "- State no fact that is absent from the Article info block. Do not introduce product names, companies, people, version numbers, figures, dates, prices, supported platforms, benchmarks, or quotations that do not appear there.",
-    "- Do not supply background from outside the block: no adjacent tools, no competitor or industry moves, no prerequisite-concept explainers. Do not pad with general knowledge to make the piece feel substantial.",
-    "- Leave out anything the block does not support. Do not speculate about motives, roadmaps, or downstream impact.",
-    "- When the material is thin, write a shorter body and stop. Never invent content to reach a length.",
-    "- Treat the collected title and source excerpt as the factual boundary. Preserve pricing, region, platform, and expansion facts instead of replacing them with a different feature or a new-product claim.",
-    "- The Article info block is editorial material the reader never sees. Do not mention it, its parts, or their absence in the body: no \"the excerpt\", \"the collected context\", \"the existing summary\", \"the tags\", \"not detailed in the excerpt\". Leave unsupported points out silently and write as if explaining the article itself.",
-    "- Tags are classification labels, not facts. Never cite or reason from them in the body.",
+    ...BODY_HARD_RULES_EN,
     "",
     "Format:",
     `- ${plan.enMinWords}-${plan.enMaxWords} words, multiple paragraphs separated by a blank line (two newlines).`,

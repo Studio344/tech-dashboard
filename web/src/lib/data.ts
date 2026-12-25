@@ -33,6 +33,7 @@ import {
   isResearchListingEntry,
 } from "./research-lane.ts";
 import {
+  isDetailPageEntry,
   isDeterministicFallbackEntry,
   isListableEntry,
   isMutableReleaseAliasEntry,
@@ -76,6 +77,7 @@ export {
 };
 export { isArxivEntry, isResearchListingEntry };
 export {
+  isDetailPageEntry,
   isDeterministicFallbackEntry,
   isListableEntry,
   isMutableReleaseAliasEntry,
@@ -186,16 +188,26 @@ export const RAW_ENTRIES: readonly NormalizedEntry[] = applyPublicationGate(
 );
 /** Entries with a real, generated AI summary (decision-critical slots, feeds). */
 export const PUBLISHABLE_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(isPublishableEntry);
-/** Entries still waiting for an AI summary (rendered with a pending state). */
+/**
+ * Entries still waiting for an AI summary. They are in no listing; the ones
+ * with a real title keep an /e/ page (DETAIL_PAGE_ENTRIES).
+ */
 export const PENDING_SUMMARY_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(
   (entry) => !isMutableReleaseAliasEntry(entry) && !isPublishableEntry(entry),
 );
 /**
- * Everything shown in listings (Timeline / category / tag / archive). Includes
- * pending-summary entries with a real title so newly collected articles are
- * visible immediately instead of hidden behind the async summary gate (LL-087).
+ * Everything shown in listings (Timeline / category / tag / source / search).
+ * Only entries with a real AI summary: an entry is listed once its summary has
+ * landed, not when it is collected (docs/09-editorial-quality-plan.md 4.2,
+ * which replaces the earlier "show new arrivals immediately" rule, LL-087).
  */
 export const ALL_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(isListableEntry);
+/**
+ * Entries that get an /e/[id]/ page: ALL_ENTRIES plus summary-pending entries
+ * with a real title. Use it only for "does the page exist" and for counting
+ * what is waiting, never to fill a listing.
+ */
+export const DETAIL_PAGE_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(isDetailPageEntry);
 export const GENERATED_AT = data.generatedAt;
 export const WORKER_HEALTH: WorkerHealth | null = data.health ?? null;
 

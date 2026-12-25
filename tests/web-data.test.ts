@@ -108,6 +108,7 @@ const {
   isLowSignalRelease,
   isMutableReleaseAliasEntry,
   isOffTopicForHero,
+  isDetailPageEntry,
   isListableEntry,
   isSummaryNoise,
   isPublishableEntry,
@@ -428,7 +429,10 @@ describe("isListableEntry", () => {
       summaryEn: "Cline CLI v3.0.31",
     };
     expect(isPublishableEntry(unusable)).toBe(false);
-    expect(isListableEntry(unusable)).toBe(true);
+    // 段階1の掲載ゲート (docs/09 4.2): 要約が無い記事は一覧に出さない。
+    // 記事ページは残る (isDetailPageEntry)。
+    expect(isListableEntry(unusable)).toBe(false);
+    expect(isDetailPageEntry(unusable)).toBe(true);
   });
   it("片言語の要約が完成していれば cross-language fallback で publishable", () => {
     const pending = {
@@ -454,6 +458,7 @@ describe("isListableEntry", () => {
       summaryEn: "",
     };
     expect(isListableEntry(synthetic)).toBe(false);
+    expect(isDetailPageEntry(synthetic)).toBe(false);
   });
 });
 
@@ -1019,6 +1024,7 @@ describe("mutable release aliases", () => {
       };
       expect(isMutableReleaseAliasEntry(mutable)).toBe(true);
       expect(isListableEntry(mutable)).toBe(false);
+      expect(isDetailPageEntry(mutable)).toBe(false);
       expect(isPublishableEntry(mutable)).toBe(false);
     }
   });

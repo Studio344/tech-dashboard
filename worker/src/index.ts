@@ -52,6 +52,7 @@ import {
 } from "./summary-queue.ts";
 import { readSummaryFailures, SUMMARIZER_ISSUE_KEY } from "./summary-cooldown.ts";
 import { type BodyJob } from "./body-generate.ts";
+import { editorialStage2Request } from "./editorial-stage2.ts";
 import {
   bodyEnqueueAllowance,
   bodyJobForEntry,
@@ -1952,15 +1953,15 @@ export async function runHarness(
     `[worker] article excerpt body batch: pinned=${bodyBound.bodyBatchIds.length}`
       + ` fetched=${excerptStats.prioritized} enqueued=${excerptBodyBatchEnqueued}`,
   );
-  // Publication gate, shadow stage (docs/09-editorial-quality-plan.md): report
-  // what is in place for each article and what a summary gate would withhold.
-  // Nothing is withheld on these numbers.
+  // Publication gate (docs/09-editorial-quality-plan.md): report what is in
+  // place for each article and what the summary gate withholds from the Web
+  // listings. The Publisher withholds nothing: every entry stays in the index.
   const editorialReadiness = summarizeEditorialReadiness(finalEntries, {
     isBaselineEntry: (entry) => priorUrlKeys.has(entryUrlKey(entry)),
     bodyIds: bodiesPresentSet(bodyPipeline.payload),
   });
   console.log(
-    `[worker] editorial readiness (shadow): new=${editorialReadiness.newEntries.total}`
+    `[worker] editorial readiness (${editorialReadiness.stage}): new=${editorialReadiness.newEntries.total}`
       + ` newSummaryReady=${editorialReadiness.newEntries.summaryReady}`
       + ` heldNew=${editorialReadiness.gateShadow.heldNewEntries}`
       + ` heldNewWithoutGrounding=${editorialReadiness.gateShadow.heldNewEntriesWithoutGrounding}`
@@ -2790,6 +2791,18 @@ export async function runBodyPipeline(
             publisherContractFingerprint: hit.publisherContractFingerprint,
             articleChatRevision: hit.articleChatRevision,
           } : {}),
+          // Stage-2 fields (editorial-stage2.ts) travel with their provenance;
+          // mergeBodies decides whether this build may store them.
+          ...(hit.editorialRevision ? {
+            summaryJa: hit.summaryJa,
+            summaryEn: hit.summaryEn,
+            analysisJa: hit.analysisJa,
+            analysisEn: hit.analysisEn,
+            analysisRelatedIds: hit.analysisRelatedIds,
+            verifierModel: hit.verifierModel,
+            editorialRevision: hit.editorialRevision,
+            publisherContractFingerprint: hit.publisherContractFingerprint,
+          } : {}),
           model: hit.model,
           cachedAt: hit.cachedAt,
         });
@@ -2918,7 +2931,14 @@ export async function runBodyPipeline(
     );
     const repairSlots = Math.max(enqueueCap - newBodyJobs.length, Math.floor(enqueueCap / 2));
     const repairJobs = repairableJobs.slice(0, Math.min(5, repairSlots));
-    const bodyJobs = newBodyJobs.slice(0, enqueueCap - repairJobs.length);
+    // Stage 2 is asked for on NEW bodies of importance-3 entries only. Chat
+    // repair jobs stay standard jobs: their prose is discarded on merge, so a
+    // stage-2 run for them would be paid for and thrown away.
+    const bodyJobs = newBodyJobs.slice(0, enqueueCap - repairJobs.length).map((job) => {
+      const entry = retainedEntriesById.get(job.entry.id);
+      const editorial = entry ? editorialStage2Request(entry, liveEntries) : undefined;
+      return editorial ? { ...job, editorial } : job;
+    });
     const toEnqueue = [...bodyJobs, ...repairJobs];
     let enqueued = 0;
     if (toEnqueue.length > 0) {

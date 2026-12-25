@@ -40,7 +40,12 @@ import {
 import { serializedShardByteLengths } from "../worker/src/bodies-budget.ts";
 import { serializeBodyShards } from "../web/src/lib/body-shards.ts";
 import { validateArticleChat, type ArticleChatTurn } from "../worker/src/article-chat.ts";
-import { bodyCacheKeyForUrl, DEPLOYED_ARTICLE_CHAT_REVISION, type BodyCacheEntry } from "../worker/src/body-cache.ts";
+import {
+  bodyCacheKeyForUrl,
+  DEPLOYED_ARTICLE_CHAT_REVISION,
+  DEPLOYED_EDITORIAL_REVISION,
+  type BodyCacheEntry,
+} from "../worker/src/body-cache.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
 import type { KeyValueBinding, QueueBatchBinding } from "../worker/src/runtime-bindings.ts";
 import type { BodyJob } from "../worker/src/body-generate.ts";
@@ -1949,5 +1954,156 @@ describe("runBodyPipeline: budget enforcement integration (LL-411)", () => {
     expect([...run3.health.bodyBudgetEvictedIds].sort()).toEqual(
       ["ever", "imp1-new", "imp1-old", "imp2", "imp3"],
     );
+  });
+});
+
+describe("editorial stage 2 on the publisher side (importance 3 only)", () => {
+  const at = "2026-12-25T12:00:00.000Z";
+  const nowMs = Date.parse(at);
+  const SUMMARY_JA = "Cloudflare は Workers AI の新しいモデルを公開したと発表した。既存のバインディングから呼び出せ、無料枠の範囲で試せると説明されている。";
+  const SUMMARY_EN = "Cloudflare announced a new model on Workers AI. It can be called through the existing binding and tried within the free tier, the announcement says.";
+  const ANALYSIS_JA = "既存の利用者は識別子の変更だけで試せる可能性がある。\n\n一方で、応答速度は示されていない。";
+  const ANALYSIS_EN = "Existing users may be able to try it by changing an identifier.\n\nHowever, response times are not given.";
+
+  function stage2Cache(seed: string, over: Partial<BodyCacheEntry> = {}): BodyCacheEntry {
+    return {
+      ...bodyGeneratedRecordText(seed),
+      summaryJa: SUMMARY_JA,
+      summaryEn: SUMMARY_EN,
+      analysisJa: ANALYSIS_JA,
+      analysisEn: ANALYSIS_EN,
+      analysisRelatedIds: ["past-1"],
+      verifierModel: "claude-opus-5-5",
+      editorialRevision: DEPLOYED_EDITORIAL_REVISION,
+      model: "claude-sonnet-5-5",
+      cachedAt: at,
+      publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+      ...over,
+    };
+  }
+
+  function cacheKv(cache: BodyCacheEntry): KeyValueBinding {
+    return { get: async () => cache, put: async () => {} } as unknown as KeyValueBinding;
+  }
+
+  function recordingQueue(sent: BodyJob[]): QueueBatchBinding<BodyJob> {
+    return {
+      sendBatch: async (batch: { body: BodyJob }[]) => {
+        sent.push(...batch.map((message) => message.body));
+      },
+    } as unknown as QueueBatchBinding<BodyJob>;
+  }
+
+  it("asks for stage 2 on new importance-3 bodies only, and sends the related past articles along", async () => {
+    const sent: BodyJob[] = [];
+    const tags = ["llm", "cloudflare"];
+    const top = entry({ id: "imp3", importance: 3, tags, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const past = entry({ id: "past", importance: 2, tags, publishedAt: "2026-12-01T00:00:00.000Z" });
+    const unrelated = entry({ id: "other", importance: 1, tags: ["rust"], category: "tools", publishedAt: "2026-12-24T00:00:00.000Z" });
+    await runBodyPipeline(
+      baseEnv({ BODY_QUEUE: recordingQueue(sent), BODY_RETENTION_DAYS: "60" }),
+      [top, past, unrelated], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const byId = new Map(sent.map((job) => [job.entry.id, job]));
+    expect([...byId.keys()].sort()).toEqual(["imp3", "other", "past"]);
+    expect(byId.get("imp3")?.editorial).toEqual({
+      stage: 2,
+      related: [{
+        id: "past",
+        title: past.titleJa,
+        titleEn: past.titleEn,
+        summaryJa: past.summaryJa,
+        summaryEn: past.summaryEn,
+        publishedAt: past.publishedAt,
+      }],
+    });
+    // Importance 2 and below: the job is exactly what it was before stage 2.
+    expect("editorial" in byId.get("past")!).toBe(false);
+    expect("editorial" in byId.get("other")!).toBe(false);
+  });
+
+  it("does not ask for stage 2 on a chat repair job of an importance-3 article that already has its body", async () => {
+    const sent: BodyJob[] = [];
+    const top = entry({ id: "imp3-published", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const existing = serializeBodies({
+      generatedAt: at,
+      count: 1,
+      bodies: { [top.id]: { ...bodyGeneratedRecordText("published"), model: "claude-sonnet-5-5", generatedAt: at } },
+    });
+    const result = await runBodyPipeline(
+      baseEnv({ BODY_QUEUE: recordingQueue(sent), BODY_LOOKUP_CAP: "0", CHAT_LOOKUP_CAP: "1" }),
+      [top], existing, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    expect(result.health.chatRepairEnqueued).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect("editorial" in sent[0]!).toBe(false);
+  });
+
+  it("stores the longer summary and the analysis with a new body that carries this build's revision", async () => {
+    const top = entry({ id: "imp3-new", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const cache = stage2Cache("new");
+    const result = await runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: cacheKv(cache), BODY_LOOKUP_CAP: "1", CHAT_LOOKUP_CAP: "0" }),
+      [top], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const stored = result.payload.bodies[top.id];
+    expect(stored).toMatchObject({
+      bodyJa: cache.bodyJa,
+      bodyEn: cache.bodyEn,
+      summaryJa: SUMMARY_JA,
+      summaryEn: SUMMARY_EN,
+      analysisJa: ANALYSIS_JA,
+      analysisEn: ANALYSIS_EN,
+      analysisRelatedIds: ["past-1"],
+      verifierModel: "claude-opus-5-5",
+      model: "claude-sonnet-5-5",
+    });
+    // Provenance stays in KV; the published record does not carry it.
+    expect(stored).not.toHaveProperty("editorialRevision");
+    // The fields survive the round trip through the stored file.
+    const reread = parseBodies(serializeBodies(result.payload)).bodies[top.id];
+    expect(reread?.analysisJa).toBe(ANALYSIS_JA);
+  });
+
+  it.each([
+    ["no revision", { editorialRevision: undefined }],
+    ["the revision of another build", { editorialRevision: `editorial-stage2.v1@sha256:${"e".repeat(64)}` }],
+  ])("stores the body but none of the stage-2 fields when the KV entry has %s", async (_name, over) => {
+    const top = entry({ id: "imp3-foreign", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const cache = stage2Cache("foreign", over);
+    const result = await runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: cacheKv(cache), BODY_LOOKUP_CAP: "1", CHAT_LOOKUP_CAP: "0" }),
+      [top], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const stored = result.payload.bodies[top.id]!;
+    expect(stored.bodyJa).toBe(cache.bodyJa);
+    for (const key of ["summaryJa", "summaryEn", "analysisJa", "analysisEn", "analysisRelatedIds", "verifierModel"]) {
+      expect(stored).not.toHaveProperty(key);
+    }
+  });
+
+  it("never rewrites an importance-3 article that is already published", () => {
+    const published = { ...bodyGeneratedRecordText("published"), model: "claude-sonnet-5-5", generatedAt: "2026-12-01T00:00:00.000Z" };
+    const merged = mergeBodies(
+      { generatedAt: at, count: 1, bodies: { a: published } },
+      [{ id: "a", ...stage2Cache("regenerated") }],
+      new Set(["a"]),
+      at,
+    );
+    expect(merged.payload.bodies.a).toEqual(published);
+  });
+
+  it("drops an analysis that is cut off, and keeps the summary it came with", () => {
+    const merged = mergeBodies(
+      { generatedAt: at, count: 0, bodies: {} },
+      [{ id: "a", ...stage2Cache("cut", { analysisEn: "Existing users may be able to try it by changing an" }) }],
+      new Set(["a"]),
+      at,
+    );
+    const stored = merged.payload.bodies.a!;
+    expect(stored.summaryJa).toBe(SUMMARY_JA);
+    expect(stored).not.toHaveProperty("analysisJa");
+    expect(stored).not.toHaveProperty("analysisEn");
+    expect(stored).not.toHaveProperty("analysisRelatedIds");
   });
 });

@@ -229,7 +229,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | コレクタ | ファイル | 対応ソース数 | 備考 |
 |---|---|---|---|
 | `rss` | `harness/collectors/rss.ts` | 45 | 汎用 RSS/Atom (Zenn / Qiita / DORA Insights 含む) |
-| `anthropic` | `harness/collectors/anthropic.ts` | 2 | Anthropic News / Engineering (HTML scraping) |
+| `anthropic` | `harness/collectors/anthropic.ts` | 2 | Anthropic News / Engineering (HTML scraping)。`/news/policy` などのセクション一覧ページは記事として返さない |
 | `vscode-updates` | `harness/collectors/vscode-updates.ts` | 1 | VS Code リリースノート |
 | `hn-algolia` | `harness/collectors/hn-algolia.ts` | 1 | HN Algolia API |
 | `youtube` | `harness/collectors/youtube.ts` | 1 | YouTube Channel Atom |

@@ -160,6 +160,28 @@ async function fetchAnthropicArticle(url: string): Promise<AnthropicArticleMeta 
   }
 }
 
+function comparable(input: string): string {
+  return input.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * Since 2026-11 the listing also links its section pages (/news/policy), whose
+ * URLs look like posts. A section page has no text of its own: the title is just
+ * the section name, and the parsed preview is the headline of its first card.
+ *
+ * Keep this check in the collector. The shared source filter also re-checks
+ * stored rows, so the same rule there would delete published entries.
+ */
+function isSectionPage(slug: string, title: string, preview: string): boolean {
+  if (comparable(title) !== comparable(slug)) return false;
+  // A title that is one bare word is a section name whatever the preview says.
+  // This also holds back "Policy" rows made from the slug when the fetch fails.
+  if (!slug.includes("-")) return true;
+  // Posts can also be titled like their slug ("Introducing Claude Tag"), but
+  // their preview contains a sentence.
+  return preview !== "" && !/[.!?]["'”’)]*(?:\s|$)/.test(preview);
+}
+
 export async function collectAnthropic(opts: AnthropicScrapeOpts): Promise<RawEntry[]> {
   // Default 6 (history: 12 -> 5 -> 2). Inline Worker summarize is now disabled
   // (SUMMARIZE_MAX_NEW=0; summaries run via the queue / local backfill), which
@@ -218,10 +240,17 @@ export async function collectAnthropic(opts: AnthropicScrapeOpts): Promise<RawEn
       .replace(/\b\w/g, (c) => c.toUpperCase());
     const url = `https://www.anthropic.com${path}`;
     const article = await fetchAnthropicArticle(url);
+    const title = article?.title || titleFromSlug;
+    if (isSectionPage(slug, title, article?.contentSnippet ?? "")) {
+      // The slot stays used: refilling it would send more posts per run to
+      // summary and body generation.
+      console.warn(`[anthropic-${section}] skipped section page: ${url}`);
+      continue;
+    }
     entries.push({
       externalId: `anthropic-${section}-${slug}`,
       url,
-      title: article?.title || titleFromSlug,
+      title,
       contentSnippet: article?.contentSnippet || titleFromSlug,
       publishedAt: article?.publishedAt ?? dateMap.get(path) ?? null,
     });

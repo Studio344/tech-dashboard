@@ -3,6 +3,8 @@ import {
   type NormalizedEntry,
 } from "./data.ts";
 import { buildFeedDecisionDigest } from "./feed-decision-digest.ts";
+import { detailPath } from "./route-inventory.ts";
+import { SITE_URL } from "./site.ts";
 export {
   ARXIV_RSS_HREF,
   KNOWLEDGE_RSS_HREF,
@@ -21,9 +23,31 @@ export interface RssChannel {
   lastBuildDate: string;
 }
 
+/**
+ * Reader destination of a feed item: the in-site detail page, which carries
+ * the summary, the analysis and the link to the original article.
+ */
+export function feedItemSiteUrl(entry: Pick<NormalizedEntry, "id">): string {
+  return new URL(detailPath(entry.id), SITE_URL).toString();
+}
+
+/**
+ * Item body shared by RSS `<description>` and JSON Feed `content_text`. The
+ * item link points in-site, so the original article URL is kept in the body as
+ * the attribution a reader can follow straight from the feed reader.
+ */
+export function feedItemBodyText(entry: NormalizedEntry): string {
+  return `${buildFeedDecisionDigest(entry).text}\n\n元記事: ${entry.url}`;
+}
+
 export interface RssItemOptions<T extends NormalizedEntry = NormalizedEntry> {
-  /** Override the reader destination without changing the stable source URL GUID. */
+  /** Override the reader destination (default: the in-site detail page). */
   itemLink?: (entry: T) => string;
+  /**
+   * Override the item identity. The default is the original article URL: it
+   * was the GUID while items still linked to the source, and it must not
+   * follow `<link>` in-site or every subscriber would see all items again.
+   */
   itemGuid?: (entry: T) => string;
   itemDate?: (entry: T) => string;
 }
@@ -75,11 +99,11 @@ export function serializeRssFeed<T extends NormalizedEntry>(
 ): string {
   const items = entries.slice(0, RSS_ITEM_LIMIT)
     .map((entry) => {
-      const itemLink = options.itemLink?.(entry) ?? entry.url;
+      const itemLink = options.itemLink?.(entry) ?? feedItemSiteUrl(entry);
       const guid = options.itemGuid?.(entry) ?? entry.url;
       const date = options.itemDate?.(entry) ?? entry.publishedAt;
       const title = escapeXml(titleForLangWithFallback(entry, "ja").text);
-      const description = escapeXml(buildFeedDecisionDigest(entry).text);
+      const description = escapeXml(feedItemBodyText(entry));
       const tags = entry.tags
         .map((tag) => `<category>${escapeXml(tag)}</category>`)
         .join("");
@@ -90,7 +114,7 @@ export function serializeRssFeed<T extends NormalizedEntry>(
     <item>
       <title>${title}</title>
       <link>${escapeXml(itemLink)}</link>
-      <guid isPermaLink="${options.itemGuid ? "false" : "true"}">${escapeXml(guid)}</guid>
+      <guid isPermaLink="false">${escapeXml(guid)}</guid>
       ${publishedAt}
       <description>${description}</description>
       <category>${escapeXml(entry.category)}</category>

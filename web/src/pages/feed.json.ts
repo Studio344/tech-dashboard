@@ -5,6 +5,7 @@ import {
   titleForLangWithFallback,
 } from "../lib/data.ts";
 import { buildFeedDecisionDigest } from "../lib/feed-decision-digest.ts";
+import { feedItemBodyText, feedItemSiteUrl } from "../lib/rss.ts";
 import { SITE_URL } from "../lib/site.ts";
 
 export const GET: APIRoute = () => {
@@ -21,10 +22,13 @@ export const GET: APIRoute = () => {
       const digest = buildFeedDecisionDigest(e);
       return {
         id: e.id,
-        url: e.url,
+        // `id` stays the entry id (item identity). `url` is the in-site
+        // detail page; the original article is `external_url` (JSON Feed 1.1).
+        url: feedItemSiteUrl(e),
+        external_url: e.url,
         title: title.text,
         summary: digest.text,
-        content_text: digest.text,
+        content_text: feedItemBodyText(e),
         ...(e.publishedAt ? { date_published: e.publishedAt } : {}),
         tags: [e.category, ...e.tags],
         _source: e.source,

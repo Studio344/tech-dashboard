@@ -55,19 +55,22 @@ export function hasUsableDetailSummary(entry: DetailAddressableEntry): boolean {
 }
 
 /**
- * Detail routes exist for every collected entry that has a real summary —
- * including cold-tier rows still present in a listing, so a card title always
- * lands in-site (cold pages are noindex and off the sitemap,
- * detail-indexability.ts). Untiered entries are accepted for compatibility
- * with older live snapshots; only "dropped" entries are removed content and
- * must never receive an individual route.
+ * Detail routes exist for every collected entry — including cold-tier rows
+ * still present in a listing and entries whose summary is still pending, so a
+ * card or title always lands in-site. Untiered entries are accepted for
+ * compatibility with older live snapshots; only "dropped" entries are removed
+ * content and must never receive an individual route.
  *
- * Summary-absent entries (deterministic pending fallback only) render nothing
- * but the title plus "Summary pending" boilerplate — thousands of such
- * indexable near-empty pages read as mass-generated thin content to search
- * engines and the Google AdSense "low value content" review. They stay in
- * lists and link out to the original source (entry-destination.ts) until a
- * real summary lands, at which point the detail route re-appears.
+ * Summary-pending entries used to have no route and their cards linked
+ * straight to the original source, which readers experienced as "some cards
+ * leave the site" (2026-12-25). The thin-content concern that motivated the
+ * exclusion — a page that carries only the title, the source excerpt and
+ * "Summary pending" — is an INDEXING concern and is handled there: a pending
+ * page is always `noindex, follow`, never in the sitemap
+ * (meetsDetailIndexCriteria, detail-indexability.ts) and renders no ad slot
+ * (pages/e/[id].astro). When the summary lands the same URL fills in.
+ * Consumers that need "has a real summary" (digest, major updates) call
+ * hasUsableDetailSummary, not this function.
  *
  * The publication gate is NOT part of this decision. A held entry keeps its
  * in-site route so readers who click a card title always land on the summary
@@ -82,10 +85,7 @@ export function hasUsableDetailSummary(entry: DetailAddressableEntry): boolean {
 export function isAddressableDetailEntry(
   entry: DetailAddressableEntry,
 ): boolean {
-  return (
-    entry.archiveTier !== "dropped" &&
-    hasUsableDetailSummary(entry)
-  );
+  return entry.archiveTier !== "dropped";
 }
 
 /**

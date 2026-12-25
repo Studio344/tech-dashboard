@@ -29,11 +29,12 @@ export const SITE_GATE: PublicationGate = buildPublicationGate({
 
 /**
  * The exact route policy the preview server was built with. Route existence is
- * a pure content decision (usable summary, hot/warm tier) — the publication
- * gate only decides index/noindex and sitemap membership, so a held entry's
- * /e/{id}/ page still exists and fixtures may navigate to it. Every e2e
- * fixture that expects a 200 from /e/{id}/ must select through this, otherwise
- * it can pick a summary-pending or cold entry and hit a 404.
+ * a pure content decision (every collected entry that is not dropped) — the
+ * publication gate only decides index/noindex and sitemap membership, so a
+ * held or summary-pending entry's /e/{id}/ page still exists and fixtures may
+ * navigate to it. Every e2e fixture that expects a 200 from /e/{id}/ must
+ * select through this, otherwise it can pick a dropped entry and hit a 404.
+ * A fixture that needs a summary on the page must also check for one.
  */
 export function isBuiltDetailEntry(entry: DetailAddressableEntry): boolean {
   return isAddressableDetailEntry(entry);

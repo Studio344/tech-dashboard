@@ -1,5 +1,6 @@
 import { hasRealBody } from "./bodies.ts";
 import {
+  hasUsableDetailSummary,
   isAddressableDetailEntry,
   type DetailAddressableEntry,
 } from "./detail-addressability.ts";
@@ -84,6 +85,9 @@ export function meetsDetailIndexCriteria(entry: DetailIndexableEntry): boolean {
   // A real body is necessary but not sufficient: the version-note lane is
   // excluded outright (detail-index-policy.ts).
   if (isNonIndexableLane(entry)) return false;
+  // A summary-pending entry has a reachable route (so its card lands in-site)
+  // but nothing to index yet: title, source excerpt and "Summary pending".
+  if (!hasUsableDetailSummary(entry)) return false;
   // hasRealBody takes the ENTRY, not the id, so the source-grounding guard
   // cannot be bypassed here: a body generated without a usable source excerpt
   // must not make its page indexable either.

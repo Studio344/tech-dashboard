@@ -33,7 +33,20 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { canonicalUrlKey } from "../harness/pipeline/url.ts";
-import { isAddressableDetailEntry } from "../web/src/lib/detail-addressability.ts";
+import {
+  hasUsableDetailSummary,
+  isAddressableDetailEntry as hasDetailRoute,
+} from "../web/src/lib/detail-addressability.ts";
+
+/**
+ * A redirect target should be the page a reader gains something from: one
+ * with its summary. Summary-pending entries have a route too since 2026-12-25
+ * (detail-addressability.ts), but the planner keeps preferring a summarized
+ * page of the same URL, so the rules below and the redirect table are
+ * unchanged by that.
+ */
+const isAddressableDetailEntry = (row) =>
+  hasDetailRoute(row) && hasUsableDetailSummary(row);
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const INDEX_PATH = "data/index.json";

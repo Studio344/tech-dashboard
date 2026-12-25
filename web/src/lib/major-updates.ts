@@ -1,6 +1,9 @@
 import type { NormalizedEntry } from "./entry-types.ts";
 import { canonicalArchiveSearchKey } from "./cold-archive-search-core.ts";
-import { isAddressableDetailEntry } from "./detail-addressability.ts";
+import {
+  hasUsableDetailSummary,
+  isAddressableDetailEntry,
+} from "./detail-addressability.ts";
 import { isPublishableEntry } from "./entry-publication.ts";
 import { isOffTopicForHero } from "./hero-relevance.ts";
 import { decisionTopicKey } from "./ranking.ts";
@@ -27,6 +30,7 @@ export function selectMajorUpdates<T extends NormalizedEntry>(
         && !isOffTopicForHero(entry)
         && isPublishableEntry(entry)
         && isAddressableDetailEntry(entry)
+        && hasUsableDetailSummary(entry)
         && Number.isFinite(publishedTime)
         && publishedTime <= snapshotTime;
     })

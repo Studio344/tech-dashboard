@@ -14,6 +14,7 @@ import {
 } from "../web/src/lib/archive.ts";
 import {
   collectAddressableDetailEntries,
+  hasUsableDetailSummary,
   isAddressableDetailEntry,
 } from "../web/src/lib/detail-addressability.ts";
 import {
@@ -111,7 +112,7 @@ describe("sitemap", () => {
     expect(isIndexableDetailEntry({ id: "cold", archiveTier: "cold" })).toBe(false);
   });
 
-  it("summary-pending entries get no detail route (thin-page guard)", () => {
+  it("summary-pending entries get a detail route that is never indexable (thin-page guard)", () => {
     const pendingPlaceholder = {
       id: "pending",
       archiveTier: "hot" as const,
@@ -136,17 +137,51 @@ describe("sitemap", () => {
       summaryEn: "",
     };
 
-    expect(isAddressableDetailEntry(pendingPlaceholder)).toBe(false);
-    expect(isAddressableDetailEntry(emptySummaries)).toBe(false);
-    expect(isAddressableDetailEntry(summarized)).toBe(true);
+    const enOnly = {
+      ...emptySummaries,
+      id: "en-only",
+      summaryEn: "Adds a new MCP tool-call inspector to the desktop client.",
+    };
+
+    // The route exists for all of them, so a card never leaves the site
+    // (2026-12-25: pending cards used to open the original source).
+    for (const entry of [pendingPlaceholder, emptySummaries, summarized, enOnly]) {
+      expect(isAddressableDetailEntry(entry)).toBe(true);
+      expect(entryDestination(entry)).toEqual({
+        href: `/e/${entry.id}/`,
+        external: false,
+      });
+    }
+    // Removed content still has no route and links out.
+    expect(entryDestination({ ...summarized, archiveTier: "dropped" }).external).toBe(true);
+
+    // The thin-page guard lives in the indexing decision: what counts as a
+    // real summary is unchanged, and a pending page never meets the index
+    // criteria or carries an indexable robots directive.
+    expect(hasUsableDetailSummary(pendingPlaceholder)).toBe(false);
+    expect(hasUsableDetailSummary(emptySummaries)).toBe(false);
+    expect(hasUsableDetailSummary(summarized)).toBe(true);
     // Cross-language fallback still counts: an EN-only real summary is substance.
-    expect(
-      isAddressableDetailEntry({
-        ...emptySummaries,
-        id: "en-only",
-        summaryEn: "Adds a new MCP tool-call inspector to the desktop client.",
-      }),
-    ).toBe(true);
+    expect(hasUsableDetailSummary(enOnly)).toBe(true);
+    for (const entry of [pendingPlaceholder, emptySummaries]) {
+      expect(meetsDetailIndexCriteria({ ...entry, publicationHold: false })).toBe(false);
+      expect(detailRobotsContent({ ...entry, publicationHold: false })).toBe(DETAIL_ROBOTS_NOINDEX);
+    }
+  });
+
+  it("no summary-pending entry in the built corpus is indexable", () => {
+    const routed = collectAddressableDetailEntries(ALL_ENTRIES, ARCHIVE_WARM_ENTRIES);
+    const pending = routed.filter((entry) => !hasUsableDetailSummary(entry));
+    for (const entry of pending) {
+      expect(meetsDetailIndexCriteria(entry), entry.id).toBe(false);
+      expect(entryDestination(entry).external, entry.id).toBe(false);
+    }
+    // Every listed (non-dropped) entry has a route, pending or not.
+    const routedIds = new Set(routed.map((entry) => entry.id));
+    for (const entry of ALL_ENTRIES) {
+      if (entry.archiveTier === "dropped") continue;
+      expect(routedIds.has(entry.id), entry.id).toBe(true);
+    }
   });
 
   it("shares destination and pagination builders at their boundary conditions", () => {

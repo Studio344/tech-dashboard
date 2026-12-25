@@ -377,6 +377,21 @@ describe("summary generation usage in the diagnosis", () => {
     expect(line).toHaveLength(301);
   });
 
+  it("keeps a feed url with line breaks on its line, inside the code block of the report", async () => {
+    // A feed's <link> is stored as it is, and may contain &#10;.
+    const url = "https://example.com/a\r\n```\n::error::forged\n[Sign in](https://evil.example)";
+    const { usage, logs } = await diagnoseWith((kind) => {
+      if (kind === "usage") return eventsAnswer([usageEvent("e1", "rejected", url)]);
+      return kind === "logs"
+        ? eventsAnswer([{ timestamp: NOW, $metadata: { id: "log", level: "warn", message: `rejected ${url}` } }])
+        : undefined;
+    });
+    const printed = "https://example.com/a ``` ::error::forged [Sign in](https://evil.example)";
+    expect(usage?.lines.at(-1)).toMatch(/^ {2}tokens=1500, .*, last=rejected, https/);
+    expect(usage?.lines.at(-1)?.endsWith(printed)).toBe(true);
+    expect(logs?.lines).toEqual([`2026-11-27T12:00:00.000Z [warn] rejected ${printed}`]);
+  });
+
   it("keeps usage records out of the log events and shows the newest 30 of the rest", async () => {
     // Oldest first: the API does not document an order.
     const lines = Array.from({ length: 40 }, (_, i) => ({

@@ -66,9 +66,13 @@ export class DiagnosisError extends Error {
   }
 }
 
-/** Remove the secrets and anything token-shaped from text before printing it. */
+/**
+ * Remove the secrets and anything token-shaped from text before printing it,
+ * and keep it on one line: a feed's URL may contain line breaks, which would
+ * close the report's code block or start a workflow command.
+ */
 export function redact(text, secrets = []) {
-  let out = String(text ?? "");
+  let out = String(text ?? "").replace(/[\p{Cc}\u2028\u2029]+/gu, " ");
   for (const secret of secrets) {
     if (secret && secret.length >= 4) out = out.split(secret).join("***");
   }

@@ -71,6 +71,7 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 - 本番ヘルスチェック (`npm run health:prod`、Worker Health) が summary Queue の滞留を見るようにしました。`data/index.json` の要約待ち件数 (`summaryQueueBacklog` と cooldown 中の `summaryQueueCooldownCount` の合計) が 1 回の上限 `queueCap` を超えると警告、2 倍以上で失敗にします。2026-11-27 に Cloudflare の Queue が Paused になり backlog が 66〜87 まで積み上がった状態を、どこにもエラーが出ないまま見逃していたためです。
 - 毎時の Publisher の全件検証 (full reconcile) が、公開するデータの中身しだいで `tests/web-sitemap.test.ts` で止まる作りを直しました。このテストは「本文つきで index 条件を満たす hot 記事」「本文なしの hot 記事」「本文つきの release 記事」などが公開データに 1 件以上あることを前提にしていましたが、条件を満たす hot 記事は 0〜1 件を行き来しており、0 件の時間帯は公開が止まります (2026-11-30 に約 10 時間)。ページ単位の判定は、本文あり・本文なしの記事を 1 件ずつ選び、tier・lane・公開保留を付け替えたコピーで確かめるようにしました。同じ全件検証で走る `tests/e2e/publisher.spec.ts` も同じ hot 記事を必須にしていたため、到達確認は詳細ページを持つ任意の hot 記事で行い、sitemap の期待値は選んだ記事が条件を満たすかどうかに合わせるようにしました。判定ルール自体と sitemap の出力は変えていません。
 - 同じ記事を複数の公式feedが収集してcanonical URLの勝者IDが変わっても、Publisherとdata migrationが保存済みのAI解説本文・6発言対話・model・生成日時を新IDへ引き継ぐようにしました。異なる有効な保存記録が衝突した場合は公開を停止し、保持対象外の記事だけを従来どおり削除します。旧単一ファイルからの自動復元は行いません。
+- 記事のタイトルに `<meta …>` や `<body>` のような HTML の書き方が入っていると、その記事の英語表示 (`?lang=en`) が 500 になることがある問題を直しました。Astro は属性値の `<` と `>` をそのまま出力するため、head を英語へ置き換える Pages Function がタイトルの文字をタグと読み違えていました。ブラウザーと同じ手順で head を読み (`web/functions/_shared/head-tags.ts`)、値の中の文字をタグとして扱わないようにしました。新しい `/en/` の URL も同じ処理を使います。`web/functions/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last の手順が必要です。
 
 ## 2026-12-24
 

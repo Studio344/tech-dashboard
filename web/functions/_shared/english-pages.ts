@@ -1,5 +1,6 @@
 import { urlWithLang } from "../../src/lib/lang-url.ts";
 import { entryIdRedirectLocation } from "./entry-id-redirects.ts";
+import { readHead } from "./head-tags.ts";
 import {
   REQUIRED_LOCALIZED_META_KEYS,
   englishHtmlResponse,
@@ -13,7 +14,6 @@ export interface EnglishPageContext {
   env: { ASSETS: { fetch(request: Request): Promise<Response> } };
 }
 
-const BODY_TAG = "<body";
 /** Where to look for the end of <head>, which is 33 KB at most today. */
 const HEAD_SEARCH_BYTES = 128 * 1024;
 /** One character per byte, so that an index in the text is a byte offset. */
@@ -78,11 +78,10 @@ async function englishPage(
   }
 
   // Only <head> changes, and decoding an 8 MB archive month would take several
-  // times the 10 ms CPU limit of a free Pages Function. The body tag stays with
-  // the head because localizeGeneratedMetadataHtml() stops at the last one.
+  // times the 10 ms CPU limit of a free Pages Function.
   const bytes = new Uint8Array(await response.arrayBuffer());
-  const bodyTag = byteText.decode(bytes.subarray(0, HEAD_SEARCH_BYTES)).lastIndexOf(BODY_TAG);
-  const headEnd = bodyTag < 0 ? bytes.length : bodyTag + BODY_TAG.length;
+  const { bodyStart } = readHead(byteText.decode(bytes.subarray(0, HEAD_SEARCH_BYTES)));
+  const headEnd = bodyStart < 0 ? bytes.length : bodyStart;
   const localized = localizeGeneratedMetadataHtml(
     new TextDecoder().decode(bytes.subarray(0, headEnd)),
     "en",

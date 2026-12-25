@@ -96,4 +96,38 @@ describe("category filter state line", () => {
     expect(shown).toBe(2);
     expect(counts.map((count) => count.textContent)).toEqual(["2", "2"]);
   });
+
+  it("writes the hidden-article count to every language span", () => {
+    // The note holds one count element per language; updating only the first
+    // left the English copy at "0 hidden" (found 2026-12-25).
+    const hiddenCounts = [el(), el()];
+    const note = el({
+      children: { "[data-category-filter-hidden-count]": hiddenCounts },
+    });
+    const root = el({ children: { "[data-category-filter-note]": [note] } });
+    // cline is a default-muted lane (category-visibility.ts); claude is not.
+    const cards = ["cline", "cline", "claude"].map((category) =>
+      el({ dataset: { category } }),
+    );
+    const scope = el({ children: { "article.card[data-category]": cards } });
+    initCategoryVisibility(root as unknown as Element, scope as unknown as Element);
+
+    expect(note.hidden).toBe(false);
+    expect(hiddenCounts.map((count) => count.textContent)).toEqual(["2", "2"]);
+  });
+
+  it("hides the note when no article is hidden", () => {
+    const hiddenCounts = [el(), el()];
+    const note = el({
+      children: { "[data-category-filter-hidden-count]": hiddenCounts },
+    });
+    const root = el({ children: { "[data-category-filter-note]": [note] } });
+    const scope = el({
+      children: { "article.card[data-category]": [el({ dataset: { category: "claude" } })] },
+    });
+    initCategoryVisibility(root as unknown as Element, scope as unknown as Element);
+
+    expect(note.hidden).toBe(true);
+    expect(hiddenCounts.map((count) => count.textContent)).toEqual(["0", "0"]);
+  });
 });

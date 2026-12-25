@@ -4080,6 +4080,43 @@ test.describe("TECH Dashboard smoke", () => {
     });
   }
 
+  // The note has one count element per language. The English one stayed at
+  // "0 hidden" because only the first (Japanese) element was updated.
+  test("mobile category filter reports the hidden-article count in English too", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const filter = page.locator("[data-category-filter]");
+    const note = filter.locator("[data-category-filter-note]");
+    const hiddenCards = await page
+      .locator('[data-category-filter-scope] article.card[data-catvis="muted"]')
+      .count();
+    expect(hiddenCards, "Home has cards in default-muted lanes").toBeGreaterThan(0);
+
+    await page.locator('header .lang-btn[data-lang="en"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
+    await expect(note).toBeVisible();
+    await expect(note.locator(".i18n-ja")).toBeHidden();
+    await expect(note.locator(".i18n-en")).toBeVisible();
+    await expect(note.locator(".i18n-en")).toHaveText(`${hiddenCards} hidden`);
+    await expect(
+      note.locator(".i18n-en [data-category-filter-hidden-count]"),
+    ).toHaveText(String(hiddenCards));
+
+    // Muting one more lane that has cards raises the English count as well.
+    await filter.locator("[data-category-filter-toggle]").click();
+    const visibleSlug = await page
+      .locator('[data-category-filter-scope] article.card[data-catvis="visible"]')
+      .first()
+      .getAttribute("data-category");
+    await filter.locator(`[data-category-toggle="${visibleSlug}"]`).click();
+    const hiddenAfter = await page
+      .locator('[data-category-filter-scope] article.card[data-catvis="muted"]')
+      .count();
+    expect(hiddenAfter).toBeGreaterThan(hiddenCards);
+    await expect(note.locator(".i18n-en")).toHaveText(`${hiddenAfter} hidden`);
+  });
+
   test("category filter stays always-open with no toggle above the 720px fold", async ({ page }) => {
     for (const width of [721, 768, 1024, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });

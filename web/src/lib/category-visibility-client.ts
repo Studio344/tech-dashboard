@@ -160,8 +160,10 @@ function syncFilterUi(
   const note = root.querySelector<HTMLElement>("[data-category-filter-note]");
   if (note) {
     note.hidden = hiddenCardCount === 0;
-    const target = note.querySelector<HTMLElement>("[data-category-filter-hidden-count]");
-    if (target) target.textContent = String(hiddenCardCount);
+    // One count element per language, like the shown-category count above.
+    for (const target of note.querySelectorAll<HTMLElement>("[data-category-filter-hidden-count]")) {
+      target.textContent = String(hiddenCardCount);
+    }
   }
 }
 

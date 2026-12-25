@@ -254,7 +254,13 @@ export function validateIndexFreshness(body, nowMs = Date.now()) {
  * most `queueCap` of them. While the consumer drains the Queue the backlog
  * stays at a few entries; on 2026-11-27 both Queues were Paused in Cloudflare
  * and the backlog climbed to 66-87 with no error anywhere. A backlog above
- * one run's cap is a warning; at twice the cap the consumer is not draining.
+ * one run's cap is a warning, twice the cap an error.
+ *
+ * The backlog alone does not tell the cause, so the error names what to check.
+ * A KV lookup that stopped at its cap leaves finished summaries unread
+ * (2026-12-24, LL-506). Otherwise the consumer may not drain the Queue, or many
+ * entries came in at once or lost their finished summary to a release; the last
+ * two clear with the next data commits.
  * Older snapshots without the telemetry are skipped rather than failed.
  */
 export function summaryQueueStall(health) {
@@ -263,9 +269,14 @@ export function summaryQueueStall(health) {
   if (health?.queueMode !== "enabled") return null;
   if (!Number.isInteger(backlog) || !Number.isInteger(cap) || cap <= 0) return null;
   if (backlog >= cap * 2) {
+    const { kvLookupCount, kvLookupCap } = health;
+    const lookupStoppedAtCap = Number.isInteger(kvLookupCap) && kvLookupCount >= kvLookupCap;
+    const cause = lookupStoppedAtCap
+      ? `the Publisher stopped at ${kvLookupCount} KV lookups (KV_LOOKUP_CAP), so finished summaries may be left unread in KV; check that cap first, then whether Cloudflare Queue delivery is paused`
+      : "either the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused), or many entries arrived at once or a release voided finished summaries (the next data commits clear both)";
     return {
       severity: "error",
-      message: `summary Queue backlog is ${backlog}, at least twice the per-run cap of ${cap}: the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused)`,
+      message: `summary Queue backlog is ${backlog}, at least twice the per-run cap of ${cap}: ${cause}`,
     };
   }
   if (backlog > cap) {

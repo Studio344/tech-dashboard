@@ -12,6 +12,8 @@ import {
   createLocalCommitSink,
   GithubActionsOidcProvider,
   parsePublisherArgs,
+  PublisherBridgeClient,
+  RemoteKeyValueBinding,
   runPublisherCli,
   verifyBridgePublisherContract,
 } from "../scripts/run-publisher.ts";
@@ -507,6 +509,19 @@ describe("GitHub Actions publisher runner", () => {
         "captured-sha",
       ),
     ).rejects.toThrow(/snapshot changed before prepare/);
+  });
+
+  it("takes nothing but a 404 from the bridge for a missing KV value", async () => {
+    // Any other status taken for a miss would send the jobs of finished summaries again (LL-506).
+    const kvAnswering = (status: number) => new RemoteKeyValueBinding(new PublisherBridgeClient(
+      "https://bridge.example",
+      { getToken: async () => "token" } as unknown as GithubActionsOidcProvider,
+      async () => new Response(null, { status }),
+    ));
+    await expect(kvAnswering(404).get("s:article", "json")).resolves.toBeNull();
+    for (const status of [401, 403, 429, 500, 503]) {
+      await expect(kvAnswering(status).get("s:article", "json")).rejects.toThrow(`HTTP ${status}`);
+    }
   });
 
   it("requests a short-lived token for the dedicated publisher audience", async () => {

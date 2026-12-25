@@ -71,9 +71,10 @@
 | Schedule | `0 * * * *` (UTC) |
 | 実行頻度 | **毎時 / 24 run×日** |
 | main への data commit | 直前の data commit から 2 時間未満は見送り。2 時間以上で新着 URL が 1 件以上あれば commit。新着なしは 3 時間以上かつ差分ありで commit (R-026。定数は `worker/src/index.ts` の `DATA_COMMIT_MIN_INTERVAL_MS` / `DATA_COMMIT_QUIET_INTERVAL_MS`、上書き不可) |
-| 見送り run の扱い | zero-file の snapshot CAS、effects flush、checked heartbeat まで実行。次回 run は直前の data commit 以降の全 batch を再収集し、差分を main baseline から再計算する |
+| 見送り run の扱い | zero-file の snapshot CAS、effects flush、checked heartbeat まで実行。次回 run は直前の data commit 以降の全 batch を再収集し、差分を main baseline から再計算する。見送り run が KV から読み戻した要約と本文は main に残らない |
 | ソースローテーション | Publisher対象ソース ÷ 6 batch (`hour % 6`)、個別ソースはおおむね6時間ごと |
-| 1 実行あたり Queue 投入上限 | `ENQUEUE_MAX_NEW = 35` |
+| 1 実行あたり Queue 投入上限 | 要約は `ENQUEUE_MAX_NEW = 35`。本文は (共有枠 `ENRICHMENT_ENQUEUE_MAX_TOTAL` 35 − 要約の投入数) ÷ 6 の端数切り捨てで、最大 5 件（要約 1 件を 1、本文 1 件を 6 と数える。`worker/src/body-queue.ts`） |
+| 1 実行あたり要約の KV 確認上限 | `KV_LOOKUP_CAP = 300`（同時 35 件）。確認しなかった記事は要約が無いものとして再投入するため、要約待ちの記事数より大きく保つ (下限は R-026、理由は LL-506) |
 | 1 実行あたり og:image fetch 上限 | `OG_BUDGET_PER_RUN = 24`（同一ホスト 4 件まで、並列 4、5 秒 timeout。失敗は種類別に `og.v1` へ記録し back-off 後に再取得。詳細は `worker/src/og-image.ts`） |
 | ソースあたり取得上限 | `PER_SOURCE_CAP = 15` (arxiv の 400+/日 を抑制) |
 | index エントリ総数上限 | `INDEX_LIMIT = 2000` |
@@ -146,7 +147,7 @@ interface WorkerHealth {
 }
 ```
 
-Queue telemetry の `backlog`、`candidate`、実 `enqueued`、`lookup`、`merged` は別の母集団である。optional field の欠落は 0 件ではなく未観測として扱う。`bodyEnqueued` は既存本文の会話修復用 body job も含み、`chatRepairEnqueued` はその内数、`bodyBacklog` は本文を欠く記事だけを示す。`chatRepairCandidates` は今回のlookup窓で修復可能と確認した件数であり、共有枠0なら `chatRepairEnqueued=0` でも未処理のまま残る。`chatRepairBlocked > 0` は出典不足などで新版会話へ安全に修復できない状態であり、旧consumer drainの代替を提案する前に解消する。
+Queue telemetry の `backlog`、`candidate`、実 `enqueued`、`lookup`、`merged` は別の母集団である。optional field の欠落は 0 件ではなく未観測として扱う。`enrichmentEnqueued` と `enrichmentRemaining` は job の件数で、本文 1 件も 1 と数える。そのため `enrichmentRemaining` が残っていても、本文に回せる枠は無いことがある。本文に回せた件数の上限は `bodyEnqueueCap` で確認する。`bodyEnqueued` は既存本文の会話修復用 body job も含み、`chatRepairEnqueued` はその内数、`bodyBacklog` は本文を欠く記事だけを示す。`chatRepairCandidates` は今回のlookup窓で修復可能と確認した件数であり、本文に回せる枠 (`bodyEnqueueCap`) が0なら `chatRepairEnqueued=0` でも未処理のまま残る。`chatRepairBlocked > 0` は出典不足などで新版会話へ安全に修復できない状態であり、旧consumer drainの代替を提案する前に解消する。
 
 ステータスラベル (表示ロジックは `web/src/pages/status.astro`):
 - `healthy` — 直近 6h 以内に成功 / Copilot OK / 失敗 source なし

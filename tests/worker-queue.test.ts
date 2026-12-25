@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { NormalizedEntry } from "../harness/types.ts";
 import {
   cacheEntryMatchesPublisherContract,
+  cacheKeyForUrl,
   cacheMetadataMatchesPublisherContract,
   type CacheEntry,
+  getCacheEntries,
   UNVERSIONED_JOB_FINGERPRINT,
 } from "../worker/src/kv-cache.ts";
+import type { KeyValueBinding } from "../worker/src/runtime-bindings.ts";
 import { evaluateHarnessHealth, recentRetryCooldownUrls } from "../worker/src/index.ts";
 import {
   buildSummaryQueueTelemetry,
@@ -554,6 +557,48 @@ describe("roundRobinStart (shared enqueue + KV-lookup window, LL-102)", () => {
     }
     // Every fallback entry is looked up at least once within ceil(627/80)=8 hours.
     expect(covered.size).toBe(total);
+  });
+});
+
+describe("summary cache lookups (one bridge request per key, LL-506)", () => {
+  const urls = Array.from({ length: 120 }, (_, i) => `https://example.com/lookup-${i}`);
+  const kvReading = (get: (key: string) => Promise<CacheEntry | null>) =>
+    ({ get, put: async () => undefined }) as KeyValueBinding;
+
+  it("keeps 35 reads in flight at most, however many URLs it looks up", async () => {
+    let reads = 0;
+    let inFlight = 0;
+    let peak = 0;
+    await getCacheEntries(kvReading(async () => {
+      reads += 1;
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      inFlight -= 1;
+      return null;
+    }), urls);
+    expect(reads).toBe(urls.length);
+    expect(peak).toBe(35);
+  });
+
+  it("files each value under its own URL and leaves misses out", async () => {
+    const isStored = (i: number) => i % 3 !== 0;
+    const stored = new Map<string, CacheEntry>();
+    for (const [i, url] of urls.entries()) {
+      if (isStored(i)) stored.set(await cacheKeyForUrl(url), { ...realCache, titleJa: url });
+    }
+    const found = await getCacheEntries(kvReading(async (key) => stored.get(key) ?? null), urls);
+    expect([...found].map(([url, { titleJa }]) => [url, titleJa])).toEqual(
+      urls.filter((_, i) => isStored(i)).map((url) => [url, url]),
+    );
+  });
+
+  it("fails when any read fails: a failed read taken for a miss would send the job again", async () => {
+    const failingKey = await cacheKeyForUrl(urls[80]!);
+    await expect(getCacheEntries(kvReading(async (key) => {
+      if (key === failingKey) throw new Error("bridge kv get failed: 503");
+      return null;
+    }), urls)).rejects.toThrow("bridge kv get failed: 503");
   });
 });
 

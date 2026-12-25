@@ -323,13 +323,27 @@ describe("production health topology", () => {
     ]);
     // 2026-11-27: both Queues were Paused and the backlog reached 70-87.
     expect(withQueue(70).errors).toEqual([
-      "summary Queue backlog is 70, at least twice the per-run cap of 35: the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused)",
+      "summary Queue backlog is 70, at least twice the per-run cap of 35: either the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused), or many entries arrived at once or a release voided finished summaries (the next data commits clear both)",
     ]);
     expect(withQueue(87).errors).toHaveLength(1);
     // A disabled Queue, or a snapshot without the telemetry, is not judged.
     expect(withQueue(87, "disabled").errors).toEqual([]);
     expect(withQueue(undefined).errors).toEqual([]);
     expect(summaryQueueStall({ queueMode: "enabled", queueCap: 0, summaryQueueBacklog: 9 })).toBeNull();
+  });
+
+  it("names the KV lookup cap when the Publisher stopped looking up before the end of the backlog", () => {
+    const stalled = { queueMode: "enabled", queueCap: 35, summaryQueueBacklog: 109 };
+    // 2026-12-24: the summarizer kept up, but each run looked up 35 of ~110.
+    expect(summaryQueueStall({ ...stalled, kvLookupCount: 35, kvLookupCap: 35 })).toEqual({
+      severity: "error",
+      message:
+        "summary Queue backlog is 109, at least twice the per-run cap of 35: the Publisher stopped at 35 KV lookups (KV_LOOKUP_CAP), so finished summaries may be left unread in KV; check that cap first, then whether Cloudflare Queue delivery is paused",
+    });
+    // The count can exceed the backlog: entries whose summary was found have left it.
+    expect(summaryQueueStall({ ...stalled, kvLookupCount: 300, kvLookupCap: 300 })?.message).toContain("KV_LOOKUP_CAP");
+    // Below the cap every waiting entry was looked up, so the cap is not the reason.
+    expect(summaryQueueStall({ ...stalled, kvLookupCount: 299, kvLookupCap: 300 })?.message).not.toContain("KV_LOOKUP_CAP");
   });
 
   it("requires the public deployment to expose the committed index snapshot", () => {

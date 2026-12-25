@@ -696,7 +696,13 @@ export async function runPublisherCli(
     SUMMARY_QUEUE: new DeferredQueueBatchBinding("summary", effects),
     ENABLE_SUMMARY_QUEUE: "1",
     ENQUEUE_MAX_NEW: "35",
-    KV_LOOKUP_CAP: "35",
+    // Jobs go out every hour, but only a run that commits keeps the summaries
+    // it reads back, so that run must reach every waiting entry: one that is
+    // not looked up counts as missing, and its job is sent again (LL-506).
+    // Needs at least 175: three hours of jobs (105) plus the backlog at which
+    // Worker Health fails (70). Each lookup is one bridge request and one KV
+    // read; 300 an hour are 7,200 of the 100,000 a day the Free plan allows.
+    KV_LOOKUP_CAP: "300",
     // Rationale: DEFAULT_OG_BUDGET_PER_RUN in worker/src/og-image.ts.
     OG_BUDGET_PER_RUN: "24",
     BODY_QUEUE: new DeferredQueueBatchBinding("body", effects),

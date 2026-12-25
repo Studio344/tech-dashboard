@@ -8,7 +8,7 @@
 // repository would go stale without anyone noticing.
 
 export const SUMMARY_USAGE_EVENT = "summary-usage.v1";
-const OUTCOMES = ["stored", "rejected", "deferred", "retry"];
+const OUTCOMES = ["stored", "rejected", "deferred", "paused", "retry"];
 const RESULTS = ["stored", "unwritten", "rejected", "failed"];
 const TOKEN_FIELDS = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"];
 const TOP_ENTRIES = 10;
@@ -142,10 +142,10 @@ export function aggregateUsage(events, matched = events.length) {
 
   const storedUrls = new Set();
   const storedAgain = [];
-  for (const { url, calls: own } of deliveries) {
-    const stored = own.filter(isStored);
-    if (storedUrls.has(url)) storedAgain.push(...stored);
-    if (stored.length > 0) storedUrls.add(url);
+  for (const { url, outcome, calls: own } of deliveries) {
+    if (storedUrls.has(url)) storedAgain.push(...own.filter(isStored));
+    // Also without a stored call: the summary was in KV already.
+    if (outcome === "stored") storedUrls.add(url);
   }
 
   const byUrl = groupBy(deliveries, (d) => d.url);

@@ -106,16 +106,18 @@ async function createConsumer() {
     const ack = vi.fn();
     const retry = vi.fn();
     const before = api.mock.calls.length;
+    vi.mocked(console.log).mockClear();
     await worker.queue!(
       { messages: [{ body, ack, retry }] } as unknown as MessageBatch<SummaryJob>,
       env,
       {} as ExecutionContext,
     );
+    const generated = api.mock.calls.length - before;
     expect(ack.mock.calls.length + retry.mock.calls.length).toBe(1);
-    return {
-      settled: ack.mock.calls.length === 1 ? "ack" : "retry",
-      generated: api.mock.calls.length - before,
-    };
+    // Every delivery leaves one usage record, also one that generated nothing.
+    const records = vi.mocked(console.log).mock.calls.flat().filter((logged) => typeof logged === "object");
+    expect(records).toMatchObject([{ url: body.url, callCount: generated }]);
+    return { settled: ack.mock.calls.length === 1 ? "ack" : "retry", generated };
   }
   const marker = () =>
     kv.has(SUMMARIZER_ISSUE_KEY)
@@ -196,6 +198,22 @@ describe("summarizer stops generating once the daily KV write cap is reached", (
     expect((await consumer.deliver(job("b"))).generated).toBe(0);
   });
 
+  it("learns about the cap from the marker that a success updates", async () => {
+    const consumer = await createConsumer();
+    consumer.answers.current = REJECTED;
+    await consumer.deliver(job("a"));
+    await consumer.deliver(job("b"));
+    consumer.answers.current = GOOD;
+    // The summary of "b" is the last write that KV takes today.
+    const key = await cacheKeyForUrl(job("b").url);
+    consumer.put.mockImplementation(async (written: string, value: string) => {
+      if (written !== key) throw new Error(CAP_ERROR);
+      consumer.kv.set(written, value);
+    });
+    expect(await consumer.deliver(job("b"))).toEqual({ settled: "ack", generated: 1 });
+    expect((await consumer.deliver(job("c"))).generated).toBe(0);
+  });
+
   it("pauses when only the summary write fails, and does not call the job a failure", async () => {
     const consumer = await createConsumer();
     const key = await cacheKeyForUrl(job("a").url);
@@ -223,6 +241,15 @@ describe("summarizer stops generating once the daily KV write cap is reached", (
     consumer.state.putError = "KV PUT failed: 429 Too Many Requests";
     expect(await consumer.deliver(job("a"))).toEqual({ settled: "retry", generated: 1 });
     expect((await consumer.deliver(job("b"))).generated).toBe(1);
+  });
+
+  it("does not take a rejected article for the cap because its URL quotes the cap error", async () => {
+    const consumer = await createConsumer();
+    consumer.answers.current = REJECTED;
+    // The feed chooses the URL, and the RSS collector keeps it as it is.
+    await consumer.deliver(job(CAP_ERROR));
+    expect(consumer.marker()).toMatchObject({ status: "rejected", url: job(CAP_ERROR).url });
+    expect((await consumer.deliver(job("b"))).generated).toBe(2);
   });
 });
 
@@ -342,7 +369,7 @@ describe("the 2 hour cooldown covers every recent failure, not only the latest",
     expect(recentRetryCooldownUrls({ recentFailures: "x" }, NOW, 2 * HOUR).size).toBe(0);
   });
 
-  it("shows the number of cooling URLs on /health, not the list", async () => {
+  it("shows the number of recent failures on /health, not the list", async () => {
     const consumer = await createConsumer();
     consumer.answers.current = REJECTED;
     await consumer.deliver(job("a"));

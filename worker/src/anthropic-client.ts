@@ -141,15 +141,17 @@ export interface AnthropicUsage {
 }
 
 /**
- * Token usage of a response; null when it carries none, because a good answer
- * must not fail for that. After a refusal fallback the top level covers the
- * answering model only, and `iterations` lists every run.
+ * Token usage of a response; null when it carries none that can be read,
+ * because a good answer must not fail for that. After a refusal fallback the
+ * top level covers the answering model only, and `iterations` lists every run.
  */
 function readUsage(message: Anthropic.Beta.Messages.BetaMessage): AnthropicUsage | null {
   const usage: Anthropic.Beta.Messages.BetaUsage | undefined = message.usage;
   if (!usage) return null;
   const iterations = usage.iterations ?? [];
+  if (!Array.isArray(iterations)) return null;
   const runs = iterations.length > 1 ? iterations : [{ ...usage, model: message.model }];
+  if (!runs.every((run) => Number.isInteger(run?.input_tokens) && Number.isInteger(run?.output_tokens))) return null;
   return {
     models: runs.map((run) => ({
       // An entry may come without a model. Do not guess which one it was.

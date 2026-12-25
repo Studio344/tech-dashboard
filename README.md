@@ -13,7 +13,7 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 | 処理 | 実行主体 | トリガ | 失効時の影響 | 監視 |
 |---|---|---|---|---|
 | ソース収集 (registry sources) | GitHub Actions `Publisher` (Node 22) | Cron `0 * * * *` (毎時) を 6 batch ローテーション | データ更新が止まる。runtime fingerprint または snapshot 不一致時は publish を自動停止 | Publisher workflow / `/status` |
-| 日本語/英語要約 (`summary*`) | Publisher → OIDC bridge → Queue `tech-dashboard-summarizer` → Anthropic Claude API (claude-sonnet-5-5, effort=medium) | 検証済み publish 後に最大 `ENQUEUE_MAX_NEW` 件/run を投入、consumer は 1 message/invocation | 既存表示は維持。LLM 失敗時は deterministic fallback で空欄を防止 | `health.fallbackTotal` / `health.summaryQueueBacklog` / `health.summaryQueueDrainEstimateHours`。トークン使用量と成否は[要約生成のトークン使用量](#要約生成のトークン使用量) |
+| 日本語/英語要約 (`summary*`) | Publisher → OIDC bridge → Queue `tech-dashboard-summarizer` → Anthropic Claude API (claude-sonnet-5-5, effort=medium) | 検証済み publish 後に最大 `ENQUEUE_MAX_NEW` 件/run を投入、consumer は 1 message/invocation | 既存表示は維持。LLM 失敗時は deterministic fallback で空欄を防止 | `health.fallbackTotal` / `health.summaryQueueBacklog` / `health.summaryQueueCooldownCount` / `health.summaryQueueDrainEstimateHours`。トークン使用量と成否は[要約生成のトークン使用量](#要約生成のトークン使用量) |
 | 記事本文 (`data/bodies-[0-3].json`) | Publisher → OIDC bridge → Queue `tech-dashboard-body` → Anthropic Claude API (claude-sonnet-5-5, effort=high) | 本文は index と分離し、記事 ID の hash で4 shardへ配置する。evergreen、importance 2/3、直近 `BODY_RETENTION_DAYS` 日を保持候補にし、合計18MB・各9MBの運用targetを超える時だけ importance 1 → 2 → 3 → evergreen の順で最古から pruneする (LL-411)。旧 `data/bodies.json` は初回のlossless移行後も復旧用に凍結して保持 | 対象外・budget prune・本文無しの記事は要約と原文リンクを表示 | `health.bodyBacklog` / `health.bodyBudgetBytes` / `health.bodyShardBytes` / `health.bodyShardDigests` |
 | summary deterministic fallback | Publisher / `scripts/apply-summary-cache.mjs` | data commit 前、または緊急修復時 | LLM timeout / 旧 cache 欠落時でも live index の summary 欠落を防止 | `health.summaryFallbacks` / `tests/data-schema.test.ts` |
 | og:image 取得 | Publisher → OIDC bridge → KV | 毎時最大 1 件。data 検証と push 成功後だけ `og.v1` を更新 | サムネが no-image fallback になる | `health.ogCached` |
@@ -245,21 +245,24 @@ GitHub Actions「Diagnose Cloudflare」を手動実行すると、Step Summary �
 - 配信の結果 (`outcome`) ごとの件数と、モデルの呼び出し回数
 - 種類 (入力、出力、cache)、モデル、日 (UTC) ごとのトークン数
 - 保存されなかった回答に使ったトークンの割合と、その理由
-- 集計期間内に一度保存した記事の要約を、もう一度保存した件数
+- 集計期間内に保存した、または保存済みだった記事の要約を、もう一度生成して保存した件数
 - 保存されなかった回答にトークンを多く使った記事
 
 | `outcome` | 意味 |
 |---|---|
-| `stored` | 要約を KV に保存した |
-| `rejected` | 要約は返ったが、内容の自動検証に通らなかった。保存せず、Publisher の次の投入を待つ |
-| `deferred` | KV の 1 日の書き込み上限に達していて保存できなかった。Publisher の次の投入で作り直すが、上限が戻る日本時間 9 時 (UTC 0 時) より前だと、トークンを使ってもまた保存できない |
+| `stored` | KV に要約がある。新しく生成して保存したか、使える要約が既にあったので生成しなかった |
+| `rejected` | 要約は返ったが、内容の自動検証に通らなかった。保存せず、Publisher が 2 時間以上あとに投入し直すのを待つ |
+| `deferred` | 生成したが、KV の 1 日の書き込み上限に達していて保存できなかった。以後、上限が戻る日本時間 9 時 (UTC 0 時) までは生成せず、次の `paused` になる。ただし新しい実行環境 (isolate) は上限を知らないため、1〜2 件生成してまた `deferred` になる |
+| `paused` | 書き込み上限に達したと分かっているので、生成しなかった。トークンは使っていない。要約は、上限が戻ったあとの Publisher の投入で生成する (Cloudflare の Queue 設定の Paused とは別) |
 | `retry` | それ以外の失敗 (API エラー、timeout、途中で切れた回答、項目が欠けた回答など)。Queue に戻し、再配信の上限を超えると、失敗した job をためる別の Queue (DLQ) に入る |
 
-合計が実際より少ない可能性があるときは、次の語で始まる行が集計の先頭と Verdicts に出ます。
+生成しなかった配信も 1 件として記録し、`calls` は空になります。使える要約が既にあって生成を省いた回数は、集計の `deliveries by outcome` の `stored` から `calls by result` の `stored` を引いた数です。書き込み上限のために生成しなかった回数は、`paused` の件数です。
+
+合計が実際より少ない可能性があるときは、次の語で始まる文が、集計の先頭と、Verdicts の使用量の文の後ろに出ます。
 
 | 表示 | 意味 |
 |---|---|
-| `INCOMPLETE` | 記録が多く、全部は読めなかった |
+| `INCOMPLETE` | Cloudflare が数えた件数より、読めた記録が少ない (記録が多いときなど) |
 | `UNREADABLE` | 形式が想定と違う記録があり、そのトークンを数えていない |
 | `UNKNOWN` | 使用量が返らなかった呼び出しがある (timeout など)。課金されている可能性がある |
 | `UNLOGGED` | 正常に終わらなかった実行がある。記録を残せなかった可能性がある |
@@ -482,7 +485,7 @@ Publisher workflow は `0 * * * *` (毎時) で起動し、`17 2 * * *` (毎日 
 
 毎時のdata差分runはsecret scan、data schema、Publisher/impact regression、route-family growth、snapshot CASを通し、生成対象のdata fileだけをstageしてnon-force pushします。impact manifestは変更detail/body ID、archive月、category/tag、全件再計算が必要なaggregate familyを`$RUNNER_TEMP`へ記録します。毎日・manual full reconciliationは追加でroot/Worker typecheck、全unit、Astro + Pagefind build、Publisher E2Eを実行します。Queue と `og.v1` KV write は `$RUNNER_TEMP` の bundleへ遅延し、data push成功後だけ bridgeへ flushします。data差分がない runも final snapshot CASとcontract確認後に Queue / KV effectsだけをflushできます。collapse guardやCAS失敗時は effects bundleを保存しません。新しい repository secretは不要です。GitHub commitは built-in `GITHUB_TOKEN`、bridgeは専用 audienceのGitHub Actions OIDCを使います。
 
-Claude API の要約は `worker-summarizer/` が 1 message / invocation で生成し、per-URL KV cacheに保存します。同じ要約を作り直さないため、生成の前にKVを読み、Publisherが使える要約が既にあれば生成せずにackします。失敗した記事は`summarizer.issue.v1`の`recentFailures`に全件(最大250件、6時間)残し、Publisherは失敗から2時間(`SUMMARY_RETRY_COOLDOWN_MS`)、その全URLを再投入しません。KVの1日の書き込み上限に当たったisolateは、00:00 UTCまで生成せずにackします(isolateのメモリだけで覚えるため、新しいisolateは1件生成してから止まります)。Queue consumerは summary-only contract (`titleJa + summaryJa + summaryEn`) で、`SUMMARIZE_TIMEOUT_MS=120000`、`SUMMARIZE_MAX_TOKENS=16000` (思考込み) とします。本文は `data/bodies-0.json`〜`data/bodies-3.json` に分離し、同じ記事IDは常に同じshardへ入ります。evergreen、importance 2/3、直近30日の保持gateとは別に、**合計18,000,000 bytes (hard 20,000,000)・各shard 9,000,000 bytes (hard 10,000,000)** を実serial化で測り、importance 1 → 2 → 3 → evergreen の順に決定論的にpruneします。evergreenは最後にpruneされますが免除ではありません (LL-411)。Publisher、Web build、手動data migrationは4 shardの完全性、index.healthの保存modeと**実ファイルbytes**のSHA-256 inventoryを検証します。移行前だけ旧単一ファイルをWebが読み、indexが4 shardを宣言した後は全shardが消えても旧本文へfallbackしません。旧単一ファイルは凍結して復旧用に残します。旧9MBのbudget-evicted IDは初回移行時に解除し、新しい枠内で通常のbounded Queueへ戻します。
+Claude API の要約は `worker-summarizer/` が 1 message / invocation で生成し、per-URL KV cacheに保存します。同じ要約の作り直しを減らすため、生成の前にKVを読み、Publisherが使える要約が既にあれば生成せずにackします。失敗した記事は`summarizer.issue.v1`の`recentFailures`に最大250件、6時間残し、Publisherは失敗から2時間(`SUMMARY_RETRY_COOLDOWN_MS`)、そのURLを再投入しません。KVの1日の書き込み上限に当たったisolateは、00:00 UTCまで生成せずにackします(isolateのメモリだけで覚えるため、新しいisolateは1〜2件生成してから止まります)。Queue consumerは summary-only contract (`titleJa + summaryJa + summaryEn`) で、`SUMMARIZE_TIMEOUT_MS=120000`、`SUMMARIZE_MAX_TOKENS=16000` (思考込み) とします。本文は `data/bodies-0.json`〜`data/bodies-3.json` に分離し、同じ記事IDは常に同じshardへ入ります。evergreen、importance 2/3、直近30日の保持gateとは別に、**合計18,000,000 bytes (hard 20,000,000)・各shard 9,000,000 bytes (hard 10,000,000)** を実serial化で測り、importance 1 → 2 → 3 → evergreen の順に決定論的にpruneします。evergreenは最後にpruneされますが免除ではありません (LL-411)。Publisher、Web build、手動data migrationは4 shardの完全性、index.healthの保存modeと**実ファイルbytes**のSHA-256 inventoryを検証します。移行前だけ旧単一ファイルをWebが読み、indexが4 shardを宣言した後は全shardが消えても旧本文へfallbackしません。旧単一ファイルは凍結して復旧用に残します。旧9MBのbudget-evicted IDは初回移行時に解除し、新しい枠内で通常のbounded Queueへ戻します。
 
 異なるfeedが同じcanonical URLの記事を収集した場合、Publisherとarchiveの統合は内容を新しい方から取りつつ、ID・収集元・カテゴリーは既に公開済みの行を保ちます(`withEstablishedIdentity`、記事URL `/e/<id>/` を動かさないため)。過去に入れ替わった旧IDは`web/functions/_shared/entry-id-redirects.data.ts`(`scripts/generate-entry-id-redirects.mjs`で生成するTypeScriptモジュール。Pages FunctionsのバンドラがJSON import属性を扱えない場合があるためJSONにしない)により、そのIDのページが無いときだけ現IDへ301します。保持する収集元のfilterが新しい本文を落とす場合など、それでも勝者IDが変わる場合、Publisherは前回indexと今回の保持対象をcanonical URLで照合し、現在のshardにある検証済み本文・JA/ENの6発言対話・model・生成日時を新IDへ移してから旧IDをpruneします。両IDに異なる有効なrecordがあれば任意の優先順位で片方を捨てず、data publishをfail-closedで停止します。本文Queueが停止中でも安全なID移行はshardへ保存します。最終保持対象にいない記事の本文は従来どおりpruneし、凍結済み旧ファイルを自動fallbackや再生の入力にはしません。手動の`noise:clean`も同じID移行・衝突判定を共有します。
 
@@ -541,7 +544,7 @@ fingerprint を変える変更はまずdevelopへ統合し、production Worker�
 
 `chatRepairCandidates` はそのrunのbounded lookup窓で修復可能な会話件数であり、`chatRepairEnqueued` は実際に送信できた内数です。`chatRepairBlocked=0` や送信>0も全欠落IDの修復・sidecar到達の証拠ではありません。候補があっても共有enqueue枠が0ならPOST-MERGEの修復は未了と判断し、単一runの数字を全件read-backの代用にしません。
 
-Publisher は実行ごとに `data/index.json` の `health` フィールドにメタデータ (`lastRunAt` / `batchIndex` / `sourcesOk` / `sourcesFailed[]` / `copilotOk` / `fallbackTotal` / `queueMode` / `excerptFetchCandidates` / `excerptFetchAttempted` / `excerptFetched` / `excerptFetchUnavailable` / `excerptFetchDeferred` / `excerptFetchPrioritized` / `excerptFetchUnlockable` / `excerptBodyBatchPinned` / `excerptBodyBatchEnqueued` / `enqueueCandidates` / `summaryQueueBacklog` / `summaryQueueEnqueued` / `summaryQueueDrainEstimateHours` / `bodyQueueMode` / `bodyRetentionEligible` / `bodyBacklog` / `bodyEnqueueCandidates` / `bodyEnqueueCap` / `bodyEnqueued` / `bodyLookupCount` / `bodyMerged` / `bodyQueueDrainEstimateHours` / `bodyMergePendingIds` / `enrichmentEnqueueCap` / `enrichmentEnqueued` / `enrichmentRemaining` / `summaryFallbacks` / `bodyFallbacks` / `ogCached` 等) を埋め込みます。candidate、実 enqueue、lookup、merge は別指標で、field が無い場合は 0 件ではなく未観測です。Web の Queue 表示はこの artifact health を正本とし、`enabled` かつ backlog 0 の場合だけ処理待ちなしと表示します。run 停止中は保存済み ETA を確定値として表示しません。Node Publisher は `heartbeat.v1` を bridge の KV write へ送らず、Free bridge の write allowlist は `og.v1` のみに保ちます。サイトの [https://techdb.studio344.net/status/](https://techdb.studio344.net/status/) 上部の **Worker Health** セクションで一目で確認できます。
+Publisher は実行ごとに `data/index.json` の `health` フィールドにメタデータ (`lastRunAt` / `batchIndex` / `sourcesOk` / `sourcesFailed[]` / `copilotOk` / `fallbackTotal` / `queueMode` / `excerptFetchCandidates` / `excerptFetchAttempted` / `excerptFetched` / `excerptFetchUnavailable` / `excerptFetchDeferred` / `excerptFetchPrioritized` / `excerptFetchUnlockable` / `excerptBodyBatchPinned` / `excerptBodyBatchEnqueued` / `enqueueCandidates` / `summaryQueueBacklog` / `summaryQueueEnqueued` / `summaryQueueDrainEstimateHours` / `summaryQueueCooldownCount` / `bodyQueueMode` / `bodyRetentionEligible` / `bodyBacklog` / `bodyEnqueueCandidates` / `bodyEnqueueCap` / `bodyEnqueued` / `bodyLookupCount` / `bodyMerged` / `bodyQueueDrainEstimateHours` / `bodyMergePendingIds` / `enrichmentEnqueueCap` / `enrichmentEnqueued` / `enrichmentRemaining` / `summaryFallbacks` / `bodyFallbacks` / `ogCached` 等) を埋め込みます。candidate、実 enqueue、lookup、merge は別指標で、field が無い場合は 0 件ではなく未観測です。Web の Queue 表示はこの artifact health を正本とします。要約の待ち件数は `summaryQueueBacklog` に cooldown 中の `summaryQueueCooldownCount` を足して表示し、残り時間の目安も同じ件数から計算します。`enabled` かつ待ち件数 0 の場合だけ処理待ちなしと表示します。run 停止中は保存済み ETA を確定値として表示しません。Node Publisher は `heartbeat.v1` を bridge の KV write へ送らず、Free bridge の write allowlist は `og.v1` のみに保ちます。サイトの [https://techdb.studio344.net/status/](https://techdb.studio344.net/status/) 上部の **Worker Health** セクションで一目で確認できます。
 
 - `run ok` — 直近 run が正常（source freshness は別指標）
 - `run warn` — summarize disabled / source error / backlog 増加など要確認
@@ -550,9 +553,9 @@ Publisher は実行ごとに `data/index.json` の `health` フィールドに�
 
 `https://tech-dashboard-harness.himiyosh.workers.dev/health` は bridgeのbindingとOIDC設定が揃っていれば `status=bridge` を返し、欠落時は `HTTP 503` でfail-closeします。Publisherの鮮度と成否はGitHub Actions APIの定期runと`Publisher / publish`だけを対象にし、診断用`Publisher / dry-run`は成功runとして数えません。data freshnessに加え、`data/index.json`のaggregate source telemetryも外形監視します。
 
-Queue consumer単体の疎通はsummarizer/body各`/health`で確認できます。秘密値は返さず、binding/model/timeout設定だけを公開します。同一entryのcontent生成失敗はrepeatしてもwarning/HTTP 200、認証・binding・timeout等のruntime failureだけをrepeat時にHTTP 503とします。
+Queue consumer単体の疎通はsummarizer/body各`/health`で確認できます。秘密値は返さず、binding/model/timeout設定と直近の失敗 (`issue`) を公開します。summarizerは、直近6時間に失敗した記事の件数 `recentFailureCount` も返します (後で成功した記事を含むことがあります)。同一entryのcontent生成失敗はrepeatしてもwarning/HTTP 200、認証・binding・timeout等のruntime failureだけをrepeat時にHTTP 503とします。
 
-本番監視は `.github/workflows/worker-health.yml` が成功したPublisher完了後と6時間ごとの`:23`に `npm run health:prod` を実行します。workflowの完了、bridge、data freshness、summarizer、summary Queueの滞留 (`summaryQueueBacklog` が `queueCap` 超で警告、2倍以上で失敗。Queueの配信がPausedのまま止まった状態を検知します) に加え、public `/metrics.json.indexGeneratedAt`がcommitted `data/index.json.generatedAt`へ追いついたことを確認します。Publisher直後だけ最大15分bounded waitし、定期checkは即時fail-closedです。Publisher失敗時の同内容のHealth failureを毎時重ねません。手元からも同じチェックを実行できます。
+本番監視は `.github/workflows/worker-health.yml` が成功したPublisher完了後と6時間ごとの`:23`に `npm run health:prod` を実行します。workflowの完了、bridge、data freshness、summarizer、summary Queueの滞留 (`summaryQueueBacklog` と cooldown 中の `summaryQueueCooldownCount` の合計が `queueCap` 超で警告、2倍以上で失敗。Queueの配信がPausedのまま止まった状態を検知します) に加え、public `/metrics.json.indexGeneratedAt`がcommitted `data/index.json.generatedAt`へ追いついたことを確認します。Publisher直後だけ最大15分bounded waitし、定期checkは即時fail-closedです。Publisher失敗時の同内容のHealth failureを毎時重ねません。手元からも同じチェックを実行できます。
 
 ```bash
 npm run health:prod

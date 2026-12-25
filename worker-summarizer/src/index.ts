@@ -110,12 +110,17 @@ const WRITE_CAP_RESET_GRACE_MS = 10 * 60_000;
 /**
  * No generation before this time, because KV refused a write for the day.
  * Isolate memory on purpose: once the cap is reached no marker can be written
- * to KV. A new isolate starts at 0 and pays for one generation to find out.
+ * to KV. A new isolate starts at 0 and pays for a generation to find out, or
+ * for two when they overlap.
  */
 let generationPausedUntilMs = 0;
 
+/** Never an IncompleteSummaryError: its text holds the URL, which the feed chose. */
 function isKvWriteCapError(err: unknown): boolean {
-  return issueSummary(err).includes("KV put() limit exceeded");
+  return (
+    !(err instanceof IncompleteSummaryError) &&
+    issueSummary(err).includes("KV put() limit exceeded")
+  );
 }
 
 /** Pause until the cap resets at 00:00 UTC; briefly if it should just have. */
@@ -480,6 +485,7 @@ async function clearIssue(env: Env, url: string): Promise<void> {
       });
     }
   } catch (issueErr) {
+    if (isKvWriteCapError(issueErr)) pauseGenerationForWriteCap(Date.now());
     console.warn("[summarizer] issue heartbeat clear failed:", issueErr);
   }
 }
@@ -568,17 +574,17 @@ export default {
     for (const msg of batch.messages) {
       const calls: SummaryCall[] = [];
       let outcome: SummaryOutcome;
-      if (Date.now() < generationPausedUntilMs) {
-        console.warn(
-          `[summarizer] ack ${msg.body.url}: daily KV write cap reached, not generating before ${new Date(generationPausedUntilMs).toISOString()}`,
-        );
-        msg.ack();
-        continue;
-      }
       try {
-        await processJob(env, msg.body, calls);
+        if (Date.now() < generationPausedUntilMs) {
+          console.warn(
+            `[summarizer] ack ${msg.body.url}: daily KV write cap reached, not generating before ${new Date(generationPausedUntilMs).toISOString()}`,
+          );
+          outcome = "paused";
+        } else {
+          await processJob(env, msg.body, calls);
+          outcome = "stored";
+        }
         msg.ack();
-        outcome = "stored";
       } catch (err) {
         const summary = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
         // LL-043: KV daily write cap (1000/day on free tier) returns

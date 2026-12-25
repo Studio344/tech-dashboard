@@ -256,7 +256,7 @@ export function validateIndexFreshness(body, nowMs = Date.now()) {
  * most `queueCap` of them. While the consumer drains the Queue the backlog
  * stays at a few entries; on 2026-11-27 both Queues were Paused in Cloudflare
  * and the backlog climbed to 66-87 with no error anywhere. A backlog above
- * one run's cap is a warning; at twice the cap the consumer is not draining.
+ * one run's cap is a warning; at twice the cap summaries are not arriving.
  * Older snapshots without the telemetry are skipped rather than failed.
  */
 export function summaryQueueStall(health) {
@@ -268,7 +268,7 @@ export function summaryQueueStall(health) {
   if (backlog >= cap * 2) {
     return {
       severity: "error",
-      message: `summary Queue backlog is ${backlog}, at least twice the per-run cap of ${cap}: the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused)`,
+      message: `summary Queue backlog is ${backlog}, at least twice the per-run cap of ${cap}: summaries are not arriving (check whether Cloudflare Queue delivery is paused, then the outcomes in the Diagnose Cloudflare report)`,
     };
   }
   if (backlog > cap) {

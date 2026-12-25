@@ -198,7 +198,6 @@ function createMain() {
     summaryJobs: [] as string[][],
     heartbeats: [] as Heartbeat[],
     kv: new Map<string, unknown>(),
-    kvReads: [] as string[],
   };
   const sha = () => String(state.head).padStart(40, "0");
 
@@ -249,10 +248,7 @@ function createMain() {
     GITHUB_REPO: "tech-dashboard",
     GITHUB_BRANCH: "main",
     SUMMARY_CACHE: {
-      get: async (key: string) => {
-        state.kvReads.push(key);
-        return state.kv.get(key) ?? null;
-      },
+      get: async (key: string) => state.kv.get(key) ?? null,
       put: async (key: string, value: string) => {
         if (key === "heartbeat.v1") state.heartbeats.push(JSON.parse(value) as Heartbeat);
       },
@@ -305,6 +301,18 @@ function createMain() {
 
 const item = (slug: string, offsetMs: number): FeedItem => ({ slug, publishedMs: T0 + offsetMs });
 const urlOf = (slug: string) => `https://openai.com/news/${slug}/`;
+/** A summary in KV that the publisher merges. */
+const storedSummary = (slug: string) => ({
+  titleJa: `開発者向け${slug}の発表`,
+  summaryJa: "開発者がAPIでエージェントを作るための新しいリリースで、移行手順も示された。",
+  summaryEn: "A new API release helps teams build agents and explains how to migrate.",
+  bodyJa: "",
+  bodyEn: "",
+  importance: 2,
+  extraTags: [],
+  model: "claude-sonnet-5-5",
+  cachedAt: new Date(T0).toISOString(),
+});
 
 describe("Publisher runs space their data commits on main", () => {
   let main: ReturnType<typeof createMain>;
@@ -382,8 +390,8 @@ describe("Publisher runs space their data commits on main", () => {
     Object.assign(main.env, {
       ENABLE_BODY_QUEUE: "1",
       BODY_QUEUE: { sendBatch: async () => {} },
-      ENRICHMENT_ENQUEUE_MAX_TOTAL: "3",
-      BODY_ENQUEUE_MAX_NEW: "3",
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: "4",
+      BODY_ENQUEUE_MAX_NEW: "4",
     });
     main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
     const at = new Date(T0 + 55 * MINUTE).toISOString();
@@ -391,7 +399,42 @@ describe("Publisher runs space their data commits on main", () => {
       recentFailures: ["alpha", "beta"].map((slug) => ({ url: urlOf(slug), status: "rejected", at })),
     });
     await main.runAt(HOUR);
-    expect(main.state.heartbeats.at(-1)!.bodyEnqueueCap).toBe(0);
+    // Of four slots one sends "gamma" and two stay reserved.
+    expect(main.state.heartbeats.at(-1)!.bodyEnqueueCap).toBe(1);
+  });
+
+  it.each([
+    { name: "the other summaries are stored", stored: ["beta", "alpha"] },
+    { name: "the cooling ones were stored after all", stored: ["epsilon", "delta", "gamma"] },
+    { name: "every summary is stored", stored: ["epsilon", "delta", "gamma", "beta", "alpha"] },
+  ])("opens as many body slots with a cooldown as without one when $name", async ({ stored }) => {
+    Object.assign(main.env, {
+      ENABLE_BODY_QUEUE: "1",
+      BODY_QUEUE: { sendBatch: async () => {} },
+      KV_LOOKUP_CAP: "2",
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: "9",
+      BODY_ENQUEUE_MAX_NEW: "9",
+    });
+    const failed = ["epsilon", "delta", "gamma"];
+    main.state.feed = [
+      ...failed.map((slug, i) => item(slug, (54 - i) * MINUTE)),
+      item("beta", 50 * MINUTE),
+      item("alpha", -30 * MINUTE),
+    ];
+    for (const slug of stored) {
+      main.state.kv.set(await cacheKeyForUrl(urlOf(slug)), storedSummary(slug));
+    }
+    const bodySlots = async () => {
+      await main.runAt(HOUR);
+      return main.state.heartbeats.at(-1)!.bodyEnqueueCap;
+    };
+    const withoutCooldown = await bodySlots();
+    expect(withoutCooldown).toBeGreaterThan(0);
+    const at = new Date(T0 + 55 * MINUTE).toISOString();
+    main.state.kv.set("summarizer.issue.v1", {
+      recentFailures: failed.map((slug) => ({ url: urlOf(slug), status: "rejected", at })),
+    });
+    expect(await bodySlots()).toBe(withoutCooldown);
   });
 
   it("still enqueues when the failure marker cannot be read", async () => {
@@ -406,34 +449,26 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.state.summaryJobs.slice(jobsBefore).flat()).toContain(urlOf("alpha"));
   });
 
-  it("merges a stored summary at once even while its URL is still marked as failed", async () => {
-    main.state.feed = [item("alpha", -30 * MINUTE)];
+  it("merges stored summaries at once while their URLs are still marked as failed, also outside the lookup window", async () => {
+    const slugs = ["delta", "gamma", "beta", "alpha"];
+    main.env.KV_LOOKUP_CAP = "1";
+    main.state.feed = slugs.map((slug, i) => item(slug, -(30 + i) * MINUTE));
+    const at = new Date(T0 + 170 * MINUTE).toISOString();
     main.state.kv.set("summarizer.issue.v1", {
-      recentFailures: [
-        { url: urlOf("alpha"), status: "retry", at: new Date(T0 + 170 * MINUTE).toISOString() },
-      ],
+      recentFailures: slugs.map((slug) => ({ url: urlOf(slug), status: "retry", at })),
     });
-    main.state.kv.set(await cacheKeyForUrl(urlOf("alpha")), {
-      titleJa: "開発者向けalphaの発表",
-      summaryJa: "開発者がAPIでエージェントを作るための新しいリリースで、移行手順も示された。",
-      summaryEn: "A new API release helps teams build agents and explains how to migrate.",
-      bodyJa: "",
-      bodyEn: "",
-      importance: 2,
-      extraTags: [],
-      model: "claude-sonnet-5-5",
-      cachedAt: new Date(T0 + 175 * MINUTE).toISOString(),
-    });
+    for (const slug of slugs) {
+      main.state.kv.set(await cacheKeyForUrl(urlOf(slug)), storedSummary(slug));
+    }
 
     const result = await main.runAt(3 * HOUR);
 
     expect(result.changed).toBe(true);
-    expect(main.index().entries[0]).toMatchObject({
-      url: urlOf("alpha"),
-      summaryEn: "A new API release helps teams build agents and explains how to migrate.",
-    });
+    expect(main.urls()).toEqual(slugs.map(urlOf).sort());
+    for (const entry of main.index().entries) {
+      expect(entry).toMatchObject({ summaryEn: storedSummary("alpha").summaryEn });
+    }
     expect(main.state.heartbeats.at(-1)!.summaryQueueCooldownCount).toBe(0);
-    expect(main.state.kvReads).toContain(await cacheKeyForUrl(urlOf("alpha")));
   });
 
   it("commits the deferred entry on the next eligible run even though its batch is no longer the natural one", async () => {

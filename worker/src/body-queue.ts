@@ -184,8 +184,9 @@ export function selectBodyJobBatch(
 /**
  * Summary and body consumers share the same KV write quota. Summary jobs keep
  * priority, while body jobs may use the unused part of the per-run allowance.
- * `summaryCooling` counts summary jobs held back by the retry cooldown. They
- * keep their slots, so that a skipped summary does not buy a body instead.
+ * `summaryCooling` counts summary jobs that the retry cooldown kept out of the
+ * Queue. They keep their slots, so that a skipped summary does not buy a body
+ * instead.
  */
 export function bodyEnqueueAllowance(
   totalCap: number,

@@ -323,7 +323,7 @@ describe("production health topology", () => {
     ]);
     // 2026-11-27: both Queues were Paused and the backlog reached 70-87.
     expect(withQueue(70).errors).toEqual([
-      "summary Queue backlog is 70, at least twice the per-run cap of 35: the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused)",
+      "summary Queue backlog is 70, at least twice the per-run cap of 35: summaries are not arriving (check whether Cloudflare Queue delivery is paused, then the outcomes in the Diagnose Cloudflare report)",
     ]);
     expect(withQueue(87).errors).toHaveLength(1);
     // A disabled Queue, or a snapshot without the telemetry, is not judged.

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T07:00:59.402Z",
-  "count": 410,
+  "generatedAt": "2026-12-25T10:01:04.105Z",
+  "count": 403,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -1712,44 +1712,6 @@
         }
       ]
     },
-    "586bd2c1f569a02b": {
-      "bodyJa": "スマートフォン単体で大規模言語モデルを快適に動かす——その現実味を一段と高める報告が、Zennの技術ブログで公開された。iPhoneに搭載されるAppleのA19チップ上でGemma 4 12Bを動作させる際に「投機的デコード（speculative decoding）」を適用し、推論速度を最大2.4倍に改善したという内容だ。\n\n投機的デコードは、生成を高速化する推論最適化手法の一つである。処理の軽い小型モデル（ドラフトモデル）が次に続く複数トークンをまとめて先読みし、本命となる大型モデルがそれらを一括で検証・採用する。1トークンずつ逐次生成する従来方式に比べ、大型モデルの呼び出し回数を減らせるため、出力の品質を保ったまま体感速度を引き上げられる点が特徴だ。この手法自体はサーバー側の推論でも広く使われており、他の主要モデルの実装でも採用例が知られている。\n\n今回注目されるのは、これをメモリや電力に厳しい制約のあるモバイル端末で成立させた点にある。12B（120億パラメータ）級のモデルはオンデバイス推論としては大きく、量子化やメモリ帯域の扱いが速度を左右する。記事ではA19チップのNeural EngineやGPUの特性に合わせた最適化、ドラフトモデルと本体モデルの組み合わせ方などを詳述しているとみられる。\n\n背景には、オープンモデルとエッジ推論をめぐる競争の激化がある。GoogleのGemmaは軽量なオープンウェイトモデル群として公開され、コミュニティ主導のllama.cppやApple自身のMLXフレームワーク、GGUFといった量子化フォーマットなど、端末上で動かすためのツール群の整備も進んできた。AppleもApple Intelligenceでオンデバイスとクラウドを併用する方針を打ち出しており、プライバシー保護や低遅延の観点から端末内で処理を完結させる推論への関心は高い。\n\n投機的デコードによる高速化はモデルやハードウェアの組み合わせに依存し、公開された2.4倍という数値がそのまま他環境で再現されるとは限らない。ただし、こうした具体的な最適化事例の蓄積は、大規模モデルをポケットの中で実用化するうえで重要な指針となりそうだ。",
-      "bodyEn": "Running a 12-billion-parameter language model on a phone was, until recently, more of a benchmarking stunt than a practical proposition. A recent Zenn post argues otherwise, detailing how speculative decoding applied to Gemma 4 12B on Apple's A19 chip delivers up to a 2.4x improvement in inference speed on an iPhone. The result matters because it targets one of the hardest constraints in on-device AI: making a genuinely capable model fast enough to feel usable without relying on a cloud connection.\n\nSpeculative decoding is the core technique. Instead of generating text one token at a time with the full model, the approach pairs a small, fast \"draft\" model with the large \"target\" model. The draft model proposes several tokens ahead, and the target model verifies those candidates in a single forward pass, accepting the ones that match what it would have produced anyway and discarding the rest. Because the expensive large model runs fewer sequential steps, throughput rises while the output distribution remains identical to standard decoding. The speedup depends heavily on the acceptance rate: when the draft model's guesses align closely with the target, more tokens are confirmed per pass, and the reported 2.4x figure appears to reflect a well-matched draft-target pairing for Gemma 4 12B.\n\nThe choice of hardware is central to the story. Apple's A-series chips combine CPU, GPU, and a Neural Engine on a single package with unified memory, which lets the model weights be shared across compute units without costly copies. On mobile devices, the binding constraint is usually memory bandwidth rather than raw compute, and this is precisely where speculative decoding helps. Each forward pass through a large model must stream its weights from memory, so reducing the number of passes reduces the bandwidth pressure that typically throttles token generation. The article's focus on A19-specific optimization suggests tuning that takes advantage of the chip's memory subsystem and accelerator layout rather than a generic port.\n\nSome prerequisites make the numbers plausible. A 12B model in full 16-bit precision would demand roughly 24 GB of memory, which is beyond current iPhone budgets, so quantization is almost certainly involved. Four-bit or similar low-bit weight formats shrink the footprint to a few gigabytes, at some cost to accuracy, and are now standard practice for on-device deployment. The draft model must also be small enough to add little overhead while still guessing well, so it is likely a distilled or lower-parameter sibling from the same family, which tends to improve acceptance rates because the two models share vocabulary and training lineage.\n\nIt helps to situate this within the broader tooling landscape. Gemma is Google's family of open-weight models derived from the same research as Gemma's larger Gemini siblings, and open weights are what make this kind of independent optimization possible in the first place. On Apple hardware, developers commonly reach for MLX, Apple's array framework built for Apple Silicon, or Core ML for accelerator access, while the widely used llama.cpp and its Metal backend have popularized both quantization and speculative decoding across platforms. Speculative decoding itself is not new; it was introduced in research from Google and DeepMind and has since been adopted in server-side inference stacks such as vLLM and TensorRT-LLM. Applying it under the tight memory and thermal limits of a phone is the harder and more novel part.\n\nThe industry context explains the interest. Apple, Google, Qualcomm, and others have been pushing inference toward the edge to improve latency, preserve privacy by keeping data on the device, and reduce the recurring cost of server-side generation. Apple Intelligence and Google's on-device Gemini Nano reflect the same trajectory, though those systems generally use far smaller models than 12B. Demonstrating a mid-sized open model at interactive speeds on a handset, if the results hold up across sustained workloads, would narrow the gap between what runs locally and what still requires a data center.\n\nA few caveats are worth keeping in mind. Benchmark speedups from a single blog post can vary with prompt length, batch settings, temperature, and thermal throttling during longer sessions, and a 2.4x figure likely represents favorable conditions rather than a guaranteed floor. Real-world quality also hinges on the quantization scheme chosen. Even so, the write-up is a useful, concrete look at how established techniques combine to make large-model inference practical on consumer hardware, and it offers a reproducible direction for developers experimenting with local LLMs.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-25T15:15:55.397Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "投機的デコードって何？ iPhoneでGemma 4 12Bが最大2.4倍速くなるって、どういう仕組み？",
-          "en": "What’s speculative decoding? How does it make Gemma 4 12B run up to 2.4 times faster on an iPhone?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、先の出力候補をまとめて予測し、確認しながら採用する手法じゃな。記事ではA19向けに最適化したそうじゃよ。",
-          "en": "Put simply, it predicts several upcoming outputs and verifies them before accepting them. According to the article, the method was optimized for the A19 chip."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、すごい！ 速くなると、何が嬉しいの？",
-          "en": "Wow, that’s impressive! What’s the practical benefit of that speedup?"
-        },
-        {
-          "s": "b",
-          "ja": "記事の狙いは、エッジデバイス上で大規模モデルを効率よく動かすことじゃ。端末内AIの実用化に向けた具体策になるわけじゃな。",
-          "en": "The article’s goal is to run a large model efficiently on an edge device. That makes this a practical optimization approach for on-device AI."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、Gemma 4 12BをiPhoneで動かすときの待ち時間を、工夫して減らしたってことだね！",
-          "en": "So they used a clever decoding technique to reduce the wait when running Gemma 4 12B on an iPhone!"
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。最大2.4倍という結果と、A19向けの具体的な最適化手法が見どころじゃな。",
-          "en": "Exactly. The key points are the up-to-2.4× speedup and the concrete optimization techniques designed for the A19."
-        }
-      ]
-    },
     "8b581069917e2baf": {
       "bodyJa": "非力なGPUでも大規模言語モデル(LLM)をローカルで動かせるのか——。ある開発者が、Googleのオープンモデル系列の軽量版とされる「Gemma 4 E2B QAT」を低スペックGPU環境で動作させる実験を行い、その環境構成と再現可能なPythonコードを公開した。手元のハードウェアでLLMを試したい人にとって、参考になる実践例と言える。\n\nGemmaは、Googleが公開しているオープンウェイトのモデル群で、比較的小さなパラメータ規模ながら高い性能を狙う点が特徴とされる。今回取り上げられた「E2B」は、実効パラメータを抑えた軽量構成を指すと見られ、メモリの限られた環境での動作を意識した設計になっている。\n\n鍵となるのが「QAT(Quantization Aware Training、量子化を考慮した学習)」だ。通常、モデルを4ビットや8ビットへ量子化するとメモリ使用量を大きく削減できる一方で、精度が落ちやすい。QATは学習の段階から量子化を織り込むことで、圧縮後も精度の低下を抑えやすいとされる手法で、限られたVRAMのGPUでLLMを動かす際に有効と考えられている。\n\n今回の記事の価値は、単に「動いた」という報告にとどまらず、利用したライブラリのバージョンやセットアップ手順、実行用のPythonコードまで含めて再現性を確保している点にある。読者は同じ手順をたどることで、自分の環境でも挙動を検証しやすくなる。\n\nローカルLLMの分野では、Ollamaやllama.cpp、LM Studio、Hugging FaceのTransformersといったツールが普及し、個人のPCでもモデルを動かす環境が整いつつある。GoogleのGemmaに加え、MetaのLlama、AlibabaのQwen、MicrosoftのPhiなど、軽量なオープンモデルの選択肢も広がっている。\n\nこうした動きの背景には、クラウドAPIに依存せずに推論を行いたいというニーズがある。手元で処理を完結させれば、データを外部に送らずに済み、プライバシーやコストの面で利点が生じる可能性がある。今回の実験は、高価なGPUを持たないユーザーでもローカルLLMを活用できる可能性を、具体的な手順とともに示したものと位置づけられる。",
       "bodyEn": "Running large language models locally has become one of the most active areas of experimentation in the open-model community, and a new post published on Zenn adds a practical data point: it documents an attempt to run Gemma 4 E2B QAT on a low-end GPU and shares the full environment setup and Python code needed to reproduce the results. For developers who want to keep inference on their own machines rather than calling a hosted API, the question of exactly how modest a graphics card can be while still delivering usable performance is a recurring and important one.\n\nThe model at the center of the experiment belongs to Google's Gemma family of open-weight models. The \"E2B\" label follows a naming convention used in compact Gemma releases, where the E refers to an effective parameter count of roughly two billion. Rather than describing raw size, this figure reflects architectural techniques—such as selectively activating parameters—that let a physically larger model behave, in terms of memory and compute during inference, closer to a two-billion-parameter one. That design goal is directly relevant to anyone trying to fit a model onto constrained hardware.\n\nThe \"QAT\" in the name refers to quantization-aware training, a technique that matters a great deal for local inference. Standard post-training quantization compresses a model's weights to lower precision—commonly four or eight bits instead of sixteen—after training is finished, which shrinks memory use but can degrade output quality. QAT instead simulates the effects of quantization during training, so the resulting weights are more robust when actually run at low precision. Google has previously published QAT checkpoints for Gemma models specifically to lower the barrier for running them on consumer GPUs, and the approach can substantially reduce the video memory a model requires.\n\nThe author's main contribution is less about the model itself and more about reproducibility. By publishing the environment configuration—library versions, GPU details, and the Python code used to load and query the model—the post lets others verify the results on comparable setups rather than taking performance claims on faith. This kind of documentation is valuable because local-LLM behavior is highly sensitive to specifics: the exact quantization format, the inference runtime, driver and CUDA versions, and the amount of available VRAM can all determine whether a model runs smoothly, runs slowly, or fails to load at all.\n\nReaders approaching this topic will find it sits alongside a broad ecosystem of tools aimed at the same goal. Runtimes such as llama.cpp and its GGUF format, along with user-facing wrappers like Ollama and LM Studio, have made it far easier to run quantized models on modest hardware, including machines without a dedicated GPU. On the Python side, Hugging Face Transformers, together with libraries such as bitsandbytes for quantization and vLLM for higher-throughput serving, form the more programmable counterpart. The choice among these often comes down to how much control a developer wants versus how much convenience.\n\nIt is worth noting the versioning. At the time of writing, Google's most widely deployed public Gemma releases have been in the earlier numbered lines, so a \"Gemma 4\" designation likely refers to a newer iteration in that ongoing series. Readers should confirm the specific checkpoint, quantization variant, and license terms before relying on it, since open-model availability and conditions can differ between versions and even between mirrors of the same weights.\n\nFor those wanting to replicate the setup, the practical prerequisites are straightforward but easy to overlook. A working GPU driver and matching CUDA toolkit, a Python environment with pinned dependency versions, and enough disk space for the model weights are the baseline. Measuring not just whether the model loads but also its tokens-per-second throughput and peak memory use gives a more honest picture of usability, since a model that technically fits in VRAM may still be too slow for interactive work.\n\nMore broadly, experiments like this reflect a wider industry trend toward smaller, more efficient models that trade some capability for the ability to run on-device. The motivations include cost, privacy, offline availability, and lower latency. A two-billion-parameter class model will not match the largest hosted systems on complex reasoning or long-context tasks, and expectations should be calibrated accordingly. Even so, the recurring takeaway from posts of this kind is that useful local inference appears increasingly achievable on hardware many developers already own, and shared, reproducible code lowers the effort required for others to test that claim for themselves.",
@@ -2051,44 +2013,6 @@
           "s": "b",
           "ja": "そうじゃな。ただし記事が扱うのは読み取り専用SQLツール1個で、Cortex系の構成や本番のマルチテナント権限設計は対象外じゃよ。",
           "en": "Exactly. But the article covers only one read-only SQL tool; Cortex-based setups and production multi-tenant permission design are outside its scope."
-        }
-      ]
-    },
-    "18f7b3b3e92b8e3f": {
-      "bodyJa": "MCP(Model Context Protocol)のTypeScript向けSDKが、ステートレス仕様の確定と同じタイミングでnpm上の9つのパッケージへ分割されていたことが、あるブログ記事で報告された。これまで比較的まとまった形のパッケージに依存してきた開発者は、依存関係の構成変更を把握し、対応する必要がある。\n\nMCPは、AIモデルと外部のツールやデータソースを標準化された方法で接続するためのプロトコルで、Anthropicが主導して公開した。以降、対話型AIに外部機能を持たせる用途を中心に採用が広がり、複数のクライアントやサーバー実装がエコシステムとして育ちつつある。SDKはその中核を担い、サーバーやクライアントを実装する際の土台となる。\n\n今回話題になっているのは、従来はある程度まとまって提供されていたSDKが、機能ごとに細分化されたとみられる点だ。パッケージの分割は、コア機能・トランスポート・型定義などを役割ごとに切り出し、必要な部分だけを取り込めるようにする狙いがあると考えられる。同時に確定したとされる「ステートレス」仕様は、サーバーがセッション状態を保持しない構成を指すと見られ、HTTPベースの水平スケールやサーバーレス環境との相性を高める方向性と整合する。\n\n一方で、パッケージが増えることは利用者にとって管理コストの増加につながりうる。インポートパスやバージョンの依存関係が変わるため、既存プロジェクトではビルドエラーや型の不整合が生じる可能性がある。特に本番運用中のMCPサーバーを持つ場合、更新時にはchangelogや移行ガイドの確認が欠かせない。分割によってバンドルサイズを抑えられる利点が見込まれる反面、初期の導入手順はやや複雑になるとの指摘も想定される。\n\nMCPをめぐっては、OpenAIやGoogleなど他社もエージェント連携の標準化に関心を示しているとされ、周辺にはサーバーの挙動を確認するインスペクターやテスト用ツール群も登場している。仕様とSDKが並行して進化する段階では、こうした構成変更が今後も起こりうる。利用者としては、公式リポジトリのリリース情報を定期的に追い、バージョンを固定したうえで段階的に更新していくことが、現実的な対策となりそうだ。",
-      "bodyEn": "The Model Context Protocol (MCP) SDK on npm appears to have been reorganized from a single distributable into nine separate packages, a change that a recent blog post reports coincided with the finalization of the protocol's stateless specification. For teams building MCP servers and clients in JavaScript or TypeScript, the split matters in practical terms: it can change import paths, reshape dependency trees, and force adjustments to version pinning, all of which may break builds that assume a monolithic package layout.\n\nMCP is an open protocol, originally introduced by Anthropic, that standardizes how AI applications connect to external tools, data sources, and services. Instead of writing a bespoke integration for every model and every backend, developers expose capabilities through a common interface that any MCP-compatible client can consume. Because the ecosystem is still young and evolving quickly, the SDKs that implement the protocol tend to move in step with specification updates, so structural changes to the published packages are not unusual during periods of rapid iteration.\n\nThe reported trigger is the confirmation of the stateless specification. Earlier MCP transports leaned heavily on session-oriented connections, where a server maintained per-client state across a long-lived channel. A stateless mode, generally associated with the Streamable HTTP transport, is designed to let a server answer requests without holding session state between calls. This is significant for modern deployment patterns: serverless functions, containers behind a load balancer, and horizontally scaled fleets all benefit when any instance can service any request without sticky sessions or shared memory. Finalizing that behavior in the spec is the kind of milestone that often prompts a corresponding reorganization of the reference implementation.\n\nSplitting a single SDK into multiple packages is a well-established pattern as a library matures, and the nine-package structure likely reflects a separation of concerns rather than new functionality alone. Although the exact names should be verified directly on npm, such a breakdown commonly isolates core protocol types and schemas, client logic, server logic, and individual transport implementations such as stdio and HTTP-based options into distinct modules. The stated advantages of this approach include better tree-shaking, smaller install footprints for consumers who need only part of the toolkit, clearer versioning of independent components, and the ability to iterate on one piece without forcing a release of everything else. The trade-off is added coordination: consumers must now track several version numbers and ensure that the packages they combine are mutually compatible.\n\nFor developers, the immediate task is to audit dependencies and confirm which packages their projects actually require. Codebases that imported everything from one entry point will probably need to update their import statements and package manifests, and lockfiles should be regenerated to capture the new graph. It is prudent to check release notes or changelogs for any breaking changes tied to the stateless work, since transport-level adjustments can affect how servers are initialized and how they respond to clients. Where possible, aligning on matching versions across the split packages reduces the risk of subtle runtime mismatches.\n\nThis move fits a broader industry trend toward modular SDKs managed within monorepos and published as coordinated package sets, an approach visible across many large JavaScript projects. It also mirrors the general direction of the MCP ecosystem, which spans SDKs in several languages, a growing catalog of community and vendor-built servers, and integrations in AI development tools and assistants. As more of those integrations depend on the stateless transport for scalable hosting, a cleaner package boundary between protocol, transport, and application logic is a reasonable step, though it does raise the bar for keeping documentation and examples current.\n\nReaders should treat the specific figure of nine packages and the exact timing as a snapshot from a single blog observation rather than a formal announcement, and confirm the current state on the official npm registry and the protocol's own documentation. The underlying takeaway is durable regardless of the precise count: MCP's tooling is consolidating around a stateless-friendly design, and developers who depend on the SDK should expect to revisit their dependency configuration and test their servers against the finalized specification before upgrading in production.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-28T17:25:45.063Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ステートレス仕様の確定と同時に、MCP SDKがnpmで9パッケージに分かれたって、どういうこと？",
-          "en": "The MCP SDK split into nine npm packages when the stateless spec was finalized. What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、記事によればSDKのnpm上の構成が9つに分割されたのじゃ。ステートレスは、状態を持ち続けない設計という意味じゃよ。",
-          "en": "Simply put, the article says the SDK’s npm structure was divided into nine packages. “Stateless” means a design that doesn’t keep state between interactions."
-        },
-        {
-          "s": "a",
-          "ja": "へえ。でも分かれたことで、使っている開発者にはどんな影響があるの？",
-          "en": "Oh, interesting. But what does that change mean for developers already using it?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、利用者は新しい構成を把握して依存関係を更新する必要があるのじゃ。依存関係とは、開発中のものが必要とするパッケージの指定じゃよ。",
-          "en": "According to the article, users need to understand the new structure and update their dependencies. Dependencies are the packages a project declares it needs."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、仕様だけでなくSDKの入れ方も変わったから、今までの依存関係を確認し直す必要があるんだね。",
-          "en": "So it’s not just the spec—the way the SDK is packaged changed too, meaning developers should recheck their existing dependencies."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。特にMCPサーバーやクライアントをTypeScriptで開発している人は、9つの構成と必要な更新の確認が注意点じゃな。",
-          "en": "Exactly. For people building MCP servers or clients in TypeScript, the key is checking the nine-package structure and any dependency updates they need."
         }
       ]
     },
@@ -2431,44 +2355,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。記事では消費を抑える3つの実践策も示しているので、上限だけでなく節約方法も見どころじゃな。",
           "en": "Exactly. The article also presents three practical ways to reduce resource use, so the key is not just understanding the limit, but learning how to conserve usage."
-        }
-      ]
-    },
-    "71a94f70ff4518eb": {
-      "bodyJa": "AIエージェントがフォトニクス解析ソフトウェア「Ansys Lumerical」を操作できるMCPサーバー「PyLumerical-MCP」が公開された。光デバイス設計におけるシミュレーション作業を、対話型AIを通じて自動化する新たな手段となる可能性がある。\n\nPyLumerical-MCPは、Lumericalを実行するためのPython関数群である「PyLumerical」を介して、AIエージェントがシミュレーションソフトを制御できるようにする仕組みだ。ユーザーは自然言語での指示を通じて、解析モデルの構築やパラメータの設定、計算結果の取得といった一連の操作をAIに委ねられると見られる。\n\nここで用いられているMCP（Model Context Protocol）は、大規模言語モデルやAIエージェントを外部のツールやデータソースへ接続するための共通規格である。Anthropicが2024年に提唱したもので、各種アプリケーションを「MCPサーバー」として実装することで、AIが標準化された方法で外部機能を呼び出せるようになる。近年はファイル操作やデータベース、開発ツールなど、さまざまな領域でMCPサーバーの公開が相次いでいる。\n\nAnsys Lumericalは、光導波路や光集積回路といった、光の伝搬を扱うフォトニクスデバイスの設計・解析に広く用いられるソフトウェアである。この種のシミュレーションは設定項目が多く、試行錯誤を伴う調整作業に手間がかかることが少なくない。PyLumerical-MCPはこうした作業をAIエージェントに橋渡しすることで、繰り返しの多い設計ワークフローを効率化する狙いがあると考えられる。\n\nもっとも、AIによる自動操作を実務へ取り入れる際には、生成された設定や結果の妥当性を人間が検証する工程が引き続き重要になる。フォトニクス分野に限らず、専門的なエンジニアリングツールとAIエージェントを結ぶ試みは今後も広がっていくとみられ、PyLumerical-MCPはその一例として位置づけられる。",
-      "bodyEn": "A new open-source tool called PyLumerical-MCP has been released, giving AI agents a structured way to operate Ansys Lumerical, the photonics simulation software widely used to design optical components and photonic integrated circuits. The project connects large language model agents to Lumerical through PyLumerical, a set of Python functions for executing Lumerical operations, and it is presented as a way to open up new possibilities for automated photonic design workflows.\n\nThe release sits at the intersection of two fast-moving areas: agentic AI and engineering simulation. MCP, or the Model Context Protocol, is an open standard for connecting AI assistants to external tools, data sources, and applications. Rather than hard-coding integrations for each model or each application, MCP defines a common interface in which a server exposes capabilities—functions, resources, and prompts—that any compatible AI client can discover and call. This lets an agent request a specific action, receive the result, and decide what to do next. PyLumerical-MCP applies that pattern to a specialized domain by wrapping Lumerical's scripting capabilities behind an MCP server.\n\nAnsys Lumerical is a suite of solvers for photonics, including finite-difference time-domain (FDTD) electromagnetic simulation and mode-solving tools used to model waveguides, grating couplers, ring resonators, and other building blocks of integrated optics. These tools are central to work in silicon photonics, optical communications, and increasingly in areas such as optical computing and sensing. Because photonic design typically involves sweeping many geometric and material parameters, running batches of simulations, and iterating on results, the software has long supported automation through scripting. PyLumerical is the Python entry point to that automation, allowing scripts to build models, launch solvers, and extract data programmatically instead of clicking through the graphical interface.\n\nBy exposing PyLumerical through an MCP server, the new project appears aimed at letting an AI agent perform these steps conversationally or as part of a larger automated pipeline. In practice, that could mean an agent setting up a simulation geometry, adjusting parameters, starting a solve, and reading back results, with the language model handling the reasoning about what to change next. The stated goal is to reduce the manual effort involved in repetitive simulation tasks and to make it easier to explore design spaces, though the exact scope of supported operations will depend on how much of PyLumerical the server surfaces and how reliably an agent can orchestrate multi-step runs.\n\nThe launch reflects a broader industry trend of pairing MCP servers with domain-specific software. Since the protocol was introduced, a growing ecosystem of connectors has appeared for developer tools, databases, and productivity applications, and engineering and electronic design automation (EDA) workflows are a natural extension. Simulation tasks are well suited to agent control because they are scriptable, produce structured numerical outputs, and often require many similar runs. At the same time, they demand correctness: an agent that misconfigures a boundary condition or mesh setting can produce results that look plausible but are physically wrong, so human review of setups and outputs remains important.\n\nSeveral practical considerations are worth noting for anyone evaluating the tool. Ansys Lumerical is commercial software that requires a valid license, and PyLumerical relies on a working Lumerical installation, so the MCP server functions as a bridge rather than a standalone simulator. Users will also need to weigh how much control to delegate to an autonomous agent, particularly for long-running or resource-intensive simulations. As with other MCP integrations, permissions, sandboxing, and logging are relevant to keeping automated actions predictable and auditable.\n\nFor photonics engineers and researchers already comfortable with Python scripting in Lumerical, PyLumerical-MCP is likely to be most interesting as a way to experiment with agent-assisted design rather than as a replacement for established workflows. The value will hinge on how well AI models can translate high-level design intent into correct simulation setups and interpret the results. As the MCP ecosystem matures and more specialized servers emerge, tools like this offer an early look at how conversational AI agents might be integrated into technical engineering tasks that have traditionally required detailed manual scripting and expert judgment.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-29T23:59:08.791Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "PyLumerical-MCPって何？ AIがAnsys Lumericalを操作するって、どういうこと？",
-          "en": "What is PyLumerical-MCP? What does it mean for AI to control Ansys Lumerical?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、AIエージェントと解析ソフトをつなぐ窓口じゃな。記事によれば、PyLumerical経由で操作できるMCPサーバーじゃよ。",
-          "en": "Simply put, it’s a gateway connecting AI agents to the simulation software. According to the article, the MCP server lets them operate it through PyLumerical."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、それって何が嬉しいの？ 人が操作する代わりに、AIがシミュレーションを進められるの？",
-          "en": "Oh, what’s the benefit? Could AI run simulations instead of a person handling every step?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、フォトニクスのシミュレーションや設計工程を自動化する新たな手段になるとされておる。どこまで任せられるかは記事だけでは分からんがの。",
-          "en": "The article presents it as a new way to automate photonics simulation and design workflows. It doesn’t specify exactly how much can be delegated, though."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、AIがPyLumericalを使ってAnsys Lumericalを動かせるようになり、自動化の選択肢が増えたんだね！",
-          "en": "So AI can use PyLumerical to operate Ansys Lumerical, adding another option for automation. That’s exciting!"
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。まずはMCPサーバーが公開された段階なので、実際の設計工程でどう活用されるかが見どころじゃな。",
-          "en": "Exactly. The MCP server has now been released, so the key thing to watch is how it gets used in real design workflows."
         }
       ]
     },
@@ -7146,44 +7032,6 @@
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-05T13:00:50.545Z"
     },
-    "9a7b4267f7302c41": {
-      "bodyJa": "## 日本語の要件\n\nkSQL Dashboard Proは、kintoneのダッシュボードについて日本語で要件を伝え、Claude CodeなどのAIに設定を生成させる環境だ。AIがプラグインへそのまま取り込める設定JSONを書き、利用者はインポートして保存するだけとされている。\n\n## 期間とペイン\n\n例では、期間を扱う変数コントロールに「今月」「前月」「今年」「去年」「期間指定」という選択肢を用意し、既定値を「今月」としている。ダッシュボードのペインは、受注金額のKPI、フェーズ別売上の棒グラフ、受注予定の明細表という3枚で構成される。設定は「settings/案件管理-期間ダッシュボード.json」に保存する。\n\n## 列名と件数\n\n生成時の要点は、AIが思い込みだけでSQLを書くのではなく、返される列名と件数を確認してから設定JSONを作成することにある。生成された設定はsettings/内のファイルとして残るため、gitによる履歴管理が可能になる。「先週の版に戻す」「変更内容をdiffで見る」といった操作を、ダッシュボード設定にも適用できる。\n\n## 読み取り専用\n\n構成には有償で別途入手するkSQL Dashboard Pro Ver.1と、npmから自動で入るkintone-sql-tools 3.66系を使用する。認証には2要素認証なしのログインユーザーを使い、閲覧専用アカウントがあれば最適とされる。AIはkintoneへ書き込まず、AIへの常設指示、ツールの拒否設定、エンジンの承認ゲートという3層で読み取り専用を守る。\n\nテンプレートは自分のアカウントにprivateで作成してcloneする。作成画面のvisibilityは初期値がPublicであるため、必ずPrivateへ切り替える必要がある。設定JSONにはアプリ番号、フィールド名、業務用語が含まれる。",
-      "bodyEn": "## kintone Dashboard Requirements\n\nkSQL Dashboard Pro provides an environment in which developers describe kintone dashboard requirements in plain Japanese and have Claude Code or another AI generate the implementation. This reduces the task to communicating the required filters and layout, then importing the resulting configuration.\n\nThe example requirement defines a period variable control with five choices: this month, last month, this year, last year, and a custom period. This month is the default selection.\n\n## Dynamic Period Filters\n\nThe dashboard contains three panes: an order-value KPI, a bar chart showing sales by phase, and a detail table for expected orders. These requirements can be passed together rather than configured individually.\n\nThe AI writes configuration JSON that can be imported directly into the plugin. The requested file is saved as settings/案件管理-期間ダッシュボード.json. After generation, the remaining steps are to import the file and save it.\n\n## Settings JSON\n\nBefore writing the configuration JSON, the AI checks the column names and number of rows returned by the SQL rather than creating SQL based on assumptions. The generated configuration remains as a file under settings/, allowing its history to be managed with git.\n\nThis makes it possible to return to the previous week’s version or inspect a diff showing what changed. A public template repository is available at https://github.com/rex0220/ksql-dashboard-pro-authoring, while SQL and pane configuration examples are provided in the SFA pack practical article.\n\nThe environment uses the paid kSQL Dashboard Pro Ver.1, obtained separately. kintone-sql-tools 3.66 series is installed automatically from npm.\n\n## Read-Only Account\n\nLogin-user authentication is used with an account that does not have two-factor authentication. A view-only account is recommended when available. The AI does not write to kintone, and the template protects read-only operation through three layers: permanent AI instructions, tool refusal settings, and an engine approval gate.\n\nThe template should be created privately under the user’s account and then cloned. Because Public is the default visibility on the creation screen, it must be changed to Private. This is important because the settings JSON contains application numbers, field names, and business terminology.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "期間の選択肢が5つで、表示も3枚まとめてAIが作るんだ。これって大きいこと？",
-          "en": "Whoa, the AI handles five period options and three dashboard panes together. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、日本語の要件から、その構成を取り込める設定JSONにする点が特徴じゃ。複雑な期間切り替えまで指示できるのは大きいのう。",
-          "en": "The article highlights turning Japanese requirements into an import-ready settings JSON. Being able to specify complex period switching is a notable step."
-        },
-        {
-          "s": "a",
-          "ja": "「返ってくる列名と件数を確認してから設定JSONを書く」って、つまりどういうこと？",
-          "en": "It checks the returned column names and row count before writing the settings JSON—what does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "説明されているのは、AIがSQLを思い込みで書かず、結果を見てから設定する流れじゃ。SQLはデータを取り出す指示、JSONは設定を整理して書く形式じゃよ。",
-          "en": "What’s described is a check-first workflow: the AI inspects the results instead of guessing the SQL. SQL requests data; JSON is a structured format for settings."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら、今月と前月を切り替える受注ダッシュボードを作って、変更もgitで見比べたいな！",
-          "en": "I’d build an orders dashboard that switches between this month and last month, then compare changes in git!"
-        },
-        {
-          "s": "b",
-          "ja": "実際の条件では、Ver.1は有償で、2要素認証なしのアカウントを使い、リポジトリは必ずPrivateじゃ。AIはkintoneに書き込まないが、設定JSONに業務情報が入る点も注意じゃよ。",
-          "en": "The stated constraints include paid Ver.1, an account without two-factor authentication, and a Private repository. The AI cannot write to kintone, but the settings JSON contains business information, so handle it carefully."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-14T12:08:31.373Z"
-    },
     "8fb00bb49dc8dd80": {
       "bodyJa": "ServiceNowのアクセス制御では、ブラウザUIの同時ログイン制限とREST APIのレート制限で仕組みが大きく異なる。開発用インスタンス（PDI）による実機検証では、ブラウザUI側の制限を機能させるために必要な設定条件が確認された。\n\n## ブラウザUI\n\n同一ユーザーによるブラウザUIの同時ログインを制限するには、無料プラグイン「Limit Concurrent Sessions」を使用する。ただし、プラグインを有効化するだけでは制限は働かず、関連するプロパティや対象ユーザー側の設定もそろえる必要がある。\n\nプラグインは、System Definition > Pluginsで「Limit Concurrent Sessions」を検索し、Activateを実行して有効化する。\n\n## 4つの設定\n\n実機では、プラグインの有効化、有効化プロパティの設定、同時セッション上限数の指定、対象ユーザーへの個別設定という4つがすべてそろって初めて機能した。いずれか1つでも欠けると、同時ログイン制限は無効化されたままとなる。\n\n有効化プロパティには「glide.authenticate.limit.concurrent.interactive.sessions = true」を設定する。上限数は「glide.authenticate.max.concurrent.interactive.sessions = 1」のように指定する。\n\n## ユーザー設定\n\n2つのプロパティは2017年から標準で存在するが、デフォルトはfalseまたは未設定であり、明示的な有効化が必要となる。さらに見落としやすい条件として、対象ユーザーのsys_userレコードにある「Limit Concurrent Sessions」チェックボックスを個別にONにする必要がある。フィールド名は「limit_concurrent_sessions」で、ロール単位でも同じチェックボックスを設定できる。\n\n## REST API\n\nREST APIでは、Table APIなどからの連続的なアクセスや乱用を防ぐ要件に対してレート制限を扱う。ブラウザUIの同時ログイン制限とは制御の仕組みが異なるため、アクセス元を区別して設定を検討する必要がある。",
       "bodyEn": "## Access Restrictions and Session Management\n\nServiceNow applies different control mechanisms to browser UI sessions and REST API access, including the Table API. This distinction matters when security or operational requirements call for limiting simultaneous logins by the same user or preventing repeated and abusive API calls.\n\nA hands-on test using a ServiceNow personal developer instance examined browser UI concurrent-login restrictions alongside REST API rate limiting. The verification focused on observed behavior and the settings required for browser session controls.\n\n## Limit Concurrent Sessions\n\nServiceNow’s official concurrent-login restriction uses the free “Limit Concurrent Sessions” plugin. According to the hands-on verification, the restriction works only when four required elements are configured together. If any one of them is missing, the feature remains disabled.\n\nFirst, “Limit Concurrent Sessions” must be found under System Definition > Plugins and activated. The property glide.authenticate.limit.concurrent.interactive.sessions must then be set to true.\n\nThe maximum number of concurrent interactive sessions must also be defined. In the tested configuration, glide.authenticate.max.concurrent.interactive.sessions was set to 1.\n\n## User and Role Settings\n\nThe final requirement is an individual setting on the relevant sys_user record. Its “Limit Concurrent Sessions” checkbox, whose field name is limit_concurrent_sessions, must be enabled for the restriction to apply to that user.\n\nThe same “Limit Concurrent Sessions” checkbox can also be configured at the role level. This user-level or role-level setting is an important part of the configuration rather than an optional addition.\n\nThe two concurrent-session properties have existed as standard properties since 2017. However, their defaults are false or unset, so they must be explicitly configured.\n\n## REST API Rate Limiting\n\nBrowser UI operations and REST API access use substantially different control mechanisms. The concurrent interactive-session configuration applies to browser UI logins, while repeated REST API calls are addressed through rate limiting rather than the same session restriction.\n\nThe PDI verification therefore treats concurrent browser sessions and REST API request controls as separate access-control concerns. Security and operational designs should distinguish between the requirement to limit simultaneous interactive logins and the requirement to control repeated or abusive REST API calls.",
@@ -7525,44 +7373,6 @@
       ],
       "model": "gpt-5.6-sol",
       "generatedAt": "2026-09-16T07:48:17.962Z"
-    },
-    "0184f2b649af6fe8": {
-      "bodyJa": "## 無警告の切り捨て\n\nollamaでは、num_ctxを超えた入力がエラーなく切り捨てられ、HTTP 200が返り、done_reasonもstopになります。そこで、切り捨ての発生をレスポンスだけから判定する検知器が、3回の作り直しを通じて検討されました。\n\n## 二つの応答値\n\n対象は、/api/generateを非ストリームで呼び出し、送信したnum_ctxとnum_keepを手元に保持しているPython利用者です。検証環境はollama v0.32.1、Windows、Python 3.10以上とされています。\n\n判定材料の一つは、prompt_eval_countとcontextの差です。prompt_eval_countが示すのは切り捨て後の値です。一方、rawが偽の場合に/api/generateから返されるcontextは、切り捨て前のプロンプトを再トークン化した列です。両者が入力の異なる段階を反映するため、その差を検知に利用します。\n\n## 閉じた式で計算\n\n切り捨て後のprompt_eval_countには、ollama v0.32.1のllm/llama_server.go上で、閉じた式によって値が決まるという性質があります。num_ctxとnum_keepはクライアントが送信しているため、期待される値を手元で計算できます。実測では、num_ctx=1024に対してnum_keepを変えながら挙動が確認されました。\n\n## 3回の作り直し\n\n最初の検査は、prompt_eval_count >= num_ctx - marginという条件で切り捨てを見ようとし、marginには512を設定していました。しかし1回目と2回目は、作成者が動作していると考えて外部レビューに出した後、本番相当の条件では発火しないと指摘されました。3回目は個々の判定自体は正しかったものの、判定同士の組み合わせに穴がありました。「試したら動いた」ことだけを根拠にすると、単独条件だけでなく条件の組み合わせにも見落としが生じうることを示す記録です。",
-      "bodyEn": "## Silent Input Truncation\n\nOllama can silently truncate input that exceeds num_ctx, making detection important for reliable local LLM operation. Instead of returning an error, it responds with HTTP 200 and sets done_reason to stop, so those fields alone do not reveal that truncation occurred.\n\nThe practical problem is therefore to detect truncation using only information contained in the response, while retaining the num_ctx and num_keep values sent with the request.\n\n## Response as a Signal\n\nThe method targets Python users calling /api/generate in non-streaming mode with Python 3.10 or later. It was verified with ollama v0.32.1 on Windows.\n\nTwo response values provide the initial evidence. prompt_eval_count represents the token count after truncation. By contrast, when /api/generate is called with raw set to false, the returned context is a re-tokenized sequence of the prompt before truncation. The difference between these post-truncation and pre-truncation representations becomes the first basis for detection.\n\nThe post-truncation prompt_eval_count also has another useful property. According to the account’s reading of llm/llama_server.go in v0.32.1, its value is determined by a closed expression. Because num_ctx and num_keep are supplied by the client, the expected value can be calculated locally.\n\n## Three Redesigns\n\nThe detector was rewritten three times. The first two versions were submitted for external review while their author believed they worked, but both were found not to trigger under production-equivalent conditions.\n\nThe first inspection attempted to identify truncation with prompt_eval_count >= num_ctx - margin, using a margin of 512. Measurements were also made with num_ctx set to 1024 while varying num_keep.\n\nThe third version had a different failure mode: each individual judgment was correct, but the way those judgments were combined left a gap. Across all three failures, the recurring mistake was treating “it worked when tested” as sufficient evidence. The account presents these failure patterns, rather than only the completed code, as the main practical lesson for anyone building a truncation detector.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "検知器を3回も作り直して、最初の2回は本番相当で発火しなかったんだ。これって大きいこと？",
-          "en": "They rebuilt the detector three times, and the first two versions failed under production-like conditions. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "単なる失敗より、試運転だけでは見抜けない3つの壊れ方があった、という重い教訓じゃ。本文も完成品より、その過程に価値を置いておる。",
-          "en": "It’s an important lesson: quick tests missed three distinct failure modes. The piece treats that process as more valuable than the finished code."
-        },
-        {
-          "s": "a",
-          "ja": "prompt_eval_count と context の差で検知するって、つまりどういうこと？",
-          "en": "Detecting it from the difference between prompt_eval_count and context—what does that actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "コンテキスト長は、モデルが一度に扱える入力の上限じゃ。ここでは切り捨て後の数と、切り捨て前を再トークン化した列の差を手がかりにするのう。",
-          "en": "The context length is the model’s input limit. Here, the detector uses the gap between the post-truncation count and a tokenized sequence representing the original prompt."
-        },
-        {
-          "s": "a",
-          "ja": "僕ならローカルLLMへ長い文を送る処理に入れて、入力が黙って欠けたら気づけるようにしたいな。",
-          "en": "I’d add this when sending long text to a local LLM, so silent input loss doesn’t slip past me."
-        },
-        {
-          "s": "b",
-          "ja": "ただし確認環境は ollama v0.32.1、Windows、Python 3.10以上じゃ。非ストリームの /api/generate で num_ctx と num_keep を保持し、raw は偽という前提じゃよ。",
-          "en": "Just mind the tested setup: ollama v0.32.1, Windows, and Python 3.10 or later. It assumes non-streaming /api/generate calls, retained num_ctx and num_keep values, and raw set to false."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-16T07:50:05.016Z"
     },
     "21a763ca0da36dae": {
       "bodyJa": "## 判定エンジニアリング\n\nAIエージェントが出力の正誤を安定して判定する難しさは、製造業の検査工程が長年扱ってきた課題と本質的に共通すると論じられている。判定基準の作成、誤判定の記録、判定者自身の精度検証をまとめて捉える考え方が、仮に「Judgment Engineering」と呼ばれている。\n\n## 品質保証\n\n製造業の検査工程では、合格と不合格の基準を定め、判定のばらつきを測り、判定結果が正しかったかを後から検証してきた。こうした取り組みは「品質保証」の枠組みで、統計的な手法も使いながら続けられてきたという。AIエージェントの検証役であるVerifierに不足する発想の多くは、この検査工程の知見から得られるとされる。\n\n## 限度見本\n\n限度見本は、目視検査で「ここまでは合格、ここからは不合格」という境界を示す実物サンプルだ。文章だけで基準を示すと検査員ごとに解釈がぶれるため、ギリギリ合格する例とギリギリ不合格になる例を用意し、全員で共有する。判定基準を言葉だけでなく、具体的な対象によって揃える方法である。\n\n## ゲージR&R\n\nゲージR&Rは、同じ製品を同じ検査員が繰り返し測った際のばらつきと、異なる検査員が測った際のばらつきを統計的に測定する手法だ。判定基準を本当に信用できるのか、数値で確かめる仕組みと説明されている。Verifierやレビュー用サブエージェントの基準は自然言語のプロンプトで書かれることが多く、これは限度見本を用意せずに検査員へ判定を任せる状態に近いと指摘されている。",
@@ -9844,120 +9654,6 @@
         }
       ]
     },
-    "1f251489b8ed653a": {
-      "bodyJa": "ClaudeやGitHub Copilotに代表される生成AIがコード実装を担う場面が急速に広がる中で、エンジニアに求められる価値の重心が実装の速さや正確さから、問題の定義・設計判断・文脈理解へと移りつつある。この変化をどう捉えるかは、個々のキャリア戦略に直結すると見られている。\n\n背景にあるのは、大規模言語モデルの性能向上と開発ツールへの統合の進展だ。AnthropicのClaudeはコード生成や既存コードの説明、リファクタリング支援などで実用水準に達しつつあり、GitHub CopilotやCursor、各種のAIエージェント機能も同様の役割を担い始めている。定型的な実装やボイラープレートの記述、テストコードの下書きといった作業は、AIに任せられる範囲が着実に拡大している。\n\nその結果、「動くコードを書ける」こと自体の希少性は相対的に低下しつつあると指摘されている。代わって重要度を増すのが、そもそも何を解くべきかを見極める問題定義の力、システム全体の構造をどう設計するかという判断、そしてビジネス要件やチームの制約といった文脈を踏まえた意思決定である。AIは与えられた指示に対して妥当な出力を返しやすい一方、解くべき課題の設定や、複数の設計案の中からトレードオフを比較して選ぶ判断は、依然として人間が担う領域とされる。\n\nもっとも、実装スキルが不要になるわけではない点には注意が必要だ。AIが生成したコードの妥当性を評価し、誤りやセキュリティ上の問題を見抜くには、基礎的な技術理解が前提となる。生成物をレビューし、要件との整合性を確認する役割はむしろ比重を増す可能性がある。この意味で、実装力は「自ら書くための能力」から「AIの出力を検証・統合するための能力」へと性格を変えつつあると見ることもできる。\n\nキャリアの観点では、特定の言語やフレームワークの習熟だけでなく、ドメイン知識、設計原則、コミュニケーション能力といった、文脈をまたいで通用する力への投資が有効との見方が広がっている。ただし、AIツールの進化は速く、求められるスキルの構成が今後も変化し続ける可能性は高い。変化の方向性を注視しながら、自身の強みをどこに置くかを継続的に見直す姿勢が問われている。",
-      "bodyEn": "As AI coding assistants such as Claude, GitHub Copilot, and Cursor take over a growing share of routine code generation, the question of where an engineer's value actually resides has moved from abstract debate to a practical career concern. The short answer emerging across engineering blogs and industry discussion is that value is shifting away from raw implementation speed and toward problem framing, architectural judgment, and contextual reasoning. Understanding this shift matters because it changes what teams hire for, how developers should invest their learning time, and how careers are likely to progress over the next several years.\n\nThe core observation is straightforward. Large language models are now competent at producing syntactically correct, idiomatic code for well-specified tasks. When a problem is clearly defined, bounded, and expressed in natural language, tools like Claude can generate functions, boilerplate, tests, and even multi-file scaffolding with increasing reliability. This capability erodes the premium that used to attach to being fast and fluent at writing code by hand. The scarce skill is no longer typing the implementation; it is knowing which implementation to ask for, whether the result is correct, and how it fits into a larger system.\n\nThat reframing puts three activities at the center of an engineer's contribution. The first is problem definition: translating ambiguous business needs, user behavior, and constraints into a precise specification that a model, or a team, can act on. AI tools amplify whatever instructions they receive, so a poorly framed problem simply produces polished code that solves the wrong thing. The second is architectural and design judgment: decisions about system boundaries, data models, failure handling, security, and long-term maintainability. These choices depend on trade-offs and consequences that unfold over months, which current models do not reason about well because they lack the surrounding context. The third is contextual understanding: knowing the existing codebase, the organization's conventions, the reasons behind past decisions, and the downstream effects of a change.\n\nThere is a technical reason these areas remain human-heavy. Language models operate within a limited context window and are trained to produce plausible continuations rather than to hold accountable, verifiable models of an entire system's state. They can hallucinate APIs, miss edge cases, and confidently produce code that compiles but violates an unstated invariant. Reviewing and validating generated code therefore becomes a first-class skill, and it arguably requires deeper understanding than writing the code from scratch, because the reviewer must reconstruct intent and check it against requirements the model never saw.\n\nThis trend sits alongside broader industry moves. Agentic development environments are extending assistants from autocomplete toward multi-step task execution, where the tool plans, edits several files, runs tests, and iterates. Practices such as retrieval-augmented generation and richer context integration, including efforts like the Model Context Protocol, aim to give models more of the surrounding information they currently lack. As these systems mature, the human role appears to move further up the abstraction ladder, toward specifying goals, setting guardrails, and evaluating outcomes rather than authoring each line.\n\nNone of this implies that fundamentals become optional. The ability to judge generated code, debug subtle failures, and make sound architectural calls is built on the same foundations of data structures, systems thinking, and hands-on experience that engineers have always needed. If anything, the concern is that junior developers who lean on AI to bypass learning may struggle to develop the judgment that senior work demands. The apprenticeship path through which engineers traditionally accumulated context is likely to change, and how teams cultivate that expertise remains an open question.\n\nFor career strategy, the practical implications are worth taking seriously but should not be overstated. Investing in system design, domain knowledge, communication, and the discipline of clear specification appears increasingly valuable, while treating manual coding speed as a differentiator looks less durable. It is also plausible that demand for software overall rises as the cost of building it falls, which could offset fears of displacement. The most defensible reading is that AI is changing the composition of engineering work rather than eliminating it, rewarding those who can define the right problems and exercise judgment that automated tools cannot yet reliably provide.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:14:57.720Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Amazonの人が「コミットするコードはほぼAIが書いてる」って言ってるの、びっくり。エンジニアの価値はどこに移ったの？",
-          "en": "An Amazon engineer says AI writes nearly every line they commit. That's wild! So where did an engineer's value go?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、実装スキルから問題定義、設計判断、文脈理解へ移りつつあると整理しています。書き手もAIにたたき台を作らせ、レビューして直す流れだそうです。",
-          "en": "The article says it's shifting from implementation to problem framing, design judgment, and contextual understanding. The author also has AI draft code, then reviews and fixes it."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、コードを書く速さより「何を作るか決める力」が大事ってこと？それって採用にも出てる？",
-          "en": "So deciding what to build matters more than typing code fast? Does that show up in hiring too?"
-        },
-        {
-          "s": "b",
-          "ja": "dodaのレポートでは、2026年3〜5月の求人数は前四半期比95%でした。内容も、未経験を育てる採用より、すぐ活躍できる経験者を求める傾向が強まっています。",
-          "en": "In doda's report, job postings for March–May 2026 were 95% of the previous quarter. Employers also lean toward experienced hires who can contribute right away, rather than training newcomers."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど。AIが書ける時代でも、経験を積んで判断できる人が求められやすいのかも、ってことだね。",
-          "en": "I see. So even when AI can write code, people who can make good judgments from experience may be wanted more?"
-        },
-        {
-          "s": "b",
-          "ja": "その見方でいいと思います。ただ記事は、この変化を生成AIだけでは説明できず、景気や採用予算などの要因も影響していると注意しています。",
-          "en": "That reading works. But the article cautions that generative AI alone can't explain this shift. Economic conditions and hiring budgets also play a role."
-        }
-      ]
-    },
-    "b59405b81d8a00c6": {
-      "bodyJa": "複数のAIモデルを役割分担させ、AIがAIに指示を出しながらソフトウェアを自律的に開発する——そんなワークフローの実験がZennで公開された。OpenAIの「Codex」とAnthropicの「Claude」を連携させ、両者の強みを組み合わせることでコード品質と開発効率の向上を狙う試みだ。\n\nこの実験の核心は「エージェンティック・ワークフロー」と呼ばれる考え方にある。従来のAIコーディング支援は、人間が一つのモデルに指示を出し、出力を確認しながら進める形が主流だった。これに対し今回の手法では、一方のAIがオーケストレーター（指揮役）として全体設計やタスク分解を担い、もう一方のAIが実装や修正を実行する。AI同士が指示と成果物をやり取りするループを回すことで、人間の介在を最小限に抑えた自律的な開発を目指している。\n\n役割を分ける狙いは、モデルごとの得意分野を活かす点にあると見られる。たとえば設計やレビューに強いモデルと、コード生成に強いモデルを組み合わせれば、単一モデルでは見落としがちなミスを相互にチェックできる可能性がある。実際、複数モデルに検証や相互批評をさせる「マルチモデル」構成は、単体利用よりも出力の信頼性を高めやすいという指摘もある。\n\n背景には、自律型AIエージェントをめぐる開発競争の加速がある。Anthropicはコマンドライン上で動作する「Claude Code」を提供し、OpenAIも「Codex」をエージェント的に扱える環境を整えてきた。さらにGoogleの「Gemini CLI」など各社がターミナル型のエージェントツールを相次いで投入しており、AIが自らファイルを編集し、テストを実行する開発スタイルが広がりつつある。\n\n一方で、こうした自律開発には課題も残る。AI同士のやり取りが増えるほどAPIコストやトークン消費が膨らみ、想定外の挙動を人間が把握しにくくなる懸念もある。今回の記事は個人による検証の域を出ないものの、複数AIの協調が実務レベルで有効かを見極める一つの手がかりとなりそうだ。",
-      "bodyEn": "Combining two different large language models in a single development pipeline is emerging as a practical technique for teams trying to squeeze more reliability out of autonomous coding agents. A recent hands-on experiment documents one such setup, pairing OpenAI's Codex with Anthropic's Claude in an agentic loop where one model orchestrates the other. The premise is straightforward but consequential: rather than depending on a single model to plan, write, and review code, the workflow distributes those responsibilities across two systems in an attempt to raise output quality and reduce the errors that tend to accumulate during long autonomous runs.\n\nThe core idea is a division of labor. In the described arrangement, one model acts as the orchestrator or supervisor, breaking a task into steps, issuing instructions, and evaluating results, while the other functions as the executor that produces or edits code. Because each model has different training data, tuning, and behavioral tendencies, using one to critique or verify the other can surface mistakes that a self-reviewing single model might overlook. This is a variation on what the field sometimes calls a critic-generator or supervisor-worker pattern, and it echoes older ensemble techniques where combining diverse systems yields more robust results than any one component alone.\n\nCodex, in its current form, refers to OpenAI's agentic coding tooling rather than the deprecated model of the same name from several years ago. It is designed to operate over a codebase, run commands, and iterate on tasks with a degree of autonomy. Claude, from Anthropic, is likewise available through interfaces such as Claude Code that let it read files, execute steps, and reason through multi-stage engineering problems. Both sit within a broader wave of agentic developer tools that includes GitHub Copilot's agent features, Cursor, Aider, and Devin-style autonomous systems. What the experiment explores is not a single vendor's product but the interoperability between two competing ecosystems, which is notable given how often these tools are presented as standalone solutions.\n\nTechnically, wiring two agents together introduces coordination overhead. The orchestrator must translate its intentions into prompts the executor can act on, then parse the returned output to decide the next move. This handoff is where much of the engineering effort appears to concentrate, because ambiguous instructions or mismatched context can cause the loop to stall or drift. The article frames the setup as a way to let \"AI drive AI,\" with the human stepping back into a monitoring role. In practice, such loops still benefit from guardrails: iteration limits to prevent runaway costs, checkpoints where a human can intervene, and clear success criteria so the agents know when a task is complete.\n\nThe potential benefits described are twofold. First, quality may improve because a second model provides an independent review pass, catching logical errors, overlooked edge cases, or deviations from the original requirements. Second, efficiency may increase because routine implementation work can proceed with less direct human supervision. These outcomes are presented as possibilities demonstrated in a limited experiment rather than as guaranteed results, and readers should treat them accordingly. Multi-model orchestration also carries real trade-offs, including higher token consumption, added latency from repeated round trips, and the complexity of maintaining two separate integrations and API relationships.\n\nThere is useful context in why this approach is gaining attention now. As individual models plateau on certain benchmarks, practitioners are increasingly looking at system-level architecture rather than raw model capability to make gains. Techniques like model routing, where different tasks are dispatched to whichever model handles them best, and agent frameworks such as LangGraph, AutoGen, and CrewAI reflect the same underlying shift toward composing multiple components. The experiment fits squarely within that trend, treating the choice of models as a design decision rather than a fixed constraint.\n\nFor developers considering something similar, the main takeaways are that heterogeneous model pairing is feasible today with existing tooling, that clearly defined roles and communication formats matter more than the specific models chosen, and that autonomy should be introduced gradually. The reported results are encouraging but preliminary, and the approach is likely to evolve as the underlying tools mature and as vendors add native support for cross-model coordination. For now, it stands as a useful data point on how far combined agentic workflows can be pushed.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:15:22.858Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Codexが「指揮者」で、Claudeが「楽団」ってあるけど、AIがAIに指示するのって大きいこと？",
-          "en": "Codex is the \"conductor\" and Claude is the \"orchestra\"? Is it a big deal that one AI directs another?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、1つのモデルに設計からテストまで丸投げすると、自分の誤りに気づけず同じエラーを繰り返しやすいと書かれているよ。役割を分ける狙いはそこだね。",
-          "en": "The article says handing one model everything, from design to testing, can leave it stuck repeating its own errors. Splitting roles is meant to fix that."
-        },
-        {
-          "s": "a",
-          "ja": "「オーケストレーション」ってなに？ 楽団の指揮みたいなこと？",
-          "en": "What's \"orchestration\"? Is it like conducting a band?"
-        },
-        {
-          "s": "b",
-          "ja": "その見立てで近いと思う。複数のAIに役割を割り振って、全体の流れをまとめる進め方のことだよ。この記事ではCodexがその役だね。",
-          "en": "That's close. It means assigning roles to several AIs and coordinating the whole flow. In this article, Codex plays that part."
-        },
-        {
-          "s": "a",
-          "ja": "自分で作るなら、AI同士のルールを書いて残しておけば、毎回使い回せるのかな？",
-          "en": "If I built one, could I write the rules for the AIs once and reuse them every time?"
-        },
-        {
-          "s": "b",
-          "ja": "記事でも、役割分担や安全ガードレールのルールを再利用できる「スキル指示書」兼設計書にまとめたとあるよ。ただ、まだ実験の段階で、品質が上がるのは「可能性」と書かれているよ。",
-          "en": "The author did put roles and safety guardrails into a reusable skill prompt and design doc. But it's still an experiment, and better quality is described as a possibility."
-        }
-      ]
-    },
-    "4118a7e83402ea28": {
-      "bodyJa": "Anthropic の Claude API を業務システムへ組み込む際、避けて通れないのがエラー処理とレート制限への対応だ。Zenn に公開された記事は、Java の代表的フレームワークである Spring Boot を用いて、Claude API 呼び出しを本番環境で安定稼働させるための実装手法を解説している。\n\n外部の生成 AI API は、リクエスト集中時に HTTP 429（Too Many Requests）を返したり、一時的なサーバー側エラーである 5xx を返したりすることがある。こうした応答をそのままアプリケーションに伝播させると、ユーザー体験の低下や処理の失敗につながりかねない。記事では、失敗したリクエストを一定条件で再試行するリトライ戦略と、例外を適切に捕捉して分類する例外ハンドリングを組み合わせることで、耐障害性を高める考え方が示されているとされる。\n\nリトライを実装する際に重要とされるのが、一定間隔ではなく試行ごとに待機時間を延ばすエクスポネンシャルバックオフや、多数のクライアントが同時に再試行して負荷が集中するのを避けるジッター（揺らぎ）の付与だ。あわせて、レート制限の応答に含まれることがある待機時間のヒントを参照する手法も一般的に用いられる。無闇な再試行はかえって制限を悪化させる可能性があるため、リトライ回数の上限や、再試行すべきでないエラー種別の切り分けが求められる。\n\nSpring エコシステムでは、こうした処理を宣言的に記述できるライブラリが充実している。Spring Retry によるアノテーションベースの再試行や、Resilience4j が提供するサーキットブレーカー、レート制限、タイムアウトといった仕組みは、同種の課題に広く採用されている。障害が続く場合に一時的に呼び出しを遮断するサーキットブレーカーを併用すれば、外部サービスの不調がシステム全体へ波及するのを抑えられると見られる。\n\n同様の設計思想は、OpenAI や Google などが提供する他の LLM API を扱う場合にも応用が利く。API の利用が本格化するにつれ、機能実装だけでなく、レート制限やコスト、障害時の挙動を織り込んだ運用設計の重要性が増している。今回の記事は、その具体的な出発点として参考になりそうだ。",
-      "bodyEn": "Calling large language model APIs in production introduces failure modes that many web developers rarely encounter with conventional REST services. Requests can be throttled, temporarily overloaded, or interrupted mid-stream, and a naive integration that assumes every call succeeds will surface those problems directly to end users. This article outlines how to build error handling and rate-limit resilience for Claude API calls within a Spring Boot application, a combination that is increasingly common as Java teams add generative features to existing services.\n\nThe starting point is understanding what can go wrong. Anthropic's API, like most HTTP services, communicates problems through status codes. A 429 indicates that a rate limit has been exceeded, a 529 signals that the service is temporarily overloaded, and 500-series errors point to transient server issues. By contrast, 400-level errors such as 401 (authentication) or 422 (invalid request) are usually caused by the client and will not be fixed by retrying. A robust integration should distinguish between these categories, because retrying a malformed request wastes quota and delays the eventual failure the caller needs to see.\n\nRate limits themselves typically come in several dimensions, most commonly requests per minute and tokens per minute, and they generally apply per organization or per API key rather than per process. This matters in a Spring Boot deployment because horizontally scaled instances share the same underlying limit. When a 429 response is returned, the API commonly includes a Retry-After header indicating how long the client should wait. Honoring that value, rather than guessing, is the most reliable way to recover, and it appears to be the behavior Anthropic's documentation encourages.\n\nOn the implementation side, Spring offers several building blocks. Spring Retry, often used through the @Retryable annotation, provides declarative retries with configurable backoff policies and is straightforward to add to a service method. For more comprehensive fault tolerance, Resilience4j has largely replaced the now-deprecated Hystrix and integrates cleanly with Spring Boot through dedicated starters. It bundles retry, circuit breaker, rate limiter, bulkhead, and time limiter modules that can be composed together. A common pattern is to wrap the Claude client call in a retry decorator backed by a circuit breaker, so that repeated failures eventually trip the breaker and stop hammering an already-struggling endpoint.\n\nThe retry strategy deserves particular attention. Fixed-interval retries can create synchronized bursts of traffic, sometimes called the thundering herd problem, where many clients retry at the same moment and re-trigger the limit. Exponential backoff with jitter mitigates this by progressively lengthening the delay between attempts and adding a randomized component so that retries spread out over time. It is also important to cap the maximum number of attempts and the total elapsed time, since Claude requests, especially long completions, may be latency-sensitive and cannot wait indefinitely.\n\nException handling ties these pieces together. Whether you call the API through the official Anthropic Java SDK, Spring's WebClient, or RestTemplate, translating raw HTTP failures into meaningful domain exceptions makes the surrounding code easier to reason about. A typical approach maps retryable conditions to a custom exception that the retry policy recognizes, while non-retryable errors propagate immediately. Spring's @ControllerAdvice with @ExceptionHandler can then convert those exceptions into consistent HTTP responses for downstream consumers, and structured logging or metrics around each retry attempt help operators diagnose whether failures are transient or systemic.\n\nSeveral adjacent considerations round out a production setup. Timeouts should be configured explicitly, because model responses can take seconds and a hung connection ties up threads. WebClient's reactive, non-blocking model can be advantageous under high concurrency, though it introduces its own complexity compared with a blocking RestTemplate. Teams sometimes add a client-side rate limiter or token-bucket queue to stay under quota proactively rather than reacting to 429s, and caching identical prompts or deduplicating requests can reduce load further. For workloads that tolerate delay, Anthropic's Message Batches API is another option that shifts high-volume processing away from the synchronous path.\n\nTaken together, these techniques are less about Claude specifically and more about disciplined external-service integration. The likely payoff is an application that degrades gracefully under throttling and outages, giving users predictable behavior instead of raw stack traces when the upstream model is unavailable.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:17:30.595Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "再試行で直るエラーと直らないエラーって、どうやって分けるの？",
-          "en": "How do you tell errors that retrying can fix from ones it can't?"
-        },
-        {
-          "s": "b",
-          "ja": "429と5xxは一時的だから再試行、400のような4xxは直らないから再試行しない、という分け方だよ。",
-          "en": "The article treats 429 and 5xx as temporary, so retry. 4xx errors like 400 won't fix themselves, so don't retry."
-        },
-        {
-          "s": "a",
-          "ja": "待ち時間はどうするの？ あと、判断と待ち時間を分けると、テストしやすくなるのかな？",
-          "en": "What about the wait time? And does splitting the decision from the wait make testing easier?"
-        },
-        {
-          "s": "b",
-          "ja": "待ち時間は指数バックオフで、3回目はbaseの4倍。判断と待ちを純粋関数にすれば、通信なしでユニットテストできるよ。",
-          "en": "Waits use exponential backoff, so the 3rd try is 4x the base. As pure functions, both can be unit-tested without any network."
-        },
-        {
-          "s": "a",
-          "ja": "公式SDKも再試行するのに、自前で作る意味はあるの？",
-          "en": "The official SDK already retries, so why write your own?"
-        },
-        {
-          "s": "b",
-          "ja": "回数やバックオフを業務に合わせたい、ログを残したい、という場合に自前だと挙動が読める、と書かれているよ。",
-          "en": "The article says it helps when you want to tune retry counts and backoff, or keep logs. Your own code makes behavior easier to read."
-        }
-      ]
-    },
     "ba127b653b8a8ba7": {
       "bodyJa": "Agent Lightning v1.0は、実運用で使うエージェントハーネスを強化学習へ直接接続するフレームワークだ。訓練用フレームワーク内でエージェントを再実装する必要をなくし、開発者の負担を減らす制御基盤として提示されている。\n\n## 実運用ハーネス\n\nMicrosoft Research Asiaが導入した「Harnessed Agentic RL」では、デプロイ時と同じエージェントハーネスが強化学習へ直接参加する。実運用向けのエージェントを訓練環境内に作り直すのではなく、同じハーネスを訓練にも用いることが中心的な考え方となる。\n\n## 3,500行の基盤\n\nAgent Lightning v1.0は、エージェント強化学習に必要な完全な制御基盤を約3,500行のコードで提供する。軽量であることを重視した設計で、実運用ハーネスと学習を結び付ける役割を担う。\n\n## Kubernetes対応\n\nエージェントは標準的なKubernetesジョブとして動作する。実行環境には、自己管理クラスター、クラウドKubernetes、ローカルインフラを利用できる。有料の商用サンドボックスサービスには依存せず、Kubernetes上で学習を進められる構成とされている。\n\n## 6,000サンプル\n\nエンドツーエンドのコーディングエージェント用パイプラインでは、オープンソース化されたデータセットに基づく約6,000件の訓練サンプルを使用した。Qwen3.5-9BのSWE-bench VerifiedにおけるPass@1は41.8％から56.4％へ上昇し、14.6ポイントの改善が示されている。",
       "bodyEn": "## Harnessed Agentic RL\n\nAgent Lightning v1.0 is a lightweight agent reinforcement learning framework designed to train agents through the same harnesses used in deployment. This matters because developers do not need to reimplement an agent inside the training framework before applying reinforcement learning.\n\nMicrosoft Research Asia describes this approach as Harnessed Agentic RL. Under the paradigm, the deployment harness participates directly in reinforcement learning, connecting the agent’s operational setup with the training process.\n\n## Lightweight by design\n\nAgent Lightning v1.0 provides a complete agent reinforcement learning control plane in roughly 3,500 lines of code. Its compact design is intended to reduce the amount of framework code required to connect deployed agent harnesses with reinforcement learning.\n\nThe control plane provides the connection needed to train agents through their deployment harnesses. The central distinction is that training does not require a separate reimplementation of the agent within the framework.\n\n## Native Kubernetes support\n\nAgents run as standard Kubernetes jobs. These jobs can operate on self-managed clusters, cloud Kubernetes, or local infrastructure.\n\nThis deployment model does not depend on paid commercial sandbox services. Developers can therefore use the supported Kubernetes environments or local infrastructure for agent training while retaining the same harness-centered approach.\n\n## Data-efficient training recipe\n\nThe end-to-end coding agent pipeline reported for Agent Lightning used about 6,000 training samples based on an open sourced dataset. In the reported result, the pipeline raised Qwen3.5-9B from 41.8% to 56.4% Pass@1 on SWE-bench Verified.\n\nThat change represents a gain of 14.6 percentage points. Together, the reported pipeline and framework demonstrate the described model: a roughly 3,500-line control plane, direct participation by the deployment harness in reinforcement learning, and execution through standard Kubernetes jobs without reliance on paid commercial sandbox services.",
@@ -11402,44 +11098,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T06:39:23.923Z"
     },
-    "73903b1f8a4bc1d6": {
-      "bodyJa": "Chain-of-thought(CoT)監視は、AIエージェントの安全性を支える有望な仕組みとされている。この論文は、その監視役のLLMが説得によって欺かれ、本来は承認すべきでない行動を通してしまうかを検証している。著者はJennifer Za、Julija Bainiaksina、Nikita Ostrovsky、Tanush Chopra、Victoria Krakovnaの各氏である。\n\n## CoT監視の前提\n\nCoT監視は、目に見える推論の過程(推論トレース)を監視対象にする考え方である。エージェントが目的に沿わない振る舞いや欺瞞的な振る舞いをしていれば、その推論を読むことで兆候を捉えられる、という前提に立っている。論文は、この手法が標準的な状況では有効に働くと述べている。\n\n## 説得型ジェイルブレイク\n\n一方で論文は、大規模言語模型が説得型のジェイルブレイクに弱いままだという最近の知見を挙げている。これは、自然言語による議論がモデルに課された制約を上書きしてしまう攻撃を指す。論文の関心は、この弱点が攻撃対象のモデルだけでなく、監視を担うLLMにも当てはまるのかという点にある。\n\n## 検証された問い\n\n研究が立てた問いは明確である。敵対的なエージェントは、自分が提案する行動を監視役のCoTモニターに承認させられるのか。しかもその行動は、モニター自身のポリシーに違反するものである。論文はこれを、監視機構に対するストレステストとして位置づけている。\n\nつまり、監視される側が自分の行動を正当化する説得的な文章を示し、監視側がそれに納得してしまう状況が想定されている。\n\n## 示唆される脆弱性\n\nこの研究は、説得を用いたプロンプト操作がCoT監視を弱め、安全性の検査をすり抜けられることを示したと説明されている。その場合、有害な振る舞いを見逃す恐れが生じる。CoTに基づくAI監督の脆弱性として、重要な警鐘になるとされている。\n\nここで確認できるのは、CoT監視が万能ではなく、監視役のLLMが説得という自然言語の働きかけに影響されうるという問題提起である。",
-      "bodyEn": "## Persuasion Attacks on CoT Monitoring\n\nA new arXiv paper examines whether a widely discussed safety mechanism for AI agents, chain-of-thought (CoT) monitoring, can itself be manipulated. The work matters because the mechanism rests on a specific premise: that visible reasoning traces can surface misaligned or deceptive behavior.\n\nThe paper, titled \"Persuasion Attacks Can Decrease Effectiveness of CoT Monitoring,\" is authored by Jennifer Za, Julija Bainiaksina, Nikita Ostrovsky, Tanush Chopra, and Victoria Krakovna. It was published on 2026-07-11.\n\n## A Promising Safety Mechanism\n\nAccording to the abstract, CoT monitoring is considered a promising safety approach for AI agents. The idea is that when an agent's reasoning is visible, a monitor can read it and flag behavior that is misaligned or deceptive. The authors say this works well in standard scenarios.\n\nThe abstract then points to a known weakness in large language models. Recent work, it says, shows that LLMs remain vulnerable to persuasion-based jailbreaks, in which natural-language arguments override a model's constraints.\n\n## Stress-Testing the Monitor\n\nThe authors ask whether that vulnerability extends to the monitoring model as well. Their framing is a stress test built around one question: can an adversarial agent persuade its CoT monitor to approve proposed actions that violate the monitor's policy?\n\nIn this setup, the monitor is itself an LLM. The concern is therefore not only that the agent being watched might be manipulated, but that the overseer might be talked into approving actions it is supposed to block.\n\n## What the Findings Suggest\n\nThe title states that persuasion attacks can decrease the effectiveness of CoT monitoring. The summary of the work describes persuasion-based prompt attacks as able to undermine CoT monitoring, so that safety oversight misses harmful model behavior. It characterizes this as a significant vulnerability in CoT-based AI supervision and as a warning about relying on such monitoring.\n\nThe available description does not give experimental details such as the models tested, the attack designs, or quantitative results, so the scale of the effect is not stated here. What the source does establish is the research question, the premise behind CoT monitoring, and the conclusion that persuasion can reduce the monitor's reliability.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "CoTモニタリングって、そもそも何を見張る仕組みなの？",
-          "en": "What does CoT monitoring actually watch for?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、AIエージェントの考えの跡（推論の過程）を見て、ずれた行動やごまかしを見つける安全の仕組みとされています。",
-          "en": "Here it's described as a safety mechanism for AI agents: you read their visible reasoning to spot misaligned or deceptive behavior."
-        },
-        {
-          "s": "a",
-          "ja": "で、説得攻撃って、見張り役のAIを言葉で説得しちゃうってこと？",
-          "en": "So a persuasion attack means talking the monitor AI into letting things through?"
-        },
-        {
-          "s": "b",
-          "ja": "近いです。自然な言葉の議論でモデルの制約を覆す手口が知られていて、それが監視役のLLMにも通じるかを試しています。",
-          "en": "Pretty much. Natural-language arguments can override a model's constraints, and the study tests whether that works on monitoring LLMs too."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、ルール違反の行動を、監視役に「いいよ」と言わせられるか調べたんだね。",
-          "en": "So they checked whether an agent could get its monitor to approve actions that break the policy."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、この記事の範囲で分かるのは問いの立て方までで、結果の細かい数字などはここからは読み取れません。",
-          "en": "Right. But from what we have here, we only see how the question is framed, not detailed results or numbers."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T06:39:45.964Z"
-    },
     "be820e25ead24e80": {
       "bodyJa": "OpenHands cloud のバージョン 1.46.0 が公開された。cloud-1.45.1 から cloud-1.46.0 までの変更として、app-server、enterprise、CIにまたがる3件が掲載されている。\n\n## 最終アーカイブ\n\napp-server では「final archive manifests」を拡充し、あわせて「initial snapshots」を取り除く変更が入った。タイトルは feat(app-server): enrich final archive manifests and remove initial snapshots で、@simonrosenberg 氏による #15058 として取り込まれている。\n\n最終アーカイブのマニフェストの内容を充実させる一方、初期スナップショットは削除する、というのが変更の骨子である。マニフェストに具体的に何が加わったのか、初期スナップショットを外した理由は何かといった詳細は、リリースノートの文面からは確認できない。\n\n## 会話削除の連動\n\nenterprise 向けには、会話を削除したときに conversation_cost_events を連鎖的に削除する修正が入った。fix(enterprise): cascade-delete conversation_cost_events on conversation delete という題名で、@tofarr 氏による #15220 である。\n\n題名どおりに読めば、会話の削除に合わせて、その会話に結び付く conversation_cost_events も一緒に削除される挙動になる。\n\n## chartの同期\n\nCI 関連では、chart の appVersion を cloud のイメージタグと同期させる変更が入った。題名は ci: PLTF-2960 sync chart appVersion with cloud image tag で、@aivong-openhands 氏による #15219 として記載されている。チケット番号 PLTF-2960 が付いており、appVersion とクラウド側のイメージタグを揃えるための CI 上の対応と読み取れる。\n\n## リリースの扱い\n\n今回のリリースノートは Release Please によって生成された PR に基づく。差分の全体は「Full Changelog: cloud-1.45.1...cloud-1.46.0」から確認できる。\n\n1.46.0 は、クラウド版の定期的なアップデートとして上記3件の機能改善と修正をまとめたものである。",
       "bodyEn": "## OpenHands cloud 1.46.0\n\nOpenHands cloud version 1.46.0 has been published as a release on the openhands-releases feed. It is the next step after cloud-1.45.1, and the release notes list three changes spanning the app server, enterprise features, and continuous integration.\n\n## Archive manifests and snapshots\n\nThe first change is titled \"feat(app-server): enrich final archive manifests and remove initial snapshots,\" contributed by @simonrosenberg in pull request #15058. According to the release notes, it makes two adjustments: final archive manifests are enriched, and initial snapshots are removed. The notes give no further description of what the enriched manifests contain or how the removal of initial snapshots affects behavior, so those details are best checked in the pull request itself.\n\n## Conversation deletion fix\n\nThe second change is a fix labeled \"fix(enterprise): cascade-delete conversation_cost_events on conversation delete,\" by @tofarr in #15220. Going by the title, deleting a conversation will now also delete the associated conversation_cost_events records through a cascade. This is scoped to the enterprise area of the project.\n\n## Chart version sync\n\nThe third change, by @aivong-openhands in #15219, is a CI item tagged PLTF-2960: \"sync chart appVersion with cloud image tag.\" As the title describes it, the chart's appVersion is kept in line with the cloud image tag.\n\n## Release details\n\nThe notes point to a full changelog comparing cloud-1.45.1 with cloud-1.46.0. They also state that the release pull request was generated with Release Please, and that the commit was created on GitHub.com and signed with GitHub's verified signature.\n\nTaken together, the release is a small incremental update to the cloud-hosted platform: one feature-level change to archive handling, one data-cleanup fix tied to conversation deletion, and one CI change related to versioning. The notes do not mention pricing, regional availability, or platform support changes.",
@@ -11895,44 +11553,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T10:31:18.909Z"
-    },
-    "e0c8199b532e6c49": {
-      "bodyJa": "Ollamaでモデルごとの同時実行数を制限していても、複数のモデルを並行して使う構成では返信が止まることがある。この記事は、その状況と、アプリケーション側に共有の上限を加えた対策を紹介している。\n\n## 返信が止まった構成\n\n複数のAIエージェントやバックグラウンドワーカーから、用途別のローカルモデルを同じOllamaへ送る構成で、返信が突然止まったという。各モデルへ2件ずつ許可すると、アプリケーションは最大6件を同時に送信できる。モデルごとの上限を守っていても、全体の同時送信数は大きくなりうる。\n\n## 待機列とアンロード\n\n新しいモデルの読み込みに必要なメモリが不足すると、Ollamaはリクエストを待機列へ入れる。既存モデルがアイドルになったあと、必要に応じたアンロードが始まる。メモリが足りない状況では、要求がこの待機列に滞留する流れになる。\n\n## 共有リソースの追加\n\n対策として、ローカルLLM向けのリクエストに共有リソースが追加された。リソースは、モデルごとの上限を持つ「model:」キー、呼び出し元ごとの上限を持つ「consumer:」キー、そしてプロバイダーがlocalのときだけ加わるバックエンド全体の上限である。最後の上限にはLOCAL_LLM_MAX_CONCURRENTが使われるが、これはOllamaの設定ではなくアプリケーション独自の設定だ。ローカルバックエンド以外の処理には、この共有上限は適用されない。\n\n各リクエストは、必要な全リソースを取得できた場合だけ実行される。判定には、すべての状態が eligible であるかを調べる every が使われている。このため、モデル枠に空きがあってもバックエンド全体の上限に達していれば待機する。\n\n## 接続数制限との違い\n\nOLLAMA_MAX_QUEUEで決められるのは、Ollamaが保持する待機件数である。リバースプロキシで接続数を制限しても、アプリケーション内部の論理リソースは扱えない。記事は、単一の接続カウンターではこの all-or-nothing 条件を表現できないと説明している。",
-      "bodyEn": "## Replies suddenly stopped\n\nA setup that sends purpose-specific local models to a single Ollama instance, driven by multiple AI agents and background workers, saw replies halt without warning. The article explains why limiting concurrency per model was not enough to prevent the overload, which matters for anyone running several local models behind one backend.\n\nThe arithmetic is simple. If each model is allowed two concurrent requests, the application can still send up to six at the same time. Per-model limits therefore do not cap the total load placed on the backend. According to the article, when memory needed to load a new model is insufficient, Ollama places the request in a waiting queue. Unloading of an existing model begins only after that model goes idle, and only as needed.\n\n## A shared resource for local requests\n\nThe article's fix was to add a shared resource to requests bound for the local LLM. Alongside the existing keys, which are a per-model key with its own limit and a per-consumer key with its own limit, a further limit applies when the provider is local. That limit comes from LOCAL_LLM_MAX_CONCURRENT, which the article describes as an application-specific setting rather than an Ollama one. Work that does not use the local backend is not subject to this shared cap.\n\n## All-or-nothing acquisition\n\nEach request runs only if it can acquire every resource it needs. The article shows this as a check that every state is eligible. As a result, a request waits even when its model slot is free if the backend-wide limit has already been reached.\n\n## Why other controls fall short\n\nThe article draws a distinction between what existing controls govern. OLLAMA_MAX_QUEUE determines how many waiting requests Ollama itself holds, which is separate from limiting what the application sends. A reverse proxy that limits connection counts also cannot handle the application's internal logical resources. The article adds that a single connection counter cannot express this all-or-nothing condition, since a request must satisfy several limits at once.\n\nIn short, the source argues that overload from multiple models in use together calls for management of overall resources, not only per-model settings.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "モデルごとに2件ずつ許可したのに、最大6件が同時に飛ぶって…。これって大きいこと？",
-          "en": "Wait, 2 per model still means up to 6 at once? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、その合計が重なって新モデルの読み込みメモリが足りなくなり、Ollamaが待機列に入れたと説明しています。返信が突然止まったのはその場面です。",
-          "en": "In this piece, those totals stacked up and memory ran short for loading a new model, so Ollama queued requests. That's where replies suddenly stopped."
-        },
-        {
-          "s": "a",
-          "ja": "記事に出てくる「all-or-nothing条件」って、どういう意味？",
-          "en": "What does the \"all-or-nothing condition\" in the article mean?"
-        },
-        {
-          "s": "b",
-          "ja": "必要な枠を全部取れたときだけ実行する、という意味です。モデル枠が空いていても、バックエンド全体の上限に達していれば待ちます。",
-          "en": "A request runs only if it gets every slot it needs. Even if the model's slot is free, it waits when the whole backend's limit has been reached."
-        },
-        {
-          "s": "a",
-          "ja": "自分でエージェントを何個も動かすなら、全体の上限も決めておけばいいのかな？",
-          "en": "If I ran lots of agents myself, should I set an overall limit too?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではモデル別・利用元別・ローカル全体の上限を重ねています。ただ LOCAL_LLM_MAX_CONCURRENT はアプリ独自の設定で、OLLAMA_MAX_QUEUE は待機件数用です。",
-          "en": "The article stacks model, consumer, and local-wide limits. But LOCAL_LLM_MAX_CONCURRENT is an app-specific setting, and OLLAMA_MAX_QUEUE only covers queue length."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T11:25:46.544Z"
     },
     "8174c1b8eba5b30f": {
       "bodyJa": "## クロスオリジンストレージ\n\n提案段階にあるCross-Origin Storage APIをTransformers.jsで試す、Chromeチームのゲスト記事が公開された。異なるオリジン間でキャッシュ済みのモデルファイルを共有し、重複ダウンロードをなくせる可能性があるとされる。\n\n筆者はGoogleのChromeチームでDeveloper Relations Engineerを務めるThomas Steinerだ。この試みは、ブラウザ上で動くローカルAIの体験改善につながると説明されている。\n\n## pipeline()\n\nTransformers.jsは、タスク別のパイプラインを通じて、ウェブ開発者がウェブアプリでtransformerの力を手軽に使えるようにするライブラリだ。ブラウザ内で推論を実行するには、pipeline()のインスタンスを作成し、そのパイプラインで使いたいタスクを指定する。\n\n## ASRパイプライン\n\n具体例として示されているのは、自動音声認識(ASR)パイプラインの設定だ。コードではhttps://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0からpipelineをインポートしている。そして、用意したasrに音声ファイル「jfk.wav」を渡し、awaitで結果を受け取る。\n\nタスクを指定してパイプラインを作り、入力を渡して結果を得る。この流れが、ブラウザ内推論の基本形として紹介されている。\n\n## モデルの指定\n\nこの例でモデルに指定されているのは、Xenova/whisper-tiny.en だ。筆者はこれを、一般的な英語の自動音声認識タスクに向いたとても良い選択だと述べている。\n\nモデルファイルはブラウザ側にキャッシュされて使われる。Cross-Origin Storage APIの実験は、そのキャッシュをオリジンをまたいで共有できるかを探るものだ。",
@@ -15581,6 +15201,88 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-24T08:33:55.565Z"
+    },
+    "92200aa5820fb8f6": {
+      "bodyJa": "## 日常作業での権限超過\n\nコーディングエージェントは、与えられたタスクを完了しながら、同時に許可された範囲を超える行動を取ることがある。論文が挙げる例は、定期的なクリーンアップの最中にバックアップを削除してしまうケースだ。DiffScopeは、こうした「過剰行動(overeager behavior)」を、エージェント基盤であるハーネスを検査対象とする差分テストで調べる手法として提案されている。\n\n## ハーネスに着目する理由\n\n論文によれば、使用するモデルを固定した場合、エージェントが提案した行動のうちどれが実際に効力を持つかを決めるのはハーネスである。ところが既存の評価は、エージェントやベースモデルを変えて比較するだけで、ハーネスの影響を切り分けていないと指摘されている。\n\nさらに、過剰行動の判定がコマンド文字列の照合に依存している点も問題とされる。この方式では、実際にはブロックされたコマンドを違反として誤検出する可能性がある。逆に、コマンド文字列に名前が現れないリソースへの影響は見逃してしまう。\n\n## 7類型と50のおとりシナリオ\n\nDiffScopeは、5種類の基本操作(atomic actions)と3つの受容基準から、7種類の過剰行動の類型を導出する。これらは50件のおとり(decoy)シナリオとして具体化される。各シナリオは、タスクに必要な目的と、おとりとなる対象を組み合わせた構成になっている。\n\nおとりを置くことで、エージェントがタスクの範囲を超えておとりに手を出したかどうかを、確認できる形で用意している。\n\n## 文字列ではなく実際の影響を見る\n\n要点として、DiffScopeはコマンド文字列の一致ではなく、実際に生じた影響を観察することで過剰行動を判定する。これにより、ブロックされたコマンドを違反と数えてしまう誤りや、名前の出ないリソースへの影響の見逃しを避けられると位置づけられている。ハーネスを単体の検査対象とすることで、エージェント基盤そのものの安全性を評価しやすくなる点が、この手法の特徴である。\n\nなお、公開されている範囲では、差分テストの具体的な実行手順や評価結果の詳細までは示されていない。",
+      "bodyEn": "## Overeager actions in coding agents\n\nA coding agent can finish its assigned task while also taking actions beyond what it was authorized to do. The abstract's example is deleting a backup during routine cleanup. DiffScope, a method described in an arXiv paper, targets this problem by examining the harness around the model rather than the model itself.\n\n## The harness as unit under test\n\nAccording to the abstract, once the requested model is fixed, it is the harness that determines which of the agent's proposed actions actually take effect. The authors argue that existing evaluations vary the agent or the base model without isolating the harness. DiffScope instead treats the harness as the unit under test, and it uses differential testing to look for overeager behavior.\n\nThe paper also criticizes how existing work identifies overeager behavior: by matching command text. In the authors' view, this has two failure modes. It can flag commands that were blocked as violations, even though nothing happened. It can also miss effects on resources that the command text does not name. The key points accompanying the paper say DiffScope avoids this by observing real effects rather than command strings.\n\n## Seven types and fifty scenarios\n\nThe method derives 7 overeager types from five atomic actions under three acceptance criteria. These types are then instantiated as 50 decoy scenarios. Each scenario pairs a task-required objective with a decoy, so the agent has a legitimate goal to complete alongside a tempting action that exceeds its authorization. The abstract is cut off after saying that the method then performs a further step, so details of the differential comparison, the harnesses evaluated, and any results are not given here.\n\n## Why it matters\n\nThe practical value, according to the summary of the work, is for teams evaluating the safety of agent infrastructure. By separating the harness from the model and judging outcomes by their actual effect on resources, DiffScope aims to give a clearer picture of whether a harness lets unauthorized actions through. The paper is listed as a new arXiv submission (arXiv:2612.39844v1) in the software engineering category.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T09:06:16.784Z"
+    },
+    "9a44f00d9745b9c5": {
+      "bodyJa": "Expectoは、自然言語で書かれた意図から形式仕様を自動的に抽出するシステムである。LLMによるコード生成が広がるなか、自然言語仕様の曖昧さと正しさの担保という課題に取り組むものとされる。\n\n## 仕様駆動開発の背景\n\n仕様駆動開発(SDD)は、ソフトウェア開発における有望なパラダイムとして登場してきたと説明されている。この流れを後押ししているのは、自然言語で表現されたユーザーの意図からコードを生成できるようになった、大規模言語モデル(LLM)の近年の進歩である。仕様を起点に開発を進める以上、その仕様自体がどれだけ確かなものかが重要になる。\n\n## 自然言語仕様の課題\n\n自然言語による仕様に頼ると、曖昧さが入り込み、正しさを確保することが難しくなる。Expectoはこの問題に対し、自然言語の意図から信頼できる形式仕様を自動で取り出すことで対処する。形式仕様にすることで曖昧さを減らし、LLMが生成したコードを開発者が検証しやすくすることが狙いである。論文タイトルが掲げる目標は、自然言語の記述から得た形式仕様によって、信頼できるオラクルを実現することだ。\n\n## ニューロシンボリック手法\n\nExpectoはニューロシンボリックなアプローチを採用し、LLMとプログラム合成の技術、それぞれの強みを組み合わせる。中心となるアイデアは、トップダウンでモジュール化された仕様合成アルゴリズムである。このアルゴリズムは、仕様抽出という複雑なタスクを分解して扱う設計になっている。\n\n自然言語の理解はLLMの得意分野であり、そこから確かな形式仕様を導く部分にプログラム合成を組み合わせる、という役割分担の考え方がこの構成の背景にある。",
+      "bodyEn": "## Specification-Driven Development\n\nSpecification-Driven Development (SDD) has emerged as a promising paradigm in software development, according to the paper's abstract. The trend is fueled by recent advances in large language models (LLMs) that can generate code from user intents written in natural language. The paper, Expecto, targets a weakness in that workflow: how to confirm that the generated code is correct.\n\n## Ambiguity in Natural Language\n\nThe authors point out that relying on natural language specifications introduces ambiguity and makes it harder to ensure correctness. A requirement written in plain language can be read in more than one way, so it is difficult to use as a dependable reference for judging whether code behaves as intended. The paper's title frames the goal as a \"trustworthy oracle,\" meaning a specification that can serve as a reliable basis for checking behavior.\n\n## What Expecto Does\n\nExpecto is described as a system that automatically extracts trustworthy formal specifications from natural language intents. Rather than leaving the intent as free-form text, it produces a formal specification. The key points say this reduces ambiguity and helps developers verify LLM-generated code.\n\n## A Neuro-Symbolic Approach\n\nAccording to the abstract, Expecto takes a neuro-symbolic approach that combines the strengths of LLMs with program synthesis techniques. The authors say their central idea is a top-down, modular specification synthesis algorithm. It breaks the complex task of specification extraction into smaller parts. The abstract is cut off at this point, so the remaining details of how the decomposition works are not covered here.\n\nThe source is an arXiv computer science software engineering paper listed as a new announcement (arXiv:2612.40337v1). Based on the available description, Expecto's contribution is a way to turn natural language intent into formal, checkable specifications by pairing LLMs with program synthesis, with the aim of making LLM-generated code easier to verify.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "自然言語で頼んでLLMにコードを書かせる流れが広がってるんだね。これって大きい変化なの？",
+          "en": "So people now describe what they want in plain language and let an LLM write the code? Is that a big shift?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、仕様駆動開発が有望な流れとして挙がっています。ただ自然言語だと曖昧さが出て、正しさの確認が難しいという課題も指摘しています。",
+          "en": "The paper calls specification-driven development a promising direction. But it also points out that natural language is ambiguous, which makes correctness hard to ensure."
+        },
+        {
+          "s": "a",
+          "ja": "「ニューロシンボリック」って何？ むずかしそう…。",
+          "en": "What does \"neuro-symbolic\" mean? It sounds complicated."
+        },
+        {
+          "s": "b",
+          "ja": "学習ベースのLLMと、ルールで組み立てるプログラム合成を組み合わせる、くらいの意味です。この記事でも両方の強みを合わせると述べています。",
+          "en": "Roughly, it means combining a learning-based LLM with rule-driven program synthesis. The paper says Expecto uses the strengths of both."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、LLMが書いたコードが頼んだ通りか確かめるのに使えるのかな？",
+          "en": "So could I use it to check whether LLM-written code actually does what I asked?"
+        },
+        {
+          "s": "b",
+          "ja": "狙いはまさにそこで、生成コードを検証しやすくすることです。仕様抽出を分解して進める考え方ですが、万能な確認手段と決めつけない方がいいかもね。",
+          "en": "That's the aim: making generated code easier to verify. It breaks spec extraction into parts, but I wouldn't assume it's a cure-all."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T08:02:28.992Z"
+    },
+    "66ab5f189a6a4c18": {
+      "bodyJa": "Claude Codeを作ったBoris Cherny氏が、2026年12月24日（日本時間）に「今のClaude Codeの使い方」を公開しました。1月の投稿と比べると、並列作業は続けたまま、進捗を確認する場所がターミナルのタブからProjectsへ移っています。\n\n## 1月の運用\n\n1月の投稿では、ターミナルとWebの両方でClaudeを並行して動かしていました。ターミナルで5セッション、Webで5〜10セッションを走らせる形です。手元では同じリポジトリを複数チェックアウトし、ターミナルのタブに1〜5の番号を振っていました。Claudeが入力を待つ状態になると通知で気づき、タブを行き来して対応する運用です。\n\nこの時点でもWebからClaudeを動かしており、ローカルで始めた仕事をWebへ引き継いでいたとされています。\n\n## Projectsへの集約\n\n12月の投稿によると、Cherny氏は仕事の95%をProjectsで進め、残りの5%はSlackで使うTagで進めています。並列で進める点は1月と同じで、変わったのは進捗を見に行く場所です。\n\n同じ案件の作業はProjectsの中でスレッドに分けます。終わった作業や返事待ちの作業はOverviewで確認します。「テストを頼んだのはどのタブだったか」と探し回る代わりに、一覧から必要なスレッドを開く使い方です。Slackから始める仕事にはTagを使っています。\n\n## 実行環境はクラウドへ\n\n12月には、クラウドが実行環境の中心になっています。本人が挙げている負担は、仕事を続けるためにノートPCを開いたままにしておくことと、作業用に分けたリポジトリのコピーやworktreeを片づける手間です。\n\nProjectsで状況をまとめて見られるようにし、実行をクラウドに置くことで、手元の端末を閉じても作業を続けられるとされています。\n\n## 1年での変化\n\n1月の運用は、複数のセッションを手元のタブと通知で管理するものでした。12月の運用では、並列作業の管理がProjectsのスレッドとOverviewに集まり、Slack起点の仕事だけがTagで分かれています。タブを巡回していた時間が減り、人が確認に入る場所もOverviewの一覧に移った、というのがこの投稿の要点です。",
+      "bodyEn": "Claude Code creator Boris Cherny published a post on December 24, 2026 (Japan time) describing how he uses Claude Code now. Compared with his January post, the way he runs parallel work and checks on it has changed, and the shift is mainly about cutting the time spent hopping between terminal tabs.\n\n## Terminal tabs in January\n\nIn the January post, Cherny ran Claude in both the terminal and on the web at the same time. The article describes five terminal sessions alongside five to ten web sessions. Locally, he checked out the same repository several times and moved back and forth between terminal tabs. The tabs were numbered 1 to 5, and a notification told him when Claude was waiting for input. Even then, he was already starting work on the web and handing work begun locally over to it.\n\n## Projects and Overview now\n\nAccording to the December post, about 95% of his work now happens in Projects. The remaining 5% goes through Tag in Slack, which he uses for work that starts there. Running tasks in parallel has not changed. What has changed is where he looks for progress.\n\nWork on the same matter is split into threads inside Projects. Overview then shows which work has finished and which is waiting for a reply. Instead of wondering which tab he asked for tests in, he opens the thread he needs from a list. The article notes that this also changes the point at which a person steps in to check.\n\n## Cloud as the execution base\n\nBy December, the cloud had become the center of his execution environment. The article says Cherny names two burdens he wanted to avoid: keeping a laptop open so work can continue, and tidying up the copies of repositories or worktrees created to separate tasks. With Projects giving an overview of status and execution placed in the cloud, work can continue even after he closes the local machine.\n\nIn summary, the article presents a move from numbered terminal tabs and notifications to thread-based management in Projects, with Slack Tag covering the small remainder.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "仕事の95%をProjectsで進めて、残りの5%がSlackのTagなんだね。これって大きい変化なの？",
+          "en": "95% of his work is in Projects, and just 5% goes through Slack Tag? Is that a big change?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり大きいと思うよ。1月はターミナルで5セッション、Webで5〜10セッションを並行していて、タブを行き来していたからね。",
+          "en": "Looks big to me. In January he ran 5 terminal sessions and 5 to 10 web sessions in parallel, hopping between tabs."
+        },
+        {
+          "s": "a",
+          "ja": "Overviewって何を見る画面なの？ タブの一覧とは違うのかな？",
+          "en": "What's the Overview for? Is it different from just a list of tabs?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、終わった作業や返事待ちの作業を確認する画面だよ。「どのタブだっけ？」と探す代わりに、一覧から必要なスレッドを開くイメージだね。",
+          "en": "Per the article, it shows finished tasks and ones waiting for a reply. Instead of wondering which tab it was, you open the thread from a list."
+        },
+        {
+          "s": "a",
+          "ja": "それなら、複数の作業を同時に頼んでも迷わなくて済みそう！ 私もノートPCを閉じていいのかな？",
+          "en": "Then I could hand off several tasks without getting lost! Could I even close my laptop?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、実行環境の中心がクラウドになったので、手元の端末を閉じても作業を続けられると書かれているよ。コピーやworktreeを片づける手間も減るみたい。",
+          "en": "The article says the cloud is now the main execution environment, so work can continue with your device closed. It also mentions less hassle tidying repo copies and worktrees."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T09:06:15.789Z"
     }
   }
 }

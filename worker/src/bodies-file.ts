@@ -16,6 +16,7 @@ import {
   hasMaterialBodyGroundingConflict,
   hasSufficientBodySourceGrounding,
 } from "../../harness/pipeline/source-grounding.ts";
+import { stripUndecodableChars, stripUndecodableDeep } from "../../harness/pipeline/stored-text.ts";
 import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
 import type { NormalizedEntry } from "../../harness/types.ts";
 import { validateArticleChat, type ArticleChatTurn } from "./article-chat.ts";
@@ -422,6 +423,14 @@ export interface MergeBodiesResult {
   changed: boolean;
 }
 
+/** `body` with undecodable characters removed from its prose; clean input is returned as is. */
+function withoutUndecodableBodyText(body: NewBody): NewBody {
+  const bodyJa = stripUndecodableChars(body.bodyJa);
+  const bodyEn = stripUndecodableChars(body.bodyEn);
+  if (bodyJa === body.bodyJa && bodyEn === body.bodyEn) return body;
+  return { ...body, bodyJa: bodyJa.trim(), bodyEn: bodyEn.trim() };
+}
+
 /**
  * Merge newly generated bodies into the existing payload and prune bodies whose
  * entry id is no longer live (keeps bodies.json bounded to the live index).
@@ -440,9 +449,15 @@ export function mergeBodies(
   const bodies: Record<string, BodyRecord> = { ...existing.bodies };
   let added = 0;
 
-  for (const nb of newBodies) {
+  for (const incoming of newBodies) {
+    // A body or chat from the `b:` cache is new text on its way into the
+    // shards: U+FFFD and lone surrogates are removed here (stored-text.ts), and
+    // the cleaned text is what isRealBody and validateArticleChat judge.
+    // Records already in `existing` are not touched.
+    const nb = withoutUndecodableBodyText(incoming);
     if (!isRealBody(nb)) continue;
-    const chat = bodyCacheChatForPublisher(nb, DEPLOYED_PUBLISHER_FINGERPRINT) ?? undefined;
+    const cachedChat = bodyCacheChatForPublisher(nb, DEPLOYED_PUBLISHER_FINGERPRINT);
+    const chat = (cachedChat && validateArticleChat(stripUndecodableDeep(cachedChat))) ?? undefined;
     const existingRecord = bodies[nb.id];
     if (existingRecord && isRealBody(existingRecord)) {
       // Don't overwrite a real body — but DO graft a chat it doesn't have yet.

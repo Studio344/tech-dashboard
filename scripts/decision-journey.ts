@@ -896,32 +896,24 @@ function journeyStepDefinitions(
           };
         }
 
-        // Summary-pending entries no longer receive a thin /e/[id]/ detail
-        // route (detail-addressability.ts). The honest recovery is the card
-        // itself: it must link straight to the original source in a new tab
-        // and expose no internal detail link. Assert by attributes without
-        // navigating, so the journey never leaves the site under test.
+        // Summary-pending entries have a (noindex) /e/[id]/ route since
+        // 2026-12-25 (detail-addressability.ts): a card must never send the
+        // reader off the site. The pending card's title has to link to its
+        // own in-site page, in the same tab. Assert by attributes without
+        // navigating; the page itself is covered by smoke.spec.ts.
         const pendingCard = pendingCards.first();
-        const internalLinkCount = await pendingCard
-          .locator('a[href^="/e/"]')
-          .count();
-        if (internalLinkCount > 0) {
+        const entryId = await pendingCard.getAttribute("data-entry-id");
+        const titleLink = pendingCard.locator("h3.title > a").first();
+        const detailHref = await titleLink.getAttribute("href");
+        if (!entryId || detailHref !== `/e/${entryId}/`) {
           throw new Error(
-            "Pending card exposes an internal detail link; summary-pending entries must route to the source",
+            `Pending card title link must be its in-site detail page /e/${entryId}/, got: ${detailHref}`,
           );
         }
-        const sourceLink = pendingCard.locator("h3.title > a").first();
-        const sourceHref = await sourceLink.getAttribute("href");
-        if (!sourceHref || sourceHref.startsWith("/")) {
+        const detailTarget = await titleLink.getAttribute("target");
+        if (detailTarget !== null) {
           throw new Error(
-            `Pending card title link must be an external source URL, got: ${sourceHref}`,
-          );
-        }
-        const sourceTarget = await sourceLink.getAttribute("target");
-        const sourceRel = (await sourceLink.getAttribute("rel")) ?? "";
-        if (sourceTarget !== "_blank" || !sourceRel.includes("nofollow")) {
-          throw new Error(
-            `Pending card source link must open in a new tab with nofollow rel (target=${sourceTarget}, rel=${sourceRel})`,
+            `Pending card title link must open in the same tab (target=${detailTarget})`,
           );
         }
         return {
@@ -929,7 +921,7 @@ function journeyStepDefinitions(
           evidence: {
             corpusState: outcome.corpusState,
             pendingCardCount: pendingCount,
-            sourceHref,
+            detailHref,
             sourceExcerptVisible: await pendingCard
               .locator("[data-source-excerpt]")
               .isVisible()

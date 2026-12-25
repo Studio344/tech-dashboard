@@ -15,7 +15,8 @@ export interface EntryDestinationInput {
    * Build-time publication-gate decision. Carried for shape-compatibility with
    * gated collections; the destination no longer reads it — a held entry still
    * has a built (noindex) /e/ route, so its card links in-site like any other.
-   * Only summary-less and cold/dropped entries link out to the source.
+   * So does a summary-pending entry. Only dropped entries (removed content,
+   * no route) link out to the source.
    */
   publicationHold?: boolean;
   source?: string;

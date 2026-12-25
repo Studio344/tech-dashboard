@@ -398,6 +398,15 @@ const disclosureScopeEn = summaryAbsent
       : " Only the English summary is currently available.";
 const generationDisclosureJa = `${showsBody ? "AI 生成の要約と解説（解説は要約と収集メタデータに基づく）" : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
 const generationDisclosureEn = `${showsBody ? "AI-generated summary and explainer (the latter based on the summaries and collected metadata)" : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
+// A summary-pending page has nothing AI-generated on it yet, so the usual
+// "AI-generated summary" note would be false there. It still gets the one
+// disclosure every detail page carries, worded for what is actually shown: the
+// title and, when one was collected, a quoted source excerpt.
+const disclosureState = summaryAbsent && !showsBody ? "summary-pending" : "generated";
+const pendingDisclosureJa = `このページに AI 生成の要約・解説はまだありません。表示しているのは${sourceExcerpt ? "タイトルと収集元の抜粋" : "タイトルだけ"}で、元記事全文の転載・翻訳ではありません。内容は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
+const pendingDisclosureEn = `This page has no AI-generated summary or explainer yet. It shows ${sourceExcerpt ? "the title and an excerpt from the source" : "only the title"}, not a copy or translation of the full source article. Check the content at the original source (${sourceHost(sourceUrl)}).`;
+const disclosureJa = disclosureState === "summary-pending" ? pendingDisclosureJa : generationDisclosureJa;
+const disclosureEn = disclosureState === "summary-pending" ? pendingDisclosureEn : generationDisclosureEn;
 
 function fmtDate(iso: string): string {
   try {
@@ -763,16 +772,15 @@ const jsonLd = buildArticleJsonLd({
           </section>
         )}
 
-        {(!summaryAbsent || showsBody) && (
-          <p
-            class="ed-disclaim"
-            data-generation-scope={summaryAbsent ? undefined : summaryLanguageScope}
-            data-body-source={showsBody ? "summary-and-collection-metadata" : undefined}
-          >
-            <span class="i18n-ja">{generationDisclosureJa}</span>
-            <span class="i18n-en" lang="en">{generationDisclosureEn}</span>
-          </p>
-        )}
+        <p
+          class="ed-disclaim"
+          data-disclosure-state={disclosureState}
+          data-generation-scope={summaryAbsent ? undefined : summaryLanguageScope}
+          data-body-source={showsBody ? "summary-and-collection-metadata" : undefined}
+        >
+          <span class="i18n-ja">{disclosureJa}</span>
+          <span class="i18n-en" lang="en">{disclosureEn}</span>
+        </p>
 
         {/* Contents, folded, for widths where the right rail (and its TOC)
             is hidden (<=1180px; CSS shows it only there). Same items as the
@@ -1118,7 +1126,11 @@ const jsonLd = buildArticleJsonLd({
         誤クリックを誘発する配置になるため (AdSense の配置ポリシー)。
         slot ID 未設定の間は何も描画されない。
       */}
-      <AdSlot slot={ADSENSE_SLOT_ARTICLE_BOTTOM} placement="article-bottom" />
+      {/* No ad on a summary-pending page: it carries only the title and the
+          source excerpt until the summary lands (low-value-content policy). */}
+      {!summaryAbsent && (
+        <AdSlot slot={ADSENSE_SLOT_ARTICLE_BOTTOM} placement="article-bottom" />
+      )}
 
       {/* PREV / NEXT */}
       {(prev || next) && (

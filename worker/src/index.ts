@@ -30,6 +30,7 @@ import {
   hasSufficientSourceGrounding,
 } from "../../harness/pipeline/source-grounding.ts";
 import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
+import { summarizeEditorialReadiness } from "../../harness/pipeline/editorial-readiness.ts";
 import { applyDeterministicContentFallback } from "./content-fallback.ts";
 import { indexSizeWarning, toPublishedIndexEntry } from "./index-payload.ts";
 import { selectIndexEntries } from "./source-selection.ts";
@@ -1951,6 +1952,20 @@ export async function runHarness(
     `[worker] article excerpt body batch: pinned=${bodyBound.bodyBatchIds.length}`
       + ` fetched=${excerptStats.prioritized} enqueued=${excerptBodyBatchEnqueued}`,
   );
+  // Publication gate, shadow stage (docs/09-editorial-quality-plan.md): report
+  // what is in place for each article and what a summary gate would withhold.
+  // Nothing is withheld on these numbers.
+  const editorialReadiness = summarizeEditorialReadiness(finalEntries, {
+    isBaselineEntry: (entry) => priorUrlKeys.has(entryUrlKey(entry)),
+    bodyIds: bodiesPresentSet(bodyPipeline.payload),
+  });
+  console.log(
+    `[worker] editorial readiness (shadow): new=${editorialReadiness.newEntries.total}`
+      + ` newSummaryReady=${editorialReadiness.newEntries.summaryReady}`
+      + ` heldNew=${editorialReadiness.gateShadow.heldNewEntries}`
+      + ` heldNewWithoutGrounding=${editorialReadiness.gateShadow.heldNewEntriesWithoutGrounding}`
+      + ` complete=${editorialReadiness.all.complete}/${editorialReadiness.all.total}`,
+  );
   const health = {
     lastRunAt: new Date().toISOString(),
     batchIndex: batchIndex + 1,
@@ -1964,6 +1979,7 @@ export async function runHarness(
     bodyFallbacks,
     fallbackTotal,
     fallbackPercent,
+    editorialReadiness,
     kvLookupCap: KV_LOOKUP_CAP,
     kvLookupCount: needsKvLookup.length,
     queueMode,

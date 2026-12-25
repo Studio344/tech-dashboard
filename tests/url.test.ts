@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dedupeByUrl } from "../harness/pipeline/dedupe.ts";
-import { canonicalUrlKey, normalizeMediaUrl } from "../harness/pipeline/url.ts";
+import { canonicalPathKey, canonicalUrlKey, normalizeMediaUrl } from "../harness/pipeline/url.ts";
 import type { NormalizedEntry } from "../harness/types.ts";
 
 function entry(overrides: Partial<NormalizedEntry>): NormalizedEntry {
@@ -56,6 +56,18 @@ describe("canonical URL authorities", () => {
     expect(canonicalUrlKey("https://example.com:443/article")).toBe(
       "example.com/article",
     );
+  });
+});
+
+describe("canonical path without the host", () => {
+  it.each([
+    ["https://blog.github.com/changelog/2026-11-30-example/", "/changelog/2026-11-30-example"],
+    ["https://www.example.com:8443/list/?b=2&utm_source=rss&a=1#top", "/list?a=1&b=2"],
+    ["https://www.youtube.com/watch?v=abc123&t=10", "/watch?v=abc123"],
+    ["https://example.com/", null],
+    ["not a url", null],
+  ])("%s -> %s", (url, expected) => {
+    expect(canonicalPathKey(url)).toBe(expected);
   });
 });
 

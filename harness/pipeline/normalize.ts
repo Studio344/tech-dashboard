@@ -19,8 +19,9 @@ import { classifyReleaseTitleSignal } from "../../web/src/lib/release-signal.ts"
 import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { normalizeTags } from "./tag.ts";
 
-function sha256Short(input: string): string {
-  return createHash("sha256").update(input).digest("hex").slice(0, 16);
+/** The id (/e/<id>/) of the row a source creates for a URL. */
+export function entryIdFor(sourceId: string, url: string): string {
+  return createHash("sha256").update(`${sourceId}::${url}`).digest("hex").slice(0, 16);
 }
 
 /** Crude but effective: treat entries as Japanese if >10% of signal chars are CJK. */
@@ -382,7 +383,7 @@ export function normalize(
   source: SourceDefinition,
   collectedAt: string,
 ): NormalizedEntry {
-  const id = sha256Short(`${source.id}::${raw.url}`);
+  const id = entryIdFor(source.id, raw.url);
   const decoratedTitle = decorateReleaseTitle(raw.title, source);
   const decoratedRaw: RawEntry = decoratedTitle === raw.title ? raw : { ...raw, title: decoratedTitle };
   raw = decoratedRaw;

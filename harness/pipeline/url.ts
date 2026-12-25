@@ -106,3 +106,11 @@ export function canonicalUrlKey(rawUrl: string): string | null {
     return null;
   }
 }
+
+/**
+ * canonicalUrlKey without its host: the part of a post's URL that survives a
+ * move to a new domain. null for a bare host, whose path identifies nothing.
+ */
+export function canonicalPathKey(rawUrl: string): string | null {
+  return canonicalUrlKey(rawUrl)?.match(/\/.+/)?.[0] ?? null;
+}

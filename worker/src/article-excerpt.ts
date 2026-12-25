@@ -99,6 +99,10 @@ const SENTENCE_PUNCTUATION_RE = /[。．.!！?？]/;
 /** Sponsor, consent, and account chrome that survives the structural strip. */
 const BOILERPLATE_LINE_RE =
   /^(?:sponsored by|advertisement|advertising|cookie|we use cookies|subscribe|sign in|sign up|log in|share this|related (?:posts|articles)|read more)\b/i;
+/** Pages inside GitHub's own UI; github.blog and docs.github.com are ordinary sites. */
+const GITHUB_PAGE_RE = /^https?:\/\/(?:www\.|gist\.)?github\.com\//i;
+/** GitHub puts the author's Markdown (release notes, README, issue text) in this class. */
+const GITHUB_AUTHOR_TEXT_CLASS = "markdown-body";
 
 function isProseLine(line: string): boolean {
   if (line.length < MIN_LINE_CHARS) return false;
@@ -120,6 +124,30 @@ function roleMain(html: string): string[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) !== null) out.push(m[2] ?? "");
   return out;
+}
+
+/**
+ * Inner HTML of the first element carrying `className`, up to its own closing
+ * tag (nested elements of the same kind are counted), or "" when there is no
+ * such element or it never closes.
+ */
+function firstElementWithClass(html: string, className: string): string {
+  const openTag = /<([a-z][a-z0-9-]*)\b[^>]*\sclass=(?:"([^"]*)"|'([^']*)')[^>]*>/gi;
+  let open: RegExpExecArray | null;
+  while ((open = openTag.exec(html)) !== null) {
+    if (!(open[2] ?? open[3] ?? "").split(/\s+/).includes(className)) continue;
+    const start = openTag.lastIndex;
+    const sameTag = new RegExp(`<(/?)${open[1]}\\b[^>]*>`, "gi");
+    sameTag.lastIndex = start;
+    let depth = 1;
+    let tag: RegExpExecArray | null;
+    while ((tag = sameTag.exec(html)) !== null) {
+      depth += tag[1] ? -1 : 1;
+      if (depth === 0) return html.slice(start, tag.index);
+    }
+    return "";
+  }
+  return "";
 }
 
 function proseFromFragment(fragment: string): string {
@@ -145,10 +173,20 @@ function metaDescription(html: string): string {
  * prose (login walls, JS-only shells, link farms). Candidate regions in
  * priority order: <article>, <main>, [role=main], <body>; the longest prose
  * wins so a page with a stub <article> teaser still yields its real body.
+ *
+ * On GitHub (`pageUrl`) that rule stored GitHub's own UI as the excerpt: hidden
+ * session banners ("You signed in with another tab or window"), load errors and
+ * signature tooltips sit in <body> next to the author's text, and the page
+ * description is the repository tagline or a sign-up invitation. There only the
+ * author's own container counts; without it the feed text is the better source.
  */
-export function extractArticleText(html: string): string {
+export function extractArticleText(html: string, pageUrl = ""): string {
   if (typeof html !== "string" || html.length === 0) return "";
   const stripped = html.replace(COMMENT_RE, "").replace(DROP_SUBTREE_RE, " ");
+  if (GITHUB_PAGE_RE.test(pageUrl)) {
+    const prose = proseFromFragment(firstElementWithClass(stripped, GITHUB_AUTHOR_TEXT_CLASS));
+    return prose.length >= MIN_ARTICLE_TEXT_CHARS ? prose : "";
+  }
   const candidates = [
     ...innerHtml(stripped, "article"),
     ...innerHtml(stripped, "main"),
@@ -215,7 +253,7 @@ export async function fetchArticleExcerpt(
     const type = res.headers.get("content-type") ?? "";
     if (type && !/text\/html|application\/xhtml/i.test(type)) return null;
     const html = (await res.text()).slice(0, MAX_ARTICLE_HTML_BYTES);
-    const text = extractArticleText(html);
+    const text = extractArticleText(html, res.url || url);
     return text ? capExcerpt(text) : null;
   } catch {
     return null;

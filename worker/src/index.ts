@@ -8,7 +8,7 @@
  */
 import { listSources } from "../../harness/registry.ts";
 import { mergeEntryEnrichment, withEstablishedIdentity } from "../../harness/pipeline/entry-merge.ts";
-import { normalize, restampEntryFromSource } from "../../harness/pipeline/normalize.ts";
+import { entryIdFor, normalize, restampEntryFromSource } from "../../harness/pipeline/normalize.ts";
 import {
   evaluateKeywordFilter,
   keywordFilterEntryFromNormalized,
@@ -29,7 +29,7 @@ import {
   hasSufficientBodySourceGrounding,
   hasSufficientSourceGrounding,
 } from "../../harness/pipeline/source-grounding.ts";
-import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
+import { canonicalPathKey, canonicalUrlKey } from "../../harness/pipeline/url.ts";
 import { applyDeterministicContentFallback } from "./content-fallback.ts";
 import { selectIndexEntries } from "./source-selection.ts";
 import {
@@ -441,6 +441,25 @@ export function applyCurrentSourceRules(
   return entryPassesCurrentSourceFilter(restamped, sourceDef) ? restamped : null;
 }
 
+/**
+ * What a post keeps when its site moves to a new domain: path, publication time
+ * and title. All three must match, so two articles never share a key.
+ */
+function movedPostKey(entry: NormalizedEntry): string | null {
+  const path = canonicalPathKey(entry.url);
+  return path && JSON.stringify([path, entry.publishedAt, entry.title]);
+}
+
+/**
+ * Merge this run's rows into the published ones, one row per URL.
+ *
+ * A fresh row whose URL is new but whose post is already published under the
+ * site's former domain (github.blog -> blog.github.com, 2026-12-01: 13 articles
+ * stored twice) is handled as if the feed still served the published URL. That
+ * URL has to stay, because the archive, the body files and the summary/body KV
+ * caches are keyed by it. Rows that are already stored are never merged with
+ * each other here: that would delete published pages.
+ */
 export function mergeFreshAndPriorEntries(
   fresh: readonly NormalizedEntry[],
   priorEntries: readonly NormalizedEntry[],
@@ -451,8 +470,17 @@ export function mergeFreshAndPriorEntries(
     .map((entry) => applyCurrentSourceRules(entry, sourceDefMap.get(entry.source), referenceAt))
     .filter((entry): entry is NormalizedEntry => entry !== null);
   const byUrl = new Map<string, NormalizedEntry>();
-  for (const entry of filteredPrior) setPreferredEntry(byUrl, entry, sourceDefMap, referenceAt);
-  for (const entry of fresh) setPreferredEntry(byUrl, entry, sourceDefMap, referenceAt);
+  const urlByPost = new Map<string, string>();
+  const add = (entry: NormalizedEntry): void => {
+    setPreferredEntry(byUrl, entry, sourceDefMap, referenceAt);
+    const post = movedPostKey(entry);
+    if (post && !urlByPost.has(post)) urlByPost.set(post, entry.url);
+  };
+  for (const entry of filteredPrior) add(entry);
+  for (const entry of fresh) {
+    const url = byUrl.has(entryUrlKey(entry)) ? undefined : urlByPost.get(movedPostKey(entry) ?? "");
+    add(url ? { ...entry, id: entryIdFor(entry.source, url), url } : entry);
+  }
   return {
     entries: [...byUrl.values()],
     filteredPriorCount: priorEntries.length - filteredPrior.length,

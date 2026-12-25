@@ -97,6 +97,67 @@ describe("extractArticleText", () => {
   });
 });
 
+/**
+ * GitHub's own UI around the author's text, copied from real release pages
+ * (2026-12-25): hidden session banners, load errors, signature and
+ * immutable-release tooltips, and a page description that is the repository
+ * tagline plus a sign-up invitation.
+ */
+function githubPage(authorHtml: string): string {
+  return page(
+    `<div hidden="hidden" data-view-component="true" class="js-stale-session-flash stale-session-flash flash flash-warn flash-full">
+       <span class="js-stale-session-flash-signed-in" hidden>You signed in with another tab or window. <a class="Link--inTextBlock" href="">Reload</a> to refresh your session.</span>
+       <span class="js-stale-session-flash-signed-out" hidden>You signed out in another tab or window. <a class="Link--inTextBlock" href="">Reload</a> to refresh your session.</span>
+       <span class="js-stale-session-flash-switched" hidden>You switched accounts on another tab or window. <a class="Link--inTextBlock" href="">Reload</a> to refresh your session.</span>
+     </div>
+     <main id="js-repo-pjax-container">
+       <div data-show-on-forbidden-error hidden><p>There was an error while loading. <a href="">Please reload this page</a>.</p></div>
+       <span>Immutable <span class="sr-only">release. Only release title and notes can be modified.</span></span>
+       <details class="dropdown-signed-commit"><div>This commit was created on GitHub.com and signed with GitHub’s <strong>verified signature</strong>.</div></details>
+       ${authorHtml}
+     </main>
+     <div id="ajax-error-message" class="ajax-error-message flash flash-error" hidden>You can’t perform that action at this time.</div>`,
+    `<meta name="description" content="The agent engineering platform. Contribute to langchain-ai/langchain development by creating an account on GitHub.">`,
+  );
+}
+
+const RELEASE_URL = "https://github.com/example/project/releases/tag/v1.2.3";
+const NOTES = [
+  "openai: buffer streamed Responses API text and reasoning by item by @octocat in #20733",
+  "parsers: preserve explicit tool calls to undeclared tools across retries by @octocat in #20728",
+  "integration: skip missing device errors on Windows hosts without a supported GPU by @octocat in #20778",
+];
+const releaseNotes = (items: readonly string[]) =>
+  `<div data-pjax="true" data-test-selector="body-content" class="markdown-body tmp-my-3"><h2>What's Changed</h2>
+     <ul>${items.map((item) => `<li>${item}</li>`).join("\n")}</ul></div>`;
+
+describe("extractArticleText on GitHub pages", () => {
+  it("returns only the release notes, none of GitHub's own UI", () => {
+    expect(extractArticleText(githubPage(releaseNotes(NOTES)), RELEASE_URL)).toBe(NOTES.join(" "));
+  });
+
+  it("reads to the end of the author's container when it nests elements of its own kind", () => {
+    const [first, second, last] = NOTES;
+    const readme = `<div class="markdown-body entry-content"><p>${first}</p>
+      <div class="highlight"><div><p>${second}</p></div></div><p>${last}</p></div>`;
+    expect(extractArticleText(githubPage(readme), "https://github.com/example/project")).toBe(NOTES.join(" "));
+  });
+
+  it.each([
+    ["the release notes are too thin", releaseNotes(["Bug fixes and small improvements to the installer."])],
+    ["the page has no author text", `<div class="Box"><p>${PARA}</p></div>`],
+    ["the author's container never closes", `<div class="markdown-body"><p>${NOTES.join("</p><p>")}</p>`],
+    ["only a look-alike class is present", `<div class="js-markdown-body-preview">${PROSE}</div>`],
+  ])("returns nothing when %s, never the UI or the repository tagline", (_reason, authorHtml) => {
+    expect(extractArticleText(githubPage(authorHtml), RELEASE_URL)).toBe("");
+  });
+
+  it("leaves other sites on the generic rule even when they use the same class name", () => {
+    const html = page(`<main><p>${NOTES[0]}</p><div class="markdown-body">${PROSE}</div></main>`);
+    expect(extractArticleText(html, "https://example.com/guide")).toContain(NOTES[0]);
+  });
+});
+
 describe("capExcerpt", () => {
   it("keeps short text, and cuts long text on a sentence boundary near the cap", () => {
     expect(capExcerpt("  a  b ")).toBe("a b");
@@ -131,6 +192,13 @@ describe("fetchArticleExcerpt", () => {
     }) as unknown as typeof fetch;
     expect(await fetchArticleExcerpt("https://example.com/a", { fetchImpl: boom })).toBeNull();
     expect(await fetchArticleExcerpt("ftp://example.com/a", { fetchImpl })).toBeNull();
+  });
+
+  it("applies the GitHub rule to the page a redirect lands on", async () => {
+    const landed = htmlResponse(githubPage(releaseNotes(NOTES)));
+    Object.defineProperty(landed, "url", { value: RELEASE_URL });
+    const fetchImpl = (async () => landed) as unknown as typeof fetch;
+    expect(await fetchArticleExcerpt("https://short.example/r", { fetchImpl })).toBe(NOTES.join(" "));
   });
 
   it("aborts on timeout and reports null instead of hanging", async () => {
@@ -213,6 +281,17 @@ describe("enrichThinExcerpts", () => {
     expect(other.excerptOrigin).toBe("article-unavailable");
     expect(other.feedSnippet).toBeUndefined();
     expect(other.contentSnippet).toBe("Another feed text.");
+  });
+
+  it("keeps the feed text of a GitHub release whose page adds nothing but GitHub's own UI", async () => {
+    const thinNotes = "Bug fixes and small improvements to the installer.";
+    const fetchImpl = (async () => htmlResponse(githubPage(releaseNotes([thinNotes])))) as unknown as typeof fetch;
+    const release = entry({ id: "release", source: "ollama-releases", url: RELEASE_URL, contentSnippet: thinNotes });
+    const stats = await enrichThinExcerpts([release], { fetchImpl, cap: 5, isPrior: () => false });
+    expect(stats).toMatchObject({ attempted: 1, enriched: 0, unavailable: 1 });
+    expect(release.contentSnippet).toBe(thinNotes);
+    expect(release.excerptOrigin).toBe("article-unavailable");
+    expect(release.feedSnippet).toBeUndefined();
   });
 
   it("enriches body-bound entries first (rank asc, newest first), before this run's new entries", async () => {

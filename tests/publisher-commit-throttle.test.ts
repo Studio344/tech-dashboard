@@ -691,6 +691,59 @@ describe("finished summaries reach main with the next data commit", () => {
     expect(main.index().health.summaryQueueBacklog).toBe(0);
   });
 
+  // docs/09-editorial-quality-plan.md: the summary gate is measured, not enforced.
+  it("reports what a summary gate would hold while still publishing every entry", async () => {
+    interface Bucket { total: number; summaryReady: number; bodyReady: number; imageReady: number; complete: number }
+    const readiness = () => (main.index().health as unknown as {
+      editorialReadiness: {
+        stage: string;
+        all: Bucket;
+        newEntries: Bucket;
+        gateShadow: {
+          heldNewEntries: number;
+          heldNewEntriesWithoutGrounding: number;
+          publishedWithoutSummary: number;
+          publishedWithoutSummaryAndGrounding: number;
+        };
+        summaryJaMedianChars: number | null;
+      };
+    }).editorialReadiness;
+
+    expect((await runAndSummarize(0)).changed).toBe(true);
+    // Shadow stage: entries without a summary are on main exactly as before.
+    expect(main.index().entries).toHaveLength(burst.length);
+    expect(mergedCount()).toBe(0);
+    expect(readiness()).toMatchObject({
+      stage: "shadow",
+      all: { total: burst.length, summaryReady: 0, bodyReady: 0, complete: 0 },
+      newEntries: { total: burst.length, summaryReady: 0 },
+      gateShadow: {
+        heldNewEntries: burst.length,
+        heldNewEntriesWithoutGrounding: 0,
+        publishedWithoutSummary: 0,
+        publishedWithoutSummaryAndGrounding: 0,
+      },
+      summaryJaMedianChars: null,
+    });
+
+    expect((await runAndSummarize(HOUR)).changed).toBe(false);
+    expect((await runAndSummarize(3 * HOUR)).changed).toBe(true);
+    expect(mergedCount()).toBe(burst.length);
+    expect(readiness()).toMatchObject({
+      stage: "shadow",
+      all: { total: burst.length, summaryReady: burst.length },
+      // Every entry was already on main, so the gate has nothing new to hold.
+      newEntries: { total: 0, summaryReady: 0 },
+      gateShadow: {
+        heldNewEntries: 0,
+        heldNewEntriesWithoutGrounding: 0,
+        publishedWithoutSummary: 0,
+        publishedWithoutSummaryAndGrounding: 0,
+      },
+      summaryJaMedianChars: FINISHED_SUMMARY.summaryJa.length,
+    });
+  });
+
   it("never sends a job for a summary that is already finished", async () => {
     const jobsPerRun: number[] = [];
     for (const hours of [0, 1, 2, 3, 4]) {

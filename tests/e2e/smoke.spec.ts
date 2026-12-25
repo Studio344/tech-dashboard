@@ -3620,18 +3620,47 @@ test.describe("TECH Dashboard smoke", () => {
       await expect(cardExcerpt).toHaveAttribute("data-excerpt-scope", "source");
       await expect(cardExcerpt).toContainText("AI 要約ではありません");
     }
-    // Summary-pending entries no longer receive a thin /e/[id]/ detail route
-    // (detail-addressability.ts): the honest recovery is routing the reader
-    // straight to the original source in a new tab.
-    await expect(
-      pendingCard.locator('a[href^="/e/"]'),
-      "pending cards must not expose an internal detail link",
-    ).toHaveCount(0);
-    const sourceLink = pendingCard.locator("h3.title > a").first();
-    await expect(sourceLink).toHaveAttribute("href", /^(?!\/).+/);
-    await expect(sourceLink).toHaveAttribute("target", "_blank");
-    await expect(sourceLink).toHaveAttribute("rel", "noopener noreferrer nofollow");
-    await expect(pendingCard).toHaveAttribute("data-detail-destination", "source");
+    // Regression (2026-12-25): a summary-pending card used to open the
+    // original source in a new tab, so "some cards leave the site". Every
+    // card now lands on its in-site page; the pending page is noindex, shows
+    // the pending state, carries no ad slot, and keeps the source one
+    // explicit click away.
+    const entryId = requirePresent(
+      await pendingCard.getAttribute("data-entry-id"),
+      "pending card exposes its entry id",
+    );
+    const titleLink = pendingCard.locator("h3.title > a").first();
+    await expect(titleLink).toHaveAttribute("href", `/e/${entryId}/`);
+    await expect(titleLink).not.toHaveAttribute("target", /.*/);
+    await expect(titleLink.locator("[data-external-link-hint]")).toHaveCount(0);
+    await expect(pendingCard).toHaveAttribute("data-detail-destination", "internal");
+
+    const response = await page.goto(`/e/${entryId}/`);
+    expect(response?.status(), "pending entry has a built detail route").toBe(200);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
+    await expect(page.locator("article.entry-detail")).toBeVisible();
+    await expect(page.locator(".ed-pending-summary")).toBeVisible();
+    await expect(page.locator("[data-ad-placement]")).toHaveCount(0);
+    const sourceCta = page.locator(`article.entry-detail a[rel="noopener noreferrer nofollow"][target="_blank"]`).first();
+    await expect(sourceCta, "the source stays one explicit click away").toBeVisible();
+    await expect(sourceCta).toHaveAttribute("href", /^https?:\/\//);
+  });
+
+  test("no home card, lead or Top 3 title leaves the site", async ({ page }) => {
+    await page.goto("/");
+    await enableMutedTimelineCategories(page);
+    const mainLinks = page.locator(
+      "main article.card h3.title > a, article.featured .featured-title a, .top-rank-item a.rank-content-link",
+    );
+    const targets = await mainLinks.evaluateAll((links) =>
+      links.map((link) => ({
+        href: link.getAttribute("href") ?? "",
+        target: link.getAttribute("target"),
+      })),
+    );
+    expect(targets.length).toBeGreaterThan(0);
+    const leaving = targets.filter((link) => !link.href.startsWith("/e/") || link.target !== null);
+    expect(leaving, "card, lead and Top 3 titles all open an in-site /e/ page").toEqual([]);
   });
 
   test("timeline category filter mutes noisy lanes by default and persists reader opt-in", async ({ page }) => {
@@ -9505,8 +9534,7 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("article.featured .featured-meta time[datetime]").first()).toBeVisible();
     await expect(page.locator(".top-rank-item time.rank-time[datetime]").first()).toBeVisible();
 
-    // Cards for summary-pending entries link externally now; pick the first
-    // card that still routes to an internal detail page.
+    // Pick the first card that routes to an internal detail page.
     const detailHref = await page.locator('article.card h3.title a[href^="/e/"]').first().getAttribute("href");
     expect(detailHref).toBeTruthy();
     await page.goto(detailHref!);

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, serveExternalImagesLocally, test } from "./hermetic-test.ts";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
 import {
+  hasUsableDetailSummary,
   isAddressableDetailEntry,
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
@@ -419,8 +420,10 @@ test("article shows only the selected language and pairs each reading metric wit
   page,
 }) => {
   expect(layoutEntry, "an addressable article with bilingual prose and dialogue").toBeTruthy();
+  // Summary-pending entries render the pending panel instead of the AI
+  // disclosure / summary-only aside, so pick one with a real summary.
   const summaryOnly = entries.find((entry) =>
-    isAddressableDetailEntry(entry) && !bodies[entry.id],
+    isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id],
   );
   expect(summaryOnly, "an addressable summary-only article").toBeTruthy();
   for (const id of [layoutEntry!.id, summaryOnly!.id]) {
@@ -1549,7 +1552,7 @@ test("canonical source provenance and summary-only details retain their honest s
   }
 
   const withoutBody = entries.find((entry) =>
-    isAddressableDetailEntry(entry) && !bodies[entry.id],
+    isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id],
   );
   expect(withoutBody, "an addressable summary-only article").toBeTruthy();
   await page.goto(`/e/${withoutBody!.id}/`);

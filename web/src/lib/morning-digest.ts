@@ -9,7 +9,7 @@
  */
 import { isDefaultMutedCategory } from "./category-visibility.ts";
 import { canonicalArchiveSearchKey } from "./cold-archive-search-core.ts";
-import { isAddressableDetailEntry } from "./detail-addressability.ts";
+import { hasUsableDetailSummary } from "./detail-addressability.ts";
 import type { NormalizedEntry } from "./entry-types.ts";
 import { isOffTopicForHero } from "./hero-relevance.ts";
 import type { MajorUpdateEvent } from "./major-update-ledger.ts";
@@ -109,8 +109,9 @@ const LISTING_PAGE_RE =
 
 const isHigh = (entry: NormalizedEntry): boolean => effectiveImportance(entry) === 3;
 
-/** An article gets its page on this site together with its summary, not before. */
-const isPending = (entry: NormalizedEntry): boolean => !isAddressableDetailEntry(entry);
+/** The digest only carries articles whose summary has landed. */
+const isPending = (entry: NormalizedEntry): boolean =>
+  entry.archiveTier === "dropped" || !hasUsableDetailSummary(entry);
 
 function isMajorCandidate(entry: NormalizedEntry): boolean {
   return effectiveImportance(entry) >= 2

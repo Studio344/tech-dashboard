@@ -250,9 +250,16 @@ describe("extractAnthropicResult", () => {
     ]);
   });
 
-  it("returns the answer with unknown usage when the response carries none", () => {
+  it.each([
+    ["no usage", undefined],
+    ["no input count", { output_tokens: 5 }],
+    ["no output count", { input_tokens: 10 }],
+    ["empty runs", { input_tokens: 10, output_tokens: 5, iterations: [null, null] }],
+    ["runs that are not objects", { input_tokens: 10, output_tokens: 5, iterations: [10, 5] }],
+    ["runs that are not a list", { input_tokens: 10, output_tokens: 5, iterations: "none" }],
+  ])("returns the answer with unknown usage when the response carries %s", (_name, usage) => {
     const result = extractAnthropicResult(
-      message({ usage: undefined } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
+      message({ usage } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
     );
     expect(result.text).toBe("Hello world.");
     expect(result.usage).toBeNull();

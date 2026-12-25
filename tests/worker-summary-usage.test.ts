@@ -7,7 +7,7 @@
  * error, and no extra model call or KV access. Runs the real consumer and SDK
  * with a stubbed fetch, and reads the records with the real usage report.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // @ts-expect-error plain ESM script without type declarations
 import { aggregateUsage } from "../scripts/summary-usage.mjs";
 
@@ -87,13 +87,23 @@ async function startIsolate() {
   return (await import("../worker-summarizer/src/index.ts")).default;
 }
 
-/** Delivers `messages` copies of the job to a new isolate and returns what it did. */
+/** Delivers `messages` copies of the job, by default to a new isolate, and returns what it did. */
 async function deliver(
   responses: Response[],
-  options: { apiKey?: string | null; delivery?: number; messages?: number; kvError?: string } = {},
+  options: {
+    isolate?: Awaited<ReturnType<typeof startIsolate>>;
+    /** The summary that KV holds for the job already. */
+    stored?: object;
+    apiKey?: string | null;
+    delivery?: number;
+    messages?: number;
+    /** Batches that the isolate handles at the same time. */
+    batches?: number;
+    kvError?: string;
+  } = {},
 ) {
-  const worker = await startIsolate();
-  const get = vi.fn(async (_key: string) => null);
+  const worker = options.isolate ?? (await startIsolate());
+  const get = vi.fn(async (key: string) => (key.startsWith("s:") ? (options.stored ?? null) : null));
   const put = vi.fn(async (_key: string, _value: string) => {
     if (options.kvError) throw new Error(options.kvError);
   });
@@ -105,6 +115,8 @@ async function deliver(
   const steps: string[] = [];
   const records: Record<string, unknown>[] = [];
   vi.spyOn(console, "log").mockImplementation((record) => {
+    // The consumer's other messages are text.
+    if (typeof record === "string") return;
     steps.push("log");
     records.push(record);
   });
@@ -117,14 +129,16 @@ async function deliver(
     ack: () => steps.push("ack"),
     retry: () => steps.push("retry"),
   };
-  await worker.queue!(
-    { messages: Array.from({ length: options.messages ?? 1 }, () => message) } as unknown as MessageBatch,
-    {
-      SUMMARY_CACHE: { get, put, delete: vi.fn(async () => undefined) } as unknown as KVNamespace,
-      SUMMARIZE_MODEL: "claude-sonnet-5-5",
-      ...(options.apiKey === null ? {} : { ANTHROPIC_API_KEY: options.apiKey ?? "sk-ant-test" }),
-    },
-    {} as ExecutionContext,
+  const batch = { messages: Array.from({ length: options.messages ?? 1 }, () => message) };
+  const env = {
+    SUMMARY_CACHE: { get, put, delete: vi.fn(async () => undefined) } as unknown as KVNamespace,
+    SUMMARIZE_MODEL: "claude-sonnet-5-5",
+    ...(options.apiKey === null ? {} : { ANTHROPIC_API_KEY: options.apiKey ?? "sk-ant-test" }),
+  };
+  await Promise.all(
+    Array.from({ length: options.batches ?? 1 }, () =>
+      worker.queue!(batch as unknown as MessageBatch, env, {} as ExecutionContext),
+    ),
   );
 
   return {
@@ -140,15 +154,23 @@ async function deliver(
 /** One delivery for every outcome; each model answer costs 1500 tokens. */
 async function deliverEveryOutcome() {
   const usage = { input_tokens: 1000, output_tokens: 500 };
+  const capped = await startIsolate();
   return [
     { outcome: "stored", ...(await deliver([answer(CONTRADICTED, usage), answer(GROUNDED, usage)])) },
     { outcome: "rejected", ...(await deliver([answer(CONTRADICTED, usage), answer(CONTRADICTED, usage)])) },
-    { outcome: "deferred", ...(await deliver([answer(GROUNDED, usage)], { kvError: KV_CAP })) },
+    { outcome: "deferred", ...(await deliver([answer(GROUNDED, usage)], { isolate: capped, kvError: KV_CAP })) },
+    { outcome: "paused", ...(await deliver([], { isolate: capped })) },
     { outcome: "retry", ...(await deliver([overloaded(), overloaded()])) },
   ];
 }
 
+beforeEach(() => {
+  // The pause ends at 00:00 UTC, so no test may run across it.
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-24T03:00:00.000Z") });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -184,7 +206,45 @@ describe("summary usage record", () => {
       { outcome: "stored", steps: ["ack", "log"], modelCalls: 2, kvReads, kvWrites: [summary] },
       { outcome: "rejected", steps: ["ack", "log"], modelCalls: 2, kvReads, kvWrites: [issue] },
       { outcome: "deferred", steps: ["ack", "log"], modelCalls: 1, kvReads, kvWrites: [summary, issue] },
+      { outcome: "paused", steps: ["ack", "log"], modelCalls: 0, kvReads: [], kvWrites: [] },
       { outcome: "retry", steps: ["retry", "log"], modelCalls: 2, kvReads, kvWrites: [issue] },
+    ]);
+  });
+
+  it("records a delivery acked without generating after the daily KV write cap", async () => {
+    const isolate = await startIsolate();
+    await deliver([answer(GROUNDED, { input_tokens: 1200, output_tokens: 800 })], { isolate, kvError: KV_CAP });
+    const { records } = await deliver([], { isolate, delivery: 2 });
+
+    expect(records).toEqual([
+      {
+        event: "summary-usage.v1",
+        url: job.url,
+        entryId: "plan-entry",
+        source: "cursor-changelog",
+        delivery: 2,
+        outcome: "paused",
+        callCount: 0,
+        totalTokens: 0,
+        unstoredTokens: 0,
+        calls: [],
+      },
+    ]);
+  });
+
+  it("records a job whose summary is in KV already as stored without a call", async () => {
+    const stored = {
+      ...JSON.parse(GROUNDED),
+      bodyJa: "",
+      bodyEn: "",
+      model: "claude-sonnet-5-5",
+      cachedAt: "2026-12-24T02:00:00.000Z",
+    };
+    const { steps, records, modelCalls, kvWrites } = await deliver([], { stored });
+
+    expect({ steps, modelCalls, kvWrites }).toEqual({ steps: ["ack", "log"], modelCalls: 0, kvWrites: [] });
+    expect(records).toMatchObject([
+      { outcome: "stored", callCount: 0, totalTokens: 0, unstoredTokens: 0, calls: [] },
     ]);
   });
 
@@ -196,8 +256,8 @@ describe("summary usage record", () => {
 
     expect(aggregateUsage(events)).toMatchObject({
       unreadable: 0,
-      records: 4,
-      outcomes: [["stored", 1], ["rejected", 1], ["deferred", 1], ["retry", 1]],
+      records: 5,
+      outcomes: [["stored", 1], ["rejected", 1], ["deferred", 1], ["paused", 1], ["retry", 1]],
       results: [["stored", 1], ["unwritten", 1], ["rejected", 3], ["failed", 2]],
       tokens: { total: 7500 },
       notStored: { tokens: 6000 },
@@ -248,7 +308,7 @@ describe("summary usage record", () => {
     ]);
   });
 
-  it("adds up every model that ran and stores the one that answered", async () => {
+  it("adds up every model that ran with its cached tokens and stores the one that answered", async () => {
     const { records, kvValues } = await deliver([
       answer(
         GROUNDED,
@@ -257,14 +317,21 @@ describe("summary usage record", () => {
           output_tokens: 400,
           iterations: [
             { type: "message", model: "claude-sonnet-5-5", input_tokens: 900, output_tokens: 12 },
-            { type: "fallback_message", model: "claude-sonnet-5", input_tokens: 100, output_tokens: 400 },
+            {
+              type: "fallback_message",
+              model: "claude-sonnet-5",
+              input_tokens: 100,
+              output_tokens: 400,
+              cache_read_input_tokens: 3000,
+              cache_creation_input_tokens: 50000,
+            },
           ],
         },
         { model: "claude-sonnet-5" },
       ),
     ]);
 
-    expect(records).toMatchObject([{ outcome: "stored", callCount: 1, totalTokens: 1412, unstoredTokens: 0 }]);
+    expect(records).toMatchObject([{ outcome: "stored", callCount: 1, totalTokens: 54412, unstoredTokens: 0 }]);
     expect(kvValues).toMatchObject([{ model: "claude-sonnet-5" }]);
   });
 
@@ -301,5 +368,15 @@ describe("summary usage record", () => {
       { callCount: 1, totalTokens: 110 },
       { callCount: 1, totalTokens: 220 },
     ]);
+  });
+
+  it("keeps the calls of two deliveries that one isolate handles at the same time apart", async () => {
+    const { records } = await deliver(
+      Array.from({ length: 4 }, () => answer(CONTRADICTED, { input_tokens: 100, output_tokens: 10 })),
+      { batches: 2 },
+    );
+
+    const own = { outcome: "rejected", callCount: 2, totalTokens: 220 };
+    expect(records).toMatchObject([own, own]);
   });
 });

@@ -539,8 +539,8 @@
 | LL-501 | quality-audit CLI の型は root typecheck の検査範囲外 | testing | 人が判断 | tsconfig.json:20 still includes only harness/**/*.ts, so the CLI must be type-checked by hand; a require rule on that include would fail today |
 | LL-502 | canonical勝者IDの交代前に現行shardの本文・対話を引き継ぐ | data-schema | 既存テスト | tests/worker-body-pipeline.test.ts:927 (+ :1167) |
 | LL-503 | 検証で必ず落ちる要約jobをQueue retryとDLQに回さず、落ちた理由を残す | worker-queue | 既存テスト | tests/worker-queue.test.ts:1223 (+ tests/source-grounding.test.ts:167) |
-| LL-504 | 失敗の印は全件に持たせ、印を書けない失敗は印に頼らず止める | worker-queue | 既存テスト | tests/worker-summary-requeue-guard.test.ts:140 (+ :175, :230, :363, tests/publisher-commit-throttle.test.ts:354) |
+| LL-504 | 失敗の印は全件に持たせ、印を書けない失敗は印に頼らず止める | worker-queue | 既存テスト | tests/worker-summary-requeue-guard.test.ts:142 (+ :177, :246, :257, :390, tests/publisher-commit-throttle.test.ts:365) |
 | LL-505 | releaseのたびに作り直す生成物をfingerprintの対象フォルダに置かない | publisher-ci | 既存テスト | tests/generate-entry-id-redirects.test.ts:290 (+ :91, :115, :442, tests/pr-branch-flow.test.ts:66) |
 | LL-506 | Pages Functionで静的HTMLを全文デコードすると、無料枠のCPU時間を超える | deploy-cloudflare | 既存テスト | tests/web-english-pages.test.ts:98 (+ :106) |
 | LL-507 | `preventScroll`付きのfocusは、ページの拡大中に入力欄を画面の外へ残す | ui-interaction-a11y | 既存テスト | tests/e2e/smoke.spec.ts:8934 |
-| LL-508 | data commitを間引いたら、KVから要約を読み戻す上限も見直す | worker-queue | 既存テスト | tests/publisher-commit-throttle.test.ts:627 (+ :636, :657, :667) |
+| LL-508 | data commitを間引いたら、KVから要約を読み戻す上限も見直す | worker-queue | 既存テスト | tests/publisher-commit-throttle.test.ts:664 (+ :673, :694, :704) |

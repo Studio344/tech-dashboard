@@ -16,10 +16,11 @@
 //   4. GraphQL: KV operations per day (reads, writes) against the free-tier
 //      daily write limit.
 //   5. GraphQL: Worker invocations by status for the summarizer and the bridge.
-//   6. Workers Observability: tokens and outcome of every summary generation,
-//      from the summarizer's `summary-usage.v1` records (summary-usage.mjs).
+//   6. Workers Observability: tokens and outcome of every summary Queue
+//      delivery, from the summarizer's `summary-usage.v1` records
+//      (summary-usage.mjs).
 //   7. Workers Observability: the summarizer's other recent log events (errors
-//      and `[summarizer]` warnings). 6 and 7 need a token that may read them.
+//      and `[summarizer]` messages). 6 and 7 need a token that may read them.
 //
 // Only GET requests and read-only queries (GraphQL, telemetry query) are sent.
 // Nothing is written, purged, retried or redeployed. Each section reports its

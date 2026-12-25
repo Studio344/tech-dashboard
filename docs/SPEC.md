@@ -120,6 +120,7 @@ interface WorkerHealth {
   summaryQueueBacklog?: number;
   summaryQueueDrainEstimateHours?: number;
   summaryQueueStartIndex?: number;
+  summaryQueueCooldownCount?: number;
   bodyQueueMode?: "enabled" | "disabled" | "missing-binding" | "error";
   bodyRetentionEligible?: number;
   bodyBacklog?: number;
@@ -147,7 +148,7 @@ interface WorkerHealth {
 }
 ```
 
-Queue telemetry の `backlog`、`candidate`、実 `enqueued`、`lookup`、`merged` は別の母集団である。optional field の欠落は 0 件ではなく未観測として扱う。`enrichmentEnqueued` と `enrichmentRemaining` は job の件数で、本文 1 件も 1 と数える。そのため `enrichmentRemaining` が残っていても、本文に回せる枠は無いことがある。本文に回せた件数の上限は `bodyEnqueueCap` で確認する。`bodyEnqueued` は既存本文の会話修復用 body job も含み、`chatRepairEnqueued` はその内数、`bodyBacklog` は本文を欠く記事だけを示す。`chatRepairCandidates` は今回のlookup窓で修復可能と確認した件数であり、本文に回せる枠 (`bodyEnqueueCap`) が0なら `chatRepairEnqueued=0` でも未処理のまま残る。`chatRepairBlocked > 0` は出典不足などで新版会話へ安全に修復できない状態であり、旧consumer drainの代替を提案する前に解消する。
+Queue telemetry の `backlog`、`candidate`、実 `enqueued`、`lookup`、`merged` は別の母集団である。`summaryQueueBacklog` は cooldown 中の記事 (`summaryQueueCooldownCount`) を含まず、`/status`、`/metrics.json`、本番監視は両方を足した件数を使う。optional field の欠落は 0 件ではなく未観測として扱う。`enrichmentEnqueued` と `enrichmentRemaining` は job の件数で、本文 1 件も 1 と数える。cooldown で空いた枠は本文 job に渡さないが、`enrichmentRemaining` には残り枠として数える。そのため `enrichmentRemaining` が残っていても、本文に回せる枠は無いことがある。本文に回せた件数の上限は `bodyEnqueueCap` で確認する。`bodyEnqueued` は既存本文の会話修復用 body job も含み、`chatRepairEnqueued` はその内数、`bodyBacklog` は本文を欠く記事だけを示す。`chatRepairCandidates` は今回のlookup窓で修復可能と確認した件数であり、本文に回せる枠 (`bodyEnqueueCap`) が0なら `chatRepairEnqueued=0` でも未処理のまま残る。`chatRepairBlocked > 0` は出典不足などで新版会話へ安全に修復できない状態であり、旧consumer drainの代替を提案する前に解消する。
 
 ステータスラベル (表示ロジックは `web/src/pages/status.astro`):
 - `healthy` — 直近 6h 以内に成功 / Copilot OK / 失敗 source なし
@@ -214,7 +215,7 @@ interface NormalizedEntry {
 | `data/raw/<source>.json` | 収集素材 (デバッグ用、ローカルのみ) | `npm run collect` 時 |
 | `data/_summary-cache.json` | ローカル要約キャッシュ | ローカル実行時 |
 | KV `s:{sha256(url)}` | Worker / Queue 要約キャッシュ (per-URL key) | summarizer Worker 実行時 |
-| KV `summarizer.issue.v1` | 直近の要約失敗1件と、cooldown対象のURL一覧 `recentFailures` (最大250件、TTL 6時間) | summarizer Worker の失敗時 |
+| KV `summarizer.issue.v1` | 直近の要約失敗1件と、過去6時間に失敗したURLの一覧 `recentFailures` (最大250件、TTL 6時間)。Publisherは失敗から2時間以内のURLを再投入しない | summarizer Worker の失敗時と、直近に失敗した記事の要約が保存済みになった時 |
 | KV `cache.v1` | 旧 Worker 要約キャッシュ (read-only fallback) | migration 期間のみ |
 | `data/_runs/audit-*.md` | 品質監査レポート | `quality-audit` Skill 実行時 |
 

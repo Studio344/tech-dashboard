@@ -6,7 +6,49 @@ import {
   deriveQueueDisplay,
   displayableBodyDrainHours,
   summaryQueueCardCopy,
+  summaryQueueWaiting,
 } from "../web/src/lib/queue-health.ts";
+
+describe("summaryQueueWaiting", () => {
+  it("covers entries in the retry cooldown with the count and with the time", () => {
+    expect(
+      summaryQueueWaiting({
+        summaryQueueBacklog: 35,
+        summaryQueueCooldownCount: 35,
+        summaryQueueDrainEstimateHours: 1,
+        queueCap: 35,
+      }),
+    ).toEqual({ backlog: 70, drainEstimateHours: 2 });
+    // Every waiting entry is cooling, so the Publisher itself reports 0 and 0.
+    expect(
+      summaryQueueWaiting({
+        summaryQueueBacklog: 0,
+        summaryQueueCooldownCount: 3,
+        summaryQueueDrainEstimateHours: 0,
+        queueCap: 35,
+      }),
+    ).toEqual({ backlog: 3, drainEstimateHours: 1 });
+  });
+
+  it("keeps the published numbers when nothing is cooling or the cap is not recorded", () => {
+    const published = { summaryQueueBacklog: 93, summaryQueueDrainEstimateHours: 3 };
+    for (const summaryQueueCooldownCount of [0, undefined]) {
+      expect(summaryQueueWaiting({ ...published, queueCap: 35, summaryQueueCooldownCount })).toEqual({
+        backlog: 93,
+        drainEstimateHours: 3,
+      });
+    }
+    expect(summaryQueueWaiting({ ...published, summaryQueueCooldownCount: 2 })).toEqual({
+      backlog: 95,
+      drainEstimateHours: 3,
+    });
+  });
+
+  it("reports nothing for a snapshot without a backlog", () => {
+    expect(summaryQueueWaiting(undefined)).toBeNull();
+    expect(summaryQueueWaiting({ summaryQueueCooldownCount: 2, queueCap: 35 })).toBeNull();
+  });
+});
 
 describe("deriveQueueDisplay", () => {
   it("budget exclusions are a validated persistent set, not this-run prune count", () => {

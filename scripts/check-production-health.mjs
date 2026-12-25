@@ -260,9 +260,10 @@ export function validateIndexFreshness(body, nowMs = Date.now()) {
  *
  * The backlog alone does not tell the cause, so the error names what to check.
  * A KV lookup that stopped at its cap leaves finished summaries unread
- * (2026-12-24, LL-508). Otherwise the consumer may not drain the Queue, or many
- * entries came in at once or lost their finished summary to a release; the last
- * two clear with the next data commits.
+ * (2026-12-24, LL-508). Otherwise no summaries arrive, because the Queue is
+ * paused or the consumer stores none, or many entries came in at once or lost
+ * their finished summary to a release; the last two clear with the next data
+ * commits.
  * Older snapshots without the telemetry are skipped rather than failed.
  */
 export function summaryQueueStall(health) {
@@ -276,7 +277,7 @@ export function summaryQueueStall(health) {
     const lookupStoppedAtCap = Number.isInteger(kvLookupCap) && kvLookupCount >= kvLookupCap;
     const cause = lookupStoppedAtCap
       ? `the Publisher stopped at ${kvLookupCount} KV lookups (KV_LOOKUP_CAP), so finished summaries may be left unread in KV; check that cap first, then whether Cloudflare Queue delivery is paused`
-      : "either the summarizer is not draining the Queue (check whether Cloudflare Queue delivery is paused), or many entries arrived at once or a release voided finished summaries (the next data commits clear both)";
+      : "either summaries are not arriving (check whether Cloudflare Queue delivery is paused, then the outcomes in the Diagnose Cloudflare report), or many entries arrived at once or a release voided finished summaries (the next data commits clear both)";
     return {
       severity: "error",
       message: `summary Queue backlog is ${backlog}, at least twice the per-run cap of ${cap}: ${cause}`,

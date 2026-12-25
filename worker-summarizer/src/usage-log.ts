@@ -12,8 +12,13 @@ import type { SummaryJob } from "../../worker/src/summary-queue.ts";
 /** Also in scripts/summary-usage.mjs. Raise the version when a field changes. */
 export const SUMMARY_USAGE_EVENT = "summary-usage.v1";
 
-/** What the consumer did with the delivery; only "stored" gave a summary. */
-export type SummaryOutcome = "stored" | "rejected" | "deferred" | "retry";
+/**
+ * What the consumer did with the delivery. Only "stored" means that KV holds a
+ * summary: a new one, or without a Claude call one that was there already.
+ * "paused" is an ack without a call, because the daily KV write cap was known
+ * to be reached.
+ */
+export type SummaryOutcome = "stored" | "rejected" | "deferred" | "paused" | "retry";
 
 /** One Claude call of a delivery. */
 export interface SummaryCall {

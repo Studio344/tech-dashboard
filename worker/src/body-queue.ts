@@ -195,8 +195,9 @@ const BODY_JOB_COST_IN_SUMMARY_JOBS = 6;
  * Summary jobs keep priority and body jobs may use the unused part, so by the
  * estimate above a run with bodies costs no more than one full of summaries. The
  * KV write quota both consumers share (one write per job) stays covered too.
- * `summaryCooling` counts summary jobs held back by the retry cooldown. They
- * keep their slots, so that a skipped summary does not buy a body instead.
+ * `summaryCooling` counts summary jobs that the retry cooldown kept out of the
+ * Queue. They keep their slots, so that a skipped summary does not buy a body
+ * instead.
  */
 export function bodyEnqueueAllowance(
   totalCap: number,

@@ -17,7 +17,7 @@ export const MAX_SUMMARY_FAILURES = 250;
 
 export interface SummaryFailure {
   url: string;
-  /** "retry": the Queue redelivers it. "rejected": acked after validation. */
+  /** "retry": handed back to the Queue. "rejected": acked after validation. */
   status: "retry" | "rejected";
   at: string;
 }

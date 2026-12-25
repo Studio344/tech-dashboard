@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T16:01:05.339Z",
+  "generatedAt": "2026-12-25T18:28:27.601Z",
   "count": 366,
   "bodies": {
     "d9b0da9f34ed444d": {
@@ -9160,44 +9160,6 @@
         }
       ]
     },
-    "65cfbe70041734bd": {
-      "bodyJa": "MCP（Model Context Protocol）は、AIエージェントが外部のデータソースやツールと標準化された方法で通信するためのオープンなプロトコルだ。今回取り上げる記事は、抽象的になりがちなこの概念を、Microsoft Fabric Data Agentへ実際に接続する手順を追いながら、手を動かして理解できる実践的な解説となっている。\n\nMCPは2024年末にAnthropicが公開した規格で、AIモデルと外部システムをつなぐ「共通の言語」を目指している。従来、大規模言語モデル（LLM）に外部データや機能を持たせるには、サービスごとに個別の連携コードを書く必要があった。MCPはこの接続方法を標準化し、いわば「AIアプリ向けのUSB-Cポート」のように、対応するツールであれば同じ作法で接続できるようにする点が特徴だ。\n\n具体的には、MCPはツールやデータを提供する「MCPサーバー」と、それを利用するAIエージェント側の「MCPクライアント」に役割を分ける。クライアントはサーバーが公開する機能（ツールやリソース）を問い合わせ、必要に応じて呼び出す。この仕組みにより、エージェントは事前にすべての連携先を作り込まなくても、標準化されたインターフェース経由で外部の能力を動的に取り込める。\n\n記事が題材とするMicrosoft Fabric Data Agentは、同社の統合データ分析基盤Fabric上のデータに対して、自然言語で問い合わせできるエージェント機能だ。これをMCP経由で接続することで、AIエージェントが企業内のデータへ標準的な手順でアクセスする流れを、具体例として確認できる。\n\nMCPをめぐっては、OpenAIやGoogleなど主要各社も対応を表明しており、AIエージェントと外部ツールをつなぐ事実上の標準になりつつあると見られる。一方で、外部システムへのアクセスを伴う以上、認証や権限管理といったセキュリティ面の設計は依然として重要な論点だ。特定サービスへの依存を避けつつエージェントの適用範囲を広げたい開発者にとって、MCPの仕組みを実際の接続を通じて把握しておく価値は高いだろう。",
-      "bodyEn": "The Model Context Protocol, commonly shortened to MCP, has quickly become one of the more discussed building blocks in the current wave of AI agent development, and understanding it through a concrete integration such as Microsoft Fabric Data Agent is a practical way to grasp why it matters. MCP addresses a recurring problem: as large language models are asked to do more than generate text, they need reliable, structured ways to reach external data, tools, and services. Without a shared convention, every connection between a model and an outside system becomes a custom piece of engineering that is hard to maintain and reuse.\n\nMCP is an open protocol, originally introduced by Anthropic in late 2024, that standardizes how AI applications communicate with external capabilities. It follows a client-server design. An MCP host, typically an AI application or agent runtime, contains one or more MCP clients, and each client connects to an MCP server that exposes specific functionality. The server can offer three main kinds of capabilities: tools, which are callable functions the model can invoke to take actions or fetch information; resources, which are data the model can read for context; and prompts, which are reusable templates that guide interactions. Communication is built on JSON-RPC messages, and the transport can be a local process using standard input and output or a network connection using HTTP with server-sent events, depending on the deployment.\n\nThe value of this arrangement is that it decouples the model from the specifics of any single integration. A developer who writes an MCP server for a database, a ticketing system, or an analytics platform exposes a consistent interface that any MCP-compatible client can consume. In principle, this reduces the combinatorial burden that has historically made tool integration tedious, since one server can serve many clients and one client can talk to many servers. It is often described as being to AI tool connectivity what a common port standard is to hardware, though the analogy should not be pushed too far.\n\nMicrosoft Fabric Data Agent provides a useful example because it sits at the intersection of enterprise data and conversational AI. Fabric is Microsoft's unified analytics platform, bringing together data engineering, warehousing, and business intelligence, and the Data Agent lets users ask natural language questions that are answered against their organizational data. Exposing such an agent through MCP means that an external AI client can query it in a standardized way, rather than relying on a bespoke API integration. Walking through the actual connection, as the source article does, makes the abstract protocol tangible: you configure the server endpoint and authentication, the client discovers the available tools, and the agent issues calls that the model can then reason over. Because Fabric involves governed enterprise data, authentication and authorization details, often handled through Microsoft Entra identities, are an important part of getting a working link, and they illustrate that MCP in production is not only about message formats but also about secure access.\n\nContext helps here. MCP has seen notable adoption momentum, with organizations including OpenAI and Microsoft signaling support, and a growing ecosystem of community-built servers for popular systems. It is worth situating MCP alongside adjacent approaches. Function calling, offered by many model providers, lets a model request that the host execute a named function, but the schema and wiring are typically provider-specific. Frameworks such as LangChain and the various agent SDKs provide their own abstractions for tools. MCP is complementary rather than a replacement, aiming to standardize the layer between the host and the external system so that those higher-level frameworks can interoperate more easily. Prerequisite concepts that make MCP easier to follow include a basic understanding of client-server communication, JSON-based messaging, and how modern agents loop between reasoning and tool invocation.\n\nFor developers evaluating MCP, the practical takeaways appear straightforward. The protocol is still maturing, so specifications, transports, and security guidance continue to evolve, and teams should track the official documentation. A hands-on integration like connecting to Fabric Data Agent is a reasonable way to learn, because it forces engagement with real authentication, tool discovery, and data governance rather than a toy example. Whether MCP becomes the dominant standard is not yet settled, but its design goals and current traction suggest it is likely to remain a significant reference point in agent architecture discussions.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:41:17.314Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIとつなぐのに、今まで個別のAPI連携を作っていたのが共通の方法になるんだよね。これって大きいこと？",
-          "en": "So instead of building a separate API integration for each system, there's now one shared way to connect? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、MCPを話せればAI側は様々なシステムにつなげて、再利用もしやすくなると説明しています。AI向けのUSB-Cのようなもの、という例えです。",
-          "en": "The article says an AI that speaks MCP can connect to many systems and reuse that setup more easily. It compares MCP to a USB-C for AI."
-        },
-        {
-          "s": "a",
-          "ja": "「ツールを自動認識する」ってどういうこと？REST APIと何が違うの？",
-          "en": "What does \"automatically recognizing tools\" mean? How is that different from a REST API?"
-        },
-        {
-          "s": "b",
-          "ja": "REST APIは、使う側がURLや形式を事前に理解して実装します。MCPでは、AIが使えるツールを見つけて入力形式も理解した上で使える、という違いです。",
-          "en": "With REST APIs, the caller must learn the URL and formats up front and build around them. With MCP, the AI discovers the available tools and understands their inputs before using them."
-        },
-        {
-          "s": "a",
-          "ja": "自分のFabricのデータにも、AIから質問できるのかな。用意するものはある？",
-          "en": "Could I ask AI questions about my own Fabric data this way? Is there anything I'd need to prepare?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではFabric内のデータを基に答えるData Agentに接続しています。必要なのはワークスペースIDとData Agent IDで、設定はAzure VM上で実行していました。",
-          "en": "The article connects to a Data Agent that answers from data in Fabric. You need the workspace ID and Data Agent ID, and the author ran the MCP setup on an Azure VM."
-        }
-      ]
-    },
     "c369148dc5945054": {
       "bodyJa": "Google は、企業向けのエージェント開発基盤「Gemini Enterprise Agent Platform」に、複数のウェブソースを同時に検索して照合する「並列ウェブ検索によるグラウンディング」機能を追加した。これにより、AIエージェントはより正確で最新の情報に基づいて応答できるようになると見られる。\n\nグラウンディング（grounding）とは、大規模言語モデル（LLM）が生成する回答を、外部の信頼できる情報源に結びつける技術を指す。LLM は学習時点の知識に依存するため最新の出来事に弱く、事実と異なる内容をもっともらしく生成する「ハルシネーション」の課題を抱える。グラウンディングは回答生成の際に外部データを参照させることで、こうした誤りを抑制し、根拠となる出典を提示できるようにする狙いがある。\n\n今回の特徴は「並列（parallel）」である点だ。従来のように単一の検索を逐次実行するのではなく、複数のウェブ検索を同時に走らせ、得られた結果を相互に照合する。これにより単一ソースへの依存を減らし、情報の正確性や網羅性を高められる可能性がある。処理を並列化することで、応答までの遅延（レイテンシ）を抑える効果も期待される。\n\n背景には、企業が AI エージェントを実務に導入する際の信頼性への要求がある。カスタマーサポートや社内ナレッジ検索、市場調査といった用途では、古い情報や誤った回答が業務リスクに直結しかねない。Google は同機能を Vertex AI を軸としたエンタープライズ基盤の一部として提供しており、企業は自社データと外部のウェブ情報を組み合わせたエージェントを構築しやすくなると考えられる。\n\nグラウンディング機能の強化は、業界全体の潮流でもある。OpenAI や Anthropic もウェブ検索や外部ツール連携を進めており、Microsoft も Copilot 関連サービスで検索連携を拡充している。各社が「いかに最新かつ正確な情報を根拠として提示できるか」を競う構図が鮮明になりつつある。\n\nGoogle にとって、検索という中核的な強みをエージェント基盤に統合できる点は差別化要因となり得る。一方で企業導入においては、出典提示による説明可能性や、機密データの扱いといった運用面が今後の評価軸になるだろう。",
       "bodyEn": "Google has added parallel web search grounding to its Gemini Enterprise Agent Platform, a capability aimed at helping AI agents produce answers that are more accurate and more current. The move matters because grounding, the process of tying a model's output to verifiable external data, is one of the most important levers for making large language models reliable enough to deploy in business workflows where incorrect or outdated information carries real cost.\n\nGrounding addresses a well-documented weakness of generative models: their tendency to produce fluent but unsupported statements, often called hallucinations. Rather than relying solely on the knowledge encoded during training, a grounded agent retrieves relevant information from an authoritative source at query time and uses that material to shape its response. Google already offers grounding against enterprise data stores and against Google Search, so extending the approach to a parallel web search mechanism is an incremental but meaningful expansion of the options available to developers building on the platform.\n\nThe distinguishing feature described here is parallelism. Instead of issuing a single query and working from one set of results, an agent can dispatch multiple web searches simultaneously, gather results from several real-time sources, and cross-reference them before composing an answer. In principle this offers two benefits. It broadens the pool of evidence, which can reduce the chance that a response depends on a single unreliable page, and it can improve latency, since concurrent retrieval avoids the sequential delays that accumulate when searches run one after another. For time-sensitive queries, such as current pricing, recent events, or fast-changing technical documentation, drawing on multiple live sources is likely to produce fresher output than a model working from static training data alone.\n\nThe feature sits within Google's broader agent tooling, which is closely tied to Vertex AI, the company's managed platform for building and deploying machine learning and generative AI applications. Vertex AI provides the surrounding infrastructure that enterprises typically require, including access controls, model management, and integration with other Google Cloud services. Grounding features like this one are generally exposed to developers through configuration and API options, allowing an agent to be pointed at web search, an organization's own indexed content, or a combination, depending on the task. Enterprises often prefer to combine these approaches, using internal data for proprietary knowledge and web search for public, real-time facts.\n\nIt helps to place this in the context of retrieval-augmented generation, or RAG, the general pattern in which a model's prompt is enriched with retrieved documents before it generates a response. Parallel web search grounding can be understood as a web-facing variant of that pattern, with the retrieval step distributed across several queries. The idea of cross-referencing multiple sources also echoes techniques used elsewhere in the industry to improve factual reliability, where agreement among independent sources is treated as a signal of confidence, though the precise ranking and reconciliation logic Google applies is not fully detailed in the announcement.\n\nThe competitive backdrop is relevant. Several vendors have moved to strengthen the connection between conversational AI and live information. OpenAI has added browsing and search capabilities to its models, Anthropic has expanded Claude with web and tool use, and companies such as Perplexity have built products centered on cited, search-driven answers. Google's advantage in this area is often assumed to be its search infrastructure, and features that surface web grounding through the enterprise agent platform appear designed to bring that strength into governed, production settings rather than consumer-facing chat alone.\n\nOrganizations evaluating the capability will still need to weigh practical considerations. Web-sourced content varies in quality, and cross-referencing reduces but does not eliminate the risk of propagating errors present across multiple pages. Latency, cost per query, and data governance, including what leaves an enterprise boundary during a search, remain factors teams should assess against their specific requirements. Citations and source transparency, where provided, help reviewers verify claims, which is particularly important in regulated industries.\n\nOverall, the addition broadens the set of grounding strategies developers can apply on the Gemini Enterprise Agent Platform. For teams already invested in Vertex AI, it offers another configurable path toward agents that stay aligned with current, externally verifiable information, while leaving the ultimate reliability of any given deployment dependent on how carefully it is designed and tested.",
@@ -9350,44 +9312,6 @@
         }
       ]
     },
-    "321ffa27422f7819": {
-      "bodyJa": "Claude CodeのToolSearch機能について、公式ドキュメントには明記されていない4つの実挙動を検証した実践ガイドが公開された。エージェント型の開発ツールが扱えるツール数が増えるなかで、どのツールが選ばれ、どう呼び出されるのかを正確に把握することは、動作の再現性や精度を高めるうえで重要な意味を持つ。\n\nToolSearchは、Model Context Protocol(MCP)を通じて接続された多数のツールの中から、モデルが必要なものを動的に検索・選択するための仕組みと位置づけられる。従来はエージェントが利用可能なツール定義をすべてコンテキストに読み込む必要があったが、対象が増えるとトークン消費や選択ミスが問題になりやすい。ToolSearchのような検索ベースの絞り込みは、この課題を緩和する狙いがあると見られる。\n\n背景にあるMCPは、AIモデルと外部ツールやデータソースを標準化された形式で接続するためにAnthropicが公開したオープンな仕様だ。対応するMCPサーバーが増えるほど、Claude Codeが同時に見渡せるツールの総数は膨らむ。そのため、実際にどの条件でツールが候補に上がり、どの順序で提示されるかといった細部が、開発体験を左右する要素になっている。\n\n今回のガイドが示すのは、こうした挙動のうちドキュメントに書かれていない部分を、実際の動作から確認して整理した知見である。記事では、ツールの検索・選択のタイミングや、想定と異なる呼び出しパターンなど、現場で遭遇しやすいポイントに焦点を当てているとされる。断定的な仕様ではなく実測に基づく観察であるため、バージョン更新によって挙動が変わる可能性がある点には留意が必要だ。\n\n同種の検証は、GitHub CopilotやCursorといった競合ツールでも活発になりつつあり、エージェントがツールをどう選ぶかという「ツール選択の透明性」は業界共通の関心事になりつつある。公式に文書化される前の段階で、利用者側が実挙動を共有し合う動きは、MCPエコシステムの成熟を促す一助になると考えられる。\n\nToolSearchを本番のワークフローに組み込む際は、ドキュメントの記載と実際の挙動の双方を突き合わせ、自分の環境で再検証する姿勢が求められる。今回のような実践ガイドは、その出発点として参照する価値があるだろう。",
-      "bodyEn": "Claude Code's ToolSearch feature has quietly become one of the more consequential mechanisms for developers who connect many Model Context Protocol (MCP) servers at once, yet its precise behavior remains only partially documented. A recent practical guide published on Zenn sets out to close that gap, verifying four behaviors that do not appear in the official documentation. For teams building automation around Claude Code, these details matter because they directly affect which tools the model can find, how much context budget is consumed, and how reliably a workflow behaves in production.\n\nTo understand why ToolSearch exists, it helps to recall the underlying problem. MCP lets Claude Code talk to external tools through standardized servers, and each connected server exposes a set of tool definitions that normally must be loaded into the model's context. As developers add more servers, the combined tool definitions can consume a large share of the available context window before any real work begins. ToolSearch addresses this by allowing tools to be discovered on demand rather than injected in full upfront. In effect, the model searches an index of available tools and pulls in only the definitions it needs for a given task, which is meant to keep the context lean while still exposing a large catalog.\n\nThe first behavior the guide highlights concerns how matching actually works. According to the write-up, ToolSearch appears to rely on more than simple exact-string matching, weighing tool names and descriptions together when ranking candidates. The practical implication is that the wording of a tool's description is not cosmetic; it likely influences whether that tool surfaces for a given query. Developers writing MCP servers may therefore get more predictable results by describing tools in terms that match how the model is likely to phrase its search.\n\nThe second behavior relates to when ToolSearch engages at all. The guide reports that the feature does not necessarily activate in every session, and that its involvement appears to depend on how many tools are present. Below a certain scale, tools may be loaded directly, while larger catalogs trigger the search-based path. This threshold behavior is significant because it means a workflow can behave differently as more servers are connected, even if none of the individual tools changed. Testing at the scale you intend to run, rather than with a minimal setup, is a reasonable precaution the guide implies.\n\nA third observation involves the interaction between ToolSearch and tools that a developer wants always available. The guide suggests there are ways certain tools can remain directly accessible rather than being gated behind search, and that understanding this distinction helps avoid situations where a critical tool is present in the catalog but not readily surfaced. Getting this wrong can look like the model \"forgetting\" a capability, when in fact the tool simply was not retrieved for that turn.\n\nThe fourth behavior touches on consistency across repeated queries. The guide indicates that search results are not always identical, and that phrasing, prior context, and the current task can shift which tools appear. This is a familiar characteristic of retrieval-driven systems, and it argues for designing prompts and tool descriptions defensively rather than assuming a fixed mapping between an intent and a returned tool.\n\nThese findings sit within a broader industry shift. Anthropic and the wider MCP ecosystem have been working to manage the token cost of large tool sets, and dynamic tool discovery is a recurring theme across agent frameworks, not just Claude Code. Comparable ideas appear in other agent runtimes and in retrieval-augmented tool selection approaches, where the goal is to scale the number of available capabilities without overwhelming the model. Adjacent concerns include tool namespacing, permission scoping, and observability, all of which become more important as the catalog grows.\n\nAs with any behavior derived from hands-on testing rather than official specification, these conclusions should be treated as provisional and may change as Claude Code evolves. Still, the guide offers a useful reminder that features which look simple on the surface often carry hidden mechanics, and that verifying them empirically can meaningfully improve reliability in real-world workflows.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:50:21.275Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "遅延ツールって、何を遅らせているの？",
-          "en": "What exactly gets delayed in \"deferred tools\"?"
-        },
-        {
-          "s": "b",
-          "ja": "MCPツールのスキーマ定義、つまり引数や説明文を使う直前までロードしない仕組みだよ。名前だけ先に見せて、必要なときにToolSearchで読み込むんだ。",
-          "en": "The schema definitions for MCP tools, meaning arguments and descriptions, aren't loaded until just before use. Only names show up first, and ToolSearch loads the rest when needed."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、サーバーをたくさん繋ぐ人ほど助かるってこと？",
-          "en": "So it helps most when you connect lots of servers?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではそう説明してるよ。複数繋ぐと全ツールの定義が常駐してコンテキストを圧迫するから、それを避ける設計なんだ。",
-          "en": "That's how this article frames it. With several servers, every tool definition sits in the system prompt and eats context. This design avoids that."
-        },
-        {
-          "s": "a",
-          "ja": "ふむふむ。文脈を節約できる仕組みだけど、エラーの意味は読み違えやすいところもある、って感じ？",
-          "en": "So it saves context, but some errors are easy to misread. Is that about right?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、②のエラーは不存在と未接続を区別しないと書かれてるよ。ただ4つの挙動は実測ベースで、2026-07-09時点では公式ページに記述がなかった、という点は押さえておいてね。",
-          "en": "Yes. The article says that error doesn't distinguish a missing tool from a disconnected server. Keep in mind the four behaviors are based on testing, and none were in the official pages as of 2026-07-09."
-        }
-      ]
-    },
     "e72ede698c418edc": {
       "bodyJa": "NVIDIAは、日本の産業エコシステムとの連携を一段と深め、製造や医療、インフラなど幅広い分野にフルスタックのAIとロボティクス技術を展開する取り組みを強化した。少子高齢化による労働力不足が深刻化する日本にとって、自動化と知能化を軸とした産業変革は喫緊の課題であり、今回の動きはその加速に向けた重要な布石となる可能性がある。\n\nここで言う「フルスタック」とは、GPUなどの半導体からサーバー、ソフトウェア基盤、開発ツール、そして産業向けアプリケーションまでを一貫して提供する考え方を指す。NVIDIAは近年、AIモデルの学習・推論を担うGPU群に加え、産業用ロボット開発向けの「Isaac」、デジタルツインを構築する「Omniverse」、自動運転や医療向けの専用プラットフォームなどを整備してきた。これらを組み合わせることで、工場ラインの最適化や設備の予知保全、ロボットの制御学習を仮想空間で事前に検証する用途が想定される。\n\n背景には、生成AIの普及を機に高まる「フィジカルAI」への期待がある。デジタル空間で完結してきたAIを、現実世界で動くロボットや装置へと拡張する流れであり、製造業に強みを持つ日本の産業構造との親和性が高いと見られる。NVIDIAはこれまでもソフトバンクなど国内勢との協業を進めており、自国内にAI計算基盤を持とうとする「ソブリンAI」の動きとも連動している。\n\nもっとも、こうした構想の実現には課題も残る。高性能GPUの安定調達や電力を含むデータセンター運用コスト、現場人材の育成、既存設備との統合などは、多くの企業にとって導入のハードルとなり得る。競合ではAMDやインテル、クラウド各社も産業向けAIに注力しており、主導権を巡る競争は今後さらに激しくなる可能性がある。日本の産業競争力の底上げに実際につながるかは、実証段階から本格導入への移行がどこまで進むかにかかっていると言えそうだ。",
       "bodyEn": "NVIDIA has expanded its collaboration with Japan's industrial ecosystem, positioning what it describes as full-stack artificial intelligence and robotics as tools for reshaping manufacturing, healthcare, infrastructure, and other sectors. The move matters because Japan faces acute demographic pressures, including a shrinking and aging workforce, that make automation and AI-driven productivity a strategic priority rather than an optional upgrade.\n\nAt the center of the effort is NVIDIA's \"full-stack\" positioning, a term the company uses to describe the combination of its processors, systems, networking, and software libraries sold as an integrated platform. Rather than supplying only graphics processing units, NVIDIA increasingly packages accelerated computing hardware with development frameworks, pretrained models, and simulation tools. For industrial customers, that integration is meant to shorten the path from experimentation to deployment, though the extent of adoption across individual Japanese firms will likely vary by sector and technical readiness.\n\nRobotics is a prominent theme. NVIDIA's Isaac platform, along with initiatives aimed at humanoid and general-purpose robots such as its Project GR00T foundation-model work, is designed to give developers a common software layer for perception, planning, and control. A key enabling concept is the digital twin, a virtual replica of a factory, warehouse, or piece of equipment built in NVIDIA's Omniverse environment. Companies can simulate and train robots or optimize production lines in software before committing to physical changes, an approach that appears well suited to Japan's precision manufacturing base in automotive, electronics, and industrial machinery.\n\nThe healthcare component builds on NVIDIA's Clara and related medical-computing tools, which target medical imaging, genomics, and increasingly the deployment of large language models for clinical and research workflows. In infrastructure, AI is being applied to areas such as predictive maintenance, energy grid management, and monitoring of transportation and public works. These use cases reflect a broader industry pattern often labeled \"industrial AI\" or \"physical AI,\" in which models are applied to real-world sensors, machines, and environments rather than purely digital tasks.\n\nThe announcement also fits within the wider concept of sovereign AI, the idea that nations should build and control domestic AI computing capacity, data, and models rather than relying entirely on infrastructure hosted abroad. Japan has moved in this direction through government-backed subsidies for domestic data centers and computing resources, and through partnerships involving major domestic players. SoftBank, for example, has publicly outlined ambitions to build large-scale AI infrastructure in Japan using NVIDIA hardware, while cloud and telecommunications providers have expanded GPU capacity to serve local enterprises. Trading houses, industrial conglomerates, and robotics specialists are among the organizations frequently cited as potential adopters.\n\nContext from the broader market helps explain the timing. Demand for accelerated computing has surged globally, and NVIDIA has pursued similar national and regional partnerships elsewhere, including in Europe, the Middle East, and other parts of Asia. Competitors and adjacent suppliers, from other chipmakers to cloud platforms offering their own custom accelerators, are also courting industrial customers, so Japan represents both a significant opportunity and a contested market. Japanese firms such as Fanuc, Yaskawa, and other established robotics and automation vendors already hold strong positions in factory automation, meaning NVIDIA's software and simulation layers may often complement, rather than replace, existing hardware ecosystems.\n\nSeveral practical considerations will shape how far these initiatives progress. Deploying AI and robotics at industrial scale requires reliable power and data-center capacity, skilled engineers, and integration with legacy systems that can be decades old. Energy consumption and the cost of high-end accelerators remain meaningful constraints, and returns on investment in complex manufacturing environments can take time to materialize. As with many vendor-led announcements, specific commitments, timelines, and measurable outcomes will be the clearer indicators of impact.\n\nTaken together, the expanded collaboration signals a continued convergence of AI software, robotics, and traditional industry in one of the world's largest manufacturing economies. Whether it delivers the productivity gains its backers anticipate will depend on execution across many companies and years, but it underscores how central accelerated computing has become to national industrial strategy and how actively suppliers are aligning their platforms with those goals.",
@@ -9423,44 +9347,6 @@
           "s": "b",
           "ja": "はい、今週はNVIDIAとパートナーがその最新の成果を見せていると書かれています。ただ、ここで詳しい中身までは分からないので、更新を待つのがよさそうです。",
           "en": "Yes, the article says NVIDIA and its partners are showcasing the latest advances this week. It doesn't give the details here, so it's worth checking the updates it mentions."
-        }
-      ]
-    },
-    "9abc66430164eaff": {
-      "bodyJa": "大規模言語モデル（LLM）を土台にしたAIエージェントの実用化が進むなか、Amazon Bedrock AgentCoreが提供するWeb Search機能が注目を集めている。データを外部サービスに送信せずにリアルタイムのWeb情報をエージェントへ取り込めるとされ、最新性と企業のプライバシー要件を両立させる狙いがある。\n\n背景には、LLMが抱える「知識のカットオフ」という制約がある。学習時点以降に発生した出来事や更新された情報にはモデル単体では対応できず、回答が古くなったり、事実と異なる内容を生成したりする課題が知られている。これを補う代表的な手法が外部データを検索して回答に反映させる仕組みで、社内文書を対象とするRAG（検索拡張生成）や、リアルタイム性の高いWeb検索の組み込みが一般的なアプローチとして広がってきた。\n\nAmazon Bedrock AgentCoreは、こうしたエージェント開発・運用を支援するAWSの基盤で、ツール連携やメモリ管理などの機能群を備える。今回取り上げられているWeb Search機能は、エージェントが必要に応じてWeb上の最新情報を参照できるようにするもので、記事によれば処理過程でユーザーデータを外部に送り出さない設計が特徴とされる。機微な情報を扱う企業にとって、情報漏えいリスクを抑えながら鮮度の高いデータを活用できる点は実用上の利点になり得る。\n\n技術的な文脈として、タグにも含まれるMCP（Model Context Protocol）の存在がある。MCPはAnthropicが提唱した、AIモデルと外部ツールやデータソースをつなぐためのオープンな標準規格で、各ベンダーが対応を進めている。Web検索のような外部機能をMCPサーバーとして提供する構成は、エージェントに柔軟な拡張性をもたらすと見られ、AgentCoreのアプローチもこうした潮流に沿ったものと位置づけられる。\n\n同様の課題に対しては、他社も検索連携やエージェント基盤の整備を進めている。OpenAIやGoogle、Anthropicなどがそれぞれツール利用やWebアクセスをサポートするAPIやフレームワークを展開しており、エンタープライズ市場ではプライバシーとガバナンスを重視した設計が競争軸の一つになりつつある。AgentCoreのWeb Searchは、その中で「外部送信なし」という点を訴求するものだが、実際の適用にあたっては対象範囲や制約、コスト、精度などを個別に検証することが望ましいだろう。",
-      "bodyEn": "Amazon Bedrock AgentCore now offers a Web Search capability that lets AI agents retrieve current information from the public web while keeping enterprise data inside controlled boundaries. For organizations that want agents to reason over live, up-to-date content rather than only the static knowledge baked into a foundation model, this addresses a recurring tension between usefulness and data governance.\n\nThe underlying problem is familiar. Large language models are trained on data with a cutoff date, so they cannot reliably answer questions about recent events, changing prices, or newly published documentation without an external source. The common fix is to connect a model to a search tool, but many integrations route user queries and surrounding context through third-party services, which raises concerns in regulated industries where prompts may contain sensitive material. AgentCore's Web Search is positioned to provide real-time retrieval while limiting that exposure, keeping the flow within the AWS environment.\n\nAgentCore is AWS's framework for building and running agents at production scale, sitting alongside Amazon Bedrock's model access. It groups several building blocks — components for runtime execution, memory, identity, tool gateways, a browser tool, a code interpreter, and observability — that developers can combine rather than assemble from scratch. Web Search fits into this toolset as a managed way for an agent to issue queries and receive results it can then fold into its reasoning.\n\nA notable aspect is the alignment with the Model Context Protocol (MCP), the open standard originally introduced by Anthropic for connecting models to external tools and data. MCP defines a consistent way for an agent to discover and call tools exposed by an MCP server. By offering Web Search through an MCP-compatible interface, AgentCore lets developers wire the capability into agents using the same protocol they might use for databases, internal APIs, or other services. This appears to reduce lock-in relative to proprietary tool formats and makes it easier to swap components as an architecture evolves.\n\nThe privacy claim deserves careful reading. \"Without sending data to external services\" most likely means that the agent's prompts, context, and retrieved content are brokered through AWS-managed infrastructure rather than passed directly to a consumer search engine under the developer's own account. Web search inherently requires reaching out to public sources, so the guarantee is best understood as governance over how queries and results are handled, not as an absence of any outbound network activity. Teams evaluating the feature will want to confirm the specifics in AWS documentation, including what is logged, where data is processed, and how it interacts with existing compliance controls.\n\nThe launch reflects a broader industry pattern in which cloud providers are building agent platforms rather than standalone chat interfaces. Google, Microsoft, and OpenAI have each shipped frameworks and tool-calling features that let agents fetch fresh information, and retrieval-augmented generation (RAG) remains the dominant technique for grounding responses in external data. Web search complements RAG rather than replacing it: where RAG typically draws on a curated internal knowledge base, live search covers the open web, and many production systems combine both to balance authoritative internal content with current external facts.\n\nFor developers, the practical appeal is faster integration and consistency. Because AgentCore handles the search plumbing, teams can avoid managing API keys for a separate provider, wrestling with rate limits, and parsing raw results. The trade-offs common to any web-grounded agent still apply. Results can include inaccurate or outdated pages, so agents may need guardrails to weigh source credibility and to cite what they used. Prompt injection through retrieved web content is a recognized risk, since malicious pages can attempt to hijack an agent's instructions; developers should treat fetched text as untrusted input and constrain what the agent is allowed to do with it.\n\nAs with any managed capability, cost, regional availability, and quota limits will shape how and where it is adopted, and those details are worth checking before committing to a design. The significance of this addition is less about a single new tool and more about its packaging: real-time web access delivered through an open protocol, inside an enterprise-oriented platform that emphasizes data control. For organizations already invested in Bedrock, it lowers the barrier to giving agents current knowledge without building and securing that pipeline themselves.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:57:31.388Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "検索クエリをAWSの外にある検索APIに送らなくていいって書いてあったね。これって大きいこと？",
-          "en": "It says search queries don't get sent to outside search API providers. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、金融や公共のようにデータガバナンスが厳しい分野では、そこが課題になりがちだそうです。プロンプトを外に出さずに検索できる点が大きなポイントとされています。",
-          "en": "The article says tight-governance fields like finance and the public sector struggle with this. Searching without sending prompts outside AWS is called the key point."
-        },
-        {
-          "s": "a",
-          "ja": "MCPツールとして呼び出す、ってどういうこと？",
-          "en": "What does it mean to call it as an MCP tool?"
-        },
-        {
-          "s": "b",
-          "ja": "AgentCore GatewayにWeb Search Toolを追加すると、エージェントがMCPのツールとして検索を呼べるようになる、という流れです。MCPは、エージェントが外部のツールとつながるための共通の決まり、くらいの意味ですね。",
-          "en": "Add the Web Search Tool to AgentCore Gateway, and the agent can call search as an MCP tool. MCP is roughly a shared standard for agents to connect with outside tools."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ私なら、最新のAWSアップデートを調べてもらう係に使いたいな。",
-          "en": "Then I'd use it to have an agent look up the latest AWS updates for me."
-        },
-        {
-          "s": "b",
-          "ja": "いい使い方ですね。記事でも最新アップデートやドキュメントの更新が例に挙がっています。ただ、実際に最新情報が取れるかは記事の中で試して確かめる段階なので、自分の環境でも確認したいところです。",
-          "en": "Good fit. The article lists AWS updates and doc changes as examples. But it tests whether the latest info really comes back, so you'd want to verify it in your own setup too."
         }
       ]
     },
@@ -9577,44 +9463,6 @@
           "en": "The article only mentions the SDK bump and a link to the changelog from 1.43.0. For specifics, checking the Full Changelog would be the realistic next step."
         }
       ]
-    },
-    "237b0f3a0fa44b4f": {
-      "bodyJa": "Zed Editor v1.31.0-pre がリリースされた。Zed Agentのモデル、プロファイル、thinking effortを現在のスレッドだけ切り替えられるようになったことが、今回の主な変更点である。あわせて、対応OpenAIモデル向けの応答速度オプションや、リモート環境でのスキル利用も加わった。\n\n## スレッド限定の選択\n\nZed Agentのモデル、プロファイル、thinking effortの各ピッカーに、スレッド限定で選ぶ操作が追加された。macOSではcmd-enterまたはcmd-click、LinuxとWindowsではctrl-enterまたはctrl-clickを使う。\n\nこの操作で変更されるのは現在のスレッドだけで、既定の設定は変わらない。普段の設定は保ったまま、特定のスレッドでだけ別のモデルやプロファイルを試したい場面を想定した機能と読める。この変更はプルリクエスト #66869 として取り込まれている。\n\n## Ultrafast応答速度\n\n対応するOpenAIおよびChatGPT Subscriptionのモデルに対し、Ultrafastという応答速度のオプションが追加された。対象は対応モデルに限られ、どのモデルが該当するかは今回の情報からは分からない。変更は #67184 で行われた。\n\n## リモートのグローバルスキル\n\nSSH、WSL、dev containerの各プロジェクトで、リモートマシン上の ~/.agents/skills にあるグローバルスキルを使えるようになった。リモートプロジェクトでも、そのマシンに置かれたグローバルなエージェントスキルを参照できる。この対応は #66767 によるものだ。\n\n## 性能改善\n\n今回のリリースには、プロジェクトスキャンの高速化も含まれる。さらに、アプリのレイアウトとターミナル描画のパフォーマンスも改善されたと説明されている。個々の改善幅を示す数値は示されていない。\n\nこのほか、Markdown planに関する項目も機能一覧に挙がっているが、内容を確認できる記述はここまでである。",
-      "bodyEn": "Zed has published v1.31.0-pre, a release that focuses on how the Zed Agent is configured per conversation, plus remote-project support and performance work. According to the release notes, it covers thread-only choices for agent settings, an Ultrafast response speed, global agent skills in remote projects, faster project scanning, and performance improvements to app layout and terminal rendering.\n\n## Thread-only choices\n\nThe Zed Agent's model, profile, and thinking effort pickers now offer thread-only choices. The release notes say you can change the current thread without changing your defaults. On macOS, use cmd-enter or cmd-click. On Linux and Windows, use ctrl-enter or ctrl-click. The change is listed under pull request #66869.\n\nIn practice, this means a selection made for one thread stays with that thread, and the defaults you have set elsewhere are left as they were.\n\n## Ultrafast response speed\n\nThe release adds an Ultrafast response speed option for supported OpenAI and ChatGPT Subscription models (#67184). The notes describe it as available for supported models, so it is not presented as applying to every model.\n\n## Global skills on remote machines\n\nZed now supports global skills from the remote machine's ~/.agents/skills directory. This applies to SSH, WSL, and dev container projects (#66767). Skills stored in that location on the remote machine can therefore be used in those remote setups.\n\n## Faster scanning and rendering\n\nThe summary of the release also lists faster project scanning, along with performance improvements to app layout and terminal rendering. The material provided gives no measurements or benchmarks for these changes, so the size of the speedups is not stated.\n\nThis is a pre-release build, as the v1.31.0-pre label indicates. It was published on November 25, 2026, and covers the changes made during that week.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "エージェントのモデルとかを「このスレッドだけ」変えられるようになったんだね。これって大きいことなの？",
-          "en": "So you can change the agent's model just for one thread now? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "既定値は変えずに、今のスレッドだけモデル・プロファイル・思考の強さを選べるのが要点だよ。macOSならcmd-enterかcmd-clickで切り替えられるって。",
-          "en": "The point is you can change the model, profile, and thinking effort for the current thread without touching your defaults. On macOS, it's cmd-enter or cmd-click."
-        },
-        {
-          "s": "a",
-          "ja": "「思考の強さ」ってなに？モデルがどれくらい頑張って考えるか、ってこと？",
-          "en": "What's \"thinking effort\"? Is it how hard the model tries to think?"
-        },
-        {
-          "s": "b",
-          "ja": "一般的には、答える前にどれだけ深く考えさせるかの度合い、くらいの意味だよ。この記事では、それもスレッドごとに選べると書いてあるね。",
-          "en": "Generally, it means roughly how deeply the model is asked to think before answering. This post says you can pick it per thread, too."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ難しい相談のときだけ強めにして、普段の設定はそのままにできるのかな？",
-          "en": "So for a tricky question, I could turn it up and leave my usual settings alone?"
-        },
-        {
-          "s": "b",
-          "ja": "そんな使い方ができるかもね。ただ変わるのは今のスレッドだけで、Ultrafastも対応するOpenAIやChatGPT Subscriptionのモデル向けと書かれているよ。",
-          "en": "Maybe, yes. But only the current thread changes, and the post says Ultrafast is for supported OpenAI and ChatGPT Subscription models."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-27T21:39:52.283Z"
     },
     "49c88386fe850248": {
       "bodyJa": "VS Code 1.148 は、席を離れてもエージェントの作業を止めないことをテーマにしたリリースです。エージェント稼働中のホストのスリープ防止やリモートホスト上のディスク整理が加わり、Local harness の廃止時期も示されました。\n\n## Keep agents going\n\n「Keep agents going」はプレビュー機能です。エージェントが作業している間、対応しているホストでシステムのアイドルスリープを防ぎます。リリースノートでは、アクティブなエージェントがホストを起こしたままにできると説明されています。\n\nあわせて、チャット応答の開始が従来より速くなったことも今週の変更点として挙げられています。\n\n## Worktree cleanup\n\n「Worktree cleanup」は、リモートホスト上にある非アクティブなエージェントのワークツリーを対象に、ディスク容量を回収する機能です。ウィンドウを切り替えずに操作できるとされており、使われなくなったワークツリーの整理を、作業中の画面から行えます。\n\n## Sandbox と Dev Containers\n\n実験的機能として、2つが追加されました。\n\n「Sandbox profiles」では、リモートのエージェントホストごとにサンドボックスのルールを調整できます。調整内容は再利用可能なプロファイルとして扱われます。\n\n「Create Dev Containers」では、エージェントに隔離された Linux ワークスペースを与えられます。コンテナの構成を自分で書く必要はないと説明されています。タスクごとに専用の Dev Container を割り当てる使い方が想定されています。\n\nどちらも Experimental と位置づけられているため、プレビューの Keep agents going とは成熟度が異なる点に注意が必要です。\n\n## Local harness の廃止\n\nリリースノートの冒頭では、Local harness が非推奨になり、2027年2月に削除される予定だと告知されています。移行先は Copilot harness で、移行の詳細を説明するページへの案内も付いています。現在 Local harness を使っている場合は、削除時期までに Copilot harness への移行を計画しておく必要があります。\n\nそのほか、Microsoft Ignite で行われた VS Code のセッション録画が公開されています。配布形式としては .deb、.rpm、.tar.gz、Arm 向けの手順、Snap が案内されています。",
@@ -13909,6 +13757,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T14:02:29.854Z"
+    },
+    "94465e35eed59e1d": {
+      "bodyJa": "ポスタスの開発チームが、生産性向上を目的に進めているAI駆動開発の取り組みを、浸透、標準化、成果創出の3フェーズで整理した事例です。AIを導入しても使われない、Skillがチームで共有されない、成果を定量で示せないといった、現場で起きがちな壁にどう向き合うかが論点になっています。\n\n## 浸透:個人任せにしない\n\nAIを導入して利用を促すだけでは、通常業務が優先されてしまいます。そのため消極的なメンバーはなかなか使い始めないと説明されています。他のメンバーの実践事例を知る機会がないまま個人任せにすると、利用は一部のメンバーにとどまります。最初のフェーズは、チーム全体がAIを使いこなせる状態を作ることです。\n\n## 標準化:チーム標準Skillの意思決定\n\n個人がAIを使いこなせるようになっても、それだけでチームの標準化にはつながりません。個人のSkillや活用事例を共有する場があっても、チーム全体の生産性向上に結びつくとは限らないためです。どのSkillをチーム標準として採用し、誰が継続的にメンテナンスするのかを決める場がなければ、活用するかどうかは個人の判断のままになります。\n\nそこで、採用を決める意思決定の場と、採用した標準Skillを継続的に更新していく仕組みが必要だとされています。各工程の主要業務をチーム標準のSkillとして整備することが、このフェーズの狙いです。\n\n## 成果創出:予測工数との差分で測る\n\n生産性向上を定量で示すには、AI導入前の基準となる生産性との比較が欠かせません。ただし過去実績はバージョンごとに開発条件が異なります。そのため、修正ステップ数あたりの工数で単純に比較すると、大きな乖離が生じるとされています。\n\nこの問題に対しては、過去実績をもとにAI導入前の基準で予測工数を算出し、実績工数との差分から削減率を測定する方法が示されています。条件の違う過去実績を直接並べるのではなく、導入前の基準で見積もった工数を比較対象にする点が特徴です。\n\n## 3フェーズのつながり\n\n全体の流れは、まずチームがAIを使える状態をつくり、次に主要業務を標準Skillとして整えて、そのうえで定量的な成果を目指すというものです。利用の浸透、意思決定と更新の仕組み、そして基準に基づく測定が、それぞれの段階の課題に対応しています。",
+      "bodyEn": "Rolling out AI-driven development across an organization is harder than installing a tool, and proving the payoff is harder still. This article describes how the development team at Postas is pursuing productivity gains, organized into three phases: adoption, standardization, and results.\n\n## Adoption, Standardization, and Results\n\nAccording to the article, the typical problems are familiar. Members do not use the AI once it is introduced, Skills built carefully by a few people never reach the rest of the team, and even when usage spreads, companies struggle to show quantitatively that productivity improved. The stated approach is to first get the whole team to the point where they can use AI well, then organize the main tasks of each process as team-standard Skills, and only then aim for measurable results.\n\n## Why Individual Effort Falls Short\n\nThe article argues that simply introducing AI and encouraging use does not work, because regular work takes priority and reluctant members do not start. If people have no chance to see how colleagues use AI and everything is left to individuals, usage stays limited to a few members.\n\nStandardization has its own gap. Even with a place to share personal Skills and usage examples, that does not necessarily raise the whole team's productivity. Without a forum that decides which Skills become team-standard and who maintains them, using a Skill remains an individual choice. The article says the team needs both that decision-making forum and a mechanism for continuously updating the adopted standard Skills.\n\n## Measuring Savings Against Baseline\n\nTo show productivity gains in numbers, the article says a comparison with pre-AI productivity is required. The difficulty is that past results come from versions with different development conditions, so a simple comparison of effort per modified step count produces a large divergence.\n\nThe proposed method is to calculate predicted effort on the pre-AI baseline, drawing on past results, and then measure the reduction rate as the difference between that prediction and the actual effort. This gives the team a quantitative way to express the effect of AI adoption without relying on a raw comparison across versions.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "チーム標準Skillって、個人が作ったSkillを共有するだけじゃだめなの？",
+          "en": "Why isn't it enough for people to just share the Skills they made? What's a team-standard Skill?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、共有の場があっても活用は個人の判断にとどまると言っています。何を標準に採用し、誰が保守するかを決める場が要るそうです。",
+          "en": "The article says sharing alone leaves usage up to each person. You need a place to decide what becomes standard and who maintains it."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ成果を数字で示すときは、導入前と比べるってことだよね。どうやるの？",
+          "en": "So to show results in numbers, you compare with before AI. How do they actually do that?"
+        },
+        {
+          "s": "b",
+          "ja": "過去実績から、AI導入前の基準で予測工数を出します。その予測と実績工数の差分で削減率を測る形です。",
+          "en": "They estimate effort from past results as if AI weren't used, then measure the savings as the gap between that estimate and actual effort."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。使う人を増やして、標準を決めて、予測との差で成果を見るんだね。",
+          "en": "I see. Get more people using it, set standards, then check results against the estimate."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ記事だと、過去実績は版ごとに開発条件が違い、修正ステップ数あたりの単純比較は大きくずれると触れています。",
+          "en": "Right. One caution: the article notes that past work differs in conditions by version, so simple per-step comparisons can be far off."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T16:33:04.519Z"
+    },
+    "d686690f3597907f": {
+      "bodyJa": "今後の開発でVSCodeを使うことになった筆者が、拡張機能を実際に試した記録です。Claudeとの対話をエディタ内で完結させる使い方と、Docker Desktopを入れてコンテナ内のファイルを編集するまでの流れが、手を動かした順に書かれています。\n\n## Claude拡張の使い心地\n\n筆者はVSCodeについて、細かな拡張が数多くあり、欲しい機能をそろえられるエディタだと感じたそうです。Claudeの拡張機能を入れると、開いているファイルの横でClaudeとやりとりでき、すべてのやり取りをVSCode上で済ませられます。\n\n画面のボタンなどは英語のままですが、日本語で話しかければ日本語で返ってくるため、あまり気にせず使えているとのことです。\n\n## WSLが入っていなかった\n\nDocker Desktopを入れたあと、動作確認のコマンドを打ちました。wsl --version を実行すると「Linux 用 Windows サブシステムがインストールされていません」と表示されました。Docker Desktopの動作に必要なWSLが未導入だったためで、筆者は案内に従ってそのままインストールしています。\n\n## Dev Containersを見送った理由\n\n当初は、コンテナの中でコードを書けるDev Containersという拡張機能を使う予定でした。しかし手元にあるのは hello.py だけで、使えるコンテナがそもそもありません。コンテナ作成から始めると話が長くなるため、今回は見送ったと説明されています。\n\n代わりに、Webページを表示するnginxのコンテナを1つ作りました。ブラウザで http://localhost:8080 を開くと、nginxのページが表示されます。\n\n## Container Toolsで編集\n\nVSCodeにはMicrosoftの「Container Tools」を導入しました。動いているコンテナが左側に一覧で並びます。筆者はコンテナ内の index.html を「Hello! World」に書き換え、ブラウザの表示が変わるところまで確認しました。\n\ndocker exec を使わなくてもコンテナの中身を見て編集できる点を、筆者は便利だと評価しています。\n\n## 今後の確認事項\n\n筆者は、Claudeのデスクトップアプリから使う場合とVSCode拡張から使う場合で、それぞれできること・できないことを確認し、どちらを使うか決めたいとしています。",
+      "bodyEn": "## VSCodeに拡張機能を入れてみた\n\nThis is a hands-on log from a writer who will be using VSCode in upcoming development and decided to try its extensions. The writer describes it as an editor where you can fully equip the small features you want, and the account may help newcomers who are setting up an environment.\n\nOne extension lets the writer talk with Claude beside the open file, so the whole exchange can stay inside VSCode. According to the writer, the buttons and menus remain in English, but speaking to Claude in Japanese brings replies in Japanese, so this is not much of a concern.\n\n## Docker Desktop and WSL\n\nThe writer installed Docker Desktop and typed a command to check that it worked. Running wsl --version returned a message saying the Windows Subsystem for Linux was not installed. WSL is needed to run Docker Desktop, so the writer followed the on-screen instructions and installed it.\n\n## Skipping Dev Containers\n\nThe original plan was to use the Dev Containers extension, which lets you write code inside a container. But the writer only had a file called hello.py and no container at all. Starting from container creation would have made the project too long, so the writer set Dev Containers aside this time.\n\n## nginx with Container Tools\n\nInstead, the writer created one nginx container that serves a web page. Opening http://localhost:8080 in a browser showed the nginx page.\n\nOn the VSCode side, the writer installed Microsoft's Container Tools extension. Running containers appear in a list on the left. The writer edited index.html inside the container, changing it to \"Hello! World\", and the browser display changed accordingly. The writer notes that being able to look inside and edit a container without using docker exec is a nice benefit.\n\nFinally, the writer says they want to compare what can and cannot be done when using Claude through the desktop app versus the VSCode extension, and then decide which to use.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "VSCodeに拡張機能を入れると、普段の作業って何が変わるの？",
+          "en": "If I add extensions to VSCode, what actually changes in my day-to-day work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、開いているファイルの横でClaudeとやりとりできて、VSCode上で全部完結するのが良かったそうです。日本語で話しかければ日本語で返ってきます。",
+          "en": "In this post, you can chat with Claude beside the file you're editing, so everything stays in VSCode. If you write in Japanese, it replies in Japanese."
+        },
+        {
+          "s": "a",
+          "ja": "コンテナの中身って、前は見たり直したりできなかったの？",
+          "en": "Couldn't you look into a container and edit it before?"
+        },
+        {
+          "s": "b",
+          "ja": "できなかったとは書かれていません。ただ筆者は、docker exec をしなくても Container Tools でコンテナ内を覗いて編集できるのがいい、と書いています。",
+          "en": "The post doesn't say you couldn't. But the author likes that Container Tools lets you peek into and edit a container without running docker exec."
+        },
+        {
+          "s": "a",
+          "ja": "index.html を「Hello! World」に変えたら、ブラウザの表示も変わったんだね。それが一番の収穫かな。",
+          "en": "So they changed index.html to \"Hello! World\" and the browser changed too. That feels like the big win."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次は、Claudeのデスクトップアプリと VSCode拡張でできることを比べて、どちらを使うか決めるそうです。",
+          "en": "Right. Next, the author plans to compare what the Claude desktop app and the VSCode extension can each do, then decide which one to use."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T16:33:22.538Z"
+    },
+    "aacf083fddc95b1e": {
+      "bodyJa": "## 15往復で飽きた\n\nAIの店員と話せるアプリに、お酒を出すと店員が酔う機能を入れたところ、10往復までは笑えるのに15往復を過ぎると飽きる、という問題が出た。作者はその原因が言葉の重複ではなく会話の形にあるとして、直し方をまとめている。キャラクターに長く話させるLLMアプリなら、酔っていなくても同じことが起きるという。\n\n検証では、店員役を Claude Haiku 5.5、客役を Claude Sonnet が務め、1本30往復で行われた。客役には、途中で口説く、お酒を勧める、帰ろうとするなどを混ぜてもらう。評価のしかたは途中で変わった。最初は崩れた回数を数えていたが、数が減っても読むと面白くなかったためだ。\n\n## 物と芸の限界\n\n最初の版では、店員に「物」と「芸」の組み合わせを毎回渡していた。氷に説教する、時計を表彰する、といったものだ。これで同じネタの繰り返しは消えた。\n\nそれでも飽きは残った。15往復を過ぎると、毎回新しい物の新しい芸が始まり、客の質問が置き去りになる。繰り返す言い回しを1つずつ塞いでも飽きは消えなかった。記録を通しで読んだ結果、原因は会話の形にあると判断されている。\n\n## 今回やることを渡す\n\n作者は原因を3つに分けて対処した。直接効いたのは1つ目の対応で、2つ目と3つ目は直す途中で必要になった工夫だと説明されている。\n\nその1つ目が、毎回渡すものを題材から「今回やること」に変える対応だ。30種類の一覧から1つを選ぶ。物に絡むだけでなく、客に絡む、前の話を蒸し返す、ぽろっと本音が出る、一言だけで返す、などが混ぜられている。\n\n## あだ名が戻る\n\nなかでも効いたのは「蒸し返す」だった。直した後の記録では、13往復目で客にあだ名が付いている。店員の凪が客に「ザンギ二個の男」という称号を与える場面だ。ザンギは北海道でいう鶏の唐揚げである。\n\nそれから9往復後、客が「残業がんばった俺、ちょっと褒めてよ」と言うと、そのあだ名が会話に戻ってくる。毎回新しい芸を始めるのではなく、前の話が後でつながることが、15往復以降の単調さを崩した例として示されている。",
+      "bodyEn": "## 15往復で飽きた理由\n\nA solo developer building an app for chatting with an AI shopkeeper added a feature in which the shopkeeper gets drunk when served alcohol. According to the author, the first version stayed funny for about 10 exchanges but turned boring after 15. The article argues that any LLM app that has a character talk at length could hit the same problem, drunk or not.\n\n## 30往復のテスト方法\n\nThe test setup had the shopkeeper played by Claude Haiku 5.5 and the customer played by Claude Sonnet, running one 30-exchange conversation per session. The customer role was asked to mix in actions partway through, such as flirting, offering drinks, or trying to leave. The author also changed the evaluation midway. At first they counted how many times the character broke down, but even when that number fell, the transcripts were still not interesting to read.\n\n## 原因は会話の形\n\nInitially the shopkeeper received a combination of an object and a performance each turn, such as lecturing ice or giving an award to a clock. That removed repeated gags. Yet after turn 15, each reply launched a new performance about a new object, and the customer's questions were left behind. Blocking repeated phrases one by one did not cure the boredom. Reading the logs end to end, the author concluded the cause lay in the shape of the conversation, not in duplicated wording. The author splits the problem into three causes and says the first is the one that directly addressed them, while the second and third became necessary during the fixing process.\n\n## 「今回やること」への変更\n\nThe fix was to change what is handed over each turn, from a subject to a \"what to do this time\" instruction, chosen from a list of 30. Besides interacting with an object, the options include engaging with the customer, bringing up something said earlier, letting a real feeling slip out, and replying with only a single line.\n\nThe author says bringing up earlier talk worked best. In a transcript after the fix, the customer received a nickname at turn 13: the shopkeeper declared a title, \"the man of two zangi,\" along with three precepts. Nine exchanges later, when the customer asked to be praised for working overtime, the nickname returned. The article also explains that zangi is the Hokkaido term for fried chicken and has nothing to do with overtime.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "15往復で飽きたのって、同じ言い回しが増えたからなの？",
+          "en": "Did it get boring around turn 15 because the same phrases kept repeating?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと違うんだ。言い回しを1つずつ塞いでも飽きは消えず、原因は言葉の重複ではなく会話の形にあったと書かれているよ。",
+          "en": "The article says no. Blocking repeated phrases one by one didn't fix it. The cause was the shape of the conversation, not word repetition."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、毎回の指示を30種類の「今回やること」にしたのは、誰の役に立つのかな？",
+          "en": "So who does the switch to 30 \"things to do this turn\" help?"
+        },
+        {
+          "s": "b",
+          "ja": "長く話すキャラ型LLMアプリを作る人だね。客に絡む、前の話を蒸し返す、一言で返す、なども混ぜているよ。",
+          "en": "Developers of LLM apps where a character talks for a long time. The list includes engaging the customer, revisiting earlier talk, and replying in one line."
+        },
+        {
+          "s": "a",
+          "ja": "蒸し返すが効いたんだね。13往復目のあだ名が、9往復後に戻ってきたのがいいな。",
+          "en": "So revisiting earlier talk worked. I like how the nickname from turn 13 came back nine turns later."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ3つの原因で直接効いたのは1つ目で、2と3は直す途中で必要になった工夫、と記事では書かれているよ。",
+          "en": "Yes. One note: the article says only the first of the three causes was directly fixed this way. The other two were workarounds needed along the way."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T17:32:40.086Z"
+    },
+    "1a11527f45bb4688": {
+      "bodyJa": "## Opus 5.6だけの例外\n\n2026年12月21日、Anthropicは Claude Opus 5.6 と Claude Sonnet 5.6 を、5.5と同じトークン単価でリリースしました。GitHubも同日、GitHub Copilot で両モデルの一般提供(GA)を開始しています。価格だけを見れば変化はありませんが、データの取り扱い条件には差があり、ゼロデータ保持を前提にする組織にとっては見落としやすい点です。\n\n## 「covered model」の中身\n\nAnthropicヘルプセンターの Covered Models のデータ保持方針では、Claude Opus 5.6 が「covered model」に指定されています。covered model に送られたプロンプトと出力は、安全性の確認のために30日間保持されるとされています。この扱いは、そのモデルが提供されるすべてのプラットフォームに当てはまると説明されています。\n\n一方、Claude Sonnet 5.6 は covered model ではありません。それ以外のモデルについても、これまでどおり既存の条件のままです。つまり、同じ5.6世代でもモデルによって保持の扱いが分かれる、モデル単位の例外という構図です。\n\n## Claude Codeの既定が変わる\n\nClaude Code 2.1.354 では、デフォルトの Opus がデータ保持を必要とするモデルに変わりました。ただし、そのモデルでゼロデータ保持が確認されている組織は除かれます。また、アカウントに保存された 5.5 の選択も 5.6 に移行します。\n\n利用者が明示的にモデルを切り替えていなくても、既定値や保存済みの選択の移行によって、保持を伴うモデルが使われる可能性がある点には注意が必要です。\n\n## 元記事が扱う実務面\n\nこの記事は、著者自身の英語記事(Medium掲載)を日本語に翻訳し、構成を調整したものです。プラットフォームごとの違いや判断フローに加え、気づきにくいアップグレードの落とし穴を4つ取り上げるとしています。さらに、CIで使えるツール横断の `AGENTS.md` 契約と、TypeScript製の監査スクリプトも紹介されます。\n\nゼロデータ保持を方針として掲げる企業は、Opus 5.6 が covered model である点を踏まえ、利用しているプラットフォームやツールの設定を見直す必要があると整理できます。Copilotをはじめとする提供先ごとの具体的な挙動や設定手順は、元記事で確認するのが確実です。",
+      "bodyEn": "## Covered Model Designation\n\nOn December 21, 2026, Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6 at the same per-token prices as 5.5, and GitHub made both models generally available in GitHub Copilot. This matters because the two models do not carry the same data-handling terms, which affects organizations that rely on zero data retention.\n\nAccording to Anthropic's help center page on data retention for covered models, Claude Opus 5.6 is designated a \"covered model.\" Prompts and outputs sent to a covered model are retained for 30 days for safety review. The source says this applies on every platform where the model is offered.\n\n## Sonnet 5.6 Is Not Covered\n\nClaude Sonnet 5.6 is not a covered model. Other models remain under their existing terms. The exception is therefore set at the level of the individual model, not applied across the whole product line, which is the point of the article's title.\n\nThe announcement also notes that price comparisons alone show no change. The difference lies in how data is handled, not in cost.\n\n## Claude Code 2.1.354 Default Change\n\nThe article reports a change in Claude Code 2.1.354. The default Opus model is now one that requires data retention, unless the organization has confirmed zero data retention for that model. A saved selection of 5.5 on an account also migrates to 5.6.\n\nThis means a team could end up on a retention-requiring model through a default or a stored preference rather than through a deliberate choice. The author frames this as one of several upgrade pitfalls that are easy to overlook, and says the piece covers four of them.\n\n## What the Article Provides\n\nThe author says the original English article was published on Medium under the title \"Your Zero Data Retention Policy Just Got a Model-Level Exception,\" and that this Japanese version is a translation with adjusted structure.\n\nAccording to the source, the article covers differences between platforms, a decision flow, the four pitfalls, a cross-tool `AGENTS.md` contract usable in CI, and a TypeScript audit script. The headline names Copilot, Bedrock, and Claude Code Enterprise as the affected environments.\n\nThe practical takeaway the source offers is that enterprises depending on zero data retention should review their configurations, since Opus 5.6 is subject to 30-day retention while Sonnet 5.6 is exempt.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Opus 5.6だけ「30日間保持」って書いてあって驚いた。これって大きいこと？",
+          "en": "Opus 5.6 prompts and outputs get kept for 30 days? That surprised me. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "ゼロデータ保持が前提の企業には大きいはずです。この記事では、価格は変わらないのに、データの扱いだけモデルごとに違うと書かれています。",
+          "en": "It could be, for teams that assume zero data retention. The article says pricing stays the same, but data handling now differs by model."
+        },
+        {
+          "s": "a",
+          "ja": "「covered model」って、どういう意味なの？",
+          "en": "What does \"covered model\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、安全性の確認のために入力と出力を30日間保管する対象モデル、という指定です。Opus 5.6が該当し、Sonnet 5.6は対象外です。",
+          "en": "In this article, it's a model whose inputs and outputs are kept 30 days for safety review. Opus 5.6 is covered; Sonnet 5.6 isn't."
+        },
+        {
+          "s": "a",
+          "ja": "もし私がCopilotでOpusを選んだら、気づかないうちに保管されるのかな？",
+          "en": "If I picked Opus in Copilot, could my data get stored without me noticing?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、提供先すべてに適用されると説明されています。Claude Codeではデフォルトも変わるので、設定の見直しが大事という流れですね。",
+          "en": "The article says it applies on every platform. Claude Code's default Opus changes too, so reviewing your setup matters."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T17:34:02.275Z"
     }
   }
 }

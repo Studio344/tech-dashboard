@@ -1952,15 +1952,15 @@ export async function runHarness(
     `[worker] article excerpt body batch: pinned=${bodyBound.bodyBatchIds.length}`
       + ` fetched=${excerptStats.prioritized} enqueued=${excerptBodyBatchEnqueued}`,
   );
-  // Publication gate, shadow stage (docs/09-editorial-quality-plan.md): report
-  // what is in place for each article and what a summary gate would withhold.
-  // Nothing is withheld on these numbers.
+  // Publication gate (docs/09-editorial-quality-plan.md): report what is in
+  // place for each article and what the summary gate withholds from the Web
+  // listings. The Publisher withholds nothing: every entry stays in the index.
   const editorialReadiness = summarizeEditorialReadiness(finalEntries, {
     isBaselineEntry: (entry) => priorUrlKeys.has(entryUrlKey(entry)),
     bodyIds: bodiesPresentSet(bodyPipeline.payload),
   });
   console.log(
-    `[worker] editorial readiness (shadow): new=${editorialReadiness.newEntries.total}`
+    `[worker] editorial readiness (${editorialReadiness.stage}): new=${editorialReadiness.newEntries.total}`
       + ` newSummaryReady=${editorialReadiness.newEntries.summaryReady}`
       + ` heldNew=${editorialReadiness.gateShadow.heldNewEntries}`
       + ` heldNewWithoutGrounding=${editorialReadiness.gateShadow.heldNewEntriesWithoutGrounding}`

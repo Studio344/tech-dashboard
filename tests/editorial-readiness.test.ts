@@ -91,7 +91,7 @@ describe("editorial readiness report", () => {
 
   it("counts each part for all entries, per importance and for new entries", () => {
     const report = summarizeEditorialReadiness(entries, context);
-    expect(report.stage).toBe("shadow");
+    expect(report.stage).toBe("summary-gate");
     expect(report.all).toEqual({ total: 7, summaryReady: 3, bodyReady: 2, imageReady: 6, complete: 2 });
     expect(report.byImportance["3"]).toEqual({ total: 1, summaryReady: 1, bodyReady: 1, imageReady: 1, complete: 1 });
     expect(report.byImportance["2"]).toEqual({ total: 2, summaryReady: 2, bodyReady: 1, imageReady: 1, complete: 1 });

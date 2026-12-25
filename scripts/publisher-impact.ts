@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 import {
+  isDetailPageEntry,
   isListableEntry,
   isPublishableEntry,
   type PublicationEntry,
@@ -258,9 +259,10 @@ function addressableEntries(
     // (web/src/lib/detail-addressability.ts): only dropped entries have no
     // /e/[id]/ route. Summary-pending and held entries DO get a (noindex)
     // route — the gate annotation below feeds the shared policy shape, not
-    // route existence.
+    // route existence. isDetailPageEntry (not isListableEntry): a pending
+    // entry is in no listing but its route is still built.
     const candidate = gated(entry);
-    if (isListableEntry(candidate) && isAddressableDetailEntry(candidate)) {
+    if (isDetailPageEntry(candidate) && isAddressableDetailEntry(candidate)) {
       entries.set(candidate.id, candidate);
     }
   }

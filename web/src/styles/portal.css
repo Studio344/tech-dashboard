@@ -6100,6 +6100,17 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   color: var(--muted);
 }
 
+/* Wrapper for the phone state line; above 720px it has no box, so the note
+ * stays a direct flex item of the header exactly as before. */
+.cat-filter-state {
+  display: contents;
+}
+
+/* Phone-only (<=720px, see the fold block below). */
+.cat-filter-summary,
+.cat-filter-toggle {
+  display: none;
+}
 
 .cat-filter-chips {
   display: flex;
@@ -6375,6 +6386,124 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+/* Phone (same 720px breakpoint as the mobile tabbar): the chip grid above
+ * still cost ~270px right above the article list, so it folds behind its
+ * header (reader feedback 2026-12-25). The header row is the toggle: the
+ * button's ::after covers the whole row (>=44px tall), and the state line
+ * under the title keeps "N / 13 shown" and "N hidden" readable while closed.
+ * display: none also takes the closed chips out of the tab order. */
+@media (max-width: 720px) {
+  .cat-filter {
+    padding-block: 4px;
+  }
+
+  .cat-filter:not([data-collapsed="true"]) {
+    padding-bottom: 10px;
+  }
+
+  .cat-filter-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+
+  .cat-filter[data-collapsed="true"] .cat-filter-header {
+    margin-bottom: 0;
+  }
+
+  .cat-filter[data-collapsed="true"] .cat-filter-chips {
+    display: none;
+  }
+
+  .cat-filter-title {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    color: var(--text-2);
+  }
+
+  .cat-filter-state {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+  }
+
+  .cat-filter-summary {
+    display: inline;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .cat-filter-header .cat-filter-note {
+    margin-left: 0;
+    padding: 1px 8px;
+  }
+
+  .cat-filter-toggle {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cat-filter-toggle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+  }
+
+  .cat-filter-toggle:focus-visible {
+    outline: none;
+  }
+
+  .cat-filter-toggle:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .cat-filter-chevron {
+    inline-size: 8px;
+    block-size: 8px;
+    margin-top: -4px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+
+  .cat-filter-toggle[aria-expanded="true"] .cat-filter-chevron {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .cat-filter-chevron {
+    transition: none;
   }
 }
 

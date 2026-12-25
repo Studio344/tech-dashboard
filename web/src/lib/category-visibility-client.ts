@@ -144,11 +144,18 @@ function syncFilterUi(
   overrides: CategoryVisibilityOverrides,
   hiddenCardCount: number,
 ): void {
+  let shownCategoryCount = 0;
   for (const chip of root.querySelectorAll<HTMLElement>("[data-category-toggle]")) {
     const slug = chip.dataset.categoryToggle ?? "";
     const hidden = isCategoryHidden(slug, overrides);
+    if (!hidden) shownCategoryCount += 1;
     chip.setAttribute("aria-pressed", hidden ? "false" : "true");
     chip.dataset.state = hidden ? "muted" : "on";
+  }
+  // Folded on a phone the chips are not rendered, so the header carries the
+  // state: how many categories are on (one count element per language).
+  for (const target of root.querySelectorAll<HTMLElement>("[data-category-filter-shown-count]")) {
+    target.textContent = String(shownCategoryCount);
   }
   const note = root.querySelector<HTMLElement>("[data-category-filter-note]");
   if (note) {
@@ -156,6 +163,23 @@ function syncFilterUi(
     const target = note.querySelector<HTMLElement>("[data-category-filter-hidden-count]");
     if (target) target.textContent = String(hiddenCardCount);
   }
+}
+
+/**
+ * Wires the header toggle that folds the chips at <=720px. portal.css shows
+ * the button and honours `data-collapsed` only there, so this is inert on
+ * wider screens. The panel starts closed on every load; `data-collapsed` on
+ * the root and `aria-expanded` on the button always move together.
+ */
+export function initCategoryFilterDisclosure(filterRoot: Element): void {
+  const root = filterRoot as HTMLElement;
+  const toggle = root.querySelector<HTMLElement>("[data-category-filter-toggle]");
+  if (!toggle) return;
+  toggle.addEventListener("click", () => {
+    const expand = root.dataset.collapsed !== "false";
+    root.dataset.collapsed = expand ? "false" : "true";
+    toggle.setAttribute("aria-expanded", expand ? "true" : "false");
+  });
 }
 
 /**

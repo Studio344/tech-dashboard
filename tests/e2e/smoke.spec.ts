@@ -2969,7 +2969,8 @@ test.describe("TECH Dashboard smoke", () => {
   // Phone grouping (2026-12-16, user report on a 390px device):
   //  - the lead panel is one plain surface: the cover pattern (lines every
   //    third of the height / every 14px) is off, so no rule crosses the text;
-  //  - Top 3 cards are compact (no fixed 132px floor; 3-line clamp kept);
+  //  - Top 3 cards are as tall as their text (3-line clamp kept; roomier
+  //    insets since 2026-12-26);
   //  - each timeline article (media + summary + source/share row) is one
   //    surface, separated from the next one by page background.
   test("phone lead, Top 3 and timeline cards read as compact single surfaces", async ({ page }) => {
@@ -2991,10 +2992,14 @@ test.describe("TECH Dashboard smoke", () => {
     }));
     expect(rank).toHaveLength(3);
     for (const [index, card] of rank.entries()) {
-      // padding 16 + title lines + gaps/summary/meta ~44: 2 lines ~103px,
-      // 3 lines ~124px; a 1-line title sits on the 100px card floor.
-      const budget = Math.max(100.5, 16 + card.titleLines * 21.5 + 50);
-      expect(card.height, `Top 3 card ${index + 1} stays compact for ${card.titleLines} title lines`)
+      // 2026-12-26 (site-owner report: "the text is too strong, the card has
+      // no room"): the card is as tall as its text plus fixed insets, no
+      // taller. borders 2 + padding 26 + title lines x 24 + gaps/summary/meta
+      // ~53: 2 lines ~129px, 3 lines ~153px; a 1-line title sits on the 129px
+      // floor. The lower bound and the shared rhythm are asserted in
+      // mobile-card-balance.spec.ts.
+      const budget = Math.max(130, 82 + card.titleLines * 24);
+      expect(card.height, `Top 3 card ${index + 1} is no taller than its ${card.titleLines} title lines need`)
         .toBeLessThanOrEqual(budget);
     }
 

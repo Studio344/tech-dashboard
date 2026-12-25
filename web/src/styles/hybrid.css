@@ -381,14 +381,27 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
+/* A publisher picture is often a white card that is itself a large headline
+   (Qiita, Zenn). Its lower part darkens into the title band, so the picture
+   recedes where the card title starts instead of ending on a hard edge.
+   Covers and the failed-photo fallback are already dark and stay as they are. */
+.hd-photo:not(.is-img-failed) .hd-over {
+  background: linear-gradient(180deg, rgba(14, 12, 10, 0) 0%, rgba(14, 12, 10, 0.08) 38%, rgba(14, 12, 10, 0.62) 100%);
+}
 .hd-card .hd-t {
   box-sizing: border-box;
   height: var(--hd-band-h);
   margin: 0;
-  padding: var(--hd-band-pad-y) var(--hd-band-pad-x);
-  background: rgba(14, 12, 10, 0.68);
-  -webkit-backdrop-filter: blur(8px) saturate(1.1);
-  backdrop-filter: blur(8px) saturate(1.1);
+  /* The bottom inset is a transparent border, not padding: a clamped title
+     clips at the padding edge, and with bottom padding the top of the fourth
+     line showed under the "…" line. The plate still paints under the border. */
+  padding: var(--hd-band-pad-y) var(--hd-band-pad-x) 0;
+  border-bottom: var(--hd-band-pad-y) solid transparent;
+  /* 0.86 + 14px blur (was 0.68 + 8px): over a white picture the plate alone
+     gives white text about 13:1, and the blur removes the glyph shapes. */
+  background: rgba(14, 12, 10, 0.86);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
   color: #fff;
   font-size: var(--hd-band-fs);
   line-height: var(--hd-band-lh);
@@ -484,13 +497,20 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
  * in smoke.spec.ts): the band keeps its height as a minimum and grows with a
  * long title, and the media grows with the band instead of clipping it. */
 @container hd-days (max-width: 560px) {
-  .hd-grid { --hd-cols: 1; --hd-media-h: 180px; }
+  /* Picture-led card: the media is ~62% of the card width (222px on a 390px
+     phone, was a fixed 180px), and the rows under it are tightened below. */
+  .hd-grid { --hd-cols: 1; --hd-media-h: clamp(208px, 62cqi, 260px); }
   .hd-card.hd-w2 { grid-column: auto; }
+  /* The band is as tall as its title. The three-line minimum only exists to
+     align bands across a multi-column row; in one column it left an empty
+     strip under one- and two-line titles. */
+  .hd-card { --hd-band-fs: 17px; --hd-band-pad-y: 11px; }
   .hd-card .hd-t,
   .hd-card.hd-w2 .hd-t {
     display: block;
     height: auto;
-    min-height: var(--hd-band-h);
+    min-height: 0;
+    font-size: var(--hd-band-fs);
     -webkit-line-clamp: none;
     overflow: visible;
   }
@@ -502,18 +522,34 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
      card width; the hairline is an inset shadow, not a border, for the same
      reason. The title band contract (inside the media, flush to its bottom)
      is unchanged. */
+  /* Depth instead of a flat outlined box: a larger radius, a drop shadow
+     under the plate and more air between plates. The card keeps the full
+     column width (358px of 390px); the relief comes from the picture-to-text
+     ratio and the shadow, not from narrowing the title measure. */
   article.card.hd-card,
   article.card.hd-card:hover {
     background: var(--surface);
-    border-radius: 8px;
-    box-shadow: inset 0 0 0 1px var(--border);
-    margin-bottom: 14px;
+    border-radius: 12px;
+    box-shadow:
+      inset 0 0 0 1px var(--border),
+      0 14px 28px -16px rgba(0, 0, 0, 0.85),
+      0 2px 6px rgba(0, 0, 0, 0.28);
+    margin-bottom: 20px;
   }
   .hd-card .hd-media,
-  .hd-card .hd-media.hd-cover-art { border-radius: 8px 8px 0 0; }
-  .hd-card .hd-text { padding: 10px 12px 0; }
-  .hd-card .hd-foot { padding: 8px 12px 12px; }
-  .hd-card:has(.hd-t a:focus-visible) { border-radius: 8px; }
+  .hd-card .hd-media.hd-cover-art { border-radius: 12px 12px 0 0; }
+  .hd-card .hd-text { padding: 10px 14px 0; }
+  .hd-card .hd-foot { align-items: center; padding: 6px 14px 10px; }
+  .hd-card:has(.hd-t a:focus-visible) { border-radius: 12px; }
+  /* Pending cards have one badge in the text row, so badge and source line
+     share the height of the share control instead of stacking a second
+     44px-tall row under it. The share keeps its 44px hit area; it is pulled
+     up beside the badge, and the badge row leaves room for it. */
+  .hd-card[data-summary-state="pending"] .hd-text { padding: 8px 96px 0 14px; }
+  .hd-card[data-summary-state="pending"] .hd-foot { padding-top: 4px; }
+  .hd-card[data-summary-state="pending"] .hd-foot .article-share {
+    margin-block: -30px -4px;
+  }
 }
 
 /* ---------- Home "次に見る Top 3" ----------
@@ -569,8 +605,11 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* The title can be four lines and then starts ~25% down the card, so the
+     scrim is already dense there (was 0.3 -> 0.6 at 34% -> 0.86 at 62%,
+     which left a white picture at about 2.4:1 behind the first title line). */
   background:
-    linear-gradient(180deg, rgba(12, 11, 9, 0.3) 0%, rgba(12, 11, 9, 0.6) 34%, var(--rk-scrim) 62%, rgba(12, 11, 9, 0.95) 100%);
+    linear-gradient(180deg, rgba(12, 11, 9, 0.42) 0%, rgba(12, 11, 9, 0.8) 24%, var(--rk-scrim) 56%, rgba(12, 11, 9, 0.95) 100%);
 }
 .top-rank .top-rank-item[data-card-kind="cover"] {
   --rk-scrim: rgba(12, 11, 9, 0.66);
@@ -781,6 +820,33 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     font-size: 16px;
     line-height: 1.34;
     -webkit-line-clamp: 3;
+  }
+  /* The compact card is all text: the title starts 9px from the top, where
+     the desktop scrim is at its lightest. Here the scrim is dense over the
+     whole card and the picture is softened, so it stays as colour and shape
+     behind the text and its own lettering no longer reads through. */
+  .top-rank .top-rank-item::after {
+    background:
+      linear-gradient(180deg, rgba(12, 11, 9, 0.72) 0%, rgba(12, 11, 9, 0.84) 55%, rgba(12, 11, 9, 0.94) 100%);
+  }
+  .top-rank .top-rank-item[data-card-kind="cover"]::after {
+    background:
+      linear-gradient(180deg, rgba(12, 11, 9, 0.5) 0%, rgba(12, 11, 9, 0.66) 55%, rgba(12, 11, 9, 0.9) 100%);
+  }
+  .top-rank .top-rank-item .rank-bg img {
+    /* inset -8px hides the soft edge the blur leaves at the card border */
+    inset: -8px;
+    width: calc(100% + 16px);
+    height: calc(100% + 16px);
+    filter: blur(3px) saturate(1.15);
+  }
+  /* Lead thumbnail: a ~100px-wide crop of a headline picture shows a few
+     cut-off glyphs beside the real title. Dimmed and softened it reads as a
+     picture, not as a second title (dark, translucent header images). */
+  article.featured.hd-lead .featured-thumb.has-image { background: #15130f; }
+  article.featured.hd-lead .featured-thumb.has-image:not(.failed) img {
+    opacity: 0.58;
+    filter: blur(2.5px) saturate(1.1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -14,8 +14,9 @@
  *      than a single-day burst of new indexable pages.
  *
  * The gate can only subtract. An approved id whose entry has no usable summary,
- * or whose archive tier is cold/dropped, still gets no route — the content
- * policy in detail-addressability.ts is AND-composed, never overridden.
+ * or whose archive tier is cold/dropped, still is not indexable — the content
+ * criteria in detail-indexability.ts are AND-composed, never overridden. (Route
+ * existence is a separate decision, detail-addressability.ts.)
  *
  * This module imports no data artifact, so route consumers, the Publisher
  * impact planner and both test runners share exactly one policy.

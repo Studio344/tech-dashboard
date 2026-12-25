@@ -31,6 +31,7 @@ import {
 } from "../../harness/pipeline/source-grounding.ts";
 import { canonicalUrlKey } from "../../harness/pipeline/url.ts";
 import { applyDeterministicContentFallback } from "./content-fallback.ts";
+import { indexSizeWarning, toPublishedIndexEntry } from "./index-payload.ts";
 import { selectIndexEntries } from "./source-selection.ts";
 import {
   DEFAULT_OG_BUDGET_PER_RUN,
@@ -1992,13 +1993,12 @@ export async function runHarness(
     ),
   };
   // Body-file architecture (LL-115): the long-form body is NOT stored in
-  // data/index.json. It lives in the four body shards. Strip body fields from
-  // the published index regardless of what the
-  // cache merge produced, so the index stays well under the CI size budget
-  // (LL-112) and a stale `s:` cache hit carrying a legacy body can never
-  // re-bloat it (LL-073). `finalEntries` keeps its shape for archive/stats
-  // (archive compacts body away anyway).
-  const indexEntries = finalEntries.map((e) => ({ ...e, bodyJa: "", bodyEn: "" }));
+  // data/index.json. It lives in the four body shards. Body fields are blanked
+  // regardless of what the cache merge produced, so a stale `s:` cache hit
+  // carrying a legacy body can never re-bloat the index (LL-073, LL-112).
+  // `finalEntries` keeps its shape for archive/stats (archive compacts body
+  // away anyway).
+  const indexEntries = finalEntries.map(toPublishedIndexEntry);
   const payload = {
     generatedAt: new Date().toISOString(),
     count: indexEntries.length,
@@ -2006,9 +2006,13 @@ export async function runHarness(
     entries: indexEntries,
   };
   const json = JSON.stringify(payload, null, 2) + "\n";
+  const indexBytes = new TextEncoder().encode(json).byteLength;
   console.log(
-    `[worker] payload ready entries=${finalEntries.length}, fallback=${fallbackTotal}, summaryFallbacks=${summaryFallbacks}, bodyFallbacks=${bodyFallbacks}, bytes=${json.length}`,
+    `[worker] payload ready entries=${finalEntries.length}, fallback=${fallbackTotal}, summaryFallbacks=${summaryFallbacks}, bodyFallbacks=${bodyFallbacks}, bytes=${indexBytes}`,
   );
+  const sizeWarning = indexSizeWarning(indexBytes);
+  // GitHub Actions only reads an annotation at the start of a line: no prefix.
+  if (sizeWarning) console.log(`::warning::${sizeWarning}`);
 
   // 6) Compare with existing index.json on GitHub (already loaded at step 0).
   const existingJson = existing?.content ?? "";

@@ -298,7 +298,7 @@ export interface OgEnrichmentResult {
 }
 
 function ogImage(src: string, alt: string, source: ImageRef["source"]): ImageRef {
-  return { src, origSrc: src, alt, width: 0, height: 0, source };
+  return { src, alt, width: 0, height: 0, source };
 }
 
 async function runBounded<T>(items: readonly T[], fn: (item: T) => Promise<void>, concurrency: number): Promise<void> {

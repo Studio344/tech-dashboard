@@ -221,7 +221,7 @@ interface NormalizedEntry {
 
 `web/src/lib/metrics.ts` は `data/index.json`、`data/stats.json`、archive index、Worker health から Timeline / About の表示 metrics を組み立てる。`/metrics.json` は同じ値を JSON で公開し、`LiveMetrics.astro` が開いているページの `data-metric` 表示を定期 fetch で更新する。`data/stats.json` の `byDay` / `byMonth` は `bucketTimeZone: "Asia/Tokyo"` を持ち、JST の日付・月境界で集計する。`data/archive/*.json` の月別配置は保存構造として UTC 月を維持する。
 
-data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する。現行上限は `data/index.json` 8 MB、`data/stats.json` 500 KB、archive 月別 JSON 6 MB とする。archive 月別 JSON は canonical URL で重複排除し、一覧表示に使わない本文フィールドを省く。
+data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する。現行上限は `data/index.json` 8 MB、`data/stats.json` 500 KB、archive 月別 JSON 6 MB とする。`data/index.json` の上限と警告値 (7.5 MB) は `worker/src/index-payload.ts` を正本とし、警告値に達すると Publisher が残り bytes を GitHub Actions に警告する。上限を超えると data commit 前の検証が落ち、公開が止まる。`image.origSrc` は `image.src` と異なる場合だけ保存する。archive 月別 JSON は canonical URL で重複排除し、一覧表示に使わない本文フィールドを省く。
 
 ---
 
@@ -345,7 +345,9 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 >
 > **evergreen ソース (R-022)**: `anthropic-engineering` / `github-blog-ai` / `github-copilot` はベストプラクティス/知見系のため `evergreen: true`。hot window 経過後も warm (個別URL) に留まり、cold (/archive 月次集約) / dropped にせず蓄積する。判定は `harness/half-life.ts` の `decideTier`、検証は `tests/half-life.test.ts` と `tests/data-schema.test.ts` の evergreen ゲート。
 >
-> **evergreen の live index eviction (R-022)**: live index の cap (`PER_SOURCE_CAP` / `CATEGORY_CAPS` / `INDEX_LIMIT`) は `pickScore` だけで永久に evict し、evergreen を考慮しない。evict された行は再入力されないため `archiveTier` がその時点で凍結する。そのため archive 書き出し側が `harness/publishers/archive-core.ts` で 2 点を保証する: (1) `compactArchiveEntry` は evergreen の hot 行から summary を剥がさない (LL-044 の「live index が保持している」前提が cap 相手には成り立たないため)、(2) `promoteEvictedEvergreenEntries` が live から外れた evergreen 行を即座に warm へ昇格し、hot window の残りを待たずに個別 URL を維持する。evergreen を cap から除外する方向は採らない — evergreen は無限に蓄積するため live index が膨張し、`INDEX_LIMIT` の publishedAt 降順 slice が新しいニュースを押し出す。
+> **evergreen の live index eviction (R-022)**: live index の cap (`PER_SOURCE_CAP` / `CATEGORY_CAPS` / `INDEX_LIMIT`) は evergreen を考慮せずに evict する。evict された行は、feed に残っていれば後の run で再収集されて live に戻ることがある。ただし戻る保証はなく、戻った時点の summary は空である。live の外にある間、`archiveTier` は evict 時点のまま凍結する。そのため archive 書き出し側が `harness/publishers/archive-core.ts` で 2 点を保証する: (1) `compactArchiveEntry` は evergreen の hot 行から summary を剥がさない (LL-044 の「live index が保持している」前提が cap 相手には成り立たないため)、(2) `promoteEvictedEvergreenEntries` が live から外れた evergreen 行を即座に warm へ昇格し、hot window の残りを待たずに個別 URL を維持する。evergreen を cap から除外する方向は採らない — evergreen は無限に蓄積するため live index が膨張し、`INDEX_LIMIT` の publishedAt 降順 slice が新しいニュースを押し出す。
+>
+> **live に戻った記事の要約 (R-011 / R-013)**: 戻った行は、AI 要約が付くまで stand-in (定型文やタイトルの写し) のまま publish される。archive への merge (`harness/pipeline/entry-merge.ts` の `mergeEntryEnrichment`) は、保管中の AI 要約を stand-in で上書きしない。保管中の要約は merge 後の title と `contentSnippet` に対して publisher と同じ gate (汚染・source grounding・原文の写し) で判定し、通った言語だけを残す。両言語そろった新しい AI 要約が届いたら、そちらに入れ替える。tag は従来どおり live に合わせる。evergreen でない行が hot で戻った場合、archive は要約を持たない (LL-065)。
 
 ---
 
@@ -403,6 +405,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | `/rss.xml` | RSS 2.0 | 最新 50 件 |
 | `/feed.json` | JSON Feed 1.1 | 最新 50 件 |
 | `/metrics.json` | Dashboard metrics | Timeline / About の自動更新用 counts |
+| `/cold-archive-search.json` | cold 記事の検索 index | cold 記事のタイトル・タグ検索用データ (schema v3、`no-store`) |
 | `/sitemap.xml` | Sitemap XML | canonical かつ indexable な HTML route (実本文を持つ detail のみ。本文なし detail は到達可能だが `noindex, follow`) |
 | `/robots.txt` | Robots directives | crawl 許可 + canonical Sitemap directive |
 
@@ -437,6 +440,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 ### 6.5 検索
 
 - **エンジン**: [Pagefind](https://pagefind.app/) (ビルド時に `web/dist` を走査して静的インデックス生成)
+- **cold 記事**: 個別ページを持たないため、`/cold-archive-search.json` をブラウザで照合し、`/archive/[month]` 内の該当記事へ案内する。形式、検証、サイズ上限は [04-site-spec.md](04-site-spec.md) §3.4 を正本とする
 - **UI**: ヘッダの検索バーにインラインポップオーバー。タイプ中 120ms デバウンスで最大 10 件表示
 - **操作**:
   - `/` キー: フォーカス

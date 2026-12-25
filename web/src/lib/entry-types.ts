@@ -32,7 +32,8 @@ export interface NormalizedEntry {
   knowledgeEligible?: boolean;
   image?: {
     src: string;
-    origSrc: string;
+    /** Set only when it differs from src; older archive rows may still repeat src. */
+    origSrc?: string;
     alt: string;
     width: number;
     height: number;

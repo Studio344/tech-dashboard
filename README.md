@@ -720,7 +720,7 @@ tech-dashboard/
    └─ user-opml.xml          # ユーザ個別 OPML (.gitignore)
 ```
 
-`tests/data-schema.test.ts` は data artifact のサイズ予算も検証します。現在の上限は `data/index.json` 8 MB、`data/stats.json` 500 KB、archive 月別 JSON 2 MB です。本文生成が増えた場合でも、build と GitHub API payload の肥大化を test gate で検知します。
+`tests/data-schema.test.ts` は data artifact のサイズ予算も検証します。現在の上限は `data/index.json` 8 MB、`data/stats.json` 500 KB、archive 月別 JSON 6 MB です。`data/index.json` が 7.5 MB に達すると、Publisher の run に残りの bytes が警告として出ます。8 MB を超えると data commit の前の検証が失敗し、新しい記事が公開されなくなります。本文生成が増えた場合でも、build と GitHub API payload の肥大化を test gate で検知します。
 
 ## フェーズ進捗
 

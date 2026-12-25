@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { canonicalUrlKey } from "../harness/pipeline/url.ts";
 import {
@@ -13,9 +13,16 @@ import {
 } from "../web/src/lib/cold-archive-search.ts";
 import {
   canonicalArchiveSearchKey,
+  COLD_ARCHIVE_SEARCH_MAX_BYTES,
+  COLD_ARCHIVE_SEARCH_WARN_BYTES,
   coldArchiveAnchorId,
   coldArchiveRecordMatchesQuery,
+  coldArchiveRecordToSearchItem,
   createColdArchiveSearchRecord,
+  encodeColdArchiveSearchPayload,
+  parseColdArchiveSearchPayload,
+  type ColdArchiveSearchRecord,
+  type ColdArchiveSearchWirePayload,
 } from "../web/src/lib/cold-archive-search-core.ts";
 import { GET } from "../web/src/pages/cold-archive-search.json.ts";
 
@@ -147,6 +154,175 @@ describe("cold archive search core", () => {
   });
 });
 
+describe("cold archive search wire format", () => {
+  const generatedAt = "2026-12-25T00:00:00.000Z";
+  // Entries and rows are separate literals: an encoder and a parser that swap
+  // the same two columns would still round-trip.
+  const entries: ColdArchiveSearchRecord[] = [
+    {
+      anchorId: "archive-entry-0123456789abcdef",
+      archiveMonth: "2026-05",
+      href: "/archive/2026-05/#archive-entry-0123456789abcdef",
+      resultKind: "cold-archive",
+      titleJa: "エージェント評価の更新",
+      titleEn: "Agent evaluation update",
+      titleRaw: "Agent evaluation update, rewritten upstream",
+      tags: ["agent", "benchmark"],
+      source: "example-releases",
+      category: "agent-fw",
+      authority: "official",
+      importance: 3,
+      publishedDay: "2026-05-02",
+    },
+    {
+      anchorId: "archive-entry-00000000000000ff",
+      archiveMonth: "2026-04",
+      href: "/archive/2026-04/#archive-entry-00000000000000ff",
+      resultKind: "cold-archive",
+      titleJa: "",
+      titleEn: "English-only archive title",
+      tags: [],
+      source: "example-blog",
+      category: "agent-fw",
+      authority: "community",
+      importance: 1,
+      publishedDay: "2026-04-20",
+    },
+    {
+      anchorId: "archive-entry-fedcba9876543210",
+      archiveMonth: "2026-04",
+      href: "/archive/2026-04/#archive-entry-fedcba9876543210",
+      resultKind: "cold-archive",
+      titleJa: "検索評価の論文",
+      titleEn: "A paper on retrieval evaluation",
+      tags: ["benchmark", "rag"],
+      source: "example-releases",
+      category: "research",
+      authority: "paper",
+      importance: 2,
+      publishedDay: "2026-04-20",
+    },
+  ];
+  const wirePayload = (): ColdArchiveSearchWirePayload => ({
+    schemaVersion: 3,
+    generatedAt,
+    count: 3,
+    months: ["2026-05", "2026-04"],
+    sources: ["example-releases", "example-blog"],
+    categories: ["agent-fw", "research"],
+    authorities: ["official", "community", "paper"],
+    tags: ["agent", "benchmark", "rag"],
+    rows: [
+      [
+        "0123456789abcdef", 0, "2026-05-02",
+        "エージェント評価の更新", "Agent evaluation update", [0, 1],
+        0, 0, 0, 3, "Agent evaluation update, rewritten upstream",
+      ],
+      [
+        "00000000000000ff", 1, "2026-04-20",
+        "", "English-only archive title", [],
+        1, 0, 1, 1,
+      ],
+      [
+        "fedcba9876543210", 1, "2026-04-20",
+        "検索評価の論文", "A paper on retrieval evaluation", [1, 2],
+        0, 1, 2, 2,
+      ],
+    ],
+  });
+
+  it("encodes build records into exact rows and dictionaries without entry ids", () => {
+    const buildRecords = entries.map((entry, index) => ({
+      ...entry,
+      entryId: `build-only-${index}`,
+    }));
+
+    expect(encodeColdArchiveSearchPayload(buildRecords, generatedAt))
+      .toStrictEqual(wirePayload());
+  });
+
+  it("parses rows back into the records the client searches", () => {
+    expect(parseColdArchiveSearchPayload(wirePayload())).toStrictEqual({
+      schemaVersion: 3,
+      generatedAt,
+      count: 3,
+      entries,
+    });
+  });
+
+  type Mutation = (payload: any) => unknown;
+  const setCell = (cell: number, value: unknown): Mutation =>
+    (payload) => (payload.rows[0][cell] = value);
+  const indexCells = {
+    months: 1,
+    tags: 5,
+    sources: 6,
+    categories: 7,
+    authorities: 8,
+  };
+  // The dictionary length is the first index that is out of range.
+  const badIndexes = Object.entries(indexCells).flatMap(([dictionary, cell]) =>
+    [-1, "length", 0.5, "0", null].map((bad): [string, Mutation] => [
+      `${JSON.stringify(bad)} as an index into ${dictionary}`,
+      (payload) => {
+        const index = bad === "length" ? payload[dictionary].length : bad;
+        payload.rows[0][cell] = dictionary === "tags" ? [index] : index;
+      },
+    ]),
+  );
+
+  const rejections: Array<[string, Mutation]> = [
+    ["the previous schema version", (payload) => (payload.schemaVersion = 2)],
+    ["a count that differs from the rows", (payload) => (payload.count = 2)],
+    ["a row of 9 cells", (payload) => payload.rows[1].pop()],
+    ["a row of 12 cells", (payload) => payload.rows[0].push("extra")],
+    ["a hash that is too short", setCell(0, "0123456789abcde")],
+    ["a hash that is not lowercase hex", setCell(0, "0123456789ABCDEF")],
+    ["a hash that kept its anchor prefix", setCell(0, "archive-entry-0123456789abcdef")],
+    ["a hash that is not a string", setCell(0, 1234567890123456)],
+    ["an unpadded day", setCell(2, "2026-5-2")],
+    ["a day with a time", setCell(2, "2026-05-02T00:00:00.000Z")],
+    // A one-item list turns into a matching string, so only a type check stops it.
+    ["a day that is not a string", setCell(2, ["2026-05-02"])],
+    ["an unpadded month", (payload) => (payload.months[0] = "2026-5")],
+    ...badIndexes,
+    ["an unknown authority", (payload) => (payload.authorities[0] = "boss")],
+    ["importance 0", setCell(9, 0)],
+    ["importance 4", setCell(9, 4)],
+    ["a fractional importance", setCell(9, 1.5)],
+    ["an importance that is not a number", setCell(9, "3")],
+    ["an empty titleRaw", setCell(10, "")],
+    ["a titleRaw that is not a string", setCell(10, 5)],
+    ["a null titleRaw", setCell(10, null)],
+    ["a timestamp that is not a string", (payload) => (payload.generatedAt = 0)],
+    ["a titleJa that is not a string", setCell(3, null)],
+    ["a titleEn that is not a string", setCell(4, null)],
+    ["tag indexes that are not a list", setCell(5, 0)],
+    ["a row that is not a list", (payload) => (payload.rows[0] = { ...payload.rows[0], length: 11 })],
+    ["rows that are not a list", (payload) => (payload.rows = { ...payload.rows, length: 3 })],
+    ...Object.keys(indexCells).flatMap((dictionary): Array<[string, Mutation]> => [
+      [`${dictionary} that is not a list`, (payload) => (payload[dictionary] = "2026-05")],
+      [`a value in ${dictionary} that is not a string`, (payload) => payload[dictionary].push(["2026-05"])],
+    ]),
+  ];
+
+  it.each(rejections)("rejects %s", (_label, mutate) => {
+    const payload = wirePayload();
+    expect(() => parseColdArchiveSearchPayload(payload)).not.toThrow();
+
+    mutate(payload);
+    expect(() => parseColdArchiveSearchPayload(payload)).toThrow(
+      "Cold archive search payload is invalid.",
+    );
+  });
+
+  it.each([null, "text", 3])("rejects a payload that is not an object: %j", (value) => {
+    expect(() => parseColdArchiveSearchPayload(value)).toThrow(
+      "Cold archive search payload must be an object.",
+    );
+  });
+});
+
 describe("actual cold archive search artifact", () => {
   const actualColdEntries = Object.entries(ARCHIVE_BY_MONTH).flatMap(
     ([month, file]) =>
@@ -183,31 +359,141 @@ describe("actual cold archive search artifact", () => {
     }
   });
 
-  it("keeps the client index projected and bounded", () => {
-    expect(COLD_ARCHIVE_SEARCH_PAYLOAD.count).toBe(
-      COLD_ARCHIVE_SEARCH_RECORDS.length,
-    );
-    expect(new TextEncoder().encode(COLD_ARCHIVE_SEARCH_SERIALIZED).byteLength)
-      .toBeLessThanOrEqual(1_000_000);
-    expect(COLD_ARCHIVE_SEARCH_SERIALIZED).not.toMatch(
-      /"summaryJa"|"summaryEn"|"bodyJa"|"bodyEn"|"contentSnippet"/,
+  const parsePublishedEntries = () =>
+    parseColdArchiveSearchPayload(JSON.parse(COLD_ARCHIVE_SEARCH_SERIALIZED))
+      .entries;
+
+  it("round-trips every build record except its entry id, in the same order", () => {
+    expect(parsePublishedEntries()).toStrictEqual(
+      COLD_ARCHIVE_SEARCH_RECORDS.map(({ entryId: _entryId, ...record }) => record),
     );
   });
 
-  it("publishes the exact no-store projection used by the client", async () => {
+  it("orders records newest first, then by anchor", () => {
+    const order = parsePublishedEntries().map(
+      ({ publishedDay, anchorId }) => ({ publishedDay, anchorId }),
+    );
+
+    expect(order).toEqual([...order].sort((left, right) =>
+      right.publishedDay.localeCompare(left.publishedDay)
+      || left.anchorId.localeCompare(right.anchorId),
+    ));
+  });
+
+  it("finds and projects the same results as the build records", () => {
+    const published = parsePublishedEntries();
+    const search = (
+      records: readonly ColdArchiveSearchRecord[],
+      query: string,
+    ) =>
+      records
+        .filter((record) => coldArchiveRecordMatchesQuery(record, query))
+        .map(coldArchiveRecordToSearchItem);
+    // The corpus supplies the queries, so no data change can leave them empty.
+    const sample = COLD_ARCHIVE_SEARCH_RECORDS.filter(
+      (record) =>
+        /[\u3040-\u30ff]/.test(record.titleJa)
+        && /^\w+ \w+/.test(record.titleEn)
+        && record.tags.length > 0,
+    );
+    const queries = [sample[0], sample[sample.length >> 1], sample.at(-1)]
+      .flatMap((record) => [
+        record!.titleJa,
+        record!.titleJa.match(/[\u3040-\u30ff]+/)![0],
+        record!.titleEn.split(" ", 2).join(" "),
+        record!.tags[0]!,
+      ]);
+
+    for (const query of queries) {
+      const expected = search(COLD_ARCHIVE_SEARCH_RECORDS, query);
+      expect(expected.length, query).toBeGreaterThan(0);
+      expect(search(published, query), query).toStrictEqual(expected);
+    }
+  });
+
+  it("keeps the published index compact, projected and bounded", () => {
+    const payload = JSON.parse(COLD_ARCHIVE_SEARCH_SERIALIZED);
+
+    expect(payload.count).toBe(COLD_ARCHIVE_SEARCH_RECORDS.length);
+    expect(new TextEncoder().encode(COLD_ARCHIVE_SEARCH_SERIALIZED).byteLength)
+      .toBeLessThanOrEqual(1_000_000);
+    // Rows are positional, so keys can only appear at the top level.
+    expect(Object.keys(payload)).toEqual([
+      "schemaVersion",
+      "generatedAt",
+      "count",
+      "months",
+      "sources",
+      "categories",
+      "authorities",
+      "tags",
+      "rows",
+    ]);
+    expect(COLD_ARCHIVE_SEARCH_SERIALIZED).not.toMatch(
+      /"(?:entryId|summaryJa|summaryEn|bodyJa|bodyEn|contentSnippet)":/,
+    );
+  });
+
+  it("publishes the exact no-store payload used by the client", async () => {
     const response = GET();
 
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(response.headers.get("cache-control")).toBe("no-store");
-    await expect(response.json()).resolves.toEqual(
-      COLD_ARCHIVE_SEARCH_PAYLOAD,
-    );
+    const body = await response.text();
+    expect(body).toBe(COLD_ARCHIVE_SEARCH_SERIALIZED);
+    expect(JSON.parse(body)).toEqual(COLD_ARCHIVE_SEARCH_PAYLOAD);
     const headers = readFileSync(
       new URL("../web/public/_headers", import.meta.url),
       "utf8",
     );
     expect(headers).toMatch(
       /\/cold-archive-search\.json\s+Cache-Control: no-store/,
+    );
+  });
+});
+
+describe("cold archive search size budget", () => {
+  const publishedBytes = new TextEncoder()
+    .encode(COLD_ARCHIVE_SEARCH_SERIALIZED).byteLength;
+  const buildWithLimits = (warnBytes: number, maxBytes: number) => {
+    vi.resetModules();
+    vi.doMock(
+      "../web/src/lib/cold-archive-search-core.ts",
+      async (importOriginal) => ({
+        ...(await importOriginal<object>()),
+        COLD_ARCHIVE_SEARCH_WARN_BYTES: warnBytes,
+        COLD_ARCHIVE_SEARCH_MAX_BYTES: maxBytes,
+      }),
+    );
+    return import("../web/src/lib/cold-archive-search.ts");
+  };
+
+  afterEach(() => {
+    vi.doUnmock("../web/src/lib/cold-archive-search-core.ts");
+    vi.resetModules();
+    vi.restoreAllMocks();
+  });
+
+  it("warns 200,000 bytes before the build stops", () => {
+    expect(COLD_ARCHIVE_SEARCH_WARN_BYTES).toBe(800_000);
+    expect(COLD_ARCHIVE_SEARCH_MAX_BYTES).toBe(1_000_000);
+  });
+
+  it("annotates growth past the warning size without failing the build", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await buildWithLimits(publishedBytes, publishedBytes);
+    expect(warn).not.toHaveBeenCalled();
+
+    await buildWithLimits(publishedBytes - 1, publishedBytes + 5);
+    expect(warn).toHaveBeenCalledTimes(1);
+    // GitHub only reads a command from the start of a single line.
+    expect(warn.mock.calls[0]![0]).toMatch(/^::warning::[^\n]*\b5 bytes left\b[^\n]*$/);
+  });
+
+  it("still stops the build above the hard limit", async () => {
+    await expect(buildWithLimits(0, publishedBytes - 1)).rejects.toThrow(
+      `exceeds ${publishedBytes - 1} bytes: ${publishedBytes}`,
     );
   });
 });

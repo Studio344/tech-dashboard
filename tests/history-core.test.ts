@@ -25,6 +25,7 @@ import {
   STATS_BUCKET_TIME_ZONE,
 } from "../harness/publishers/stats-core.ts";
 import type { NormalizedEntry } from "../harness/types.ts";
+import { applyDeterministicContentFallback } from "../worker/src/content-fallback.ts";
 
 function fixtureEntry(overrides: Partial<NormalizedEntry>): NormalizedEntry {
   return {
@@ -484,5 +485,108 @@ describe("stats-core", () => {
     expect(stats.byDay).toEqual([]);
     expect(stats.byMonth.map((bucket) => bucket.month)).toEqual(["2026-01"]);
     expect(stats.totals.allTime).toBe(1);
+  });
+});
+
+describe("live index へ戻った記事の archive 行", () => {
+  const MONTH = "2026-03";
+  const PUBLISHED_AT = "2026-03-10T00:00:00.000Z";
+  const RETURNED_AT = "2026-12-25T00:00:00.000Z";
+  const STORED_SUMMARIES = {
+    summaryJa: "AI 導入で生じる速度と安定性の緊張関係を、調査データから整理している。",
+    summaryEn: "Survey data shows where faster delivery with AI starts to cost teams stability.",
+  };
+
+  function storedRow(overrides: Partial<NormalizedEntry> = {}): NormalizedEntry {
+    return fixtureEntry({
+      id: "stored-id",
+      source: "dora-insights",
+      url: "https://dora.dev/insights/balancing-ai-tensions/",
+      title: "Balancing AI tensions",
+      titleJa: "AI 導入の緊張関係を整える",
+      titleEn: "Balancing AI tensions",
+      ...STORED_SUMMARIES,
+      publishedAt: PUBLISHED_AT,
+      collectedAt: "2026-03-11T00:00:00.000Z",
+      tags: ["agents", "devops", "metrics"],
+      importance: 2,
+      archiveTier: "cold",
+      ...overrides,
+    });
+  }
+
+  /** feed から再収集された行 (summary は空) を、Publisher と同じ順に archive へ通す。 */
+  function publishReturn(stored: NormalizedEntry, returned: Partial<NormalizedEntry> = {}) {
+    const live = applyDeterministicContentFallback({
+      ...stored,
+      titleJa: "",
+      summaryJa: "",
+      summaryEn: "",
+      collectedAt: RETURNED_AT,
+      tags: ["devops"],
+      importance: 1,
+      ...returned,
+    }).entry;
+    const reconciled = reconcileArchiveMonths([
+      { month: MONTH, entries: [stored] },
+      { month: MONTH, entries: [live] },
+    ]);
+    const synchronized = synchronizeArchiveTagsFromLive(reconciled.get(MONTH) ?? [], [live]);
+    const { entries } = buildArchiveMonthFile(MONTH, synchronized.entries, RETURNED_AT);
+    expect(entries).toHaveLength(1);
+    return { live, archived: entries[0]! };
+  }
+
+  it.each([
+    ["cold", { archiveTier: "cold" as const }],
+    ["warm", { archiveTier: "warm" as const }],
+    ["hot の evergreen", { archiveTier: "hot" as const, evergreen: true }],
+  ])("%s の行は保管中の要約を残し、tag は live に合わせる", (_tier, tier) => {
+    const { live, archived } = publishReturn(storedRow(tier));
+
+    expect(live.summaryEn).toBe("Balancing AI tensions");
+    expect(archived).toMatchObject({
+      ...STORED_SUMMARIES,
+      ...tier,
+      titleJa: "AI 導入の緊張関係を整える",
+      collectedAt: RETURNED_AT,
+      importance: 2,
+    });
+    expect(archived.tags).toEqual(live.tags);
+  });
+
+  it("hot で戻った行は従来どおり archive に要約を持たない (LL-065)", () => {
+    const { live, archived } = publishReturn(storedRow({ archiveTier: "warm" }), { archiveTier: "hot" });
+
+    expect(archived.archiveTier).toBe("hot");
+    expect(archived).not.toHaveProperty("summaryJa");
+    expect(archived).not.toHaveProperty("summaryEn");
+    expect(archived.tags).toEqual(live.tags);
+  });
+
+  it("同じ URL が別 source の id で戻っても、要約と id を残し tag は live に合わせる", () => {
+    const { live, archived } = publishReturn(storedRow(), {
+      id: "other-source-id",
+      source: "hn-ai",
+      url: "https://dora.dev/insights/balancing-ai-tensions/?utm_source=feed",
+      tags: ["community"],
+    });
+
+    expect(live.id).toBe("other-source-id");
+    expect(archived).toMatchObject({ ...STORED_SUMMARIES, id: "stored-id", source: "dora-insights" });
+    expect(archived.tags).toEqual(live.tags);
+  });
+
+  it("残した要約は次の publish でも変わらず、新しい AI 要約が届いたら入れ替わる", () => {
+    const first = publishReturn(storedRow()).archived;
+    expect(first).toMatchObject(STORED_SUMMARIES);
+    expect(publishReturn(first).archived).toEqual(first);
+
+    const regenerated = {
+      summaryJa: "AI の活用度が上がるほど小さな変更単位が効く、という新しい分析が加わった。",
+      summaryEn: "A new analysis finds that small batches matter more as AI use grows.",
+    };
+    const later = publishReturn(first, { ...regenerated, collectedAt: "2026-12-26T00:00:00.000Z" });
+    expect(later.archived).toMatchObject(regenerated);
   });
 });

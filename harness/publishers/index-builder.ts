@@ -3,6 +3,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { stripUndecodableDeep } from "../pipeline/stored-text.ts";
 import type { NormalizedEntry } from "../types.ts";
 
 const INDEX_LIMIT = 2000;
@@ -64,7 +65,7 @@ export async function writeIndex(
   const sorted = capped.sort(
     (a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt),
   );
-  const final = sorted.slice(0, INDEX_LIMIT);
+  const final = sorted.slice(0, INDEX_LIMIT).map((entry) => stripUndecodableDeep(entry));
   const payload: IndexPayload = {
     generatedAt: new Date().toISOString(),
     count: final.length,

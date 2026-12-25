@@ -14,6 +14,7 @@ import {
   ADVERTISING_REQUIRES_CONSENT,
 } from "../../web/src/lib/privacy-consent.ts";
 import { normalizeTagKey } from "../../web/src/lib/tag-normalize.ts";
+import { coldArchiveAnchorId, parseColdArchiveSearchPayload } from "../../web/src/lib/cold-archive-search-core.ts";
 import { RELAXED_QUERY_LIMIT, relaxedCjkSearchQueries } from "../../web/src/lib/search-relaxation.ts";
 import { sectionizeBody } from "../../web/src/lib/body-sections.ts";
 import {
@@ -10417,19 +10418,9 @@ test.describe("TECH Dashboard smoke", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    const payload = JSON.parse(
+    const payload = parseColdArchiveSearchPayload(JSON.parse(
       readFileSync("web/dist/cold-archive-search.json", "utf8"),
-    ) as {
-      entries: Array<{
-        entryId: string;
-        anchorId: string;
-        archiveMonth: string;
-        href: string;
-        titleJa: string;
-        titleEn: string;
-        tags: string[];
-      }>;
-    };
+    ));
     const coldTagCounts = new Map<string, number>();
     for (const entry of payload.entries) {
       for (const tag of new Set(entry.tags.map(normalizeTagKey))) {
@@ -10439,10 +10430,10 @@ test.describe("TECH Dashboard smoke", () => {
     // A LIVE cold row now keeps an in-site (noindex) route, so its archive
     // card links internally; the source-destination assertion below needs an
     // archive-ONLY record, which is what this recovery lane exists for.
-    const liveIdSet = new Set(
+    const liveAnchorSet = new Set(
       (JSON.parse(readFileSync("data/index.json", "utf8")) as {
-        entries: Array<{ id: string }>;
-      }).entries.map((entry) => entry.id),
+        entries: Array<{ url: string }>;
+      }).entries.map((entry) => coldArchiveAnchorId(entry.url)),
     );
     const record = requirePresent(
       payload.entries.find(
@@ -10450,7 +10441,7 @@ test.describe("TECH Dashboard smoke", () => {
           !entry.titleJa
           && entry.titleEn.length >= 12
           && entry.tags.length > 0
-          && !liveIdSet.has(entry.entryId),
+          && !liveAnchorSet.has(entry.anchorId),
       ),
       "built cold archive search index has an archive-only English-only title fixture",
     );
@@ -10600,7 +10591,14 @@ test.describe("TECH Dashboard smoke", () => {
       offenders: [],
     });
 
-    const coldDetail = await page.goto(`/e/${record.entryId}/`);
+    const archivedRow = requirePresent(
+      (JSON.parse(readFileSync(`data/archive/${record.archiveMonth}.json`, "utf8")) as {
+        entries: Array<{ id: string; url: string; archiveTier?: string }>;
+      }).entries.find((entry) =>
+        entry.archiveTier === "cold" && coldArchiveAnchorId(entry.url) === record.anchorId),
+      "cold archive record still has its archive row",
+    );
+    const coldDetail = await page.goto(`/e/${archivedRow.id}/`);
     expect(coldDetail?.status()).toBe(404);
   });
 
@@ -10609,17 +10607,9 @@ test.describe("TECH Dashboard smoke", () => {
   }) => {
     test.setTimeout(60_000);
     await page.goto("/");
-    const coldPayload = JSON.parse(
+    const coldPayload = parseColdArchiveSearchPayload(JSON.parse(
       readFileSync("web/dist/cold-archive-search.json", "utf8"),
-    ) as {
-      entries: Array<{
-        entryId: string;
-        href: string;
-        tags: string[];
-        titleJa?: string;
-        titleEn?: string;
-      }>;
-    };
+    ));
     const tagRecovery = JSON.parse(
       readFileSync("web/dist/tag-recovery.json", "utf8"),
     ) as Record<string, string>;
@@ -10694,11 +10684,9 @@ test.describe("TECH Dashboard smoke", () => {
   test("slow cold lookup starts tag Pagefind without waiting for the auxiliary index", async ({
     page,
   }) => {
-    const coldPayload = JSON.parse(
+    const coldPayload = parseColdArchiveSearchPayload(JSON.parse(
       readFileSync("web/dist/cold-archive-search.json", "utf8"),
-    ) as {
-      entries: Array<{ tags: string[] }>;
-    };
+    ));
     const tagRecovery = JSON.parse(
       readFileSync("web/dist/tag-recovery.json", "utf8"),
     ) as Record<string, string>;

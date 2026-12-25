@@ -17,6 +17,7 @@ import { decideTier, resolveHalfLife } from "../half-life.ts";
 import { isKnowledgeEligibleEntry } from "../../web/src/lib/knowledge-eligibility.ts";
 import { classifyReleaseTitleSignal } from "../../web/src/lib/release-signal.ts";
 import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
+import { stripUndecodableChars } from "./stored-text.ts";
 import { normalizeTags } from "./tag.ts";
 
 function sha256Short(input: string): string {
@@ -122,7 +123,12 @@ const EVERGREEN_SNIPPET_CONTEXT_MAX = 900;
  * terse Japanese release/Q&A titles this most affects).
  */
 function snippetContext(raw: RawEntry, maxLength: number): string {
-  return (raw.contentSnippet ?? "").replace(/\s+/g, " ").trim().slice(0, maxLength);
+  const compact = stripUndecodableChars(raw.contentSnippet ?? "").replace(/\s+/g, " ").trim();
+  const capped = compact.slice(0, maxLength);
+  // The cap can cut an astral character in half; drop the orphaned half.
+  // Clean text is returned exactly as before, so stored excerpts do not churn.
+  const cleaned = stripUndecodableChars(capped);
+  return cleaned === capped ? capped : cleaned.trim();
 }
 
 /**
@@ -383,6 +389,10 @@ export function normalize(
   collectedAt: string,
 ): NormalizedEntry {
   const id = sha256Short(`${source.id}::${raw.url}`);
+  // Undecodable characters from the feed must not reach the title, the
+  // language detection, or anything derived from them (stored-text.ts).
+  const cleanTitle = stripUndecodableChars(raw.title);
+  if (cleanTitle !== raw.title) raw = { ...raw, title: cleanTitle.trim() };
   const decoratedTitle = decorateReleaseTitle(raw.title, source);
   const decoratedRaw: RawEntry = decoratedTitle === raw.title ? raw : { ...raw, title: decoratedTitle };
   raw = decoratedRaw;
@@ -398,7 +408,6 @@ export function normalize(
   const image = raw.mediaThumbnail && !isLowQualityImageSrc(raw.mediaThumbnail)
     ? {
       src: raw.mediaThumbnail,
-      origSrc: raw.mediaThumbnail,
       alt: raw.title,
       width: 0,
       height: 0,

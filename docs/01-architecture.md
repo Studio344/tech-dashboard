@@ -149,7 +149,7 @@ interface NormalizedEntry {
   clusterId?: string;      // 重複排除後の代表 ID
   image?: {                // サムネイル (3 段フォールバック)
     src: string;           // 配信用 URL (Cloudflare Images で 320x180 WebP)
-    origSrc: string;       // 原画像 URL (生存確認用)
+    origSrc?: string;      // 原画像 URL。src と異なる場合だけ保存し、同じなら省く
     alt: string;           // og:title or fallback
     width: number;
     height: number;

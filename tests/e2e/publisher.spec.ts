@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
@@ -165,6 +165,18 @@ function rssItemDocuments(xml: string): ParsedRssItem[] {
   const items = document.rss?.channel?.item;
   if (!items) return [];
   return Array.isArray(items) ? items : [items];
+}
+
+// Feed items link to the in-site detail page; the original article URL stays
+// the RSS GUID and the last line of the item body. Derived here from the entry
+// (not imported from web/src/lib/rss.ts) so the built feed is checked against
+// an independent statement of the contract.
+function expectedFeedItemLink(entry: { id: string }): string {
+  return `${SITE_URL}/e/${encodeURIComponent(entry.id)}/`;
+}
+
+function expectedFeedItemBody(entry: FeedArtifactEntry): string {
+  return `${buildFeedDecisionDigest(entry).text}\n\n元記事: ${entry.url}`;
 }
 
 function rssItemCategory(item: ParsedRssItem): string | null {
@@ -1014,6 +1026,7 @@ test.describe("Publisher generated artifact", () => {
       items?: Array<{
         id?: string;
         url?: string;
+        external_url?: string;
         summary?: string;
         content_text?: string;
         _source?: string;
@@ -1037,7 +1050,7 @@ test.describe("Publisher generated artifact", () => {
     expect(feedItems.length).toBeGreaterThan(0);
     expect(feedItems.length).toBeLessThanOrEqual(100);
     expect(feedItems.map((item) => item.url)).toEqual(
-      expectedEntries.map((entry) => entry.url),
+      expectedEntries.map((entry) => expectedFeedItemLink(entry)),
     );
     expect(feedItems.every((item) => Boolean(item.content_text?.trim()))).toBe(
       true,
@@ -1048,9 +1061,10 @@ test.describe("Publisher generated artifact", () => {
       const digest = buildFeedDecisionDigest(entry);
       expect(item).toMatchObject({
         id: entry.id,
-        url: entry.url,
+        url: expectedFeedItemLink(entry),
+        external_url: entry.url,
         summary: digest.text,
-        content_text: digest.text,
+        content_text: expectedFeedItemBody(entry),
         _source: entry.source,
         _importance: entry.importance,
       });
@@ -1476,11 +1490,26 @@ test.describe("Publisher generated artifact", () => {
     expect(globalItems.length).toBeGreaterThan(0);
     expect(globalItems.length).toBeLessThanOrEqual(100);
     expect(globalItems.map((item) => item.link)).toEqual(
+      expectedGlobalEntries.map((entry) => expectedFeedItemLink(entry)),
+    );
+    // The GUID is still the original article URL, as it was before the link
+    // moved in-site, so existing subscribers do not receive every item again.
+    expect(globalItems.map((item) => item.guid)).toEqual(
       expectedGlobalEntries.map((entry) => entry.url),
     );
+    expect(globalXml).not.toContain('isPermaLink="true"');
     expect(globalItems.map((item) => item.description)).toEqual(
-      expectedGlobalEntries.map((entry) => buildFeedDecisionDigest(entry).text),
+      expectedGlobalEntries.map((entry) => expectedFeedItemBody(entry)),
     );
+    // Every in-site link resolves to a built detail page.
+    for (const entry of expectedGlobalEntries) {
+      expect(
+        existsSync(
+          path.resolve("web/dist/e", entry.id, "index.html"),
+        ),
+        `feed item ${entry.id} has no built detail page`,
+      ).toBe(true);
+    }
 
     let categoryItemCount = 0;
     for (const category of CATEGORY_META) {
@@ -1495,9 +1524,10 @@ test.describe("Publisher generated artifact", () => {
       expect(items.length, feedHref).toBeLessThanOrEqual(100);
       for (const item of items) {
         expect(rssItemCategory(item), feedHref).toBe(category.slug);
-        const entry = raw.entries.find((candidate) => candidate.url === item.link);
-        if (!entry) throw new Error(`${feedHref} contains unknown item ${item.link}`);
-        expect(item.description, feedHref).toBe(buildFeedDecisionDigest(entry).text);
+        const entry = raw.entries.find((candidate) => candidate.url === item.guid);
+        if (!entry) throw new Error(`${feedHref} contains unknown item ${item.guid}`);
+        expect(item.link, feedHref).toBe(expectedFeedItemLink(entry));
+        expect(item.description, feedHref).toBe(expectedFeedItemBody(entry));
       }
       categoryItemCount += items.length;
     }
@@ -1659,7 +1689,7 @@ test.describe("Publisher generated artifact", () => {
 
     const feedResponse = await request.get("/rss/research.xml");
     const feedXml = await feedResponse.text();
-    const feedUrls = rssItemDocuments(feedXml).map((item) => item.link ?? "");
+    const feedUrls = rssItemDocuments(feedXml).map((item) => item.guid ?? "");
     expect(feedResponse.status()).toBe(200);
     expect(feedUrls).toEqual(expectedUrls);
     expect(
@@ -1709,18 +1739,21 @@ test.describe("Publisher generated artifact", () => {
     const arxivXml = await arxivResponse.text();
     const researchXml = await researchResponse.text();
     const arxivItems = rssItemDocuments(arxivXml);
-    const arxivUrls = arxivItems.map((item) => item.link ?? "");
-    const researchUrls = rssItemDocuments(researchXml).map((item) => item.link ?? "");
+    const arxivUrls = arxivItems.map((item) => item.guid ?? "");
+    const researchUrls = rssItemDocuments(researchXml).map((item) => item.guid ?? "");
 
     expect(arxivResponse.status()).toBe(200);
     expect(arxivResponse.headers()["content-type"]).toMatch(
       /^(?:application|text)\/xml(?:;|$)/,
     );
     expect(arxivUrls).toEqual(expectedUrls);
+    expect(arxivItems.map((item) => item.link)).toEqual(
+      expectedEntries.slice(0, 100).map((entry) => expectedFeedItemLink(entry)),
+    );
     expect(arxivItems.map((item) => item.description)).toEqual(
       expectedEntries
         .slice(0, 100)
-        .map((entry) => buildFeedDecisionDigest(entry).text),
+        .map((entry) => expectedFeedItemBody(entry)),
     );
     expect(arxivItems.length).toBeLessThanOrEqual(100);
     expect(
@@ -1754,17 +1787,20 @@ test.describe("Publisher generated artifact", () => {
     const response = await request.get("/rss/knowledge.xml");
     const xml = await response.text();
     const items = rssItemDocuments(xml);
-    const feedUrls = items.map((item) => item.link ?? "");
+    const feedUrls = items.map((item) => item.guid ?? "");
 
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toMatch(
       /^(?:application|text)\/xml(?:;|$)/,
     );
     expect(feedUrls).toEqual(expectedUrls);
+    expect(items.map((item) => item.link)).toEqual(
+      expectedEntries.slice(0, 100).map((entry) => expectedFeedItemLink(entry)),
+    );
     expect(items.map((item) => item.description)).toEqual(
       expectedEntries
         .slice(0, 100)
-        .map((entry) => buildFeedDecisionDigest(entry).text),
+        .map((entry) => expectedFeedItemBody(entry)),
     );
     expect(items.length).toBeLessThanOrEqual(100);
     expect(

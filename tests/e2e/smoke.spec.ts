@@ -8930,6 +8930,32 @@ test.describe("TECH Dashboard smoke", () => {
     }
   });
 
+  test("Search opened on a pinch-zoomed page moves the zoomed area to the field", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+    // Look at the menu button in the bottom bar: the top half is now out of sight.
+    const trigger = page.locator("button.mobile-menu-trigger");
+    await trigger.focus();
+    await expect.poll(() => page.evaluate(() => window.visualViewport!.offsetTop)).toBeGreaterThan(300);
+
+    // Playwright's own click() does not know about the zoomed area.
+    await trigger.evaluate((button: HTMLButtonElement) => button.click());
+    await page.locator("#site-menu").getByRole("button", { name: /Search/ })
+      .evaluate((button: HTMLButtonElement) => button.click());
+    const input = page.locator("#pagefind-search-input");
+    await expect(input).toBeFocused();
+    await expect.poll(() => input.evaluate((field) => {
+      const view = window.visualViewport!;
+      const rect = field.getBoundingClientRect();
+      return rect.top >= view.offsetTop
+        && rect.bottom <= view.offsetTop + view.height
+        && rect.left < view.offsetLeft + view.width
+        && rect.right > view.offsetLeft;
+    }), "the search field is inside the zoomed area").toBe(true);
+  });
+
   test("a menu tap made before the page script runs opens the menu once it is ready", async ({ page }) => {
     let releaseScript = () => {};
     const scriptHeld = new Promise<void>((resolve) => {

@@ -1022,6 +1022,8 @@ export async function measureDecisionJourneyViewport(
   browser: Browser,
   baseURL: string,
   viewport: (typeof DECISION_JOURNEY_VIEWPORTS)[number],
+  /** Runs before the first page, e.g. to keep external images off the network. */
+  prepareContext: (context: BrowserContext) => Promise<void>,
 ): Promise<DecisionJourneyViewportResult> {
   const startedAt = performance.now();
   try {
@@ -1032,7 +1034,10 @@ export async function measureDecisionJourneyViewport(
           isMobile: viewport.isMobile,
           hasTouch: viewport.hasTouch,
         }),
-      (context) => runJourneyInContext(context, viewport, baseURL),
+      async (context) => {
+        await prepareContext(context);
+        return runJourneyInContext(context, viewport, baseURL);
+      },
     );
   } catch (error) {
     const failure: DecisionJourneyFailure = {

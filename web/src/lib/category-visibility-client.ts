@@ -21,6 +21,7 @@ import {
   toggleCategoryVisibility,
   type CategoryVisibilityOverrides,
 } from "./category-visibility.ts";
+import { initFoldDisclosure } from "./fold-disclosure-client.ts";
 
 function readOverrides(): CategoryVisibilityOverrides {
   try {
@@ -168,20 +169,11 @@ function syncFilterUi(
 }
 
 /**
- * Wires the header toggle that folds the chips at <=720px. portal.css shows
- * the button and honours `data-collapsed` only there, so this is inert on
- * wider screens. The panel starts closed on every load; `data-collapsed` on
- * the root and `aria-expanded` on the button always move together.
+ * Wires the header toggle that folds the chips at <=720px (the shared phone
+ * fold, see fold-disclosure-client.ts).
  */
 export function initCategoryFilterDisclosure(filterRoot: Element): void {
-  const root = filterRoot as HTMLElement;
-  const toggle = root.querySelector<HTMLElement>("[data-category-filter-toggle]");
-  if (!toggle) return;
-  toggle.addEventListener("click", () => {
-    const expand = root.dataset.collapsed !== "false";
-    root.dataset.collapsed = expand ? "false" : "true";
-    toggle.setAttribute("aria-expanded", expand ? "true" : "false");
-  });
+  initFoldDisclosure(filterRoot, "[data-category-filter-toggle]");
 }
 
 /**

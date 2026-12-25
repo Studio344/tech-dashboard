@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T13:01:05.148Z",
-  "count": 368,
+  "generatedAt": "2026-12-25T16:01:05.339Z",
+  "count": 370,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -1443,82 +1443,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。記事は実際の共有・流用手順を解説しているので、両方を使う人にはそこが見どころじゃよ。",
           "en": "Exactly. The article’s main practical value is its walkthrough for sharing and reusing models, especially for people who use both tools."
-        }
-      ]
-    },
-    "867ffb2c55449bfb": {
-      "bodyJa": "大規模言語モデル（LLM）の出力を別のモデルで検証する「監督モデル（supervisor model）」の構成は、実運用で品質を担保する上で欠かせない仕組みになりつつある。今回Zennで公開された実験報告は、この監督役をどこまで小型化できるかを、9B・35B・自己検査（self-check）という三つの構成でローカルLLMを使って実測比較したもので、規模や手法によって検証精度が大きく変わることを示した。\n\n監督モデルとは、生成モデルが出した回答の正誤や妥当性をチェックする役割を担うモデルを指す。近年は「LLM-as-a-judge」と呼ばれるモデルに評価者を務めさせる手法や、生成物を自ら見直して修正するself-refine、複数回答から多数決を取るself-consistencyなど、出力の信頼性を高めるアプローチが広がっている。監督役に大型モデルを使えば精度は上がりやすいが、ローカル環境ではGPUメモリや推論コストの制約が重く、できるだけ小さいモデルで済ませたいという実務的な動機がある。\n\n報告では、監督役に9Bクラスの比較的小型なモデルを使う場合、35Bクラスの中型モデルを使う場合、そして生成モデル自身に自らの出力を検査させる自己検査の三通りを試している。結果は「三様」となり、単純に規模を大きくすれば検証精度が向上するわけでも、自己検査が万能なわけでもないことが浮き彫りになったという。自己検査は追加のモデルを必要とせず手軽だが、モデルが自身の誤りを見抜きにくいという既知の弱点があり、構成によっては検証の信頼性が伸び悩む可能性がある。\n\nこうした検証はタスクの性質やプロンプト設計、評価データの偏りにも左右されるため、今回の結果がそのまま一般化できるとは限らない。ただ、監督モデルの最小化を検討する際に、規模と手法のトレードオフを実測データで具体的に示した点は実践的な参考になる。ローカルLLMで自律的なエージェントや自己修正ループを組む場面が増えるなか、限られた計算資源の中で検証層をどう設計するかは、今後さらに重要な論点になっていくと見られる。",
-      "bodyEn": "A growing question for teams running language models on their own hardware is how much compute a verification layer really needs. This experiment report tackles that directly by pitting three supervision setups against one another on a local LLM stack: a compact 9B model acting as supervisor, a larger 35B model in the same role, and a self-check configuration in which the primary model reviews its own output. The finding that the three approaches produced markedly different verification accuracy matters because supervision is increasingly treated as a mandatory safety and quality step, and every extra parameter in that step costs memory, latency, and money.\n\nThe core idea behind a supervisor model is straightforward. Rather than trusting a single generation, a second pass evaluates whether an answer is correct, complete, or compliant with instructions before it reaches the user. This pattern appears under several names in the literature, including verifier models, critic models, and the widely used \"LLM-as-a-judge\" approach. It is closely related to the reward models used in reinforcement learning from human feedback, where a separate model scores candidate outputs. The practical appeal for local deployments is obvious: if a small model can reliably catch the mistakes of a larger one, operators can run oversight cheaply and keep the whole pipeline on-premises without calling an external API.\n\nAccording to the report, the three configurations did not simply line up in a neat ranking where bigger is better. The 9B supervisor, the 35B supervisor, and the self-check mode each behaved differently enough that the author describes the outcome as three distinct patterns rather than a single trend. That nuance is the most useful takeaway. It suggests that the relationship between supervisor size and verification quality is not linear, and that the choice of strategy interacts with the type of errors being checked. A verifier that is strong at spotting factual contradictions may be weak at judging reasoning steps, and vice versa.\n\nThe self-check result is worth isolating because it reflects a known limitation. When a model evaluates its own output, it tends to share the same blind spots that produced the original error, so it can rate a flawed answer as acceptable. Prior research on self-critique and self-consistency has shown mixed results for exactly this reason: a model can sometimes improve by re-examining its work, but it cannot easily detect mistakes that stem from gaps in its own knowledge. Where self-check appears to help most is in catching surface-level slips, such as formatting problems or obvious logical inconsistencies, rather than deep factual errors. The report's empirical framing helps ground these general observations in measured numbers on a specific local setup.\n\nThere is also a broader research thread that gives this experiment context. OpenAI's work on weak-to-strong generalization explored whether a weaker model can meaningfully supervise a stronger one, a question that becomes urgent as capable models outpace the humans and smaller models meant to oversee them. Anthropic's Constitutional AI similarly leans on models critiquing and revising outputs against a set of principles. The 9B-versus-35B comparison here is a small, practical instance of the same underlying tension: how far can supervision capacity shrink before it stops being trustworthy. The answer likely depends on the task, the difficulty of the errors, and how the verification prompt is structured.\n\nFor practitioners, the implications are concrete. Anyone assembling a local pipeline with tools such as Ollama, llama.cpp, or vLLM must budget VRAM for both the generator and the supervisor, and a 35B verifier roughly quadruples that overhead compared with a 9B one. If a smaller supervisor delivers acceptable accuracy for a given workload, the savings compound across every request. The report stops short of declaring a universal minimum size, and that caution is appropriate, because verification accuracy is heavily task-dependent and a single benchmark cannot generalize to all use cases.\n\nThe main value of this write-up is methodological. It offers a reproducible way to ask the minimization question rather than assuming an answer, and it reminds readers that supervisor selection deserves its own evaluation instead of being inherited from the primary model. Teams considering how small their oversight model can go would be well served by running a similar three-way comparison on their own data before committing to a configuration.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-26T15:59:22.079Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "監督モデルって何？ 主モデルの答えを、別のモデルがチェックするってこと？",
-          "en": "What’s a supervisor model? Is it basically a second model checking the main model’s answer?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、その通りじゃよ。記事では、指摘があれば主モデルが答えを作り直す二段構成を、40問で測っているんじゃ。",
-          "en": "In plain terms, yes. The article tests a two-step setup: a supervisor flags issues, then the main model regenerates its answer, across 40 questions."
-        },
-        {
-          "s": "a",
-          "ja": "へえ。でも小さい9Bでもいいなら、何がうれしいの？ 35Bや自己検査と結果が違うのも気になる。",
-          "en": "Huh. If a smaller 9B model works, what’s the benefit? And why did 35B and self-checking produce different results?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、監督の選び方で精度や速度、形式への合い方が大きく変わったんじゃ。小さければ十分、とは一律には言えない結果じゃな。",
-          "en": "According to the article, the choice of supervisor changed accuracy, speed, and format compliance substantially. So it doesn’t support a one-size-fits-all claim that smaller is enough."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、監督役は小さければいいわけじゃなくて、何を重視するかで選ぶんだね。自己検査も選択肢なんだ。",
-          "en": "So the supervisor isn’t just about being small—you choose based on what matters. And self-checking is an option too."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事の範囲では、日本語の議事録要約での実測なので、まずは自分の用途でも同じように比べるのが見どころじゃな。",
-          "en": "That’s right. These are measurements for Japanese meeting-summary tasks, so the key takeaway is to compare approaches in your own use case as well."
-        }
-      ]
-    },
-    "a7ba74821f3016f0": {
-      "bodyJa": "ローカルLLM（大規模言語モデル）を手元の機器で動かす動きが広がるなか、どのハードウェアを選ぶべきかは依然として悩ましい問題だ。Zennに公開された記事は、メモリ容量・メモリ帯域・MoEアーキテクチャへの対応・初回トークン生成速度（TTFT）という4つの軸で機器を評価する実践的な指針を提示している。\n\n第一の軸であるメモリ容量は、モデルの重みを載せきれるかを左右する最も基本的な条件だ。パラメータ数と量子化の精度によって必要な容量が決まり、これを超えると動作しないか、CPU側のメモリへ退避（オフロード）せざるを得なくなる。GPUのVRAMは高価で容量が限られるため、Apple Siliconのように広帯域のユニファイドメモリを大容量で積む構成が、大規模モデルを動かす選択肢として注目されてきた。\n\n第二のメモリ帯域は、生成中の1トークンごとの速度に直結する。LLMの推論はメモリからの読み出しが律速になりやすく、演算性能よりも帯域が体感速度を決める場面が多いためだ。一般的なDDRメモリを使うCPU中心の構成は容量を稼ぎやすい一方、帯域が細く生成が遅くなりやすい。GPUや広帯域メモリを備えた構成が有利になるのはこの点にある。\n\n第三のMoE（Mixture of Experts）への対応は、近年の重要な論点だ。MixtralやDeepSeek、Qwenなどが採用するMoEは、全パラメータのうち一部の「エキスパート」だけを推論ごとに使う仕組みで、総容量は大きくても実際に計算に関与する量は小さい。このため容量は必要でも帯域負荷は相対的に軽く、CPUオフロードと組み合わせやすいとされる。ハードウェア選定でも、密なモデルとMoEでは最適な構成が変わる可能性がある。\n\n第四のTTFTは、入力プロンプトを読み込んでから最初のトークンが出るまでの時間で、長い文脈を扱うほど演算性能が効いてくる。対話の待ち時間に直結するため、用途によっては帯域と並んで重視すべき指標となる。\n\nこうした観点は、llama.cppやOllama、LM Studioといった実行環境が普及し、量子化技術で手元での運用が現実的になった流れを背景にしている。単一の性能値ではなく、動かしたいモデルの種類と使い方に応じて4軸のバランスを見極める姿勢が、費用対効果を左右すると言えそうだ。",
-      "bodyEn": "Running large language models locally has moved from a niche experiment to a practical option for developers, researchers, and privacy-conscious organizations. Yet the hardware choices involved are not always intuitive, and buying the most expensive GPU is not necessarily the right move. A recent Zenn blog post argues that anyone selecting hardware for local inference should evaluate it along four distinct axes: memory capacity, memory bandwidth, support for Mixture-of-Experts (MoE) architectures, and time-to-first-token (TTFT). Framing the decision this way helps clarify why two setups with similar raw specifications can deliver very different real-world experiences.\n\nThe first axis, memory capacity, determines whether a model fits at all. Model weights, the key-value cache that grows with context length, and runtime overhead all consume memory. Quantization, typically to 8-bit or 4-bit precision using formats such as GGUF or GPTQ, dramatically reduces the footprint and is often the deciding factor in whether a large model runs on consumer hardware. When capacity falls short, part of the model must be offloaded to system RAM and executed on the CPU, which brings the second axis into focus.\n\nMemory bandwidth is frequently the real bottleneck during token generation. Autoregressive decoding reads the entire set of active weights for every token produced, so the speed at which memory can be streamed to the compute units tends to matter more than peak floating-point throughput. This is why high-bandwidth GPU memory, and increasingly unified memory architectures such as Apple Silicon or systems built around fast LPDDR, can outperform expectations. It also explains why CPU offload is slow: system RAM bandwidth is far lower than that of dedicated GPU memory, so pushing layers to the CPU can cause generation speed to drop sharply.\n\nThe third axis, MoE support, reflects a shift in how leading models are built. Mixture-of-Experts designs, used in models such as Mixtral and several newer releases, activate only a subset of their parameters for each token. This means a model may hold a very large number of total parameters while only a fraction are computed at any step. The practical consequence is a tension between the two earlier axes: total parameters drive memory capacity requirements, but only the active experts drive per-token compute and bandwidth demand. MoE models can therefore run surprisingly well on systems with ample but slower memory, making CPU offload and unified-memory machines more attractive than they would be for equivalently sized dense models.\n\nThe fourth axis, TTFT, captures latency rather than throughput. Time-to-first-token measures how long a user waits before the model begins responding, and it is dominated by the prefill stage, where the entire input prompt is processed in parallel. Unlike generation, prefill is compute-intensive, so raw processing power and prompt length weigh heavily here. Applications with long contexts, such as document analysis or retrieval-augmented generation, feel this cost acutely, and it is a separate consideration from the tokens-per-second figure that describes ongoing output.\n\nTaken together, these axes map onto concrete hardware categories. A discrete GPU with high-bandwidth memory offers the best balance for dense models but is constrained by its fixed capacity. CPU offload setups trade speed for the ability to run larger models cheaply, an approach that appears especially reasonable for MoE architectures. Dedicated accelerators and unified-memory systems occupy a middle ground that is likely to grow more relevant as model designs evolve.\n\nSeveral adjacent tools make these trade-offs manageable in practice. Inference runtimes such as llama.cpp, Ollama, vLLM, and LM Studio expose settings for quantization level, the number of layers offloaded to the GPU, and context size, letting users tune a system to its bottleneck. The broader industry context reinforces the article's premise: vendors are competing not only on compute but on memory bandwidth and capacity, and the popularity of MoE models is reshaping assumptions about what \"large\" means for local deployment.\n\nThe key takeaway is that no single number captures a machine's suitability for local LLMs. A buyer focused solely on capacity may end up with slow generation, while one focused solely on bandwidth may be unable to load the model they want. By reasoning through capacity, bandwidth, MoE behavior, and TTFT separately, and matching them to the specific models and workloads in mind, users can make more informed decisions and avoid overpaying for specifications that their actual use case never exercises.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-26T21:49:49.810Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "FLOPSが高いほどローカルLLMも快適、じゃないの？ どうしてメモリ容量が先なの？",
-          "en": "Doesn’t higher FLOPS automatically mean a smoother local LLM? Why does memory capacity come first?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、記事では計算の速さより先に、モデルがメモリへ収まるかが重要だとしておるんじゃよ。",
-          "en": "Simply put, the article says the first question isn’t raw compute speed, but whether the model fits in memory at all."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ容量だけ見ればいいの？ 帯域やMoE、TTFTって何が嬉しいの？",
-          "en": "So is capacity all that matters? What do bandwidth, MoE, and TTFT actually change?"
-        },
-        {
-          "s": "b",
-          "ja": "帯域はデータを運ぶ速さ、MoEは一部の専門部分を選んで使う仕組み、TTFTは最初の言葉が出るまでの時間じゃ。記事はこの4軸で見るんじゃよ。",
-          "en": "Bandwidth is data-transfer speed, MoE selectively uses specialized parts of a model, and TTFT is the wait for the first token. The article recommends judging hardware across all four axes."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 計算性能だけでなく、収まる容量、運ぶ速さ、MoE対応、返事の出だしまで見るんだね。",
-          "en": "Got it! So I should look beyond compute: model capacity, transfer speed, MoE support, and how quickly the response begins."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事によれば、GPU、CPUオフロード、専用アクセラレータも、この4軸で用途に合うか確かめるのが見どころじゃよ。",
-          "en": "Exactly. According to the article, the key is checking whether a GPU, CPU-offload setup, or dedicated accelerator fits your needs across those four axes."
         }
       ]
     },
@@ -9084,44 +9008,6 @@
         }
       ]
     },
-    "218d333522942047": {
-      "bodyJa": "エージェントAI（自律型AI）を実務に組み込む動きが加速している。最新のGPT-5.6とClaude Sonnet 5を「会話の相手」ではなく「作業を最後まで仕上げる道具」として運用するための設計思想と実装手法を、具体的なコード例とともに解説した入門記事が公開された。\n\n従来のLLM活用は、プロンプトを投げて応答を受け取る一問一答が中心だった。これに対しエージェント型では、モデル自身がタスクを分解し、外部ツールを呼び出し、結果を検証して次の行動を決める、という反復ループを回す。記事はこの違いを設計の起点として位置づけ、単なる応答生成から「タスクの完了」へと発想を転換する重要性を強調している。\n\n技術的な核となるのが、ツール呼び出し（function calling / tool use）の仕組みである。モデルに使用可能な関数の定義を渡し、必要に応じてファイル操作やAPI実行、コード実行などを委ねる。記事ではこうした処理を安全に扱うためのループ設計や、失敗時のリトライ、途中経過の検証といった実装パターンが紹介されているとみられる。\n\nこうした流れは特定の製品に限った話ではない。AnthropicはClaude向けにツール利用やコンピュータ操作の機能を、OpenAIも関数呼び出しやAssistants系のAPIを提供しており、エージェント実装を支える基盤は各社で整いつつある。加えてLangChainやLlamaIndex、Model Context Protocol（MCP）のように外部連携の標準化を狙う周辺ツールも登場し、モデルと外部システムをつなぐ選択肢は広がっている。\n\n一方で、自律的に動くエージェントには固有の課題もある。想定外の操作やコスト増、無限ループ、機微な情報の取り扱いといったリスクは、人間による確認（human-in-the-loop）や権限の制限、実行範囲の明確化で管理する必要がある。記事が説く「作業を仕上げる道具」という視点は、モデルの能力を過信せず、検証と制御を前提に組み込む実装姿勢とも言える。\n\nエージェントAIはまだ発展途上の領域であり、モデルの性能向上とともにベストプラクティスも移り変わる可能性が高い。基礎的な設計思想を押さえた入門記事は、実装に踏み出す開発者にとって足がかりとなりそうだ。",
-      "bodyEn": "The rapid maturation of large language models has moved the industry beyond simple question-and-answer chat toward systems that can plan, act, and finish tasks on their own. A recent introductory piece on Zenn frames this transition clearly, arguing that the latest models—referred to as GPT-5.6 and Claude Sonnet 5—are best understood not as conversation partners but as tools for completing actual work. Why this matters is straightforward: the value of an AI system increasingly depends less on the quality of a single response and more on its ability to carry a multi-step task through to a verifiable result.\n\nAt the center of the article is a distinction between response generation and task completion. In a conventional chat setup, a model receives a prompt and returns text, leaving execution to the human. An agentic setup, by contrast, wraps the model in a loop where it can call external tools, observe the results, and decide on the next action until a goal is met. The author presents this as a design philosophy rather than a single technique, emphasizing that the surrounding scaffolding—tool definitions, state management, and stopping conditions—often matters more than the raw model capability.\n\nThe technical core of most agent implementations is function calling, sometimes described as tool use. Both major model families expose structured interfaces that let a developer declare available functions, their parameters, and expected outputs, typically as JSON schemas. The model then decides when to invoke a function, and the runtime executes it and feeds the result back into the context. The article reportedly walks through concrete code examples of this pattern, showing how a task such as reading a file, querying an API, or running a calculation can be delegated to deterministic code while the model handles reasoning and orchestration. This division of labor is a common recommendation, since language models are unreliable at precise arithmetic or data retrieval but comparatively strong at planning and interpretation.\n\nContext is important for understanding where these patterns come from. Frameworks such as LangChain, LlamaIndex, and the newer generation of agent toolkits popularized many of these ideas, and Anthropic's introduction of the Model Context Protocol has pushed toward a more standardized way of connecting models to external tools and data sources. OpenAI's function calling and its Assistants and Agents tooling occupy a similar niche. The Zenn piece appears to sit within this broader movement, offering a hands-on entry point rather than proposing an entirely new architecture. Readers already familiar with prompt engineering, structured outputs, and retrieval-augmented generation will likely find the concepts build naturally on that foundation.\n\nA recurring theme in agentic design, and one the article is likely to touch on, is reliability. Autonomous loops can fail in ways that simple chat cannot: an agent may enter an infinite cycle, call the wrong tool, or confidently proceed on a flawed assumption. Practical implementations therefore add guardrails such as iteration limits, explicit verification steps, human-in-the-loop checkpoints for sensitive actions, and logging so that behavior can be audited. Treating the model as a component within a well-defined system, rather than an all-knowing oracle, is the pragmatic stance most current guidance endorses.\n\nIt is worth noting that the specific model names cited, GPT-5.6 and Claude Sonnet 5, should be read in the context of the article's forward-looking framing; the underlying patterns are largely model-agnostic and apply to earlier releases as well. The general trend the piece reflects is real: vendors are competing on tool-use accuracy, longer context windows, and lower latency precisely because these characteristics determine how well a model performs inside an agent loop. Improvements in structured output adherence and instruction following tend to reduce the amount of defensive scaffolding developers must write.\n\nFor practitioners, the takeaway is that adopting agentic AI is as much an engineering discipline as a modeling choice. Success depends on clearly scoping what a task means, defining the tools an agent may use, and building verification into the workflow. The article positions itself as a starting point for that journey, and its emphasis on finishing work rather than merely generating text captures the direction the field appears to be heading. Anyone evaluating these approaches should still validate claims against their own use cases and remain cautious about handing critical decisions to systems that can still err.",
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-30T16:08:18.246Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "2026年7月に、OpenAIとAnthropicとGoogleが相次いで「エージェント型」を出したんだね。これって大きいこと？",
-          "en": "OpenAI, Anthropic, and Google all launched \"agent-style\" AI in July 2026? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では3社の共通点が、ゴールを渡すと複数ステップの作業を自律的に進める設計だとされています。単発の応答から、成果物を返す方向への動きですね。",
-          "en": "The article says they share one design idea: you hand over a goal, and the AI works through multiple steps on its own. It's a shift from single replies to returning finished results."
-        },
-        {
-          "s": "a",
-          "ja": "「tool」って何だろう？ モデルが道具を使うってこと？",
-          "en": "What's a \"tool\" here? Does the model actually use tools?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、実際に副作用を持つ関数のことです。たとえばレポートを書き出す関数や、ノートを検索する関数をモデルに渡す、というイメージですね。",
-          "en": "In this article, it's a function that has real effects. Examples are one that writes a report and one that searches notes, which you hand to the model."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ「ノートを検索して要点をレポートにまとめて」って頼めば、順番も自分で決めてくれるのかな？",
-          "en": "So if I ask it to search my notes and write up the key points, it'd work out the order itself?"
-        },
-        {
-          "s": "b",
-          "ja": "記事の例だと、検索から書き出しの順にエージェントが自分で判断して進められます。ただ、ループには最大max_steps回という上限が置かれていて、tool呼び出しが無くなるまで繰り返す構造です。",
-          "en": "In the article's example, it goes from search to writing out the report on its own. The loop has a max_steps limit, and it repeats until the tool calls stop."
-        }
-      ]
-    },
     "45349b28a296a955": {
       "bodyJa": "Simon Willisonが、ローカル環境で自由に実行・改変できるオープンウェイトの言語モデル「Inkling」を公開した。誰でもモデルの重みを入手して手元のマシンで動かせるほか、独自データによる追加学習も可能とされる点が注目される。\n\nオープンウェイトとは、学習済みのパラメータ（重み）が配布され、利用者が自分の環境で推論を実行できる形態を指す。学習データやコードのすべてを開示する「完全なオープンソース」とは区別されることが多いが、外部APIに依存せずローカルで動かせるため、プライバシー保護やコスト削減、オフライン利用といった利点がある。近年はMetaのLlama、フランスのMistral、GoogleのGemma、アリババのQwen、DeepSeekなど、各社が競うようにオープンウェイトモデルを投入しており、Inklingもこうした潮流の中に位置づけられる。\n\nSimon Willisonは、コマンドラインから多様なLLMを扱える「llm」ツールや、データ分析ツール「Datasette」の作者として知られる開発者だ。日頃からローカルLLMの動向を精力的に発信しており、今回の公開もその延長線上にあると見られる。\n\nローカルでモデルを動かす環境も充実してきた。llama.cppやOllama、LM Studioといったツールを使えば、専門的な知識がなくても手元のPCで推論を試せる。量子化技術の進歩により、比較的小型のモデルであれば消費者向けGPU、場合によってはCPUだけでも実用的な速度で動作するケースが増えている。\n\nただし、記事執筆時点でInklingのパラメータ規模や学習データ、想定される性能、ライセンス条件などの詳細な情報は限られている。オープンウェイトを名乗るモデルでも、商用利用や再配布に制約が設けられている例は少なくないため、実際に利用する際はライセンスの確認が欠かせない。今後は、コミュニティによる性能評価や、ファインチューニングを通じた派生モデルの登場が焦点になりそうだ。",
       "bodyEn": "Simon Willison has released Inkling, an open-weights language model that anyone can download, run locally, and adapt for their own purposes. The release is notable less for any single benchmark result than for who is behind it and what it signals: a well-known independent developer and commentator making a complete model freely available at a time when the most capable systems remain locked behind commercial APIs.\n\nOpen weights, in this context, means that the trained parameters of the model are published for download, allowing users to run inference on their own hardware and to fine-tune the model on new data. This is distinct from fully open-source models, where training code, datasets, and methodology are also released. The term has become an important piece of vocabulary because many prominent \"open\" models, including Meta's Llama family and offerings from Mistral and Alibaba's Qwen team, distribute weights under licenses that permit local use and modification without disclosing every element of how the model was built. Inkling appears to follow this open-weights pattern, prioritizing practical access over full reproducibility.\n\nThe appeal of a locally runnable model is straightforward. Running a model on your own machine means data never leaves the device, which matters for privacy-sensitive work, offline environments, and situations where sending text to a third-party service is unacceptable. Local execution also removes per-token costs and rate limits, and it gives developers the freedom to experiment without depending on a provider's uptime or terms of service. For hobbyists and researchers, the ability to fine-tune a model on a specialized dataset, changing its tone, adding domain knowledge, or aligning it to a narrow task, is one of the strongest arguments for keeping weights in users' hands.\n\nWillison is a familiar figure in this space. He is the co-creator of the Django web framework, the author of the Datasette data-exploration tool, and, in recent years, an especially active writer and experimenter documenting the fast-moving world of large language models on his blog. He also maintains a command-line utility and Python library simply called LLM, which provides a consistent interface for calling both hosted APIs and local models through plugins. That existing tooling makes Inkling's arrival easy to situate: a model released by someone who has spent considerable effort making it simpler to run and compare many different models from a single workflow.\n\nFor those wanting to try a model like Inkling, the surrounding ecosystem has matured considerably. Tools such as llama.cpp, which pioneered efficient CPU and GPU inference for quantized models, and user-friendly front ends like Ollama and LM Studio have lowered the barrier to running capable models on consumer laptops. Quantization, the practice of reducing the numerical precision of weights to shrink memory requirements, is what makes it feasible to run billions of parameters on hardware without data-center GPUs. Distribution hubs like Hugging Face serve as the common home for open-weights releases, where model cards typically document intended uses, limitations, and licensing.\n\nSeveral important details will determine how significant Inkling proves to be, and readers should look to the official release notes rather than assume specifics. The model's size, the license attached to it, the data it was trained on, and its measured performance against established open models will all shape its practical value. Smaller models are easier to run but generally less capable, while larger ones demand more memory and may narrow the audience able to use them locally. Any claims about quality are best evaluated against independent testing rather than initial announcements.\n\nThe broader context is a steady expansion of the open-weights landscape. Google's Gemma models, Microsoft's Phi series, and releases from Mistral and Qwen have all pushed the capability of models that individuals can run themselves, even as frontier commercial systems continue to advance. A release from an independent developer rather than a large company is comparatively unusual and is likely to draw interest chiefly as a demonstration of what is now achievable outside the major labs. Whether Inkling finds a lasting niche will depend on how it compares with those alternatives and how actively the community builds on it.",
@@ -13985,6 +13871,196 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T09:06:02.117Z"
+    },
+    "f97394e57007088e": {
+      "bodyJa": "## 自動化されるアライメント研究\n\nAIシステムが推論や問題解決で人間並みの能力に近づきつつあるいま、アライメント研究そのものを自動化できる機会が生まれているという。博士論文「安全な自動化研究」は、この機会を安全に活かすための枠組みを扱う。\n\n## 問題設定の転換\n\nこの論文は、スーパーアライメント問題を「超知能をどう制御するか」という問いから捉え直す。代わりに据えられるのは、アライメント研究の課題に数千時間にわたって取り組める、信頼できる自動研究アシスタントをどう作るかという問いである。目標を、より身近で取り組みやすい課題へ置き換える発想といえる。\n\n## 研究能力を桁違いに増やす\n\n論文が中心的な洞察として挙げるのは、この差し迫った課題を解くことで、アライメント研究の能力を桁違いに増やせるという点だ。研究能力が拡大すれば、より難しいアライメント問題にも取り組めるようになると説明されている。自動化された研究者が増えれば、人間の研究者だけでは扱いきれない規模の作業を任せられるという考え方である。\n\n## 3つのマルチエージェント手法\n\n論文は、互いに補い合う3つのマルチエージェント手法を通じて、自動化された研究者が本来の目的に沿い続けるための実践的な枠組みを構築するとしている。最初の手法として紹介されるのが「Shaper」である。\n\n自動化された研究者を増やすだけでなく、その研究者が意図された目的から外れないようにする仕組みを併せて設計する点に、この論文の狙いがある。",
+      "bodyEn": "## Automating Alignment Research\n\nAs AI systems approach human-level capabilities in reasoning and problem-solving, a new opportunity appears: automating alignment research itself. According to the abstract of this thesis (arXiv:2612.39815v1, announced as a new submission), that prospect is what makes the topic pressing.\n\nThe thesis reframes the superalignment problem. Rather than treating it as a matter of controlling superintelligence, it casts the task as creating trustworthy automated research assistants. These assistants would be able to work thousands of hours on alignment problems.\n\n## A More Immediate Challenge\n\nThe central argument, as the abstract puts it, is that solving this nearer-term challenge could multiply research capacity by orders of magnitude. The author says this would transform our ability to address harder alignment problems. In this framing, the immediate goal is not the final alignment question but the creation of a dependable research workforce that can then be pointed at the harder ones.\n\nThis is a shift in emphasis, from direct control of a hypothetical future system to ensuring that today's increasingly capable research assistants stay trustworthy over long working periods.\n\n## Three Multi-Agent Approaches\n\nThe thesis develops what it calls three complementary multi-agent approaches. Their purpose is to provide practical frameworks that keep automated researchers aligned with their intended purpose. The goal is not only to build assistants that can perform research, but to make sure they continue to serve the purpose they were built for.\n\nThe abstract begins describing the first of these, a system named Shaper, but the available text breaks off at that point. Details of how Shaper works, and of the other two approaches, are therefore not given here, and no results or evaluations can be reported.\n\n## What the Thesis Offers\n\nBased on the abstract, the contribution is both conceptual and practical. Conceptually, it reorients superalignment toward automated, trustworthy research assistance. Practically, it proposes multi-agent frameworks intended to keep such assistants aligned with their intended purpose.\n\nThe stated payoff is a large expansion of alignment research capacity, which the author argues would improve our ability to tackle more difficult alignment problems later. Readers interested in how the frameworks are built or tested would need to consult the full thesis.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「数千時間働ける」って書いてあって驚いた！これって大きいことなの？",
+          "en": "\"Thousands of hours of work\" caught my eye! Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、研究の力を桁違いに増やせる点が狙いです。人の研究時間だけに頼らず、より難しいアライメント問題に挑める、という考え方ですね。",
+          "en": "The point here is multiplying research capacity by orders of magnitude. The idea is to tackle harder alignment problems without relying only on human research hours."
+        },
+        {
+          "s": "a",
+          "ja": "「スーパーアライメント」って、そもそもなに？「超知能の制御」から変えるってどういうこと？",
+          "en": "What's \"superalignment\" anyway? And what does it mean to move away from \"controlling superintelligence\"?"
+        },
+        {
+          "s": "b",
+          "ja": "AIを人の意図に沿わせる研究のうち、超高性能なAI向けの問題、くらいの意味です。この論文は、まず信頼できる自動研究アシスタントを作る課題に置き換えています。",
+          "en": "Roughly, it's making very capable AI follow human intent. This thesis reframes it as first building trustworthy automated research assistants."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ私なら、調べものを手伝うAIに長く任せたいな。マルチエージェントって、AIが何人もいるってこと？",
+          "en": "I'd want to hand long research tasks to an AI helper. So multi-agent means several AIs working together?"
+        },
+        {
+          "s": "b",
+          "ja": "そのイメージで近いです。この記事では3つの手法で、自動研究者が本来の目的からずれないようにする枠組みを作ります。ただ、見えている範囲ではShaperの紹介の途中までです。",
+          "en": "That's close. Here, three approaches aim to keep automated researchers on their intended purpose. But what we can see only gets partway into introducing Shaper."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T13:02:33.411Z"
+    },
+    "64bf1a11f47aa0e3": {
+      "bodyJa": "## BV-SALAが目指す検証可能なコスト測定\n\nLLMアプリケーションのコスト削減を主張するには、対象となるワークロード、コストの基準、そして反事実(最適化をしなかった場合の想定)を明示する必要がある、というのがこの研究の出発点である。BV-SALA Savings Layerは、その要件を満たす形で削減効果を測るオープンコア版のSDKおよびゲートウェイとして紹介されている。\n\n## 既存の最適化と利用量会計の統合\n\nBV-SALAは、既に確立された最適化の仕組みと利用量の会計処理を組み合わせたものとされる。新しい最適化手法を打ち出すのではなく、削減効果をどう記録し、どう報告するかに重点が置かれている点が特徴である。\n\n## 課金区分と反事実の整理\n\n設計上の中心は、プロバイダの利用量を互いに重複しない課金区分として定義することである。これにより、どの利用がどの区分で課金されたかを曖昧さなく扱える。\n\nさらに、実際に観測されたコストと、参照価格で評価した反事実、推定による反事実とを区別している。加えて、仕組みごとの診断情報と、実験に基づく効果の帰属(アトリビューション)も分けて扱うと説明されている。数字の由来が観測なのか推定なのかを読み手が判別できるようにする狙いと読み取れる。\n\n## 2026年9月データの再計算結果\n\n公開されている2026年9月の成果物を再計算したところ、定価ベースでのプール後のコスト削減率は、gpt-4o-miniで31.50%、claude-sonnet-5で75.08%だった。パーセンタイル法によるファミリー単位のブートストラップ区間は、前者が25.74〜36.75%、後者が69.31〜79.60%である。\n\nファミリーごとの平均を等しく扱った場合の平均値は、gpt-4o-miniで22.88%、claude-sonnet-5で70.71%となる。論文はこれらプール値と等重み平均が「異なる問いに答えるもの」だと述べており、どちらか一方だけを示すのではなく、集計方法による意味の違いを区別すべきだという立場がうかがえる。\n\nなお、アブストラクトは「Approximately 4」という記述の途中で終わっており、それ以降の内容は確認できない。",
+      "bodyEn": "## Cost claims need a basis\n\nClaims that an LLM application has become cheaper are only meaningful when they come with an explicit workload, cost basis and counterfactual, according to the paper's abstract. BV-SALA is presented as a response to that problem, and it matters for developers and operators who want to check whether a reported saving can actually be verified.\n\nThe paper describes BV-SALA as an open-core SDK and gateway. It integrates established optimization mechanisms with usage accounting, rather than introducing a new optimization technique of its own.\n\n## Disjoint billable categories\n\nThe core of the accounting approach is how usage is recorded. The authors specify provider usage as disjoint billable categories, so that the same usage is not counted in more than one place. They also distinguish between three kinds of cost figures: observed costs, reference-valued counterfactuals and estimated counterfactuals.\n\nA further separation is drawn between mechanism diagnostics and experimental attribution. In other words, information about how an optimization mechanism behaved is kept apart from claims about what caused a measured saving.\n\n## Recomputed September 2026 results\n\nThe authors recomputed public September 2026 artifacts and report pooled list-price cost reductions for two models. On gpt-4o-mini, the reduction is 31.50%, with a percentile family bootstrap interval of 25.74-36.75%. On claude-sonnet-5, it is 75.08%, with an interval of 69.31-79.60%.\n\nThe paper also gives equal-family means of 22.88% for gpt-4o-mini and 70.71% for claude-sonnet-5. It states that the pooled figures and the equal-family means answer different questions, so the two sets of numbers should not be read as interchangeable. The pooled values are list-price based, which ties them to a stated cost basis rather than to whatever a particular customer might have paid.\n\n## What to take from it\n\nThe abstract's emphasis is on making savings measurable in a way others can check, not simply on reporting a large percentage. By naming the workload, the cost basis and the type of counterfactual behind each number, BV-SALA aims to let teams understand what a saving figure does and does not represent. The abstract is cut off partway through a later sentence, so this summary covers only what is stated up to that point.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "gpt-4o-miniで31.50%、claude-sonnet-5で75.08%も削減って、かなり差があるね。これって大きいことなの？",
+          "en": "31.50% on gpt-4o-mini but 75.08% on claude-sonnet-5? That's a big gap. Is this a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "どちらも2026年9月の公開データを再計算した定価ベースの削減率だよ。ただ、モデルごとに差が大きいので、削減額より「どう測ったか」が大事な論文なんだ。",
+          "en": "Both are list-price savings recomputed from public September 2026 data. But the gap between models is large, so the paper is really about how the savings were measured."
+        },
+        {
+          "s": "a",
+          "ja": "「反事実」って言葉が出てきたけど、これは何のこと？",
+          "en": "The paper mentions a \"counterfactual.\" What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "「もし最適化しなかったらいくらかかったか」という比較先のことだよ。この記事では、実際に払った費用と、基準値や推定で置いた反事実を分けて扱うと書かれているよ。",
+          "en": "It's the \"what if we hadn't optimized?\" comparison point. The paper separates costs actually observed from counterfactuals based on reference values or estimates."
+        },
+        {
+          "s": "a",
+          "ja": "自分のアプリで使うなら、まず削減の数字が本当か確かめるのに使えそうだね。",
+          "en": "If I used this in my own app, I could start by checking whether the savings numbers are real."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。ただ、この記事の数字は定価ベースで、信頼区間も幅があるよ。自分のアプリで同じ結果になるとは限らないから、条件を確かめたいね。",
+          "en": "Right. But the paper's figures are list-price based, and the intervals are fairly wide. Your app may not see the same results, so check the conditions."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T13:02:51.337Z"
+    },
+    "6076ea9444366d8b": {
+      "bodyJa": "MCP（Model Context Protocol）を使い、1つのローカルLLMから複数の別システムの情報を横断的に扱えるかを検証した事例です。Python製のホストとDocker上のOllamaを組み合わせ、在庫管理と価格管理という2つのMCPサーバーを同時に利用する構成が試されています。\n\n## 検証の狙い\n\nMCPは、AIアプリケーションが外部のデータや機能を共通の方法で利用するための通信規格です。MCPサーバーが提供する機能をToolとして取得し、AIが必要と判断したToolをアプリケーション側で実行できます。\n\n実際の業務では、在庫管理や販売管理のように、目的ごとに別のシステムで情報を管理している場合があります。そこで今回は、在庫管理と価格管理をそれぞれ独立したMCPサーバーとして用意し、1つのAIから両方の情報を利用できるかが確かめられています。\n\n## EC2上の構成と通信\n\nPythonのMCPホスト、2つのMCPサーバー、Docker上のOllamaは、すべて同じAWS EC2上で動作します。MCPホストと各MCPサーバーは、同じEC2内の別々のプロセスとして動き、stdio（標準入力・標準出力）で通信します。そのため、MCP用のHTTPサーバーや通信ポートを新たに用意する必要はないとされています。\n\n一方、PythonとOllamaの間の通信にはHTTP APIが使われます。MCP側はstdio、LLM側はHTTP APIと、通信経路が分かれている点が構成上の特徴です。\n\nなお、目的はシステム間連携の仕組みの確認なので、各システムのデータはPythonの辞書で管理されています。実際のDBや外部システムには接続していません。\n\n## Toolを1つの一覧に\n\nMCPでは、1つのMCPホストから複数のMCPサーバーを利用する構成を取れます。この検証のポイントは、各MCPサーバーから取得したToolを1つの一覧にまとめることです。Ollamaには、この一覧にあたる3つのToolが利用可能な機能として渡されます。\n\n一方でPython側は、どのToolがどのMCPサーバーに属しているかを管理します。AIが選んだToolを実行する際に、対応するサーバーへ処理を振り分けるための情報と位置づけられます。LLMには複数のサーバーが1つの機能群として見え、実行の振り分けはホストが担う、という役割分担です。\n\n在庫と価格のように別々のシステムにある情報を、1つのAIから扱えるかを手元の環境で確認したい場合に、EC2上での構成例として参照できる内容です。",
+      "bodyEn": "## Using Multiple MCP Servers\n\nThis article tests whether a single AI can draw on information held in separate systems by combining Python, Ollama, and several MCP servers. It matters because, as the author notes, real organizations often keep inventory management and sales management in different systems built for different purposes.\n\nMCP (Model Context Protocol) is described as a communication standard that lets AI applications use external data and functions in a common way. The application retrieves the functions an MCP server offers as Tools, and when the AI decides a Tool is needed, the application executes it. The author pairs Ollama, which runs local LLMs, with Python to verify this mechanism.\n\n## Stdio and HTTP API\n\nThe test setup uses two independent MCP servers, one for inventory management and one for price management. The Python MCP host, both MCP servers, and Ollama running on Docker all run on the same AWS EC2 instance.\n\nThe host and each MCP server run as separate processes within that EC2 instance and communicate over stdio (standard input and output). According to the article, this means no new HTTP server or communication port has to be prepared for MCP. Communication between Python and Ollama, by contrast, uses an HTTP API.\n\nBecause the goal is to confirm how the systems cooperate, the data for each system is held in Python dictionaries. The setup does not connect to a real database or to external systems.\n\n## One Combined Tool List\n\nThe article points out that MCP allows a single MCP host to use multiple MCP servers. The key point of this experiment is gathering the Tools obtained from each server into one list.\n\nOllama is given three Tools in total as available functions. On the Python side, the host keeps track of which Tool belongs to which MCP server. This bookkeeping is the part that lets the application run a Tool the model selects on the correct server, even though the model sees only a single merged list.\n\n## What the Experiment Shows\n\nThe stated aim is to see whether one AI can use information from different systems in a cross-cutting way. The setup, with inventory and price information exposed by separate servers yet offered to one local LLM through a unified Tool list, is the article's way of examining that question. For readers interested in running a similar arrangement on EC2, it serves as a reference configuration built from a Python host, stdio-connected MCP servers, and Ollama in Docker.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Toolを「1つの一覧にまとめる」のがポイントって書いてあったけど、これってどういうこと？",
+          "en": "The article says the key is merging Tools into one list. What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "各MCPサーバーから取ったToolをまとめて、Ollamaに3つのToolとして渡すんだ。どのToolがどのサーバーのものかは、Python側で管理するよ。",
+          "en": "Tools from each MCP server get combined, and Ollama receives three of them. Python keeps track of which Tool belongs to which server."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、在庫と価格みたいに別々のシステムがある場面で、1つのAIから使えるか試せるってこと？",
+          "en": "So it's a way to test whether one AI can use separate systems, like inventory and pricing?"
+        },
+        {
+          "s": "b",
+          "ja": "そう、この記事ではまさにそこを検証しているよ。実際のシステムは目的ごとに分かれていることがあるから、それを横断して使えるかを確かめているんだ。",
+          "en": "Right, that's what the article tests. Real systems are often split by purpose, so it checks whether one AI can work across them."
+        },
+        {
+          "s": "a",
+          "ja": "ホストも2つのサーバーもOllamaも同じEC2で動いて、MCP側はstdioでつなぐんだね。",
+          "en": "So the host, both servers, and Ollama all run on one EC2, and the MCP side connects over stdio. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ今回はデータをPythonの辞書で管理していて、実際のDBや外部システムにはつないでいないよ。あくまで連携の仕組みの確認だね。",
+          "en": "Yes. But the data lives in Python dictionaries, with no real database or external system. It's only meant to check how the pieces connect."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T14:01:39.357Z"
+    },
+    "17bc0621d9e35cd2": {
+      "bodyJa": "Cursor にはカスタムの OpenAI 互換エンドポイントへ接続する機能があり、これを使うと DeepSeek・Qwen・GLM を同じ API 設定のまま試せる。エディタの操作を変えずにモデルだけを入れ替えて比べたい開発者に向けた設定手順が紹介されている。\n\n## Models 設定での接続\n\n設定は Cursor の Settings → Models から行う。まず API キーを入力し、Override OpenAI Base URL を有効にする。表示された欄に Base URL として https://api.xhuoapi.ai/v1 を入力する。\n\n続いて、使いたいモデルを正確な Model ID で追加する。例として挙げられているのは qwen3.8-max、deepseek-v4-pro、glm-5.3 の三つで、「など」とあるため他のモデルも同じ要領で追加できると読める。ID は一文字でも違えば指定したモデルとして扱われない可能性があるため、「正確な」ID の入力が求められている。\n\n## curl での疎通確認\n\nCursor に設定する前後に、エンドポイントが応答するかを curl で確かめる例も示されている。https://api.xhuoapi.ai/v1/chat/completions に対し、model に qwen3.8-max を指定し、messages に「Reply with the single word: ok」というユーザー発話を送る形だ。単語ひとつを返させるだけの短いリクエストなので、接続とモデル ID の確認に向いた内容になっている。\n\n## モデルの比較方法\n\n比較の進め方としては、まず 1 ファイルで完結するタスクを実行し、同じプロンプトと同じリポジトリで別のモデルに切り替えて結果を見比べることが勧められている。条件をそろえて差を見るという考え方である。\n\n詳細な手順は、筆者が案内する専用ガイドのページにまとめられている。\n\n## 開示事項\n\n筆者は、この例で使われている XHuoAPI の運営者であると明示している。また、モデル ID と料金は実行日に確認するよう注意が添えられている。設定値として挙げられたモデル名は、利用時点で提供状況が異なる可能性がある。",
+      "bodyEn": "## Custom OpenAI-Compatible Endpoint\n\nCursor can connect to a custom OpenAI-compatible endpoint, and this walkthrough shows how to use that to try DeepSeek, Qwen and GLM under a single API configuration. According to the article, the editor's workflow stays the same, so developers can switch between models without changing how they work.\n\nThe example uses a Base URL of https://api.xhuoapi.ai/v1. The author discloses that they operate XHuoAPI, the service used in the example, and advises readers to confirm model IDs and pricing on the day they run it.\n\n## Settings → Models Steps\n\nThe setup is done in Cursor's Settings under Models. First, enter an API key. Then enable the Override OpenAI Base URL option. In the field that appears, enter the Base URL given above.\n\nNext, add the models you want to use, entering each one with its exact Model ID. The article names qwen3.8-max, deepseek-v4-pro and glm-5.3 as examples, using the phrase \"and so on\" to indicate that others may be added the same way. The emphasis on exact IDs suggests that the entered string must match what the endpoint expects.\n\n## Testing With a curl Request\n\nThe article includes a curl command that sends a request to the chat completions path under the same Base URL, https://api.xhuoapi.ai/v1/chat/completions. The request body specifies the model qwen3.8-max and a single user message asking the model to reply with the single word \"ok\". It works as a minimal call to check that the endpoint responds to a given model name.\n\n## Comparing Models on One Task\n\nFor evaluation, the author suggests starting with a task that touches only one file. Then run the same prompt against the same repository using a different model and compare the results. This approach is aimed at developers who want to see how several models handle an identical job.\n\nA more detailed guide is linked from the article on the XHuoAPI site. The author again notes that the example relies on the service they run, and that model IDs and prices should be checked at the time of use.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Cursorを普段使いしてる人は、この設定で何が変わるの？",
+          "en": "If I use Cursor every day, what actually changes with this setup?"
+        },
+        {
+          "s": "b",
+          "ja": "エディタの操作はそのままで、DeepSeek・Qwen・GLMを同じAPI設定で試せるようになります。同じ課題でモデルを比べたい人向けですね。",
+          "en": "Your editor workflow stays the same, but you can try DeepSeek, Qwen and GLM through one API setup. It suits people comparing models on the same task."
+        },
+        {
+          "s": "a",
+          "ja": "前は、モデルごとに別の設定が必要だったのかな？",
+          "en": "Before this, did each model need its own separate setup?"
+        },
+        {
+          "s": "b",
+          "ja": "そこまでは、この記事では書かれていないので違いは分かりません。ただ、ベースURLを差し替えて、モデルIDを追加する手順だと説明されています。",
+          "en": "The article doesn't say, so I can't tell what changed. It only explains swapping the base URL and adding the model IDs."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、同じプロンプトとリポジトリで、モデルだけ替えて比べられることだね。",
+          "en": "So the big takeaway is comparing models on the same prompt and repo, just by switching the model."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。まず1ファイルのタスクで試すとのことです。あとモデルIDと料金は、実行日に確認するよう書かれています。",
+          "en": "Right. The article suggests starting with a one-file task. It also says to check the model IDs and pricing on the day you run it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T14:02:24.384Z"
+    },
+    "c379922cebed5336": {
+      "bodyJa": "Claudeの使用量リセット特典を、期限の12月25日16:59(日本時間)ぎりぎりに使おうとした開発者の体験談です。到着した画面にはもう特典がなく、「16:59まで」という表現を人とプログラムがどう読み違えるかを示す例になっています。\n\n## 16:59を狙った計画\n\nこの年末年始、Anthropicは使用量が2倍になるキャンペーンを実施しており、筆者には使用量制限を一度だけリセットできる特典も付与されていました。期限は日本時間12月25日の16:59と案内されていたため、筆者は16:59ぎりぎりまで使い切ってからリセットする作戦を立てます。\n\n当日は、転職先のフレックスとテレワークを活かして仕事を早めに切り上げ、自室で個人プロジェクトに取りかかりました。普段は節約のためSonnetを使っていますが、この日はOpusを5セッションほど並列で動かしています。題材は以前から温めていた新規アプリで、仕様固めから実装までを一気に進めたそうです。立ち上げ期は負荷が大きく、使い倒すのに向いていると筆者は考えていました。\n\n## 設定画面にない\n\nあとは16:59にボタンを押すだけと、時刻を気にしながら作業を続けます。16:59になって満を持してClaudeの設定を開くと、そこにリセットの項目は見当たりませんでした。タイトルの「『16:59まで』は16:59を含まない」は、この出来事から来ています。\n\n## コードで書く16:59\n\n筆者はこのずれを、コードで説明しています。「16:59まで」を素直に書くと、日本時間(JST)のタイムゾーンを用意し、期限を12月25日16時59分0秒とします。そのうえで、現在時刻がその期限より前かどうかでリセット可否を判定する形になります。この判定では、16:59:00ちょうどの時点で期限切れです。\n\n一方、人が「16:59まで」と聞いて思い浮かべるのは、16時台の59分が終わる17時の直前までだと筆者は言います(少なくとも自分はそうだった、とのことです)。この感覚をコードにするなら、期限を17時0分0秒に置いて現在時刻と比べる形になります。\n\n## 「まで」の解釈差\n\nこの体験談が示すのは、「未満」で比較するコードと、「その分が終わるまで」と受け取る人間の感覚との食い違いです。期限を示す表記が同じ「16:59まで」でも、どの時刻を境界とみなすかで結果が変わります。筆者は、この境界の扱いが時刻処理の落とし穴になると位置づけています。",
+      "bodyEn": "A developer describes trying to use a one-time Claude usage-limit reset at the last possible moment and discovering it had already expired. The story matters because it shows how a deadline written as \"until 16:59\" can mean different things to a person and to a piece of code.\n\n## Until 16:59\n\nAccording to the author, Anthropic is running a year-end and New Year campaign that doubles usage. As part of it, users also received a benefit that lets them reset their usage limit once. The reset benefit was described as expiring at 16:59 Japan time on December 25, and the author decided to press the button right at 16:59, as late as possible.\n\nThe author had recently changed jobs to a company with flex hours and remote work. They finished work early and started on a personal project at home.\n\n## Opus in Five Sessions\n\nNormally the author economizes by using Sonnet. Because the limit could be reset, they ran roughly five Opus sessions in parallel instead. The project was a new app they had been considering for some time, and they pushed ahead from fixing the specification through to implementation. In the author's view, the start of app development is the heaviest part, which made it a good use for the extra capacity.\n\nAll that remained was pressing the reset button just before the deadline. At 16:59 the author opened Claude's settings and found the option was no longer there.\n\n## Two Ways to Code It\n\nThe author then explains the mismatch with code. A literal rendering of \"until 16:59\" sets the deadline to 16:59:00 on December 25, 2026, in a JST time zone, and allows the reset only if the current time is before that deadline. Under that check, the moment the clock reaches 16:59 the reset is no longer allowed.\n\nThe author says most people hearing \"until 16:59\" think of the time just before 17:00, meaning the end of the 59th minute of the 16:00 hour, and admits to thinking that way. Expressed in code, that reading sets the deadline to 17:00:00 instead, with the same before-the-deadline check.\n\nThe takeaway is that a cutoff time can be read as exclusive by a program and as inclusive by a person, which is a pitfall in handling time.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "16:59ギリギリに設定を開いたら、特典がなかったってこと？なんで？",
+          "en": "So he opened the settings right at 16:59 and the reset was just gone? Why?"
+        },
+        {
+          "s": "b",
+          "ja": "コードで「16:59まで」と書くと、16:59:00より前かどうかを判定します。つまり16:59ちょうどは、もう対象外なんです。",
+          "en": "In code, \"until 16:59\" is written as \"before 16:59:00.\" So by 16:59 itself, it was already past the cutoff."
+        },
+        {
+          "s": "a",
+          "ja": "人は「16:59台が終わる17時直前まで」って思うよね。そのズレが落とし穴なの？",
+          "en": "But people think \"until 16:59\" means up to just before 17:00. So that gap is the trap?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。この記事だと、人の感覚に合わせるなら期限を17:00の「未満」で書く例も示されています。時刻の期限は書き方で意味が変わるんですね。",
+          "en": "Right. The article shows a version using 17:00 as the cutoff to match human intuition. How you write a time limit changes what it means."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ期限ギリギリを狙うより、余裕をもって使うほうが安心ってことかな？",
+          "en": "So instead of aiming for the last minute, it's safer to use it with time to spare?"
+        },
+        {
+          "s": "b",
+          "ja": "この体験談からは、そう受け取れます。ただ、実際の判定がどうだったかは、この記事の範囲では断定できません。",
+          "en": "That's a fair takeaway from his story. Still, how the actual cutoff was judged isn't something this article can confirm."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-25T15:01:41.134Z"
     }
   }
 }

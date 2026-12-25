@@ -16,7 +16,7 @@
 
 | file | 範囲 | 件数 |
 |---|---|---|
-| [deploy-cloudflare.md](deploy-cloudflare.md) | Cloudflare Pages / Worker の deploy、build、incremental serving | 25 |
+| [deploy-cloudflare.md](deploy-cloudflare.md) | Cloudflare Pages / Worker の deploy、build、incremental serving | 26 |
 | [worker-queue.md](worker-queue.md) | Worker、Queue consumer、KV、要約 backlog | 47 |
 | [publisher-ci.md](publisher-ci.md) | Publisher、CI workflow、fingerprint | 33 |
 | [data-schema.md](data-schema.md) | data/ の schema、archive、stats、migration | 41 |
@@ -24,7 +24,7 @@
 | [summary-content.md](summary-content.md) | 要約・本文・題名・対話の品質 | 27 |
 | [search-seo-feeds.md](search-seo-feeds.md) | 検索、sitemap、metadata、RSS / JSON feed | 30 |
 | [ui-layout.md](ui-layout.md) | layout、responsive、表示密度、指標の見せ方 | 84 |
-| [ui-interaction-a11y.md](ui-interaction-a11y.md) | 操作、focus、読み上げ、motion | 38 |
+| [ui-interaction-a11y.md](ui-interaction-a11y.md) | 操作、focus、読み上げ、motion | 39 |
 | [i18n.md](i18n.md) | 日英表示、時刻と言語の表記 | 16 |
 | [testing.md](testing.md) | unit / E2E の書き方と実行 | 51 |
 | [git-agent-ops.md](git-agent-ops.md) | Git、hook、secret、agent の作業手順 | 43 |
@@ -34,7 +34,7 @@
 
 | 状態 | 意味 | 件数 |
 |---|---|---|
-| 既存テスト | 既存の test / hook / CI が違反を検出する | 369 |
+| 既存テスト | 既存の test / hook / CI が違反を検出する | 371 |
 | 静的検査 | `scripts/lesson-checks.mjs` が違反を検出する | 60 |
 | 人が判断 | 判断や運用手順で、機械検査できない | 62 |
 | 対象消滅 | 対象のコードや方針がもう無い | 7 |
@@ -541,3 +541,5 @@
 | LL-503 | 検証で必ず落ちる要約jobをQueue retryとDLQに回さず、落ちた理由を残す | worker-queue | 既存テスト | tests/worker-queue.test.ts:1223 (+ tests/source-grounding.test.ts:167) |
 | LL-504 | 失敗の印は全件に持たせ、印を書けない失敗は印に頼らず止める | worker-queue | 既存テスト | tests/worker-summary-requeue-guard.test.ts:140 (+ :175, :230, :363, tests/publisher-commit-throttle.test.ts:354) |
 | LL-505 | releaseのたびに作り直す生成物をfingerprintの対象フォルダに置かない | publisher-ci | 既存テスト | tests/generate-entry-id-redirects.test.ts:290 (+ :91, :115, :442, tests/pr-branch-flow.test.ts:66) |
+| LL-506 | Pages Functionで静的HTMLを全文デコードすると、無料枠のCPU時間を超える | deploy-cloudflare | 既存テスト | tests/web-english-pages.test.ts:98 (+ :106) |
+| LL-507 | `preventScroll`付きのfocusは、ページの拡大中に入力欄を画面の外へ残す | ui-interaction-a11y | 既存テスト | tests/e2e/smoke.spec.ts:8934 |

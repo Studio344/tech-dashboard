@@ -230,3 +230,9 @@
 - **対策**: 本文・対話・rail・画像を読書中に走査して隠す処理を撤去し、52pxの丸いlinkを全scroll位置で同じ画面右下へ表示する。位置はmobile tabbarの実高とdesktop footerの実高に固定の余白を足して決め、重なりを許容した本文文字のために読書幅は削らない。modal中のkeyboard/inertだけは保ち、hover/focusのJA/EN tooltipは円外のpointerを取らない。全幅・top/mid/endで座標、可視性、hit、focus、tabbar/footer間隔、同記事上部への遷移、no-JSをE2Eと実ブラウザで固定する。
 - **残余トレードオフ**: local built previewの1280x900では、実right-rail記事linkの矩形`x=1055..1253`とFAB`x=1204..1256`が右端49pxで重なる。この49px内のhitはFABだが、残り149pxはJA/ENとも可視・クリック可能で、FABのhover/focus tooltipを表示しても操作できた。同じ実linkへTabで到達しEnterでHTTP 200の記事へ遷移することも確認した。これは「円内だけpointerを取る」優先の下で残る限定的な遮りであり、rail link全面をクリック可能と誤って報告しない。検証用fixtureはこの198px link/49px重なり/149px残余を再現し、44px以上の操作帯とtooltip表示中のpointer・Tab/Enterを守る。
 - **教訓**: collision-freeとalways-availableは狭いviewportでは両立しないことがある。本人が実際の遮蔽を知った上で可用性を選んだ場合、旧い非交差assertionを残して機能を隠さず、意図したオーバーレイと他の主要操作面の安全を分けて測る。
+
+### LL-507: `preventScroll`付きのfocusは、ページの拡大中に入力欄を画面の外へ残す
+- **事象**: 検索を開いた時に読んでいた位置が動かないよう、入力欄のfocusを`{ preventScroll: true }`へ変えた。ピンチで拡大した画面で検索を開くと、入力欄が見えている範囲の外に残った。merge前のreviewで見つけた。
+- **根本原因**: 検索欄は画面内に固定表示されるので、スクロールは要らないと考えた。拡大中に見えているのは画面の一部 (visual viewport) だけで、`preventScroll`は、その範囲を入力欄へ動かすブラウザの処理まで止める。viewportの幅だけを変えるE2Eでは、拡大した状態にならない。
+- **対策**: `window.visualViewport.scale`が1以下の時だけ`preventScroll`を使う。smoke E2EでCDPの`Emulation.setPageScaleFactor`を使って2倍に拡大し、入力欄が見えている範囲に入ることを確かめる。
+- **教訓**: 固定表示の要素も、拡大中は見えている範囲の外にあり得る。focusに伴うスクロールを止める変更は、拡大した状態でも確かめる。

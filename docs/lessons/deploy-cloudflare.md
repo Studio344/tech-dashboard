@@ -147,3 +147,9 @@
 - **根本原因**: R-027のbridge-last順序では、旧bridgeが新版Publisherのfingerprintを拒否する。main mergeと別承認のbridge置換が終わる前は新版jobを処理できず、post-releaseの実結果をpre-mergeに要求すると達成不能な循環gateになる。1 runのbounded repair telemetryも全件進捗の証拠ではない。
 - **対策**: PRE-MERGEはimmutable diff、旧binaryの新job echoを含むRED→GREEN、全chat ingressのコード上の拒否、既存sidecar6発言の保持、別途承認されたconsumerのpublic revision read-backに限定する。POST-MERGE/bridge置換後は実cacheと同じIDのsidecar反映・修復進捗・既存本文の不変を確認し、不能ならproduction完了宣言と追加反映を停止して承認済みrollbackを検討する。provider read-backが無ければ前段で旧drain代替を承認しない。
 - **教訓**: staged rolloutのgateは各段階で実際に観測可能な事実だけを前提にする。code-safetyとproduction livenessを分け、後段でしか起きない副作用を前段の通過条件へ持ち込まない。bounded telemetryを全件の実証に読み替えない。
+
+### LL-506: Pages Functionで静的HTMLを全文デコードすると、無料枠のCPU時間を超える
+- **事象**: `/en/<path>`を作るFunctionは、元の静的HTMLを全文デコードして`<head>`を書き換え、全文をエンコードし直していた。8MBある`/en/archive/2026-07/`のCPU時間は、workerdで中央値30msだった。無料枠の上限は10msで、月別アーカイブ5か月分が上限前後かそれ以上になり、Error 1102になる恐れがあった。merge前のreviewで見つけた。
+- **根本原因**: 言語で変わるのは`<head>` (最大33KB) だけなのに、処理量がページ全体の大きさに比例していた。単体テストとE2EはNodeで動き、CPU時間の上限が無いため、全件成功していた。
+- **対策**: 先頭128KBの中で最後の`<body`を探し、そこまでをデコードして書き換え、残りはbyte列のまま渡す。同じページは約5msになり、built page 5,043件の応答は変更前と1バイトも変わらない。bodyを文字列へ戻す変更は、UTF-8でないbyteを混ぜた単体テストが失敗させる。
+- **教訓**: Functionの処理量は、ページの大きさでなく、変える部分の大きさに比例させる。静的ページを加工するFunctionは、いちばん大きいページのCPU時間をworkerdで測り、無料枠の10msと比べる。Nodeで成功したことを、本番の上限に収まる証拠にしない。

@@ -4,6 +4,7 @@
  * Published shape and size limits of data/index.json. Free of Cloudflare and
  * Node types, same as bodies-budget.ts, so tests can import it directly.
  */
+import { stripUndecodableDeep } from "../../harness/pipeline/stored-text.ts";
 import type { NormalizedEntry } from "../../harness/types.ts";
 
 /** Gate in tests/data-schema.test.ts: above this the Publisher commits nothing. */
@@ -17,8 +18,9 @@ export const INDEX_WARN_BYTES = 7_500_000;
 
 /**
  * The form an entry takes in data/index.json: long-form bodies live in the body
- * shards, and an image.origSrc that only repeats image.src is left out. Key
- * order must stay stable, because change detection compares the JSON text.
+ * shards, an image.origSrc that only repeats image.src is left out, and no
+ * text carries U+FFFD or a lone surrogate (stored-text.ts). Key order must stay
+ * stable, because change detection compares the JSON text.
  */
 export function toPublishedIndexEntry(entry: NormalizedEntry): NormalizedEntry {
   const published = { ...entry, bodyJa: "", bodyEn: "" };
@@ -26,7 +28,7 @@ export function toPublishedIndexEntry(entry: NormalizedEntry): NormalizedEntry {
     const { origSrc: _duplicate, ...image } = entry.image;
     published.image = image;
   }
-  return published;
+  return stripUndecodableDeep(published);
 }
 
 /** One-line warning for the Publisher log, or null while there is room to grow. */

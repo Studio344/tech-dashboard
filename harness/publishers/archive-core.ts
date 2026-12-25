@@ -1,4 +1,5 @@
 import { mergeEntryEnrichment, withEstablishedIdentity } from "../pipeline/entry-merge.ts";
+import { stripUndecodableDeep } from "../pipeline/stored-text.ts";
 import { canonicalUrlKey } from "../pipeline/url.ts";
 import type { ArchiveTier, NormalizedEntry } from "../types.ts";
 
@@ -134,7 +135,9 @@ function compactArchiveEntry(entry: NormalizedEntry): NormalizedEntry {
     delete (compact as Partial<typeof compact>).summaryJa;
     delete (compact as Partial<typeof compact>).summaryEn;
   }
-  return compact;
+  // Rows read back from an existing month file pass through here too, so a
+  // character stored before this guard is removed on the next write.
+  return stripUndecodableDeep(compact);
 }
 
 export function groupArchiveEntries(

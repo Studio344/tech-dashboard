@@ -448,7 +448,8 @@ export function digestCountText(
   const ready = digest.publishedCount - pending;
   const picked = digest.lead.length + digest.more.length;
   if (digest.publishedCount === 0) {
-    return { ja: "この日に公開された記事はありません。", en: "No articles were published that day." };
+    // An empty day can also mean that nothing was collected from it yet.
+    return { ja: "この日の記事は、まだ届いていません。", en: "No articles from that day have arrived so far." };
   }
   if (ready === 0) {
     return {

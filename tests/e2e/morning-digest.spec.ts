@@ -468,8 +468,20 @@ const rowsWithStrayTaps = (main: Locator) =>
       .map((row) => row.dataset.entryId);
   });
 
+/** Most days merge no articles, so the first story gets a merged one to measure. */
+const addMergedLink = (main: Locator) =>
+  main.locator("li[data-digest-item] h3").first().evaluate((title) => {
+    const styleScope = title.getAttributeNames().find((name) => name.startsWith("data-astro-cid-"))!;
+    const block = document.createElement("template");
+    block.innerHTML = '<div class="md-related" data-digest-related><span>Same story</span>'
+      + '<ul role="list"><li><a href="/digest/">Source</a></li></ul></div>';
+    for (const element of block.content.querySelectorAll("*")) element.setAttribute(styleScope, "");
+    title.parentElement!.append(block.content);
+  });
+
 test("the page fits every width, reads in one column up to 980px and has links big enough to tap", async ({ page }) => {
   const { main } = await openDigest(page);
+  await addMergedLink(main);
 
   for (const viewport of VIEWPORTS) {
     const at = `${viewport.width}x${viewport.height}`;
@@ -487,6 +499,10 @@ test("the page fits every width, reads in one column up to 980px and has links b
         `${at}: sections that do not start below the one before them`,
       ).toEqual([]);
       expect(await rowsWithStrayTaps(main), `${at}: the whole row opens its story`).toEqual([]);
+      expect(
+        await linksLowerThan(main.locator("[data-digest-related] a:visible"), 44),
+        `${at}: links to the same story under 44px`,
+      ).toEqual([]);
     }
     // 24px is the smallest target WCAG 2.2 AA accepts.
     expect(await linksLowerThan(main.locator("a:visible"), 24), `${at}: links under 24px`).toEqual([]);

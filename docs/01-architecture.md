@@ -51,7 +51,7 @@ Production では registry の有効ソースを対象とする。Publisher 実�
 13. `research` – arXiv / Papers with Code / 研究ブログ
 14. `tech-news` – Apple / Microsoft / Google / AWS / NVIDIA / TechCrunch / The Verge / Ars Technica など横断技術ニュース
 
-カテゴリに収まらない概念 (benchmarks, RAG, open models, enterprise 等) はエントリ側の `tags[]` で補完する ([04-site-spec.md §1.1.1](04-site-spec.md#111-タグ補完と昇格ルール) 参照)。
+カテゴリに収まらない概念 (benchmarks, RAG, open models, enterprise 等) はエントリ側の `tags[]` で補完する ([04-site-spec.md §1.1.1](04-site-spec.md#111-タグ-横断的分類-) 参照)。
 
 **拡張性**: ソース追加は `harness/collectors/*.ts` を 1 ファイル追加 + `registry.ts` に 1 行足すだけで済む構造とする (原則 3: Workflow 志向)。RSS/Atom、HTML detail fetch、HN Algolia、YouTube RSS、OPML を既存 collector で扱う。
 
@@ -231,8 +231,8 @@ data/
    ▼
 [4] Fallback + Queue summarize (Claude、モデルは `SUMMARIZE_MODEL`)
    - Publisher は deterministic fallback で空欄を防ぎ、Queue job を遅延 effects bundle に保存
-   - worker-summarizer が 1 message/invocation で Claude 要約を生成
-   - Article excerpt lane (`worker/src/article-excerpt.ts`): フィード説明文が 450 字未満の entry は元記事ページを取得し、主要テキストを 900 字に揃えて `contentSnippet` に採用する(毎時 `ARTICLE_FETCH_CAP`=40 件、その実行で本文 job になる記事(live 集合の確定後に本文パイプラインと同じ入力で先に選定し、KV に本文が既にあるものを除いて取得、`preferredCandidateIds` として pin する)→新着→要約済みだが抜粋が薄く本文の根拠ゲートを通れない記事→既存 backfill、いずれも新しい順、`bodyBoundExcerptPriority`、`excerptOrigin` で試行を一度だけ記録)。要約・本文の生成とグラウンディング検査はこの抜粋を材料にする
+   - worker-summarizer が 1 message/invocation で Claude 要約を生成 (使える要約が KV にあれば生成しない。KV の日次書き込み上限に当たった isolate は 00:00 UTC まで生成しない)
+   - Article excerpt lane (`worker/src/article-excerpt.ts`): フィード説明文が 450 字未満の entry は元記事ページを取得し、主要テキストを 900 字に揃えて `contentSnippet` に採用する(毎時 `ARTICLE_FETCH_CAP`=40 件、その実行の本文候補(live 集合の確定後に本文パイプラインと同じ入力で先に最大 35 件を選定し、KV に本文が既にあるものを除いて取得、`preferredCandidateIds` として pin する。本文 job になるのは、このうち最大 5 件)→新着→要約済みだが抜粋が薄く本文の根拠ゲートを通れない記事→既存 backfill、いずれも新しい順、`bodyBoundExcerptPriority`、`excerptOrigin` で試行を一度だけ記録)。要約・本文の生成とグラウンディング検査はこの抜粋を材料にする
    - Hook: JSON schema, summary/body 欠落検出、per-URL KV cache 再利用
    - Verifier: generated body と summary の欠落、model error、cache 不整合を run metadata に記録
    │
@@ -266,8 +266,8 @@ Arize 提言: **agent needs telemetry comparable to human developers**。
 | 項目                         | 実装                                                   |
 | ---------------------------- | ------------------------------------------------------ |
 | 各ステップの成否             | Publisher workflow + health metadata + `data/_runs/<timestamp>.json` |
-| LLM 呼出数・トークン・コスト | `data/_runs/*.json` に記録                             |
-| Collector 別の収集件数       | 同上、ダッシュボードに `/status` ページで可視化        |
+| LLM 呼出数・トークン・コスト | 要約生成の呼出数とトークンは summarizer Worker が Workers Logs に記録し、GitHub Actions「Diagnose Cloudflare」で集計 ([README](../README.md#要約生成のトークン使用量))。本文・記事対話の分と金額は未記録 |
+| Collector 別の収集件数       | ローカルの `npm run collect` が `data/_runs/<timestamp>.json` に記録。`/status` は `data/index.json` の `health` にある収集の成否を表示 |
 | 失敗率 / リトライ            | Publisher run metadata と collector 側 retry で把握    |
 | 異常検知                     | 前日比 ±50% 以上の変動で Slack/Discord 通知 (将来)     |
 

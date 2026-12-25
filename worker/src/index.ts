@@ -48,6 +48,7 @@ import {
   type SummaryJob,
   type SummaryJobBatch,
 } from "./summary-queue.ts";
+import { readSummaryFailures, SUMMARIZER_ISSUE_KEY } from "./summary-cooldown.ts";
 import { type BodyJob } from "./body-generate.ts";
 import {
   bodyEnqueueAllowance,
@@ -154,15 +155,17 @@ export interface PublisherEnv extends GithubRepositoryEnv {
   SUMMARY_QUEUE?: QueueBatchBinding<SummaryJob>;
   ENABLE_SUMMARY_QUEUE?: string;
   ENQUEUE_MAX_NEW?: string;
-  // Shared per-run Queue write allowance. Summary jobs have priority and body
-  // jobs use the remaining capacity so combined KV writes stay bounded.
+  // Shared per-run Queue allowance, counted in summary jobs. Summary jobs have
+  // priority and body jobs use the remaining capacity, so combined generation
+  // cost and KV writes stay bounded (bodyEnqueueAllowance in body-queue.ts).
   ENRICHMENT_ENQUEUE_MAX_TOTAL?: string;
-  // Recent summarizer retry URLs can be skipped briefly to avoid repeatedly
-  // enqueueing the same incomplete-output failure every cron.
+  // How long a URL that failed in the summarizer (retried or rejected) stays
+  // out of the Queue, so that the same failure is not paid for on every cron.
   SUMMARY_RETRY_COOLDOWN_MS?: string;
-  // Max number of fallback entries to look up in KV per cron. Cap exists to
-  // stay under Cloudflare's Worker subrequest budgets once the fallback
-  // backlog grows. See LL-042 follow-up.
+  // Max number of fallback entries to look up in KV per run. Entries past the
+  // cap count as KV misses, so it must cover every entry waiting for a summary
+  // (production value and reasoning: scripts/run-publisher.ts, LL-508). URLs in
+  // the retry cooldown that do not fit are looked up on top of it.
   KV_LOOKUP_CAP?: string;
   // Max number of og:image lookup pages to fetch per run
   // (default DEFAULT_OG_BUDGET_PER_RUN in worker/src/og-image.ts).
@@ -173,7 +176,8 @@ export interface PublisherEnv extends GithubRepositoryEnv {
   BODY_QUEUE?: QueueBatchBinding<BodyJob>;
   ENABLE_BODY_QUEUE?: string;
   // Max body jobs to enqueue per cron (consumer writes one `b:` KV per job,
-  // bounded by the shared KV daily write budget, LL-043).
+  // bounded by the shared KV daily write budget, LL-043). In production the
+  // shared allowance above is tighter, so raising this alone changes nothing.
   BODY_ENQUEUE_MAX_NEW?: string;
   BODY_RETENTION_DAYS?: string;
   // Max current body candidates to inspect per run. Previous-run jobs receive
@@ -211,7 +215,6 @@ const INDEX_LIMIT = 2000;
 // Legacy single-blob key. Read-only fallback during the per-URL migration
 // (LL-038). New writes go through worker/src/kv-cache.ts (per-URL keys).
 const CACHE_KEY = "cache.v1";
-const SUMMARIZER_ISSUE_KEY = "summarizer.issue.v1";
 const DEFAULT_SUMMARIZE_TIMEOUT_MS = 25_000;
 const DEFAULT_SUMMARIZE_CONCURRENCY = 4;
 const DEFAULT_SUMMARY_RETRY_COOLDOWN_MS = 2 * 60 * 60_000;
@@ -315,12 +318,6 @@ export function assertSafePublisherEntryCount(
   }
 }
 
-interface SummarizerIssue {
-  status?: unknown;
-  at?: unknown;
-  url?: unknown;
-}
-
 /** Return epoch ms for sorting; nulls sort to end in descending order. */
 function dateMs(iso: string | null): number {
   return iso ? new Date(iso).getTime() : -Infinity;
@@ -388,32 +385,24 @@ function setPreferredEntry(
 }
 
 /**
- * The URL of a recent summarizer failure, kept out of this run's lookup and
- * enqueue. "retry" is a job the Queue is still redelivering; "rejected" is a
- * job the summarizer acked because the validators refused its summary, which
- * only this publisher can enqueue again.
+ * The URLs that failed in the summarizer within `cooldownMs`, kept out of this
+ * run's enqueue. "retry" is a job handed back to the Queue, which redelivers it
+ * or moves it to the DLQ; "rejected" is a job the summarizer acked because the
+ * validators refused its summary, which only this publisher can enqueue again.
  */
 export function recentRetryCooldownUrls(
-  issue: SummarizerIssue | null,
+  issue: unknown,
   nowMs: number,
   cooldownMs: number,
 ): Set<string> {
   if (cooldownMs <= 0) return new Set();
-  const cooling = issue?.status === "retry" || issue?.status === "rejected";
-  if (!cooling || typeof issue.url !== "string" || typeof issue.at !== "string") {
-    return new Set();
-  }
-  const issueAt = Date.parse(issue.at);
-  if (!Number.isFinite(issueAt) || nowMs - issueAt > cooldownMs) {
-    return new Set();
-  }
-  return new Set([issue.url]);
+  return new Set(readSummaryFailures(issue, nowMs, cooldownMs).map(({ url }) => url));
 }
 
 async function readSummaryRetryCooldownUrls(env: PublisherEnv): Promise<Set<string>> {
   const cooldownMs = Number(env.SUMMARY_RETRY_COOLDOWN_MS ?? DEFAULT_SUMMARY_RETRY_COOLDOWN_MS);
   try {
-    const issue = await env.SUMMARY_CACHE.get<SummarizerIssue>(SUMMARIZER_ISSUE_KEY, "json");
+    const issue = await env.SUMMARY_CACHE.get<unknown>(SUMMARIZER_ISSUE_KEY, "json");
     return recentRetryCooldownUrls(issue, Date.now(), Number.isFinite(cooldownMs) ? cooldownMs : 0);
   } catch (err) {
     console.warn(`[worker] summarizer retry cooldown read failed: ${err}`);
@@ -1621,9 +1610,10 @@ export async function runHarness(
   // incorrectly treated them as "has real summary — skip". Result: a growing
   // tail (484 entries, 400+ permanently stuck) that never got enqueued.
   //
-  // The harness is still constrained by the Free-plan external subrequest cap,
-  // and scheduled invocations also do GitHub/raw/source/OG fetches. Keep KV
-  // reads low and rely on round-robin so every fallback is eventually checked.
+  // The cap was then kept low for the Worker subrequest limit and left to the
+  // round-robin window. That stopped working once most runs were deferred
+  // (R-026): a deferred run drops the summaries it reads back, so the run that
+  // commits has to read all of them (LL-508).
   const KV_LOOKUP_CAP = Math.max(
     1,
     Number(env.KV_LOOKUP_CAP ?? "20"),
@@ -1631,30 +1621,45 @@ export async function runHarness(
   const summarySelectionNowMs = Date.now();
   const allFallback = sorted.filter(needsGeneratedContent);
   const summaryRetryCooldownUrls = await readSummaryRetryCooldownUrls(env);
+  // Cooling URLs keep their places in this window. Other entries in their
+  // place would turn up more stored summaries, and the Queue slots that saves
+  // would go to body jobs, which cost more than a summary.
   const lookupSelection = selectSummaryLookupEntries(sorted, KV_LOOKUP_CAP, {
     nowMs: summarySelectionNowMs,
-    skipUrls: summaryRetryCooldownUrls,
   });
   const needsKvLookup = lookupSelection.entries;
   // lookedUpUrls: URLs we actually issued KV.get for.
   //   Absent from set  → real AI summary exists; do not enqueue.
-  //   Present but no hitsByUrl hit → KV miss; MUST enqueue.
-  const lookedUpUrls = new Set(needsKvLookup.map((e) => e.url));
-  // uncheckedFallbackUrls: fallback entries skipped this cron because
+  //   Present but no hitsByUrl hit → KV miss; MUST enqueue, unless cooling.
+  //
+  // Cooling URLs outside the capped window are looked up on top of it: a Queue
+  // retry may have stored the summary since the failure, and it must not wait
+  // for the cooldown to end before it is merged.
+  const windowUrls = new Set(needsKvLookup.map((e) => e.url));
+  const coolingFallback = allFallback.filter((e) => summaryRetryCooldownUrls.has(e.url));
+  const lookedUpUrls = new Set([...windowUrls, ...coolingFallback.map((e) => e.url)]);
+  // uncheckedFallbackUrls: fallback entries skipped this run because
   // allFallback.length > KV_LOOKUP_CAP. We know they're fallbacks (no real
   // summary) even without a KV read, so summary job selection treats them
-  // the same as KV-miss entries.
+  // the same as KV-miss entries. If their summary is already in KV, that job
+  // is a duplicate.
   const uncheckedFallbackUrls = new Set(
     allFallback.filter((e) => !lookedUpUrls.has(e.url)).map((e) => e.url),
   );
   const hitsByUrl = await getCacheEntriesWithLegacyFallback(
     env.SUMMARY_CACHE,
-    needsKvLookup.map((e) => e.url),
+    [...lookedUpUrls],
     CACHE_KEY,
   );
+  // Without the cooldown, each of these would have taken a Queue slot.
+  const mergedOutsideWindow = coolingFallback.filter(
+    (e) =>
+      !windowUrls.has(e.url) &&
+      isUsableSummaryCacheEntry(hitsByUrl.get(e.url), e, publisherContractFingerprint),
+  ).length;
   if (summaryRetryCooldownUrls.size > 0) {
     console.log(
-      `[worker] summary retry cooldown active for ${summaryRetryCooldownUrls.size} url(s)`,
+      `[worker] summary retry cooldown active for ${summaryRetryCooldownUrls.size} url(s), ${coolingFallback.length} without a summary in the index`,
     );
   }
   console.log(
@@ -1887,7 +1892,7 @@ export async function runHarness(
   );
   // Merge generated bodies into the sharded storage and enqueue body-less
   // entries. Summary jobs keep priority within the
-  // shared Queue write allowance; body jobs consume only the unused capacity.
+  // shared Queue allowance; body jobs consume only the unused capacity.
   // Identity transfers are persisted even if the Queue is unavailable.
   const bodyGeneratedAt = new Date().toISOString();
   const configuredBodyEnqueueCap = Math.max(
@@ -1902,6 +1907,8 @@ export async function runHarness(
     totalEnrichmentEnqueueCap,
     summaryEnqueued,
     configuredBodyEnqueueCap,
+    // A slot freed by the cooldown must not buy a body generation instead.
+    summaryQueueBatch.cooldownCount + mergedOutsideWindow,
   );
   const bodyPipeline = await runBodyPipeline(
     env,
@@ -2859,9 +2866,12 @@ export async function runBodyPipeline(
     const budget = enforceShardedBodiesBudget(merge.payload, retainedEntries, budgetTargetBytes);
 
     // 2) Reserve at most five of the same shared body Queue slots for missing
-    //    chats. These are ordinary body jobs: the consumer writes a fresh
-    //    body+chat cache, but mergeBodies keeps already-published prose intact.
-    //    This is bounded even if an old consumer overwrites the same KV key.
+    //    chats. While new bodies are waiting too, chats get half of the slots
+    //    (rounded down) or those new bodies leave empty, whichever is more, so
+    //    that a small allowance still reaches articles without a body. These
+    //    are ordinary body jobs: the consumer writes a fresh body+chat cache,
+    //    but mergeBodies keeps already-published prose intact. This is bounded
+    //    even if an old consumer overwrites the same KV key.
     let chatRepairBlocked = 0;
     const repairableJobs = [...new Map(
       [...chatRepairCandidates, ...normalCacheMissingChat].map((job) => [job.entry.id, job]),
@@ -2875,14 +2885,20 @@ export async function runBodyPipeline(
           return false;
         }
         return true;
-      });
-    const repairJobs = repairableJobs.slice(0, Math.min(5, enqueueCap));
-    const bodyJobs = selectBodyJobsToEnqueue(
+      })
+      // Chats the last repair did not fix go last. With two slots, two chats that
+      // fail every time would block all the others.
+      .sort((a, b) =>
+        Number(previousChatRepairSet.has(a.entry.id)) - Number(previousChatRepairSet.has(b.entry.id)));
+    const newBodyJobs = selectBodyJobsToEnqueue(
       selection,
       hits,
       publisherContractFingerprint,
-      Math.max(0, enqueueCap - repairJobs.length),
+      enqueueCap,
     );
+    const repairSlots = Math.max(enqueueCap - newBodyJobs.length, Math.floor(enqueueCap / 2));
+    const repairJobs = repairableJobs.slice(0, Math.min(5, repairSlots));
+    const bodyJobs = newBodyJobs.slice(0, enqueueCap - repairJobs.length);
     const toEnqueue = [...bodyJobs, ...repairJobs];
     let enqueued = 0;
     if (toEnqueue.length > 0) {

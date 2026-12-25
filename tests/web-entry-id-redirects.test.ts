@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-import { ENTRY_ID_REDIRECTS_DATA } from "../web/functions/_shared/entry-id-redirects.data.ts";
 import {
   ENTRY_ID_REDIRECTS,
   entryIdRedirectLocation,
 } from "../web/functions/_shared/entry-id-redirects.ts";
 import { onRequestGet } from "../web/functions/e/[id].ts";
+import { ENTRY_ID_REDIRECTS_DATA } from "../web/redirects/entry-id-redirects.data.ts";
 
 const OLD_ID = "0123456789abcdef";
 const NEW_ID = "fedcba9876543210";
@@ -38,11 +38,14 @@ describe("generated entry id redirects", () => {
   const file = { redirects: ENTRY_ID_REDIRECTS_DATA };
 
   it("load without a JSON import (Pages Functions bundlers reject import attributes)", () => {
-    const sharedDir = new URL("../web/functions/_shared/", import.meta.url);
-    for (const name of ["entry-id-redirects.ts", "entry-id-redirects.data.ts"]) {
-      expect(readFileSync(new URL(name, sharedDir), "utf8")).not.toMatch(/\bwith\s*\{\s*type:/);
+    for (const path of [
+      "../web/functions/_shared/entry-id-redirects.ts",
+      "../web/functions/_shared/entry-id-redirects.data.ts",
+      "../web/redirects/entry-id-redirects.data.ts",
+    ]) {
+      expect(readFileSync(new URL(path, import.meta.url), "utf8")).not.toMatch(/\bwith\s*\{\s*type:/);
     }
-    expect(existsSync(new URL("entry-id-redirects.json", sharedDir))).toBe(false);
+    expect(existsSync(new URL("../web/redirects/entry-id-redirects.json", import.meta.url))).toBe(false);
   });
 
   it("are well-formed 16-hex ids that never chain or loop", () => {
@@ -59,20 +62,22 @@ describe("generated entry id redirects", () => {
   });
 
   it("are what the Function serves", () => {
-    expect(ENTRY_ID_REDIRECTS).toEqual(file.redirects);
+    // Identity, not equality: a stale copy at another path would still be equal.
+    expect(ENTRY_ID_REDIRECTS).toBe(file.redirects);
   });
 });
 
 describe("/e/[id] Pages Function", () => {
   const [movedId, movedTarget] = Object.entries(ENTRY_ID_REDIRECTS)[0]!;
 
-  it("301-redirects a moved id whose page is gone", async () => {
+  it("301-redirects a moved id whose page is gone, without letting the browser remember it", async () => {
     const response = await onRequestGet(
       context(`https://techdb.example/e/${movedId}/?lang=en`, new Response("not found", { status: 404 })),
     );
     expect(response.status).toBe(301);
     expect(response.headers.get("location"))
       .toBe(`https://techdb.example/e/${movedTarget.to}/?lang=en`);
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
   it("serves a built page even when its id has a recorded move", async () => {

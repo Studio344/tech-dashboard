@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./hermetic-test.ts";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { onRequestGet as localizeArticleMetadata } from "../../web/functions/e/[id].ts";
 import { onRequestGet as localizeHomeMetadata } from "../../web/functions/index.ts";
@@ -425,7 +426,10 @@ test.describe("Publisher generated artifact", () => {
       /AI 要約は準備中|AI summary pending|近日中/,
     );
     expect(localizedHeadValue(articleHtml, "og:url")).toBe(
-      `${SITE_URL}/e/${imageLess!.id}/?lang=en`,
+      `${SITE_URL}/en/e/${imageLess!.id}/`,
+    );
+    expect(articleHtml).toContain(
+      `<link rel="canonical" href="${SITE_URL}/en/e/${imageLess!.id}/"`,
     );
     expect(articleHtml).toContain(`content="${SOCIAL_IMAGE_URL}"`);
   });
@@ -583,7 +587,7 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      canonicalUrl,
+      canonicalUrl.replace("/e/", "/en/e/"),
     );
     const englishStructuredData = JSON.parse(
       await page.locator('script[type="application/ld+json"]').textContent() ?? "{}",
@@ -746,7 +750,7 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
       "content",
-      `${SITE_URL}/e/${imageLess!.id}/?lang=en`,
+      `${SITE_URL}/en/e/${imageLess!.id}/`,
     );
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
       "content",

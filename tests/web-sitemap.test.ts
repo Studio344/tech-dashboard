@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { XMLValidator } from "fast-xml-parser";
 import { describe, expect, it } from "vitest";
+import { EXPECTED_NOINDEX_PATHS } from "../web/scripts/validate-sitemap-dist.mjs";
 import {
   ALL_ENTRIES,
   CATEGORY_META,
@@ -27,6 +28,7 @@ import {
 import { hasRealBody } from "../web/src/lib/bodies.ts";
 import { entryDestination } from "../web/src/lib/entry-destination.ts";
 import {
+  NOINDEX_PATHS,
   archiveMonthPath,
   categoryPath,
   detailPath,
@@ -241,6 +243,20 @@ describe("sitemap", () => {
     expect(urls.has(canonical("/sources/"))).toBe(false);
     expect(urls.has(canonical("/sample/article/"))).toBe(false);
     expect(collectSitemapPaths().some((path) => path.includes("?"))).toBe(false);
+  });
+
+  it("keeps both noindex route lists identical and out of the sitemap", () => {
+    // validate-sitemap-dist.mjs cannot import route-inventory.ts, so the list
+    // exists twice. Drift would otherwise surface only in the web build, or
+    // not at all.
+    expect([...EXPECTED_NOINDEX_PATHS].sort()).toEqual([...NOINDEX_PATHS].sort());
+    expect(NOINDEX_PATHS).toContain("/digest/");
+
+    const urls = new Set(SITEMAP_DOCUMENT.urls);
+    for (const path of NOINDEX_PATHS) {
+      expect(urls.has(canonical(path)), `${path} stays out of the sitemap`).toBe(false);
+      expect(SITEMAP_STATIC_PATHS).not.toContain(path);
+    }
   });
 
   it("keeps every detail page out of the sitemap while the site-wide switch is off", () => {

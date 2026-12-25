@@ -55,7 +55,7 @@
 | Sprint Backlog | 作業中 TODO、PR body、または `scrum/sprintNNN/sprint_backlog.md` |
 | Increment | コード、ドキュメント、データ、テスト、監査レポートの差分 |
 | Sprint Review | 最終報告、スクリーンショット、build / test 結果 |
-| Sprint Retrospective | `.github/copilot-instructions.md` の Lessons Learned、または `scrum/sprintNNN/sprint_retrospective.md` |
+| Sprint Retrospective | [docs/lessons](lessons/README.md)、または `scrum/sprintNNN/sprint_retrospective.md` |
 
 単発タスクでは `scrum/` 配下の成果物を必須にしない。複数セッションにまたがる変更、複数領域を同時に触る変更、またはユーザーが明示的に AI Scrum 運用を求めた場合に作成する。
 
@@ -85,7 +85,7 @@ Developer ロールが実装またはドキュメント更新を行い、QA / Ve
 
 ### 5.6 Sprint Retrospective
 
-同じミスが再発しそうな学びを `.github/copilot-instructions.md` または該当 skill に残す。単なる感想ではなく、次回の行動を変えるルールだけを記録する。
+同じミスが再発しそうな学びを [docs/lessons](lessons/README.md) または該当 skill に残す。単なる感想ではなく、次回の行動を変えるルールだけを記録する。
 
 ---
 

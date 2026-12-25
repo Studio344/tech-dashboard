@@ -9,13 +9,16 @@
  * end on the Anthropic path with a stubbed fetch.
  */
 import { describe, expect, it, vi } from "vitest";
+import AnthropicSdk from "@anthropic-ai/sdk";
 import type Anthropic from "@anthropic-ai/sdk";
 import {
   ANTHROPIC_API_KEY_MISSING,
   ANTHROPIC_FALLBACK_BETA,
+  AnthropicAnswerError,
   DEFAULT_ANTHROPIC_MODEL,
   buildAnthropicRequest,
   callAnthropicText,
+  describeAnthropicFailure,
   extractAnthropicResult,
   parseAnthropicEffort,
   parseModelChain,
@@ -47,6 +50,16 @@ function message(
     usage: { input_tokens: 10, output_tokens: 5 },
     ...overrides,
   } as unknown as Anthropic.Beta.Messages.BetaMessage;
+}
+
+/** The error `run` throws; fails the test when it does not throw. */
+function caught(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (err) {
+    return err;
+  }
+  throw new Error("expected the call to throw");
 }
 
 describe("ANTHROPIC_API_KEY", () => {
@@ -120,11 +133,136 @@ describe("buildAnthropicRequest", () => {
 });
 
 describe("extractAnthropicResult", () => {
-  it("joins visible text blocks and reports the answering model", () => {
+  it("joins visible text blocks and reports the answering model with its usage", () => {
     expect(extractAnthropicResult(message({ model: "claude-opus-4-8" }))).toEqual({
       text: "Hello world.",
       model: "claude-opus-4-8",
+      usage: {
+        models: [
+          {
+            model: "claude-opus-4-8",
+            inputTokens: 10,
+            outputTokens: 5,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+          },
+        ],
+        thinkingTokens: null,
+      },
     });
+  });
+
+  it("reports cached and thinking tokens", () => {
+    const { usage } = extractAnthropicResult(
+      message({
+        usage: {
+          input_tokens: 900,
+          output_tokens: 700,
+          cache_read_input_tokens: 40,
+          cache_creation_input_tokens: 60,
+          output_tokens_details: { thinking_tokens: 500 },
+          // One run: the entry repeats the top level and may lack the model.
+          iterations: [{ type: "message", model: null, input_tokens: 900, output_tokens: 700 }],
+        },
+      } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
+    );
+    expect(usage).toEqual({
+      models: [
+        {
+          model: DEFAULT_ANTHROPIC_MODEL,
+          inputTokens: 900,
+          outputTokens: 700,
+          cacheReadTokens: 40,
+          cacheWriteTokens: 60,
+        },
+      ],
+      thinkingTokens: 500,
+    });
+  });
+
+  it("counts every model that ran when a refusal fallback answered", () => {
+    // The top-level numbers describe only the answering model; the declined
+    // model's tokens appear in usage.iterations alone.
+    const { usage } = extractAnthropicResult(
+      message({
+        model: "claude-sonnet-5",
+        usage: {
+          input_tokens: 100,
+          output_tokens: 400,
+          cache_read_input_tokens: 800,
+          cache_creation_input_tokens: 0,
+          iterations: [
+            {
+              type: "message",
+              model: "claude-sonnet-5-5",
+              input_tokens: 900,
+              output_tokens: 12,
+              cache_read_input_tokens: 0,
+              cache_creation_input_tokens: 0,
+            },
+            {
+              type: "fallback_message",
+              model: "claude-sonnet-5",
+              input_tokens: 100,
+              output_tokens: 400,
+              cache_read_input_tokens: 800,
+              cache_creation_input_tokens: 0,
+            },
+          ],
+        },
+      } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
+    );
+    expect(usage?.models).toEqual([
+      {
+        model: "claude-sonnet-5-5",
+        inputTokens: 900,
+        outputTokens: 12,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      },
+      {
+        model: "claude-sonnet-5",
+        inputTokens: 100,
+        outputTokens: 400,
+        cacheReadTokens: 800,
+        cacheWriteTokens: 0,
+      },
+    ]);
+  });
+
+  it("does not credit the answering model with a declined run that names no model", () => {
+    const { usage } = extractAnthropicResult(
+      message({
+        model: "claude-sonnet-5",
+        usage: {
+          input_tokens: 100,
+          output_tokens: 400,
+          iterations: [
+            { type: "message", model: null, input_tokens: 900, output_tokens: 12 },
+            { type: "fallback_message", model: "claude-sonnet-5", input_tokens: 100, output_tokens: 400 },
+          ],
+        },
+      } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
+    );
+    expect(usage?.models.map((run) => [run.model, run.inputTokens])).toEqual([
+      ["unknown", 900],
+      ["claude-sonnet-5", 100],
+    ]);
+  });
+
+  it.each([
+    ["no usage", undefined],
+    ["no input count", { output_tokens: 5 }],
+    ["no output count", { input_tokens: 10 }],
+    ["empty runs", { input_tokens: 10, output_tokens: 5, iterations: [null, null] }],
+    ["runs that are not objects", { input_tokens: 10, output_tokens: 5, iterations: [10, 5] }],
+    ["runs that are not a list", { input_tokens: 10, output_tokens: 5, iterations: "none" }],
+  ])("returns the answer with unknown usage when the response carries %s", (_name, usage) => {
+    const result = extractAnthropicResult(
+      message({ usage } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
+    );
+    expect(result.text).toBe("Hello world.");
+    expect(result.usage).toBeNull();
   });
 
   it("throws on a refusal and on a max_tokens truncation", () => {
@@ -139,6 +277,89 @@ describe("extractAnthropicResult", () => {
     expect(() => extractAnthropicResult(message({ stop_reason: "max_tokens" }))).toThrow(
       /truncated at max_tokens/,
     );
+  });
+
+  it("keeps the usage of a refused or truncated answer on the error", () => {
+    const usage = {
+      models: [
+        {
+          model: DEFAULT_ANTHROPIC_MODEL,
+          inputTokens: 10,
+          outputTokens: 5,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        },
+      ],
+      thinkingTokens: null,
+    };
+    const refusal = caught(() =>
+      extractAnthropicResult(
+        message({
+          stop_reason: "refusal",
+          stop_details: { type: "refusal", category: "cyber", explanation: null },
+        } as unknown as Partial<Anthropic.Beta.Messages.BetaMessage>),
+      ),
+    );
+    expect(refusal).toBeInstanceOf(AnthropicAnswerError);
+    expect(refusal).toMatchObject({ usage });
+    expect(describeAnthropicFailure(refusal)).toBe("refusal:cyber");
+
+    const truncated = caught(() => extractAnthropicResult(message({ stop_reason: "max_tokens" })));
+    expect(truncated).toBeInstanceOf(AnthropicAnswerError);
+    expect(truncated).toMatchObject({ usage });
+    expect(describeAnthropicFailure(truncated)).toBe("max_tokens");
+  });
+});
+
+describe("describeAnthropicFailure", () => {
+  const request = {
+    model: "claude-opus-5-5",
+    systemPrompt: "s",
+    userPrompt: "u",
+    maxTokens: 100,
+    effort: "low",
+  } as const;
+
+  async function failureOf(fetchImpl: typeof fetch, timeoutMs = 1000): Promise<string> {
+    const client = new AnthropicSdk({ apiKey: "unused", authToken: null, fetch: fetchImpl, maxRetries: 0 });
+    const error = await callAnthropicText(request, { anthropicKey: "unused", timeoutMs, client }).then(
+      () => {
+        throw new Error("the call was expected to fail");
+      },
+      (err: unknown) => err,
+    );
+    return describeAnthropicFailure(error);
+  }
+
+  it("names the HTTP status, a timeout and a lost connection of a real SDK call", async () => {
+    await expect(
+      failureOf(async () =>
+        Response.json(
+          { type: "error", error: { type: "overloaded_error", message: "Overloaded" } },
+          { status: 529 },
+        ),
+      ),
+    ).resolves.toBe("http-529");
+    await expect(
+      failureOf(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("The operation was aborted.", "AbortError")),
+            );
+          }),
+        20,
+      ),
+    ).resolves.toBe("timeout");
+    await expect(
+      failureOf(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    ).resolves.toBe("connection");
+  });
+
+  it("does not guess for an error that is not an API failure", () => {
+    expect(describeAnthropicFailure(new Error("boom"))).toBe("other");
   });
 });
 

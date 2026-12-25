@@ -5,9 +5,12 @@
  * the workflow only runs by hand from main / develop with the protected
  * environment, the script only sends GET and read-only queries, secrets never
  * reach the output, and a failing section reports its error category instead
- * of a success-shaped default.
+ * of a success-shaped default. The usage section reads every page of the
+ * summarizer's usage records or says that it did not.
  */
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM script without type declarations
@@ -168,5 +171,239 @@ describe("diagnose-cloudflare script", () => {
     expect(() => diag.parseArgs(["--hours", "0"])).toThrow(/1 to 72/);
     expect(() => diag.parseArgs(["--hours", "abc"])).toThrow(/1 to 72/);
     expect(() => diag.parseArgs(["--write"])).toThrow(/unknown argument/);
+  });
+
+  it("starts without npm packages, because the workflow installs none", () => {
+    // Outside the repository, so that no node_modules can be found.
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "diagnose-cloudflare-")));
+    try {
+      cpSync(join(ROOT, "scripts"), dir, { recursive: true });
+      const run = spawnSync(process.execPath, [join(dir, "diagnose-cloudflare.mjs")], { env: {}, encoding: "utf8" });
+      expect(run.stderr).toContain("::error::diagnosis failed (config): CLOUDFLARE_API_TOKEN is not set");
+      expect(run.status).toBe(1);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+type Answer = { status?: number; json: unknown };
+type Section = { title: string; ok: boolean; lines: string[] };
+type TelemetryQuery = {
+  limit: number;
+  offset?: string;
+  offsetDirection?: string;
+  parameters: { filters: { key: string }[] };
+};
+
+/** Two sections query telemetry: usage asks for one event type, logs for all. */
+function kindOf(call: Call) {
+  if (call.url.endsWith("/graphql")) return "graphql";
+  if (!call.url.endsWith("/telemetry/query")) return "other";
+  return (call.body as TelemetryQuery).parameters.filters.some((f) => f.key === "event") ? "usage" : "logs";
+}
+
+function eventsAnswer(events: unknown[], count: number | null = events.length): Answer {
+  return { json: { success: true, result: { events: { count, events } } } };
+}
+
+/** One delivery with a single call of 1500 tokens, as a telemetry event. */
+function usageEvent(id: string, result = "stored", url = `https://example.com/${id}`) {
+  const model = "claude-sonnet-5-5";
+  const tokens = { model, inputTokens: 1000, outputTokens: 500, cacheReadTokens: 0, cacheWriteTokens: 0 };
+  const reasons = result === "stored" ? [] : ["unusable-summary-text"];
+  return {
+    timestamp: NOW - 60_000,
+    $metadata: { id, level: "info" },
+    source: {
+      event: "summary-usage.v1",
+      url,
+      entryId: id,
+      source: "example-source",
+      delivery: 1,
+      outcome: result,
+      callCount: 1,
+      totalTokens: 1500,
+      unstoredTokens: result === "stored" ? 0 : 1500,
+      calls: [{ model, result, reasons, usage: { thinkingTokens: null, models: [tokens] } }],
+    },
+  };
+}
+
+/** Answers every GraphQL query; only the invocation sections read these rows. */
+function invocationsAnswer(status: string, requests: number): Answer {
+  const row = { sum: { requests }, dimensions: { status } };
+  return { json: { data: { viewer: { accounts: [{ workersInvocationsAdaptive: [row] }] } } } };
+}
+
+/** The diagnosis of an account without trouble, except for what `answer` replies to. */
+async function diagnoseWith(answer: (kind: string, query: TelemetryQuery) => Answer | undefined) {
+  const { calls, impl } = fakeFetch((call) => {
+    const kind = kindOf(call);
+    return answer(kind, call.body as TelemetryQuery)
+      ?? (kind === "graphql" ? invocationsAnswer("success", 9) : healthyHandler(call));
+  });
+  const client = diag.createClient({ token: TOKEN, accountId: ACCOUNT, fetchImpl: impl });
+  const result = await diag.diagnose({ client, hours: 24, nowMs: NOW });
+  const report: Section[] = result.report;
+  return {
+    titles: report.map((s) => s.title),
+    usage: report.find((s) => s.title.startsWith("Summary generation usage")),
+    logs: report.find((s) => s.title.startsWith("Summarizer log events")),
+    verdicts: result.verdicts as string[],
+    queries: (kind: string) => calls.filter((call) => kindOf(call) === kind).map((call) => call.body as TelemetryQuery),
+  };
+}
+
+describe("summary generation usage in the diagnosis", () => {
+  it("reports the token usage right before the log events, with a verdict", async () => {
+    const { titles, usage, verdicts, queries } = await diagnoseWith((kind) =>
+      kind === "usage" ? eventsAnswer([usageEvent("e1"), usageEvent("e2", "rejected")]) : undefined);
+    expect(titles.slice(-2)).toEqual([
+      "Summary generation usage (last 24h)",
+      "Summarizer log events (last 24h, newest 30)",
+    ]);
+    expect(usage?.ok).toBe(true);
+    expect(usage?.lines).toContain("tokens: total=3000, input=2000, output=1000, cache_read=0, cache_write=0");
+    expect(usage?.lines.at(-1)).toBe(
+      "  tokens=1500, calls=1, deliveries=1, enqueues=1, last=rejected, https://example.com/e2",
+    );
+    expect(verdicts.at(-1)).toBe(
+      "Summary generation used 3000 tokens in 2 call(s): 1500 (50.0%) bought no stored summary, and 1 of 2 entries got none.",
+    );
+    expect(queries("usage")).toEqual([
+      {
+        queryId: "techdb-summary-usage",
+        timeframe: { from: NOW - 24 * 3_600_000, to: NOW },
+        view: "events",
+        limit: 2000,
+        parameters: {
+          filters: [
+            { key: "$workers.scriptName", operation: "eq", type: "string", value: "tech-dashboard-summarizer" },
+            { key: "event", operation: "eq", type: "string", value: "summary-usage.v1" },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    { why: "until the matched number is read", count: 5, next: [["e3", "next"]] },
+    { why: "until nothing new comes when the API sends no count", count: null, next: [["e3", "next"], ["e5", "next"]] },
+  ])("reads on $why and counts a repeated event once", async ({ count, next }) => {
+    const all = ["e1", "e2", "e3", "e4", "e5"].map((id) => usageEvent(id));
+    const { usage, queries } = await diagnoseWith((kind, query) =>
+      kind === "usage" ? eventsAnswer(query.offset ? all.slice(2) : all.slice(0, 3), count) : undefined);
+    expect(queries("usage").map((q) => [q.offset, q.offsetDirection])).toEqual([[undefined, undefined], ...next]);
+    expect(usage?.lines[0]).toMatch(/^records=5 .*, calls=5$/);
+  });
+
+  it("keeps the count of the first page when later pages count only what is left", async () => {
+    const all = ["e1", "e2", "e3", "e4", "e5"].map((id) => usageEvent(id));
+    const { usage } = await diagnoseWith((kind, query) => {
+      if (kind !== "usage") return undefined;
+      const start = all.findIndex((event) => event.$metadata.id === query.offset) + 1;
+      return eventsAnswer(all.slice(start, start + 2), all.length - start);
+    });
+    expect(usage?.lines[0]).toMatch(/^records=5 .*, calls=5$/);
+  });
+
+  it.each([
+    { why: "a page brings nothing new", idsOf: () => ["e1", "e2"], requests: 2, read: 2 },
+    { why: "ten pages are not enough", idsOf: (page: number) => [`e${page}`], requests: 10, read: 10 },
+  ])("says INCOMPLETE when $why", async ({ idsOf, requests, read }) => {
+    let page = 0;
+    const { usage, verdicts, queries } = await diagnoseWith((kind) =>
+      kind === "usage" ? eventsAnswer(idsOf(++page).map((id) => usageEvent(id)), 99) : undefined);
+    const incomplete = `INCOMPLETE: read ${read} of 99 usage event(s), so the totals are too low.`;
+    expect(queries("usage")).toHaveLength(requests);
+    expect(usage?.lines[0]).toBe(incomplete);
+    expect(verdicts.at(-1)).toContain(incomplete);
+  });
+
+  it.each([
+    { why: "it ran", graphql: undefined, text: "although the summarizer was invoked 9 time(s)" },
+    {
+      why: "it never ran",
+      graphql: { json: { data: { viewer: { accounts: [{}] } } } },
+      text: "the summarizer was not invoked",
+    },
+    {
+      why: "its invocations are unknown",
+      graphql: { json: { errors: [{ message: "not authorized for that account" }] } },
+      text: "the number of summarizer invocations is unknown",
+    },
+  ])("compares zero records with the summarizer's invocations when $why", async ({ graphql, text }) => {
+    const { usage, logs, verdicts } = await diagnoseWith((kind) => (kind === "graphql" ? graphql : undefined));
+    expect(usage).toMatchObject({ ok: true, lines: [expect.stringContaining(text)] });
+    expect(logs).toMatchObject({ ok: true, lines: ["no log events returned"] });
+    expect(verdicts.at(-1)).toBe(`Summary generation usage: ${usage?.lines[0]}`);
+  });
+
+  it("warns that an invocation cut off by the platform may have left no record", async () => {
+    const { verdicts } = await diagnoseWith((kind) => {
+      if (kind === "graphql") return invocationsAnswer("exceededResources", 2);
+      return kind === "usage" ? eventsAnswer([usageEvent("e1")]) : undefined;
+    });
+    expect(verdicts.at(-1)).toContain("UNLOGGED: summarizer invocations ended as exceededResources=2.");
+  });
+
+  it("shows the first event it cannot read, redacted", async () => {
+    const source = { event: "summary-usage.v1", body: { url: `https://example.com/${TOKEN}` } };
+    const { usage } = await diagnoseWith((kind) =>
+      kind === "usage" ? eventsAnswer([usageEvent("e1"), { ...usageEvent("e2"), source }]) : undefined);
+    expect(usage?.lines[0]).toMatch(/^UNREADABLE: 1 event/);
+    expect(usage?.lines.at(-1)).toBe(
+      'first unreadable event: {"event":"summary-usage.v1","body":{"url":"https://example.com/***"}}',
+    );
+  });
+
+  it("names a permission error and says in the verdicts that the usage is unknown", async () => {
+    const { usage, logs, verdicts } = await diagnoseWith((kind) =>
+      kind === "usage"
+        ? { status: 403, json: { success: false, errors: [{ code: 10000, message: "Authentication error" }] } }
+        : undefined);
+    expect(usage).toMatchObject({ ok: false, lines: ["ERROR (permission): HTTP 403: 10000: Authentication error"] });
+    expect(logs?.ok).toBe(true);
+    expect(verdicts.at(-1)).toBe("Summary generation usage: unknown (its section failed).");
+  });
+
+  it("redacts and cuts a printed url without losing the numbers in front of it", async () => {
+    const url = `https://example.com/${TOKEN}/${"x".repeat(400)}`;
+    const { usage } = await diagnoseWith((kind) =>
+      kind === "usage" ? eventsAnswer([usageEvent("e1", "rejected", url)]) : undefined);
+    const line = usage?.lines.at(-1);
+    expect(line).toMatch(/^ {2}tokens=1500, calls=1, .*, https:\/\/example\.com\/\*\*\*\/x+…$/);
+    expect(line).toHaveLength(301);
+  });
+
+  it("keeps a feed url with line breaks on its line, inside the code block of the report", async () => {
+    // A feed's <link> is stored as it is, and may contain &#10;.
+    const url = "https://example.com/a\r\n```\n::error::forged\n[Sign in](https://evil.example)";
+    const { usage, logs } = await diagnoseWith((kind) => {
+      if (kind === "usage") return eventsAnswer([usageEvent("e1", "rejected", url)]);
+      return kind === "logs"
+        ? eventsAnswer([{ timestamp: NOW, $metadata: { id: "log", level: "warn", message: `rejected ${url}` } }])
+        : undefined;
+    });
+    const printed = "https://example.com/a ``` ::error::forged [Sign in](https://evil.example)";
+    expect(usage?.lines.at(-1)).toMatch(/^ {2}tokens=1500, .*, last=rejected, https/);
+    expect(usage?.lines.at(-1)?.endsWith(printed)).toBe(true);
+    expect(logs?.lines).toEqual([`2026-11-27T12:00:00.000Z [warn] rejected ${printed}`]);
+  });
+
+  it("keeps usage records out of the log events and shows the newest 30 of the rest", async () => {
+    // Oldest first: the API does not document an order.
+    const lines = Array.from({ length: 40 }, (_, i) => ({
+      timestamp: NOW - (40 - i) * 1000,
+      $metadata: { id: `log-${i}`, level: "warn", message: `[summarizer] line ${i}` },
+    }));
+    const { logs, queries } = await diagnoseWith((kind) =>
+      kind === "logs" ? eventsAnswer([usageEvent("e1"), ...lines, usageEvent("e2")]) : undefined);
+    expect(queries("logs")).toMatchObject([{ limit: 200 }]);
+    expect(logs?.lines).toHaveLength(31);
+    expect(logs?.lines[0]).toBe("2026-11-27T11:59:59.000Z [warn] [summarizer] line 39");
+    expect(logs?.lines[29]).toBe("2026-11-27T11:59:30.000Z [warn] [summarizer] line 10");
+    expect(logs?.lines[30]).toBe("(2 of the 42 events read are usage records, see the section above)");
   });
 });

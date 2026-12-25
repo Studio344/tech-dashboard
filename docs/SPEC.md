@@ -56,7 +56,7 @@
 |---|---|---|
 | **GitHub Actions `Publisher`** | Node.js 22 | 毎時6 batchローテーションでRSS収集、fallback、archive/stats、全品質ゲート、data-only commit (R-026 の間隔規則で 2〜3 時間に 1 回)、effects flush |
 | **Worker `tech-dashboard-harness`** | Cloudflare Workers Free | GitHub Actions OIDCを検証し、allowlist済みKV read/writeとQueue送信を中継 |
-| **Worker `tech-dashboard-summarizer`** | Cloudflare Workers Queue consumer | 1 message / invocation で Claude API 要約を生成し、KV に per-URL cache として保存 |
+| **Worker `tech-dashboard-summarizer`** | Cloudflare Workers Queue consumer | 1 message / invocation で Claude API 要約を生成し、KV に per-URL cache として保存。使える要約が既にKVにある時と、KVの日次書き込み上限に当たった後 (00:00 UTCまで、isolate単位) は生成せずack |
 | **KV `SUMMARY_CACHE`** | Cloudflare KV | `s:{sha256(url)}` の per-URL summary cache と `og.v1` 画像キャッシュを管理 |
 | **harness (ローカル実行版)** | Node.js 22 / TSX | `npm run collect` で同ロジックをローカル実行 (デバッグ用) |
 | **web (Astro)** | Astro 5 + Pagefind | SSG 静的サイト。`data/index.json` をビルド時に読んで全画面生成 |
@@ -71,9 +71,10 @@
 | Schedule | `0 * * * *` (UTC) |
 | 実行頻度 | **毎時 / 24 run×日** |
 | main への data commit | 直前の data commit から 2 時間未満は見送り。2 時間以上で新着 URL が 1 件以上あれば commit。新着なしは 3 時間以上かつ差分ありで commit (R-026。定数は `worker/src/index.ts` の `DATA_COMMIT_MIN_INTERVAL_MS` / `DATA_COMMIT_QUIET_INTERVAL_MS`、上書き不可) |
-| 見送り run の扱い | zero-file の snapshot CAS、effects flush、checked heartbeat まで実行。次回 run は直前の data commit 以降の全 batch を再収集し、差分を main baseline から再計算する |
+| 見送り run の扱い | zero-file の snapshot CAS、effects flush、checked heartbeat まで実行。次回 run は直前の data commit 以降の全 batch を再収集し、差分を main baseline から再計算する。見送り run が KV から読み戻した要約と本文は main に残らない |
 | ソースローテーション | Publisher対象ソース ÷ 6 batch (`hour % 6`)、個別ソースはおおむね6時間ごと |
-| 1 実行あたり Queue 投入上限 | `ENQUEUE_MAX_NEW = 35` |
+| 1 実行あたり Queue 投入上限 | 要約は `ENQUEUE_MAX_NEW = 35`。本文は (共有枠 `ENRICHMENT_ENQUEUE_MAX_TOTAL` 35 − 要約の投入数 − cooldown で見送った要約の数) ÷ 6 の端数切り捨てで、最大 5 件（要約 1 件を 1、本文 1 件を 6 と数える。`worker/src/body-queue.ts`） |
+| 1 実行あたり要約の KV 確認上限 | `KV_LOOKUP_CAP = 300`（同時 35 件）。確認しなかった記事は要約が無いものとして再投入するため、要約待ちの記事数より大きく保つ (下限は R-026、理由は LL-508) |
 | 1 実行あたり og:image fetch 上限 | `OG_BUDGET_PER_RUN = 24`（同一ホスト 4 件まで、並列 4、5 秒 timeout。失敗は種類別に `og.v1` へ記録し back-off 後に再取得。詳細は `worker/src/og-image.ts`） |
 | ソースあたり取得上限 | `PER_SOURCE_CAP = 15` (arxiv の 400+/日 を抑制) |
 | index エントリ総数上限 | `INDEX_LIMIT = 2000` |
@@ -119,6 +120,7 @@ interface WorkerHealth {
   summaryQueueBacklog?: number;
   summaryQueueDrainEstimateHours?: number;
   summaryQueueStartIndex?: number;
+  summaryQueueCooldownCount?: number;
   bodyQueueMode?: "enabled" | "disabled" | "missing-binding" | "error";
   bodyRetentionEligible?: number;
   bodyBacklog?: number;
@@ -146,7 +148,7 @@ interface WorkerHealth {
 }
 ```
 
-Queue telemetry の `backlog`、`candidate`、実 `enqueued`、`lookup`、`merged` は別の母集団である。optional field の欠落は 0 件ではなく未観測として扱う。`bodyEnqueued` は既存本文の会話修復用 body job も含み、`chatRepairEnqueued` はその内数、`bodyBacklog` は本文を欠く記事だけを示す。`chatRepairCandidates` は今回のlookup窓で修復可能と確認した件数であり、共有枠0なら `chatRepairEnqueued=0` でも未処理のまま残る。`chatRepairBlocked > 0` は出典不足などで新版会話へ安全に修復できない状態であり、旧consumer drainの代替を提案する前に解消する。
+Queue telemetry の `backlog`、`candidate`、実 `enqueued`、`lookup`、`merged` は別の母集団である。`summaryQueueBacklog` は cooldown 中の記事 (`summaryQueueCooldownCount`) を含まず、`/status`、`/metrics.json`、本番監視は両方を足した件数を使う。optional field の欠落は 0 件ではなく未観測として扱う。`enrichmentEnqueued` と `enrichmentRemaining` は job の件数で、本文 1 件も 1 と数える。cooldown で空いた枠は本文 job に渡さないが、`enrichmentRemaining` には残り枠として数える。そのため `enrichmentRemaining` が残っていても、本文に回せる枠は無いことがある。本文に回せた件数の上限は `bodyEnqueueCap` で確認する。`bodyEnqueued` は既存本文の会話修復用 body job も含み、`chatRepairEnqueued` はその内数、`bodyBacklog` は本文を欠く記事だけを示す。`chatRepairCandidates` は今回のlookup窓で修復可能と確認した件数であり、本文に回せる枠 (`bodyEnqueueCap`) が0なら `chatRepairEnqueued=0` でも未処理のまま残る。`chatRepairBlocked > 0` は出典不足などで新版会話へ安全に修復できない状態であり、旧consumer drainの代替を提案する前に解消する。
 
 ステータスラベル (表示ロジックは `web/src/pages/status.astro`):
 - `healthy` — 直近 6h 以内に成功 / Copilot OK / 失敗 source なし
@@ -213,6 +215,7 @@ interface NormalizedEntry {
 | `data/raw/<source>.json` | 収集素材 (デバッグ用、ローカルのみ) | `npm run collect` 時 |
 | `data/_summary-cache.json` | ローカル要約キャッシュ | ローカル実行時 |
 | KV `s:{sha256(url)}` | Worker / Queue 要約キャッシュ (per-URL key) | summarizer Worker 実行時 |
+| KV `summarizer.issue.v1` | 直近の要約失敗1件と、過去6時間に失敗したURLの一覧 `recentFailures` (最大250件、TTL 6時間)。Publisherは失敗から2時間以内のURLを再投入しない | summarizer Worker の失敗時と、直近に失敗した記事の要約が保存済みになった時 |
 | KV `cache.v1` | 旧 Worker 要約キャッシュ (read-only fallback) | migration 期間のみ |
 | `data/_runs/audit-*.md` | 品質監査レポート | `quality-audit` Skill 実行時 |
 
@@ -380,6 +383,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | パス | 画面 | 主要コンポーネント |
 |---|---|---|
 | `/` | Timeline (トップ) | `DailySummary`, `TimelineList`, `Sidebar` |
+| `/digest` | Digest (朝ダイジェスト、試作) | 前日 (日本時間) の主要更新を 1 ページに表示。まず読む 3 件 / あわせて確認 最大 7 件 (重要度 高は上限に関係なく全件) / あとから届いた重要な更新 / 少ない日は直前 3 日の更新 ([設計](./08-morning-digest-design.md)) |
 | `/c/[slug]` | カテゴリ別 (14 種) | `CategoryHero`, `TimelineList` |
 | `/categories` | カテゴリ一覧 | カテゴリグリッド + 7 日スパークライン |
 | `/knowledge` | Knowledge | evergreen source 別の知見カード + 匿名公開いいね |
@@ -395,6 +399,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | `/arxiv` | arXiv | live 論文一覧 |
 | `/glossary` | Glossary | AI / LLM 用語集 |
 | `/archive`, `/archive/[month]` | Archive | 月一覧 / 要約付き warm・cold 記事一覧 |
+| `/en/[path]` | 上記 HTML 画面の英語版 | Pages Function が同じ静的ページの head を英語化して配信 (README「共有・discovery metadata」) |
 | `/rss.xml` | RSS 2.0 | 最新 50 件 |
 | `/feed.json` | JSON Feed 1.1 | 最新 50 件 |
 | `/metrics.json` | Dashboard metrics | Timeline / About の自動更新用 counts |
@@ -406,7 +411,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - **ヘッダ**: ロゴ / direct explore shortcut (`Categories` / `arXiv` / `Knowledge`) / `Menu` / **検索ボックス (Pagefind インライン)** / 言語トグル (JA/EN)
 - **Knowledge レーン (`/knowledge`)**: evergreen ソース (R-022) のベストプラクティス / 知見をニュース Timeline から分離し、ソース別に蓄積表示する。desktop header と mobile tabbar の direct `Knowledge` shortcut から遷移し、`#site-menu` には重複表示しない (R-015)。
 - **フッタ**: site-wide health / Privacy / build stack
-- **言語切替**: `localStorage["td:lang"]` に保存し、ENは共有可能な`?lang=en`へ同期。プリペイントで FOUC 回避
+- **言語切替**: `localStorage["td:lang"]` に保存し、ENはaddress barを`/en/<path>`へ同期。判定順は`/en/` path > 旧形式`?lang=` > 保存値 > JA。プリペイントで FOUC 回避
 - **ファビコン**: `/favicon.svg` (レーダー + パルスドット)
 
 ### 6.3 Crawl discovery
@@ -415,6 +420,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - `/sitemap.xml` は Home、top-level destination、カテゴリ、生成済みページネーション、arXiv / Knowledge / Glossary、Archive 月、10件以上の生成対象タグ、そして **4つの本文shardに実本文を持つ** live / warm の記事詳細だけを重複なしで列挙する。
 - 到達可能性 (route 生成) と索引可能性 (sitemap 収録 + `robots` meta) は別の決定である。`web/src/lib/detail-addressability.ts` が前者、`web/src/lib/detail-indexability.ts` が後者を持つ。実本文の無い addressable な detail は route を保ったまま `noindex, follow` を出し、本文が到着した時点で同じ URL のまま sitemap へ昇格する (redirect も URL 変更も発生しない)。
 - redirect-only `/sources`、query URL、生成されない低頻度タグ、外部 URL、cold / dropped の記事詳細は含めない。
+- `/digest/` は `noindex, follow` で配信し、sitemap とサイト内検索には含めない (毎日変わる要約の再掲のため)。
 - 一覧上の cold / dropped は canonical source URL、untiered / hot / warm は内部 detail URL を共通 destination helper で選ぶ。新しいタブで開く source link は共有 `rel="noopener noreferrer nofollow"`、`↗`、表示言語別の visually-hidden 補足を持つ。production build は sitemap と実際の canonical HTML inventory の双方向 parity、redirect-only 非包含、標準 HTML parser が抽出・復号した実要素の `href` を各 HTML の canonical route 基準で解決し、内部 `/e/{id}/` link が実在する detail route を指すことを検証する。双方向 parity の唯一の免除は、標準 HTML parser で読み取った `<meta name="robots">` が `noindex` (または `none`) を宣言している canonical route であり、その場合だけ sitemap 非収録を許す。逆に `noindex` を宣言した route が sitemap にいる場合、および `content` 属性を欠く robots meta がある場合は build を fail-closed にする。
 - `lastmod` は route の実更新時刻を保証できないため付与しない。50,000 URL または uncompressed 50 MB を超える場合は build を fail-closed にする。
 - `/robots.txt` は crawl を許可し、`Sitemap: {SITE_URL}/sitemap.xml` を広告 publisher ID と無関係に公開する。実 publisher ID が無い `ads.txt` は生成しない。
@@ -458,7 +464,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - **広告初期値**: 広告は明示opt-inまでOFF。version付きlocalStorage recordが未選択、壊れている、未知field/stateを含む、旧versionの場合はfail-closedでOFFにする。
 - **host gate**: Google AdSense client scriptは`techdb.studio344.net`で明示opt-inがある場合だけ追加する。local previewとpages.devでは許可recordがあっても追加しない。
 - **機能分離**: 読む、検索、Archive、RSS、JSON Feed、匿名いいねの既存functional dataは広告同意へ依存させない。外部media request、Cloudflare配信、Turnstile、任意広告を同一の同意として扱わない。
-- **URL-visible state**: EN表示は`?lang=en`、検索は`?q=`/`?tag=`を含み得るため、Cloudflareが通常の配信requestとして処理する。広告選択はlocalStorageだけに保持し、operator APIへ送らない。
+- **URL-visible state**: EN表示は`/en/` path (旧形式は`?lang=en`)、検索は`?q=`/`?tag=`を含み得るため、Cloudflareが通常の配信requestとして処理する。広告選択はlocalStorageだけに保持し、operator APIへ送らない。
 - **保持と削除**: local設定はbrowser側で消去できる。anonymous-like cookieは最長1年。D1のactive identity、票、rate-limit行には自動削除期限を設定せず、same-origin `DELETE /api/reactions/identity`または運用上の削除で消去する。DELETEはD1とHMACに依存し、Turnstile設定には依存しない。
 - **UI**: promptはnon-modalで両選択を同じ強度で表示する。controlはactive languageのaccessible name、44px以上の操作面、focus維持、mobile tabbarとの安全距離、保存/通信失敗の明示状態を持つ。
 
@@ -531,6 +537,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 |---|---|
 | Publisher 実行ログ | GitHub Actions `Publisher` |
 | Bridge 実行ログ | `npx wrangler tail tech-dashboard-harness` or CF ダッシュボード Observability |
+| 要約生成のトークン使用量と成否 | `tech-dashboard-summarizer` の構造化ログ (`event: "summary-usage.v1"`、Workers Logs) を GitHub Actions「Diagnose Cloudflare」で集計。見方は [README](../README.md#要約生成のトークン使用量) |
 | 収集品質 | `quality-audit` Skill → `data/_runs/audit-*.md` |
 | サイト稼働 | CF Pages ダッシュボード |
 | RSS / JSON Feed | `/rss.xml`, `/feed.json` で公開 |

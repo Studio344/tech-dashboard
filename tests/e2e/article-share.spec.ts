@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { expect, test } from "./hermetic-test.ts";
 import { SITE_URL } from "../../web/src/lib/site.ts";
 
 declare global {
@@ -167,10 +168,10 @@ test("native sharing sends the article title and canonical URL in the active lan
   await expect.poll(() => page.evaluate(() => window.capturedArticleShare)).toEqual({
     title,
     text: title,
-    url: `${url}?lang=en`,
+    url: url!.replace("/e/", "/en/e/"),
   });
   await expect(page.locator("#article-share-status")).toBeEmpty();
-  await expect(page).toHaveURL(/\?lang=en$/);
+  await expect(page).toHaveURL(/^https?:\/\/[^/]+\/en\/$/);
 });
 
 test("canceling the native share sheet neither copies nor claims success", async ({ page }) => {
@@ -288,7 +289,7 @@ test("clipboard failure offers manual copy without reporting a successful share"
   await expect(manual).toBeVisible();
   await expect(manual).toHaveAccessibleName("Automatic copy unavailable");
   await expect(manual.getByRole("textbox", { name: "Title and URL" }))
-    .toHaveValue(`${englishTitle}\n${url}?lang=en`);
+    .toHaveValue(`${englishTitle}\n${url.replace("/e/", "/en/e/")}`);
   await page.keyboard.press("Escape");
   await expect(manual).toBeHidden();
   await expect(share).toBeFocused();

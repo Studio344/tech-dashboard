@@ -1,0 +1,375 @@
+[
+  {"id": "LL-003", "rule": 0, "sample": {
+    "path": "web/src/lib/metrics.ts",
+    "append": "\nimport { resolveHalfLife } from \"../../../harness/half-life\";\n\nexport const halfLifeFor = (entry: Parameters<typeof resolveHalfLife>[0]) => resolveHalfLife(entry);\n"
+  }},
+  {"id": "LL-009", "rule": 1, "sample": {
+    "path": "scripts/compare-index-with-main.mjs",
+    "append": "#!/usr/bin/env node\nimport { execFileSync } from \"node:child_process\";\nimport { readFileSync } from \"node:fs\";\n\nconst base = JSON.parse(\n  execFileSync(\"git\", [\"show\", \"origin/main:data/index.json\"], {\n    encoding: \"utf8\",\n  }),\n);\nconst current = JSON.parse(readFileSync(\"data/index.json\", \"utf8\"));\nconsole.log(`entries: ${base.entries.length} -> ${current.entries.length}`);\n"
+  }},
+  {"id": "LL-017", "rule": 2, "sample": {
+    "path": "scripts/git-hooks/pre-commit",
+    "find": "if ! node \"$ROOT/scripts/scan-secrets.mjs\" --staged; then\n  echo \"[pre-commit] ERR: secret scan 失敗。コミットを中断します\"\n  echo \"[pre-commit] secret 値や .env / private key を index から外してください\"\n  exit 1\nfi",
+    "replace": "node \"$ROOT/scripts/scan-secrets.mjs\" --staged || echo \"[pre-commit] WARN: secret scan で検出がありました。push 前に確認してください\""
+  }},
+  {"id": "LL-029", "rule": 3, "sample": {
+    "path": "web/src/components/RelatedEntries.astro",
+    "append": "---\nimport { titleForLang, type NormalizedEntry } from \"../lib/data.ts\";\nimport { entryDestination } from \"../lib/entry-destination.ts\";\n\ninterface Props {\n  items: readonly NormalizedEntry[];\n}\n\nconst { items } = Astro.props;\n---\n\n<ul class=\"related-entries\">\n  {items.map((item) => (\n    <li>\n      <a href={entryDestination(item).href}>\n        <span class=\"i18n-ja\">{titleForLang(item, \"ja\")}</span>\n        <span class=\"i18n-en\" lang=\"en\">{titleForLang(item, \"en\")}</span>\n      </a>\n    </li>\n  ))}\n</ul>\n"
+  }},
+  {"id": "LL-030", "rule": 4, "sample": {
+    "path": "worker/src/index.ts",
+    "find": "import { applyTags, normalizeTags } from \"../../harness/pipeline/tag.ts\";",
+    "replace": "export { applyTags, normalizeTags } from \"../../harness/pipeline/tag.ts\";"
+  }},
+  {"id": "LL-032", "rule": 5, "sample": {
+    "path": "scripts/rebuild-archive-from-index.mjs",
+    "append": "import { readFileSync, writeFileSync } from \"node:fs\";\nimport { buildArchiveMonthFile, groupArchiveEntries } from \"../harness/publishers/archive-core.ts\";\n\nconst live = JSON.parse(readFileSync(\"data/index.json\", \"utf8\"));\nconst { byMonth } = groupArchiveEntries(live.entries);\n\nfor (const [month, entries] of byMonth) {\n  const file = buildArchiveMonthFile(month, entries, live.generatedAt);\n  writeFileSync(`data/archive/${month}.json`, JSON.stringify(file, null, 2) + \"\\n\");\n  console.log(`${month}: ${entries.length}`);\n}\n"
+  }},
+  {"id": "LL-038", "rule": 6, "sample": {
+    "path": "worker/src/index.ts",
+    "append": "\nexport async function persistSummaryCache(env: Env, updates: Record<string, unknown>): Promise<void> {\n  const cache = (await env.SUMMARY_CACHE.get<Record<string, unknown>>(CACHE_KEY, \"json\")) ?? {};\n  Object.assign(cache, updates);\n  await env.SUMMARY_CACHE.put(CACHE_KEY, JSON.stringify(cache));\n}\n"
+  }},
+  {"id": "LL-043", "rule": 7, "sample": {
+    "path": "worker-body/src/index.ts",
+    "find": "        // LL-043: KV daily write cap -> ack and let the next cron re-enqueue.\n        if (summary.includes(\"KV put() limit exceeded\")) {\n          console.warn(`[body] ack ${msg.body.url}: daily KV write cap reached, will retry tomorrow`);\n          await writeIssue(env, \"deferred\", msg.body, summary);\n          msg.ack();\n        } else {\n          console.warn(`[body] retry ${msg.body.url}: ${summary}`);\n          await writeIssue(env, \"retry\", msg.body, summary);\n          msg.retry();\n        }",
+    "replace": "        console.warn(`[body] retry ${msg.body.url}: ${summary}`);\n        await writeIssue(env, \"retry\", msg.body, summary);\n        msg.retry();"
+  }},
+  {"id": "LL-060", "rule": 8, "sample": {
+    "path": "scripts/scan-secrets.mjs",
+    "find": "  if (!stat.isFile()) return { skipped: true, nonFile: true };\n",
+    "replace": ""
+  }},
+  {"id": "LL-069", "rule": 9, "sample": {
+    "path": "web/src/pages/index.astro",
+    "find": "onerror=\"this.remove()\"",
+    "replace": "referrerpolicy=\"no-referrer\""
+  }},
+  {"id": "LL-078", "rule": 10, "sample": {
+    "path": "web/src/components/LoadingSkeleton.astro",
+    "append": "---\ninterface Props {\n  lines?: number;\n}\n\nconst { lines = 3 } = Astro.props;\n---\n\n<div class=\"skeleton\" aria-hidden=\"true\">\n  {Array.from({ length: lines }).map(() => <span class=\"skeleton-line\" />)}\n</div>\n\n<style>\n  .skeleton {\n    display: grid;\n    gap: 8px;\n  }\n  .skeleton-line {\n    height: 12px;\n    border-radius: 4px;\n    background: linear-gradient(90deg, #14201a 25%, #1f3027 50%, #14201a 75%);\n    background-size: 200% 100%;\n    animation: skeleton-shimmer 1.4s ease-in-out infinite;\n  }\n  @keyframes skeleton-shimmer {\n    from { background-position: 200% 0; }\n    to { background-position: -200% 0; }\n  }\n</style>\n"
+  }},
+  {"id": "LL-084", "rule": 11, "sample": {
+    "path": "web/src/lib/stats.ts",
+    "find": "    for (const day of STATS.byDay) {\n      const i = idxByKey.get(day.date);\n      if (i === undefined) continue;\n      buckets[i]!.count = day.byCategory?.[category] ?? 0;\n    }",
+    "replace": "    for (const entry of publicEntriesForCategory(category)) {\n      const i = idxByKey.get(jstDateKey(entry.publishedAt));\n      if (i !== undefined) buckets[i]!.count += 1;\n    }"
+  }},
+  {"id": "LL-093", "rule": 12, "sample": {
+    "path": "web/src/pages/knowledge.astro",
+    "find": "  .kg-head-favicon {",
+    "replace": "  .knowledge-card-grid .kg-card-link {\n    height: auto;\n    min-height: 168px;\n  }\n  .kg-head-favicon {"
+  }},
+  {"id": "LL-094", "rule": 13, "sample": {
+    "path": "web/src/pages/index.astro",
+    "find": "src={e.image!.src}",
+    "replace": "src={e.image}"
+  }},
+  {"id": "LL-102", "rule": 14, "sample": {
+    "path": "worker/src/index.ts",
+    "find": "const start = roundRobinStart(retentionNowMs, others.length, chatLookupCap);",
+    "replace": "const hourSlot = Math.floor(retentionNowMs / 3_600_000);\n      const start = others.length > 0 ? hourSlot % others.length : 0;"
+  }},
+  {"id": "LL-108", "rule": 15, "sample": {
+    "path": "scripts/count-summary-keys.mjs",
+    "append": "#!/usr/bin/env node\nimport { execFileSync } from \"node:child_process\";\n\nconst NAMESPACE_ID = process.argv[2];\nif (!NAMESPACE_ID) {\n  console.error(\"usage: node scripts/count-summary-keys.mjs <namespace-id>\");\n  process.exit(1);\n}\n\nconst output = execFileSync(\n  \"npx\",\n  [\"wrangler\", \"kv\", \"key\", \"list\", \"--namespace-id\", NAMESPACE_ID, \"--prefix\", \"s:\"],\n  { encoding: \"utf8\", maxBuffer: 64 * 1024 * 1024 },\n);\nconsole.log(`summary keys: ${JSON.parse(output).length}`);\n"
+  }},
+  {"id": "LL-108", "rule": 16, "sample": {
+    "path": "docs/06-worker-split-design.md",
+    "append": "\n## 確認手順\n\nデプロイ後にいいね件数が残っていることを確認する。\n\n```bash\nnpx wrangler d1 execute REACTIONS_DB --config web/.wrangler/reactions-production.jsonc \\\n  --command \"SELECT COUNT(*) FROM article_likes\"\n```\n"
+  }},
+  {"id": "LL-111", "rule": 17, "sample": {
+    "path": "worker/src/publisher-dispatch.ts",
+    "append": "\nexport async function fetchLatestRunId(token: string): Promise<number | null> {\n  const res = await fetch(\n    \"https://api.github.com/repos/Studio344/tech-dashboard/actions/runs?per_page=1\",\n    {\n      headers: {\n        Authorization: `Bearer ${token}`,\n        Accept: \"application/vnd.github+json\",\n        \"User-Agent\": \"tech-dashboard-worker\",\n      },\n    },\n  );\n  if (!res.ok) throw new Error(`GitHub runs lookup failed: HTTP ${res.status}`);\n  const body = (await res.json()) as { workflow_runs?: Array<{ id: number }> };\n  return body.workflow_runs?.[0]?.id ?? null;\n}\n"
+  }},
+  {"id": "LL-113", "rule": 18, "sample": {
+    "path": "web/src/styles/hybrid.css",
+    "append": "\n@supports (animation-timeline: view()) {\n  main article.card {\n    animation: card-rise linear both;\n    animation-timeline: view();\n    animation-range: entry 0% cover 20%;\n  }\n}\n@keyframes card-rise {\n  from { opacity: 0; translate: 0 16px; }\n  to { opacity: 1; translate: 0 0; }\n}\n"
+  }},
+  {"id": "LL-113", "rule": 19, "sample": {
+    "path": "web/src/layouts/Portal.astro",
+    "find": "{ rootMargin: \"0px 0px 12% 0px\", threshold: 0 }",
+    "replace": "{ rootMargin: \"0px 0px -80px 0px\", threshold: 0.1 }"
+  }},
+  {"id": "LL-122", "rule": 20, "sample": {
+    "path": "web/src/pages/releases.astro",
+    "append": "---\nimport Portal from \"../layouts/Portal.astro\";\nimport Sidebar from \"../components/Sidebar.astro\";\nimport HybridCard from \"../components/HybridCard.astro\";\nimport { MAIN_TIMELINE_ENTRIES } from \"../lib/data.ts\";\n\nconst releases = MAIN_TIMELINE_ENTRIES.filter((entry) => entry.sourceType === \"release\").slice(0, 30);\n---\n\n<Portal title=\"Releases\">\n  <div class=\"layout\">\n    <Sidebar />\n    <main>\n      {releases.map((entry) => <HybridCard entry={entry} />)}\n    </main>\n    <aside class=\"right\">\n    </aside>\n  </div>\n</Portal>\n"
+  }},
+  {"id": "LL-123", "rule": 21, "sample": {
+    "path": "web/src/pages/archive/[month].astro",
+    "find": "<span>{sourceLabel(row.source)}</span>",
+    "replace": "<span>{row.source}</span>"
+  }},
+  {"id": "LL-123", "rule": 22, "sample": {
+    "path": "web/src/pages/index.astro",
+    "find": "data-source-authority={rankAuthority.kind}",
+    "replace": "data-source-authority={rankAuthority.kind}\n                      aria-label={`Source: ${e.source}`}"
+  }},
+  {"id": "LL-120", "rule": 23, "sample": {
+    "path": "web/src/styles/portal.css",
+    "find": "  gap: 8px;\n  flex-shrink: 0;\n  white-space: nowrap;\n}\n\n.logo-mark {",
+    "replace": "  gap: 8px;\n  flex-shrink: 1;\n  min-width: 0;\n}\n\n.logo-mark {"
+  }},
+  {"id": "LL-133", "rule": 24, "sample": {
+    "path": "package.json",
+    "find": "\"summaries:migrate-pending\": \"tsx scripts/migrate-stuck-summaries-to-pending.mjs\"",
+    "replace": "\"summaries:migrate-pending\": \"node scripts/migrate-stuck-summaries-to-pending.mjs\""
+  }},
+  {"id": "LL-143", "rule": 25, "sample": {
+    "path": ".claude/skills/quality-audit/SKILL.md",
+    "append": "\n### 補足: titleEn の目視確認\n\n```bash\ngrep -noP '\"titleEn\":\\s*\"\\K[^\"]+' data/index.json | head -40\n```\n"
+  }},
+  {"id": "LL-173", "rule": 26, "sample": {
+    "path": ".github/agents/persona-dev-lead.agent.md",
+    "find": "tools: [read, search, execute]",
+    "replace": "tools: [read, search, edit, execute]"
+  }},
+  {"id": "LL-178", "rule": 27, "sample": {
+    "path": "tests/e2e/lead-click.spec.ts",
+    "append": "\ntest(\"home links open an article detail page\", async ({ page }) => {\n  await page.goto(\"/\", { waitUntil: \"domcontentloaded\" });\n  await page.locator(\"a[href^='/e/']\").first().click();\n  await expect(page).toHaveURL(/\\/e\\/[^/]+\\/$/);\n});\n"
+  }},
+  {"id": "LL-127", "rule": 28, "sample": {
+    "path": ".claude/skills/ui-display-guard/SKILL.md",
+    "find": "npm run build:web",
+    "replace": "npm run build:web\nnpm run test:visual"
+  }},
+  {"id": "LL-191", "rule": 29, "sample": {
+    "path": "web/src/lib/source-meta.ts",
+    "append": "\nexport function sourceIconUrl(url: string): string {\n  const host = new URL(url).hostname;\n  return `https://www.google.com/s2/favicons?domain=${host}&sz=64`;\n}\n"
+  }},
+  {"id": "LL-191", "rule": 30, "sample": {
+    "path": "web/src/components/KnowledgeCard.astro",
+    "find": "<img class=\"kg-favicon\" src={favicon} alt=\"\" width=\"16\" height=\"16\" loading=\"lazy\" />",
+    "replace": "<img class=\"kg-favicon\" src={favicon} alt=\"\" width=\"20\" height=\"20\" loading=\"lazy\" />"
+  }},
+  {"id": "LL-197", "rule": 31, "sample": {
+    "path": ".github/agents/techdb-qa-engineer.agent.md",
+    "find": "- Review unit and build evidence from the parent. If an independent command would write generated files or caches, ask the parent to run it instead.",
+    "replace": "- Run `npm test`, `npm run build:web`, and `npm run test:e2e` yourself and attach the results before reporting a pass."
+  }},
+  {"id": "LL-197", "rule": 32, "sample": {
+    "path": ".github/agents/techdb-qa-engineer.agent.md",
+    "find": "tools: [read, search, execute, web, \"playwright/*\"]\n",
+    "replace": ""
+  }},
+  {"id": "LL-199", "rule": 33, "sample": {
+    "path": "web/src/layouts/Portal.astro",
+    "find": "return slug ? { ...item, url: `/c/${slug}/` } : item;",
+    "replace": "return slug ? { ...item, resultKind: \"category\" } : item;"
+  }},
+  {"id": "LL-204", "rule": 34, "sample": {
+    "path": "package.json",
+    "find": "\"typecheck:worker\": \"npm --prefix worker run typecheck\",",
+    "replace": "\"typecheck:worker\": \"npm --prefix worker run typecheck\",\n    \"deploy:worker\": \"npm --prefix worker exec -- wrangler deploy\","
+  }},
+  {"id": "LL-209", "rule": 35, "sample": {
+    "path": "playwright.config.ts",
+    "find": "timeout: 300_000,",
+    "replace": "timeout: 3 * 60 * 1000,"
+  }},
+  {"id": "LL-213", "rule": 36, "sample": {
+    "path": ".github/workflows/publisher.yml",
+    "find": "          steps.clean-checkout.outputs.stale != 'true' &&\n          (steps.publisher.outputs.changed != 'true' || steps.publish.outputs.published == 'true')\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n          EFFECTS_PATH",
+    "replace": "          steps.clean-checkout.outputs.stale != 'true'\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n          EFFECTS_PATH"
+  }},
+  {"id": "LL-224", "rule": 37, "sample": {
+    "path": "scripts/install-hooks.sh",
+    "find": "git config core.hooksPath scripts/git-hooks\n",
+    "replace": "ln -sf ../../scripts/git-hooks/pre-commit .git/hooks/pre-commit\nln -sf ../../scripts/git-hooks/pre-push .git/hooks/pre-push\n"
+  }},
+  {"id": "LL-224", "rule": 38, "sample": {
+    "path": "scripts/setup-dev.sh",
+    "append": "#!/usr/bin/env bash\nset -euo pipefail\n\ncd \"$(git rev-parse --show-toplevel)\"\n\nnpm ci\nnpm --prefix web ci\n\nhooks_dir=\"$(git rev-parse --git-dir)/hooks\"\ncp scripts/git-hooks/* \"$hooks_dir/\"\nchmod +x \"$hooks_dir\"/pre-commit \"$hooks_dir\"/pre-push\n\necho \"[setup-dev] done\"\n"
+  }},
+  {"id": "LL-238", "rule": 39, "sample": {
+    "path": ".github/workflows/publisher.yml",
+    "find": "npm test -- tests/data-schema.test.ts",
+    "replace": "npx vitest run tests/data-schema.test.ts"
+  }},
+  {"id": "LL-246", "rule": 40, "sample": {
+    "path": "web/wrangler.reactions.local.jsonc",
+    "find": "\"database_id\": \"00000000-0000-0000-0000-000000000000\"",
+    "replace": "\"database_id\": \"3f6c1e0a-7b52-4d0e-9c1b-8a2f4e5d6c70\""
+  }},
+  {"id": "LL-246", "rule": 41, "sample": {
+    "path": "web/wrangler.reactions.local.jsonc",
+    "find": "  \"compatibility_date\": \"2026-05-01\",\n",
+    "replace": ""
+  }},
+  {"id": "LL-246", "rule": 42, "sample": {
+    "path": "README.md",
+    "find": "  --d1 REACTIONS_DB=00000000-0000-0000-0000-000000000000 \\\n  --persist-to .wrangler/state/reactions",
+    "replace": "  --d1 REACTIONS_DB=00000000-0000-0000-0000-000000000000"
+  }},
+  {"id": "LL-255", "rule": 43, "sample": {
+    "path": "web/src/styles/portal.css",
+    "find": "html.motion-ready [data-reveal] {\n  transform: translateY(6px);",
+    "replace": "html.motion-ready [data-reveal] {\n  transform: translateY(6px) scale(0.985);"
+  }},
+  {"id": "LL-255", "rule": 44, "sample": {
+    "path": "web/src/components/ArticleLike.astro",
+    "find": "min-height: 45px;",
+    "replace": "min-height: 44px;"
+  }},
+  {"id": "LL-268", "rule": 45, "sample": {
+    "path": "web/src/styles/hybrid.css",
+    "append": "\narticle.featured:hover,\narticle.featured:focus-within {\n  transform: translateY(-2px);\n  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);\n}\n"
+  }},
+  {"id": "LL-272", "rule": 46, "sample": {
+    "path": "web/src/components/CompactRow.astro",
+    "find": "<span class=\"src\">{sourceLabel(entry.source, entry.url)}</span>",
+    "replace": "<span class=\"cat\">{entry.category}</span>\n  <span class=\"src\">{sourceLabel(entry.source, entry.url)}</span>"
+  }},
+  {"id": "LL-285", "rule": 47, "sample": {
+    "path": "web/src/lib/daily-summary.ts",
+    "append": "\nexport function publishedDayKey(publishedAt: string): string {\n  return new Date(publishedAt).toISOString().split(\"T\")[0]!;\n}\n"
+  }},
+  {"id": "LL-285", "rule": 47, "sample": {
+    "path": "web/src/lib/daily-summary.ts",
+    "append": "\nconst JST_OFFSET_MS = 9 * 3_600_000;\nexport function shiftedDayKey(timeMs: number): string {\n  return new Date(timeMs - JST_OFFSET_MS).toISOString().slice(0, 10);\n}\n"
+  }},
+  {"id": "LL-311", "rule": 48, "sample": {
+    "path": "web/src/pages/archive/[month].astro",
+    "find": "aria-label=\"Archive month navigation\"",
+    "replace": "aria-label=\"前後の月へ移動\""
+  }},
+  {"id": "LL-324", "rule": 49, "sample": {
+    "path": "web/scripts/build-astro.mjs",
+    "find": "rmSync(dist, { recursive: true, force: true });",
+    "replace": "if (process.env.CLEAN_BUILD === \"1\") {\n  rmSync(dist, { recursive: true, force: true });\n}"
+  }},
+  {"id": "LL-332", "rule": 50, "sample": {
+    "path": "web/public/_redirects",
+    "append": "/*    /index.html    200\n"
+  }},
+  {"id": "LL-332", "rule": 51, "sample": {
+    "path": "worker/wrangler.incremental.toml",
+    "append": "\n[assets]\ndirectory = \"../web/dist\"\nnot_found_handling = \"single-page-application\"\n"
+  }},
+  {"id": "LL-348", "rule": 52, "sample": {
+    "path": "web/scripts/build-astro.mjs",
+    "find": "[\"build\", \"--silent\"]",
+    "replace": "[\"build\"]"
+  }},
+  {"id": "LL-352", "rule": 53, "sample": {
+    "path": "worker/src/index.ts",
+    "find": "  const titleEnCompletion = fillMissingTitleEnEntries(cappedEntries);\n  const finalEntries = titleEnCompletion.entries.map((entry) =>\n    normalizeKnownProductNames(entry)\n  );\n  if (titleEnCompletion.counts.totalUpdated > 0) {\n    console.log(\n      `[worker] completed titleEn derived=${titleEnCompletion.counts.fromSummaryEn}, corrected=${titleEnCompletion.counts.correctedDerivedTitles}`,\n    );\n  }",
+    "replace": "  const finalEntries = cappedEntries.map((entry) => normalizeKnownProductNames(entry));"
+  }},
+  {"id": "LL-356", "rule": 54, "sample": {
+    "path": "tests/quality-audit-cli.test.ts",
+    "find": "  }, 30_000);",
+    "replace": "  });"
+  }},
+  {"id": "LL-356", "rule": 55, "sample": {
+    "path": "tests/data-schema.test.ts",
+    "find": "  }, 15_000);",
+    "replace": "  });"
+  }},
+  {"id": "LL-356", "rule": 56, "sample": {
+    "path": "vitest.config.ts",
+    "find": "maxWorkers: 1,",
+    "replace": "maxWorkers: 1,\n    testTimeout: 30_000,"
+  }},
+  {"id": "LL-359", "rule": 57, "sample": {
+    "path": "playwright.config.ts",
+    "find": "timeout: 30_000,",
+    "replace": "timeout: 60_000,"
+  }},
+  {"id": "LL-363", "rule": 58, "sample": {
+    "path": "tests/e2e/article-share.spec.ts",
+    "append": "\ntest(\"mobile menu stays inside the viewport\", async ({ page }) => {\n  await page.setViewportSize({ width: 390, height: 844 });\n  await page.goto(\"/\", { waitUntil: \"domcontentloaded\" });\n  const box = await page.locator(\"#site-menu\").boundingBox();\n  expect(box).not.toBeNull();\n  expect(box!.right).toBeLessThanOrEqual(390);\n});\n"
+  }},
+  {"id": "LL-368", "rule": 59, "sample": {
+    "path": "web/src/pages/index.astro",
+    "find": "<time class=\"rank-time mono\" datetime={e.publishedAt} data-relative-time>{relativeTime(e.publishedAt, now)}</time>",
+    "replace": "<span class=\"rank-time mono\">{relativeTime(e.publishedAt, now)}</span>"
+  }},
+  {"id": "LL-368", "rule": 60, "sample": {
+    "path": "web/src/pages/archive/[month].astro",
+    "find": "        value: updatedLabel,\n        datetime: file.generatedAt,\n",
+    "replace": "        value: updatedLabel,\n"
+  }},
+  {"id": "LL-398", "rule": 61, "sample": {
+    "path": "web/src/components/CompactRow.astro",
+    "find": "  data-summary-state={summaryReady ? \"ready\" : \"pending\"}",
+    "replace": "  data-summary-state={summaryReady ? \"ready\" : \"pending\"}\n  aria-label={title}"
+  }},
+  {"id": "LL-398", "rule": 62, "sample": {
+    "path": "web/src/pages/index.astro",
+    "find": "class=\"rank-content-link\"",
+    "replace": "class=\"rank-content-link\"\n                    aria-label={e.titleJa || e.title}"
+  }},
+  {"id": "LL-403", "rule": 63, "sample": {
+    "path": "scripts/git-hooks/pre-push",
+    "find": "! grep -qE '^(web/|data/index\\.json|tests/e2e/|playwright\\.config\\.)' <<<\"$CHANGED\"",
+    "replace": "! printf '%s\\n' \"$CHANGED\" | grep -qE '^(web/|data/index\\.json|tests/e2e/|playwright\\.config\\.)'"
+  }},
+  {"id": "LL-403", "rule": 64, "sample": {
+    "path": "scripts/git-hooks/pre-push",
+    "find": "worker_diff_status=0\ngit diff --quiet \"$range\" -- worker/ || worker_diff_status=$?\nif [ \"$worker_diff_status\" -eq 0 ]; then\n  echo \"[pre-push] worker/ に差分なし → wrangler deploy はスキップ\"\n  exit 0\nelif [ \"$worker_diff_status\" -ne 1 ]; then\n  echo \"[pre-push] ERR: worker/ 差分確認に失敗しました (git diff --quiet の exit code=$worker_diff_status, range=$range)\"\n  echo \"[pre-push] ERR: range や repository の状態を確認して再実行してください。push を中断します\"\n  exit 1\nfi",
+    "replace": "if git diff --quiet \"$range\" -- worker/; then\n  echo \"[pre-push] worker/ に差分なし → wrangler deploy はスキップ\"\n  exit 0\nfi"
+  }},
+  {"id": "LL-408", "rule": 65, "sample": {
+    "path": "tests/worker-range-diff.test.ts",
+    "append": "import { spawnSync } from \"node:child_process\";\nimport { mkdirSync, mkdtempSync, rmSync, writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { afterEach, beforeEach, describe, expect, it } from \"vitest\";\n\nlet repo = \"\";\n\nbeforeEach(() => {\n  repo = mkdtempSync(join(tmpdir(), \"worker-range-\"));\n  spawnSync(\"git\", [\"init\", \"-q\"], { cwd: repo });\n  spawnSync(\"git\", [\"config\", \"user.email\", \"test@example.com\"], { cwd: repo });\n  spawnSync(\"git\", [\"config\", \"user.name\", \"test\"], { cwd: repo });\n  mkdirSync(join(repo, \"worker\"));\n  writeFileSync(join(repo, \"worker/index.ts\"), \"export {};\\n\");\n  spawnSync(\"git\", [\"add\", \".\"], { cwd: repo });\n  spawnSync(\"git\", [\"commit\", \"-qm\", \"init\"], { cwd: repo });\n});\n\nafterEach(() => rmSync(repo, { recursive: true, force: true }));\n\ndescribe(\"worker range diff\", () => {\n  it(\"reports a changed worker file\", () => {\n    writeFileSync(join(repo, \"worker/index.ts\"), \"export const a = 1;\\n\");\n    const result = spawnSync(\"git\", [\"diff\", \"--name-only\", \"--\", \"worker/\"], {\n      cwd: repo,\n      encoding: \"utf8\",\n    });\n    expect(result.stdout.trim()).toBe(\"worker/index.ts\");\n  });\n});\n"
+  }},
+  {"id": "LL-415", "rule": 66, "sample": {
+    "path": "web/src/styles/hybrid.css",
+    "append": "\n/* Skip rendering work for cards far below the fold. */\n.timeline-section article.card:nth-of-type(n + 7) {\n  content-visibility: auto;\n  contain-intrinsic-size: auto 420px;\n}\n"
+  }},
+  {"id": "LL-415", "rule": 67, "sample": {
+    "path": "web/src/layouts/Portal.astro",
+    "find": "{noindex && <meta name=\"robots\" content=\"noindex, follow\" />}",
+    "replace": "{noindex && <meta name=\"robots\" content=\"noindex, follow\" />}\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin />\n    <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;700&display=swap\" />"
+  }},
+  {"id": "LL-415", "rule": 68, "sample": {
+    "path": "web/src/styles/portal.css",
+    "find": "font: 14.5px/1.55 Arial, \"Hiragino Sans\", \"Yu Gothic UI\", \"Meiryo\", system-ui, sans-serif;",
+    "replace": "font: 14.5px/1.55 system-ui, -apple-system, \"Segoe UI\", \"Hiragino Sans\", \"Yu Gothic UI\", sans-serif;"
+  }},
+  {"id": "LL-421", "rule": 69, "sample": {
+    "path": "tests/e2e/article-reading.spec.ts",
+    "append": "\ntest(\"article page does not insert late banners above the title\", async ({ page }) => {\n  await page.addInitScript(() => {\n    const inserted: string[] = [];\n    (window as unknown as { insertedNodes: string[] }).insertedNodes = inserted;\n    const seen = new MutationObserver((records) => {\n      for (const record of records) {\n        for (const node of record.addedNodes) {\n          if (node instanceof HTMLElement && node.matches(\".late-banner\")) inserted.push(node.className);\n        }\n      }\n    });\n    seen.observe(document.documentElement, { childList: true, subtree: true });\n  });\n  await page.goto(\"/\", { waitUntil: \"load\" });\n  const nodes = await page.evaluate(\n    () => (window as unknown as { insertedNodes: string[] }).insertedNodes,\n  );\n  expect(nodes).toEqual([]);\n});\n"
+  }},
+  {"id": "LL-428", "rule": 70, "sample": {
+    "path": "tests/e2e/lead-click.spec.ts",
+    "find": "import { expect, test } from \"./hermetic-test.ts\";",
+    "replace": "import { expect, test } from \"./hermetic-test.ts\";\nimport { STATS } from \"../../web/src/lib/stats.ts\";"
+  }},
+  {"id": "LL-431", "rule": 71, "sample": {
+    "path": "web/src/pages/index.astro",
+    "find": "href={MAJOR_RSS_FEED.href}",
+    "replace": "href=\"/rss.xml?lane=major\""
+  }},
+  {"id": "LL-431", "rule": 72, "sample": {
+    "path": "web/src/pages/latest.json.ts",
+    "append": "import type { APIRoute } from \"astro\";\nimport { PUBLISHABLE_ENTRIES } from \"../lib/data.ts\";\n\nexport const GET: APIRoute = ({ url }) => {\n  const limit = Number(url.searchParams.get(\"limit\") ?? \"20\");\n  const items = PUBLISHABLE_ENTRIES.slice(0, limit).map((entry) => ({\n    id: entry.id,\n    title: entry.titleJa || entry.title,\n    url: entry.url,\n    publishedAt: entry.publishedAt,\n  }));\n  return new Response(JSON.stringify({ items }), {\n    headers: { \"content-type\": \"application/json; charset=utf-8\" },\n  });\n};\n"
+  }},
+  {"id": "LL-464", "rule": 73, "sample": {
+    "path": "scripts/decision-journey.ts",
+    "find": "    .evaluate((node) => {\n      const clone = node.cloneNode(true) as HTMLElement;\n      clone\n        .querySelectorAll(\n          \".language-fallback-badge, [data-external-link-hint]\",\n        )\n        .forEach((element) => element.remove());\n      return clone.textContent?.replace(/\\s+/gu, \" \").trim() ?? \"\";\n    });",
+    "replace": "    .innerText();"
+  }},
+  {"id": "LL-478", "rule": 74, "sample": {
+    "path": "tests/e2e/publisher.spec.ts",
+    "append": "\ntest(\"the first timeline card can be shared\", async ({ page }) => {\n  await page.goto(\"/\", { waitUntil: \"domcontentloaded\" });\n  const firstCard = page.locator(\"main article.card\").first();\n  await firstCard.locator(\"[data-article-share]\").click();\n  await expect(firstCard).toBeVisible();\n});\n"
+  }},
+  {"id": "LL-480", "rule": 75, "sample": {
+    "path": "tests/e2e/article-share.spec.ts",
+    "find": "'main article.card:visible[data-detail-destination=\"internal\"] [data-article-share][data-share-target=\"detail\"]',",
+    "replace": "\"main article.card:visible [data-article-share]\","
+  }},
+  {"id": "LL-496", "rule": 76, "sample": {
+    "path": "web/src/lib/bodies.ts",
+    "find": "import.meta.glob<string>(\"../../../data/bodies-*.json\", {\n  eager: true,\n  query: \"?raw\",\n  import: \"default\",\n});",
+    "replace": "import.meta.glob<Record<string, unknown>>(\"../../../data/bodies-*.json\", {\n  eager: true,\n  import: \"default\",\n});"
+  }},
+  {"id": "LL-496", "rule": 77, "sample": {
+    "path": "web/src/lib/bodies.ts",
+    "find": "assertBodyStorageMode(BODIES_STORAGE_MODE, index.health);\n",
+    "replace": ""
+  }},
+  {"id": "LL-497", "rule": 78, "sample": {
+    "path": "tests/web-related-bodies.test.ts",
+    "append": "import { describe, expect, it, vi } from \"vitest\";\n\nvi.mock(\"../data/bodies.json\", () => ({\n  default: {\n    generatedAt: \"2026-12-01T00:00:00.000Z\",\n    count: 1,\n    bodies: {\n      a1: { bodyJa: \"本文のテストデータです。\", bodyEn: \"Body fixture text.\" },\n    },\n  },\n}));\n\ndescribe(\"related bodies\", () => {\n  it(\"reads the stored body by entry id\", async () => {\n    const { BODIES } = await import(\"../web/src/lib/bodies.ts\");\n    expect(BODIES.a1?.bodyEn).toBe(\"Body fixture text.\");\n  });\n});\n"
+  }}
+]

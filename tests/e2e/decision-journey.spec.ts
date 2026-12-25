@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, serveExternalImagesLocally, test } from "./hermetic-test.ts";
 import {
   DECISION_JOURNEY_STEPS,
   DECISION_JOURNEY_VIEWPORTS,
@@ -19,7 +19,7 @@ test("local synthetic decision journey completes on desktop and mobile", async (
 
   for (const viewport of DECISION_JOURNEY_VIEWPORTS) {
     runs.push(
-      await measureDecisionJourneyViewport(browser, baseURL!, viewport),
+      await measureDecisionJourneyViewport(browser, baseURL!, viewport, serveExternalImagesLocally),
     );
   }
 

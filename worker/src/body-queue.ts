@@ -8,10 +8,11 @@
  * (b) does NOT yet have a real body in data/bodies.json.
  *
  * Selection mirrors the summary queue's fairness model (LL-076/LL-101):
- *   - reserve part of the cap for the NEWEST eligible entries (fresh articles
- *     get a body within an hour or two), then
- *   - fill the rest with a cap-sized round-robin window over the backlog so
- *     nothing starves.
+ *   - reserve part of the cap for the NEWEST eligible entries, then
+ *   - fill the rest with a cap-sized round-robin window over the backlog.
+ * More is looked up this way than one run may send (bodyEnqueueAllowance, five
+ * bodies at most in production). The misses go out in this order, so older
+ * articles wait for as long as about five new ones arrive every hour.
  *
  * Cloudflare-type-free so it can be unit-tested directly.
  */
@@ -158,8 +159,8 @@ export function selectBodyJobBatch(
     jobs.push(bodyJobForEntry(entry, opts.publisherContractFingerprint));
   };
 
-  // Reserve half the cap for the newest eligible entries so fresh articles get a
-  // body quickly, then round-robin the rest so the backlog drains fairly.
+  // Reserve half the cap for the newest eligible entries, so that fresh articles
+  // come first, then fill it with a round-robin window over the rest.
   const recentSlots = Math.floor(safeCap / 2);
   if (recentSlots > 0) {
     const byNewest = [...eligible].sort((a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt));
@@ -182,18 +183,34 @@ export function selectBodyJobBatch(
 }
 
 /**
- * Summary and body consumers share the same KV write quota. Summary jobs keep
- * priority, while body jobs may use the unused part of the per-run allowance.
+ * What one body job costs, in summary jobs. It makes three model calls (JA, EN,
+ * chat) with longer answers. Estimated from the character counts of the prompts
+ * and published text of 458 bodies (2026-12-25): 5.3 on average, 5.8 at p90, 6.6
+ * at most. Thinking tokens are not in it, because nothing records them.
+ */
+const BODY_JOB_COST_IN_SUMMARY_JOBS = 6;
+
+/**
+ * Summary and body jobs share one per-run allowance, counted in summary jobs.
+ * Summary jobs keep priority and body jobs may use the unused part, so by the
+ * estimate above a run with bodies costs no more than one full of summaries. The
+ * KV write quota both consumers share (one write per job) stays covered too.
+ * `summaryCooling` counts summary jobs that the retry cooldown kept out of the
+ * Queue. They keep their slots, so that a skipped summary does not buy a body
+ * instead.
  */
 export function bodyEnqueueAllowance(
   totalCap: number,
   summaryEnqueued: number,
   configuredBodyCap: number,
+  summaryCooling = 0,
 ): number {
   const safeTotal = Math.max(0, Math.floor(totalCap));
-  const safeSummary = Math.max(0, Math.floor(summaryEnqueued));
+  const safeSummary =
+    Math.max(0, Math.floor(summaryEnqueued)) + Math.max(0, Math.floor(summaryCooling));
   const safeBody = Math.max(0, Math.floor(configuredBodyCap));
-  return Math.min(safeBody, Math.max(0, safeTotal - safeSummary));
+  const unused = Math.max(0, safeTotal - safeSummary);
+  return Math.min(safeBody, Math.floor(unused / BODY_JOB_COST_IN_SUMMARY_JOBS));
 }
 
 export interface BodyBoundExcerptPriorityOpts extends BodyPipelineSelectionOpts {

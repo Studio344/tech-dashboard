@@ -16,9 +16,9 @@ When summarizing, include:
 | 📌 項目 | 内容 |
 |---|---|
 | 🏥 Worker run | lastRunAt, batch, sourcesOk/sourcesAttempted |
-| 📝 Summary backlog | fallbackTotal, fallbackPercent, queueMode, enqueueCandidates |
-| 🧠 Summarizer | queue cap, KV lookup cap, timeout/model assumptions |
-| ⚠️ Risks | stale worker, queue missing binding, KV daily write cap, subrequest cap |
+| 📝 Summary backlog | summaryQueueBacklog, fallbackTotal, fallbackPercent, queueMode, enqueueCandidates |
+| 🧠 Summarizer | queue cap, kvLookupCount / kvLookupCap, timeout/model assumptions |
+| ⚠️ Risks | stale worker, queue missing binding, KV daily write cap, KV lookups stopped at the cap (finished summaries stay unread) |
 
 Rules:
 

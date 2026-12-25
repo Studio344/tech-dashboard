@@ -11,6 +11,9 @@ import {
   type PublisherCommitFile,
   type PublisherEnv,
 } from "../worker/src/index.ts";
+import { cacheKeyForUrl, type CacheEntry } from "../worker/src/kv-cache.ts";
+import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
+import { runPublisherCli } from "../scripts/run-publisher.ts";
 import { listSources } from "../harness/registry.ts";
 import { BODY_SHARD_PATHS, serializeBodyShards } from "../web/src/lib/body-shards.ts";
 import { bodyShardDigests } from "../web/src/lib/body-shard-integrity.ts";
@@ -173,7 +176,7 @@ interface Heartbeat {
   [key: string]: unknown;
 }
 
-function createMain() {
+function createMain(envOverrides: Partial<PublisherEnv> = {}) {
   const emptyBodies = { generatedAt: new Date(T0 - 10 * HOUR).toISOString(), count: 0, bodies: {} };
   const shardFiles = serializeBodyShards(emptyBodies);
   const files = new Map<string, string>(shardFiles.map(({ path, content }) => [path, content]));
@@ -196,6 +199,7 @@ function createMain() {
     sinkCalls: [] as Array<{ paths: string[]; parentSha: string }>,
     summaryJobs: [] as string[][],
     heartbeats: [] as Heartbeat[],
+    kv: new Map<string, unknown>(),
   };
   const sha = () => String(state.head).padStart(40, "0");
 
@@ -246,7 +250,7 @@ function createMain() {
     GITHUB_REPO: "tech-dashboard",
     GITHUB_BRANCH: "main",
     SUMMARY_CACHE: {
-      get: async () => null,
+      get: async (key: string) => state.kv.get(key) ?? null,
       put: async (key: string, value: string) => {
         if (key === "heartbeat.v1") state.heartbeats.push(JSON.parse(value) as Heartbeat);
       },
@@ -262,6 +266,7 @@ function createMain() {
     } as PublisherEnv["SUMMARY_QUEUE"],
     OG_BUDGET_PER_RUN: "0",
     ARTICLE_FETCH_CAP: "0",
+    ...envOverrides,
   };
 
   const commitFiles = async (
@@ -290,15 +295,27 @@ function createMain() {
 
   const index = () => JSON.parse(state.files.get("data/index.json")!) as {
     generatedAt: string;
-    health: { lastRunAt: string; batchIndex: number; sourcesAttempted: number };
-    entries: Array<{ url: string; sourceId: string }>;
+    health: { lastRunAt: string; batchIndex: number; sourcesAttempted: number; summaryQueueBacklog: number };
+    entries: Array<{ url: string; sourceId: string; summaryJa: string }>;
   };
   const urls = () => index().entries.map(({ url }) => url).sort();
-  return { state, runAt, index, urls };
+  return { state, runAt, index, urls, env };
 }
 
 const item = (slug: string, offsetMs: number): FeedItem => ({ slug, publishedMs: T0 + offsetMs });
 const urlOf = (slug: string) => `https://openai.com/news/${slug}/`;
+/** A summary in KV that the publisher merges. */
+const storedSummary = (slug: string) => ({
+  titleJa: `開発者向け${slug}の発表`,
+  summaryJa: "開発者がAPIでエージェントを作るための新しいリリースで、移行手順も示された。",
+  summaryEn: "A new API release helps teams build agents and explains how to migrate.",
+  bodyJa: "",
+  bodyEn: "",
+  importance: 2,
+  extraTags: [],
+  model: "claude-sonnet-5-5",
+  cachedAt: new Date(T0).toISOString(),
+});
 
 describe("Publisher runs space their data commits on main", () => {
   let main: ReturnType<typeof createMain>;
@@ -343,6 +360,121 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.state.heartbeats.length).toBeGreaterThan(heartbeatsBefore);
     expect(finalHeartbeat.status).toBe("checked");
     expect(finalHeartbeat.changed).toBe(false);
+  });
+
+  it("keeps every recently failed summary out of the Queue, not only the latest one", async () => {
+    main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
+    const failure = (slug: string, agoMs: number) => ({
+      url: urlOf(slug),
+      status: "rejected",
+      at: new Date(T0 + HOUR - agoMs).toISOString(),
+    });
+    main.state.kv.set("summarizer.issue.v1", {
+      ...failure("beta", 5 * MINUTE),
+      recentFailures: [failure("beta", 5 * MINUTE), failure("alpha", 20 * MINUTE)],
+    });
+    const jobsBefore = main.state.summaryJobs.length;
+
+    await main.runAt(HOUR);
+
+    expect(main.state.summaryJobs.slice(jobsBefore).flat()).toEqual([urlOf("gamma")]);
+    const health = main.state.heartbeats.at(-1)!;
+    expect(health.summaryQueueCooldownCount).toBe(2);
+    expect(health.summaryQueueBacklog).toBe(1);
+
+    // The cooldown ends two hours after each failure.
+    await main.runAt(3 * HOUR + MINUTE);
+    expect(main.state.summaryJobs.at(-1)).toEqual(
+      expect.arrayContaining([urlOf("alpha"), urlOf("beta"), urlOf("gamma")]),
+    );
+  });
+
+  it("does not hand the Queue slots of cooling summaries to the body lane", async () => {
+    Object.assign(main.env, {
+      ENABLE_BODY_QUEUE: "1",
+      BODY_QUEUE: { sendBatch: async () => {} },
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: "14",
+      BODY_ENQUEUE_MAX_NEW: "4",
+    });
+    main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
+    const at = new Date(T0 + 55 * MINUTE).toISOString();
+    main.state.kv.set("summarizer.issue.v1", {
+      recentFailures: ["alpha", "beta"].map((slug) => ({ url: urlOf(slug), status: "rejected", at })),
+    });
+    await main.runAt(HOUR);
+    // Of 14 slots one sends "gamma" and two stay reserved. The other 11 pay for
+    // one body at six slots each; without the reserve, 13 would pay for two.
+    expect(main.state.heartbeats.at(-1)!.bodyEnqueueCap).toBe(1);
+  });
+
+  // A body costs six slots. With these totals, slots that the cooldown sets free
+  // by mistake pay for a second body.
+  it.each([
+    { name: "the other summaries are stored", total: "15", stored: ["beta", "alpha"] },
+    { name: "the cooling ones were stored after all", total: "14", stored: ["epsilon", "delta", "gamma"] },
+    { name: "every summary is stored", total: "14", stored: ["epsilon", "delta", "gamma", "beta", "alpha"] },
+  ])("opens as many body slots with a cooldown as without one when $name", async ({ total, stored }) => {
+    Object.assign(main.env, {
+      ENABLE_BODY_QUEUE: "1",
+      BODY_QUEUE: { sendBatch: async () => {} },
+      KV_LOOKUP_CAP: "2",
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: total,
+      BODY_ENQUEUE_MAX_NEW: "9",
+    });
+    const failed = ["epsilon", "delta", "gamma"];
+    main.state.feed = [
+      ...failed.map((slug, i) => item(slug, (54 - i) * MINUTE)),
+      item("beta", 50 * MINUTE),
+      item("alpha", -30 * MINUTE),
+    ];
+    for (const slug of stored) {
+      main.state.kv.set(await cacheKeyForUrl(urlOf(slug)), storedSummary(slug));
+    }
+    const bodySlots = async () => {
+      await main.runAt(HOUR);
+      return main.state.heartbeats.at(-1)!.bodyEnqueueCap;
+    };
+    const withoutCooldown = await bodySlots();
+    expect(withoutCooldown).toBeGreaterThan(0);
+    const at = new Date(T0 + 55 * MINUTE).toISOString();
+    main.state.kv.set("summarizer.issue.v1", {
+      recentFailures: failed.map((slug) => ({ url: urlOf(slug), status: "rejected", at })),
+    });
+    expect(await bodySlots()).toBe(withoutCooldown);
+  });
+
+  it("still enqueues when the failure marker cannot be read", async () => {
+    const cache = main.env.SUMMARY_CACHE as unknown as { get(key: string): Promise<unknown> };
+    const read = cache.get;
+    cache.get = async (key) => {
+      if (key === "summarizer.issue.v1") throw new Error("KV GET failed");
+      return read(key);
+    };
+    const jobsBefore = main.state.summaryJobs.length;
+    await main.runAt(HOUR);
+    expect(main.state.summaryJobs.slice(jobsBefore).flat()).toContain(urlOf("alpha"));
+  });
+
+  it("merges stored summaries at once while their URLs are still marked as failed, also outside the lookup window", async () => {
+    const slugs = ["delta", "gamma", "beta", "alpha"];
+    main.env.KV_LOOKUP_CAP = "1";
+    main.state.feed = slugs.map((slug, i) => item(slug, -(30 + i) * MINUTE));
+    const at = new Date(T0 + 170 * MINUTE).toISOString();
+    main.state.kv.set("summarizer.issue.v1", {
+      recentFailures: slugs.map((slug) => ({ url: urlOf(slug), status: "retry", at })),
+    });
+    for (const slug of slugs) {
+      main.state.kv.set(await cacheKeyForUrl(urlOf(slug)), storedSummary(slug));
+    }
+
+    const result = await main.runAt(3 * HOUR);
+
+    expect(result.changed).toBe(true);
+    expect(main.urls()).toEqual(slugs.map(urlOf).sort());
+    for (const entry of main.index().entries) {
+      expect(entry).toMatchObject({ summaryEn: storedSummary("alpha").summaryEn });
+    }
+    expect(main.state.heartbeats.at(-1)!.summaryQueueCooldownCount).toBe(0);
   });
 
   it("commits the deferred entry on the next eligible run even though its batch is no longer the natural one", async () => {
@@ -423,5 +555,173 @@ describe("Publisher runs space their data commits on main", () => {
     expect(health.sourcesAttempted).toBe(
       [1, 2, 3].reduce((total, hours) => total + perBatch(sourceBatchIndexAt(T0 + hours * HOUR)), 0),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// LL-508: summary jobs go out every hour, but only a committing run keeps the
+// summaries it reads back from KV. On 2026-12-24 each run read back 35 at most,
+// so the finished ones piled up unread and their jobs were sent again.
+// ---------------------------------------------------------------------------
+
+const SUMMARY_JOBS_PER_RUN = 35;
+const FINISHED_SUMMARY = {
+  titleJa: "開発者向けの変更点のお知らせ",
+  summaryJa: "エージェント開発者に影響する変更点と、既存アプリの移行で確認すべき事項を整理した告知です。",
+  summaryEn: "An overview of what changes for people who build agents and what to verify before upgrading.",
+};
+
+/** The caps scripts/run-publisher.ts hands to the harness in production. */
+async function productionCaps(): Promise<Partial<PublisherEnv>> {
+  let env: PublisherEnv | undefined;
+  await runPublisherCli(
+    ["--dry-run"],
+    {
+      GITHUB_ACTIONS: "true",
+      GITHUB_REF: "refs/heads/main",
+      GITHUB_REPOSITORY: "Studio344/tech-dashboard",
+      GITHUB_TOKEN: "test-token",
+    },
+    {
+      runHarness: async (publisherEnv: PublisherEnv) => {
+        env = publisherEnv;
+        return { changed: false, stats: {} };
+      },
+      verifyBridgeContract: async () => undefined,
+    },
+  );
+  const {
+    ENQUEUE_MAX_NEW, KV_LOOKUP_CAP, ENRICHMENT_ENQUEUE_MAX_TOTAL,
+    ENABLE_BODY_QUEUE, BODY_ENQUEUE_MAX_NEW, BODY_LOOKUP_CAP,
+  } = env!;
+  return {
+    ENQUEUE_MAX_NEW, KV_LOOKUP_CAP, ENRICHMENT_ENQUEUE_MAX_TOTAL,
+    ENABLE_BODY_QUEUE, BODY_ENQUEUE_MAX_NEW, BODY_LOOKUP_CAP,
+  };
+}
+
+describe("finished summaries reach main with the next data commit", () => {
+  const WORDS = ["amber", "birch", "cedar", "delta", "ember", "fjord", "grove", "heron", "iris", "jade"];
+  // More than one run may enqueue, within what one source may hold live.
+  const burst = Array.from({ length: 45 }, (_, i) =>
+    item(`${WORDS[i % 10]}-${WORDS[Math.floor(i / 10)]}-toolkit`, -(i + 1) * MINUTE));
+  let main: ReturnType<typeof createMain>;
+  let finished: Map<string, CacheEntry>;
+  let bodyJobsSent: number;
+
+  beforeEach(async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const caps = await productionCaps();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    finished = new Map();
+    bodyJobsSent = 0;
+    main = createMain({
+      ...caps,
+      SUMMARY_CACHE: {
+        get: async (key: string) => finished.get(key) ?? null,
+        put: async () => undefined,
+      } as PublisherEnv["SUMMARY_CACHE"],
+      BODY_QUEUE: {
+        sendBatch: async (messages: unknown[]) => { bodyJobsSent += messages.length; },
+      } as PublisherEnv["BODY_QUEUE"],
+    });
+    main.state.feed = burst;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  /** One Publisher run; the summarizer then finishes all of its jobs before the next run. */
+  async function runAndSummarize(offsetMs: number) {
+    const sentBefore = main.state.summaryJobs.length;
+    const bodyJobsBefore = bodyJobsSent;
+    const { changed } = await main.runAt(offsetMs);
+    const jobs = main.state.summaryJobs.slice(sentBefore).flat();
+    const keys = await Promise.all(jobs.map(cacheKeyForUrl));
+    const alreadyFinished = jobs.filter((_, i) => finished.has(keys[i]!));
+    for (const key of keys) {
+      finished.set(key, {
+        ...FINISHED_SUMMARY,
+        bodyJa: "",
+        bodyEn: "",
+        importance: 2,
+        extraTags: [],
+        model: "test-model",
+        cachedAt: new Date().toISOString(),
+        publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+      });
+    }
+    return { changed, jobs, alreadyFinished, bodyJobs: bodyJobsSent - bodyJobsBefore };
+  }
+
+  const mergedCount = () =>
+    main.index().entries.filter(({ summaryJa }) => summaryJa === FINISHED_SUMMARY.summaryJa).length;
+
+  it("looks up at least what the hourly jobs can finish between two commits", async () => {
+    const caps = await productionCaps();
+    const jobsPerRun = Number(caps.ENQUEUE_MAX_NEW);
+    const finishedBetweenCommits = jobsPerRun * (DATA_COMMIT_QUIET_INTERVAL_MS / HOUR);
+    // Entries without a summary share the window, up to where Worker Health fails.
+    const tolerableBacklog = 2 * jobsPerRun;
+    expect(Number(caps.KV_LOOKUP_CAP)).toBeGreaterThanOrEqual(finishedBetweenCommits + tolerableBacklog);
+  });
+
+  it("merges every summary finished since the last commit, not one lookup window of them", async () => {
+    const first = await runAndSummarize(0);
+    expect(first.changed).toBe(true);
+    expect(first.jobs).toHaveLength(SUMMARY_JOBS_PER_RUN);
+    // The fields Worker Health judges, written by the Publisher itself.
+    expect(main.index().health).toMatchObject({
+      summaryQueueBacklog: burst.length,
+      kvLookupCount: burst.length,
+      kvLookupCap: 300,
+    });
+
+    // Deferred: sends the rest of the jobs, but what it read back does not reach main.
+    expect((await runAndSummarize(HOUR)).changed).toBe(false);
+    expect(finished.size).toBe(burst.length);
+    expect(mergedCount()).toBe(0);
+
+    expect((await runAndSummarize(3 * HOUR)).changed).toBe(true);
+    expect(mergedCount()).toBe(burst.length);
+    expect(main.index().health.summaryQueueBacklog).toBe(0);
+  });
+
+  it("never sends a job for a summary that is already finished", async () => {
+    const jobsPerRun: number[] = [];
+    for (const hours of [0, 1, 2, 3, 4]) {
+      const { jobs, alreadyFinished } = await runAndSummarize(hours * HOUR);
+      expect(alreadyFinished).toEqual([]);
+      jobsPerRun.push(jobs.length);
+    }
+    expect(jobsPerRun).toEqual([SUMMARY_JOBS_PER_RUN, burst.length - SUMMARY_JOBS_PER_RUN, 0, 0, 0]);
+  });
+
+  it("spends at most 35 summary jobs' worth per run, a body counting as six", async () => {
+    const sent: Array<{ summaries: number; bodies: number }> = [];
+    for (const hours of [0, 1, 3]) {
+      const { jobs, bodyJobs } = await runAndSummarize(hours * HOUR);
+      sent.push({ summaries: jobs.length, bodies: bodyJobs });
+    }
+    expect(sent).toEqual([
+      { summaries: 35, bodies: 0 },
+      { summaries: 10, bodies: 4 },
+      { summaries: 0, bodies: 5 },
+    ]);
+  });
+
+  it("stops the run when a lookup fails, instead of sending the jobs again", async () => {
+    await runAndSummarize(0);
+    const batchesBefore = main.state.summaryJobs.length;
+    vi.spyOn(finished, "get").mockImplementation((key) => {
+      if (key.startsWith("s:")) throw new Error("bridge kv get failed: 503");
+      return undefined;
+    });
+    await expect(main.runAt(HOUR)).rejects.toThrow("bridge kv get failed: 503");
+    expect(main.state.summaryJobs).toHaveLength(batchesBefore);
   });
 });

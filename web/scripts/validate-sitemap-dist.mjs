@@ -18,6 +18,7 @@ const REDIRECT_MARKERS = [
  * redirect before the noindex check ever runs.
  */
 export const EXPECTED_NOINDEX_PATHS = [
+  "/digest/",
   "/sample/article/",
   "/search/",
 ];

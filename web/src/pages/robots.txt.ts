@@ -13,10 +13,13 @@ import { SITE_URL } from "../lib/site.ts";
  * fetch it to read that directive. robots.txt patterns are matched against
  * path + query string, so `/search?` and `/search/?` block only the query variants
  * and leave the bare route reachable. Longest match wins over `Allow: /`.
+ * `/en/search/` serves the same shell in English, so it gets the same rules.
  */
 export const ROBOTS_DISALLOWED_PATTERNS = [
   "/search?",
   "/search/?",
+  "/en/search?",
+  "/en/search/?",
 ] as const;
 
 export const GET: APIRoute = () =>

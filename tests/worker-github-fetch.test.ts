@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 
-import { fetchWithTimeout, ghFetch } from "../worker/src/index.ts";
+import {
+  GH_RAW_RETRY_DELAYS_MS,
+  fetchWithTimeout,
+  ghFetch,
+  ghGetFileRaw,
+} from "../worker/src/index.ts";
 
 // Build a fetch stand-in that replays a fixed sequence of actions. A number is
 // an HTTP status (a fresh Response is returned each call so the body is never
@@ -93,5 +98,81 @@ describe("fetchWithTimeout", () => {
     await expect(
       fetchWithTimeout("https://api.github.com/x", {}, 20, "gh slow", hanging),
     ).rejects.toThrow(/gh slow timeout after 20ms/);
+  });
+});
+
+describe("ghGetFileRaw (transient raw 503)", () => {
+  // 2026-12-25/26: Publisher runs 51727411793, 51947957011 and 51952110965
+  // failed on a raw.githubusercontent.com `503 Backend.max_conn` for an
+  // archive month / data/index.json and the next run succeeded. The old
+  // default (3 attempts, ~2.25s of backoff) did not span the burst.
+  const env = {
+    GH_TOKEN: "test-token",
+    GITHUB_OWNER: "owner",
+    GITHUB_REPO: "repo",
+    GITHUB_BRANCH: "main",
+  };
+
+  function stubRaw(actions: Array<{ status: number; body: string }>) {
+    let count = 0;
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(String(url));
+      const action = actions[Math.min(count++, actions.length - 1)];
+      return new Response(action.body, { status: action.status });
+    }) as unknown as typeof fetch;
+    const sleeps: number[] = [];
+    const backoffMs = (attempt: number) => {
+      const ms = GH_RAW_RETRY_DELAYS_MS[attempt - 1] ?? 0;
+      sleeps.push(ms);
+      return 0; // record the schedule, do not actually wait
+    };
+    return { urls, sleeps, count: () => count, options: { fetchImpl, backoffMs } };
+  }
+
+  const backendMaxConn = { status: 503, body: "Backend.max_conn" };
+
+  it("recovers when Backend.max_conn 503s are followed by a 200", async () => {
+    const stub = stubRaw([
+      backendMaxConn,
+      backendMaxConn,
+      backendMaxConn,
+      { status: 200, body: '{"count":1}\n' },
+    ]);
+    await expect(
+      ghGetFileRaw(env, "data/index.json", "captured-sha", stub.options),
+    ).resolves.toEqual({ content: '{"count":1}\n' });
+    // The fourth attempt is beyond the old 3-attempt default.
+    expect(stub.count()).toBe(4);
+    expect(stub.sleeps).toEqual([...GH_RAW_RETRY_DELAYS_MS.slice(0, 3)]);
+    expect(stub.urls).toEqual(
+      Array(4).fill(
+        "https://raw.githubusercontent.com/owner/repo/captured-sha/data/index.json",
+      ),
+    );
+  });
+
+  it("still throws when the 503 persists through every retry", async () => {
+    const stub = stubRaw([backendMaxConn]);
+    await expect(
+      ghGetFileRaw(env, "data/archive/2024-06.json", "captured-sha", stub.options),
+    ).rejects.toThrow("gh raw data/archive/2024-06.json 503: Backend.max_conn");
+    expect(stub.count()).toBe(GH_RAW_RETRY_DELAYS_MS.length + 1);
+    expect(stub.sleeps).toEqual([...GH_RAW_RETRY_DELAYS_MS]);
+  });
+
+  it("does not retry a 404 (absent baseline file)", async () => {
+    const stub = stubRaw([{ status: 404, body: "404: Not Found" }]);
+    await expect(
+      ghGetFileRaw(env, "data/bodies.json", "captured-sha", stub.options),
+    ).resolves.toBeNull();
+    expect(stub.count()).toBe(1);
+    expect(stub.sleeps).toEqual([]);
+  });
+
+  it("keeps the default retry budget well under a minute", () => {
+    const totalDelay = GH_RAW_RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0);
+    expect(GH_RAW_RETRY_DELAYS_MS.length).toBeGreaterThanOrEqual(3);
+    expect(totalDelay).toBeLessThan(60_000);
   });
 });

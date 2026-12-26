@@ -1,13 +1,22 @@
 #!/usr/bin/env node
 
 // Recurring, immediate, fail-closed production health check (R-027). This
-// script intentionally does NOT retry or wait out Cloudflare's edge
-// propagation delay: `validateBridge()` below must report a mismatch as soon
-// as it sees one, because it runs on a schedule long after any deploy has
-// had time to settle (worker-health.yml). For the short window right after
-// an explicit `wrangler deploy`, where the propagation delay is expected and
-// should not be mistaken for a bad bundle, use the separate bounded-polling
-// tool instead: `scripts/verify-worker-deploy.mjs` (LL-407).
+// script intentionally does NOT wait out Cloudflare's edge propagation
+// delay: `validateBridge()` below must report a mismatch as soon as it sees
+// one, because it runs on a schedule long after any deploy has had time to
+// settle (worker-health.yml). For the short window right after an explicit
+// `wrangler deploy`, where the propagation delay is expected and should not
+// be mistaken for a bad bundle, use the separate bounded-polling tool
+// instead: `scripts/verify-worker-deploy.mjs` (LL-407).
+//
+// The one bounded exception is transport-level transience: an HTTP
+// 502/503/504 (e.g. raw.githubusercontent.com answering a non-JSON
+// `503 Backend.max_conn`, observed 2026-12-26 in runs 51850910399,
+// 51923560947 and 51958087962 while every other check returned 200) is
+// retried a few times over well under a minute. Only the final response is
+// judged, by exactly the same validation as before, so a persistent 503
+// still fails and a 200 with a wrong body (fingerprint mismatch, stale
+// data, ...) is never retried or softened.
 
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -18,6 +27,11 @@ const DEFAULT_DATA_WARN_AGE_MINUTES = 360;
 const DEFAULT_DATA_MAX_AGE_MINUTES = 24 * 60;
 const DEFAULT_PUBLIC_DEPLOY_WAIT_MS = 0;
 const DEFAULT_PUBLIC_DEPLOY_POLL_MS = 15_000;
+// Bounded retry for transient gateway statuses only (see header). Delays
+// between attempts; with the per-attempt timeout the worst case stays
+// under a minute per endpoint, and the final response is judged as-is.
+export const TRANSIENT_RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
+const TRANSIENT_HTTP_STATUSES = new Set([502, 503, 504]);
 // GitHub's branch=main runs query has returned stale results. Fetch a bounded
 // unfiltered page; isPublishingRun() checks head_branch locally.
 export const DEFAULT_PUBLISHER_RUNS_URL =
@@ -80,7 +94,11 @@ const publicDeployPollMs = Math.max(
   Number(process.env.PUBLIC_DEPLOY_POLL_MS ?? DEFAULT_PUBLIC_DEPLOY_POLL_MS),
 );
 
-async function fetchJson(name, url, options = {}) {
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchJsonOnce(name, url, options, fetchImpl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -91,7 +109,7 @@ async function fetchJson(name, url, options = {}) {
       headers.set("authorization", `Bearer ${options.githubToken}`);
       headers.set("x-github-api-version", "2022-11-28");
     }
-    const response = await fetch(url, {
+    const response = await fetchImpl(url, {
       signal: controller.signal,
       headers,
     });
@@ -100,12 +118,59 @@ async function fetchJson(name, url, options = {}) {
     try {
       body = JSON.parse(text);
     } catch {
-      throw new Error(`${name} returned non-JSON response: ${text.slice(0, 200)}`);
+      // Keep the status and the raw body on the error so the retry wrapper
+      // can tell a transient gateway page from a genuinely broken payload,
+      // and so the final failure message names the HTTP status.
+      const error = new Error(
+        `${name} returned HTTP ${response.status} non-JSON response: ${text.slice(0, 200)}`,
+      );
+      error.status = response.status;
+      throw error;
     }
     return { response, body };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Fetch JSON, retrying only transient gateway statuses (502/503/504),
+ * whether the error page is JSON or not. Every other outcome - success,
+ * a 4xx, a non-JSON 200, a network error, a timeout - is returned or
+ * thrown from the first attempt exactly as before, and a transient status
+ * that persists through every retry is judged from the final response, so
+ * this never turns a real failure into a pass. `fetchImpl`/`sleepImpl`/
+ * `retryDelaysMs` are injectable for tests.
+ */
+export async function fetchJsonWithRetry(name, url, options = {}, deps = {}) {
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const sleepImpl = deps.sleepImpl ?? delay;
+  const retryDelaysMs = deps.retryDelaysMs ?? TRANSIENT_RETRY_DELAYS_MS;
+  for (let attempt = 0; ; attempt += 1) {
+    const isLastAttempt = attempt >= retryDelaysMs.length;
+    try {
+      const result = await fetchJsonOnce(name, url, options, fetchImpl);
+      if (isLastAttempt || !TRANSIENT_HTTP_STATUSES.has(result.response.status)) {
+        return result;
+      }
+      console.warn(
+        `[${name}] http=${result.response.status} transient, retrying in ${retryDelaysMs[attempt]}ms (attempt ${attempt + 2}/${retryDelaysMs.length + 1})`,
+      );
+    } catch (error) {
+      if (isLastAttempt || !TRANSIENT_HTTP_STATUSES.has(error?.status)) {
+        throw error;
+      }
+      console.warn(
+        `[${name}] http=${error.status} transient, retrying in ${retryDelaysMs[attempt]}ms (attempt ${attempt + 2}/${retryDelaysMs.length + 1})`,
+      );
+    }
+    await sleepImpl(retryDelaysMs[attempt]);
+  }
+}
+
+async function fetchJson(name, url, options = {}) {
+  const { retryDelaysMs, ...fetchOptions } = options;
+  return fetchJsonWithRetry(name, url, fetchOptions, { retryDelaysMs });
 }
 
 function requireCondition(errors, condition, message) {
@@ -334,17 +399,15 @@ export function validatePublicDeployment(indexBody, metricsBody) {
   return { errors, warnings: [] };
 }
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function waitForPublicDeployment(indexBody) {
   const deadline = Date.now() + publicDeployWaitMs;
   let lastErrors = ["public deployment was not checked"];
   let lastStatus = null;
   do {
     try {
-      const { response, body } = await fetchJson("public-deploy", endpoints.metrics);
+      const { response, body } = await fetchJson("public-deploy", endpoints.metrics, {
+        retryDelaysMs: publicDeployWaitMs > 0 ? [] : undefined,
+      });
       lastStatus = response.status;
       const result = validatePublicDeployment(indexBody, body);
       lastErrors = [

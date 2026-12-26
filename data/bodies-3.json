@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-26T04:01:10.123Z",
-  "count": 395,
+  "generatedAt": "2026-12-26T07:00:56.856Z",
+  "count": 396,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -876,44 +876,6 @@
         }
       ]
     },
-    "583d515bfa1cfd59": {
-      "bodyJa": "Anthropic の CLI 向けコーディング支援ツール「Claude Code」の v2.1.216 から v2.1.217 にかけて、サブエージェントの同時起動数に上限を設ける変更が加えられた。エージェント型ワークフローにおけるリソースの無制限な消費を防ぎ、タスク全体の安定性を高める狙いがあると見られる。\n\nClaude Code は、コマンドラインから Claude モデルを利用してコード生成やリファクタリング、デバッグなどを対話的に進められるツールだ。近年注目を集める「エージェント型 AI」の一形態で、単一のタスクを複数の小さなサブタスクに分解し、それぞれを担う「サブエージェント」を並列に走らせることで、複雑な作業を効率化できる。\n\n今回の変更点は、このサブエージェントが同時に起動できる数に明示的な上限（キャップ）を設けたことにある。従来は理論上、エージェントがさらに別のエージェントを次々と生成し、状況によっては際限なく増殖する可能性があった。こうした挙動は API 呼び出しの急増やトークン消費の膨張、ローカルマシンのメモリやプロセス枯渇につながりかねず、コスト面・安定性面の双方でリスクとなり得ていた。\n\n上限の導入により、暴走的なリソース消費を抑え、長時間実行されるタスクでも予測可能な動作を担保しやすくなる。特に CI 環境や自動化パイプラインなど、人間の監視が薄い場面での安全策として意味を持つと考えられる。\n\n同様の課題は、他のエージェント型フレームワークでも共通して議論されてきた。OpenAI の Codex 系ツールや AutoGPT、LangChain ベースのマルチエージェント構成などでも、再帰的なタスク生成の制御は重要なテーマとなっている。エージェントが自律的に行動する範囲を広げるほど、ガードレールとなる制約設計の重要性が増すためだ。\n\n今回の更新はマイナーバージョンの差分であり、大規模な機能追加というより運用上の堅牢化に位置づけられる。ただし、エージェント型開発を本番運用へ近づけるうえでは着実な一歩と言える。利用者は変更ログを確認し、並列度に依存したワークフローがある場合は挙動の変化に留意したい。",
-      "bodyEn": "Claude Code, Anthropic's terminal-based coding assistant, has received a pair of incremental updates, versions 2.1.216 through 2.1.217, that place a ceiling on how many sub-agents can be spawned at once. The change is small in scope but meaningful for anyone running complex, long-lived agentic workflows, because it directly targets one of the more common failure modes in autonomous coding tools: unbounded resource consumption caused by agents that keep launching more agents.\n\nSub-agents are a core part of how Claude Code handles larger tasks. Rather than working through a complicated request in a single linear thread, the primary agent can delegate discrete pieces of work, such as searching a codebase, drafting tests, or investigating a specific module, to secondary agent instances that operate with their own context. This delegation pattern can improve focus and parallelism, allowing the tool to explore several branches of a problem at the same time. The trade-off is that each sub-agent consumes tokens, memory, and API calls, and in some configurations a sub-agent can itself decide to spawn further sub-agents.\n\nWithout a limit, that recursive spawning can compound quickly. A task that appears straightforward may fan out into a large tree of concurrent agents, each making its own model requests. The practical consequences include rapidly rising token costs, slower overall completion as the system contends for resources, and in worst cases workflows that stall or become difficult to interrupt. By introducing a cap on the number of sub-agents that can run concurrently, the update appears intended to keep this fan-out behavior predictable, so that an agentic session stays within a bounded resource envelope even when a task turns out to be more open-ended than expected.\n\nFor day-to-day users, the most visible effect is likely to be improved stability rather than any change in how tasks are described. When the limit is reached, additional sub-agent work would presumably be queued or serialized rather than launched immediately, trading some parallelism for reliability and cost control. This is a familiar engineering pattern borrowed from areas like thread pools and connection limits, where capping concurrency is a standard way to prevent a system from exhausting the resources it depends on. Teams that had previously seen agent runs balloon in cost or hang unexpectedly stand to benefit most.\n\nThe change also fits a broader industry pattern. Over the past year, autonomous and semi-autonomous coding agents have moved from experiments to daily tools, and vendors have increasingly focused on guardrails rather than raw capability. Claude Code competes in a crowded field that includes GitHub Copilot's agent features, OpenAI's Codex-style tooling, Cursor, Aider, and other terminal or editor-based assistants. Across these products, a recurring theme is managing the risks that come with giving a model more autonomy: controlling how much it can spend, how far it can act without confirmation, and how gracefully it recovers when a task expands beyond its original bounds. A concurrency cap on sub-agents is a modest but concrete example of that maturation.\n\nIt is worth understanding the prerequisite concepts here. An agentic workflow is one in which the model does not simply answer a prompt but plans, takes actions such as running commands or editing files, observes the results, and iterates. Sub-agents extend this by letting the system distribute that loop across multiple workers. The appeal is efficiency and separation of concerns; the danger, as this update acknowledges, is that autonomy without limits can behave in ways that are hard to forecast or bill for. Placing an upper bound is a way of making the tool's behavior more legible.\n\nBecause these are point releases in a rapidly iterating changelog, the exact numeric limit and whether it is configurable are details users should confirm in the official release notes, as such values can shift between versions. The safer interpretation is directional: Anthropic appears to be prioritizing controllable, cost-aware agent behavior over unrestricted parallelism. For engineering teams evaluating agentic tools for production or CI use, that emphasis on predictable resource usage is often as important as the underlying model quality, since it determines whether the tool can be trusted to run without constant supervision. As agent frameworks continue to mature, further refinements around budgeting, cancellation, and observability are likely to follow.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-22T05:20:52.272Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "サブエージェントの同時起動に上限って、それって何が変わったの？",
-          "en": "A cap on concurrent sub-agents—what exactly changed?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、v2.1.217で同時実行がデフォルト20並列になったのじゃ。ネストした生成もデフォルトで無効じゃよ。",
-          "en": "According to the article, v2.1.217 defaults to 20 concurrent sub-agents. Nested spawning is also disabled by default."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、それって何が嬉しいの？たくさん動かせたほうが便利そうだけど。",
-          "en": "Oh, what’s the benefit? Wouldn’t running more agents be more useful?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、1つのメッセージから際限なく増えてリソースを消費するのを防ぎ、タスクを安定させやすくする安全策じゃよ。",
-          "en": "Simply put, it’s a safeguard against agents multiplying without limit from one message, consuming resources, and destabilizing tasks."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、自由に増やすよりも、標準では数を抑えて安定運用を優先したんだね。",
-          "en": "So the default now favors stable operation over letting sub-agents multiply freely."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事の範囲では、上限とネスト生成の無効化がエージェント型タスクの安定性にどう効くかが見どころじゃな。",
-          "en": "Exactly. Based on the article, the key point is how the cap and disabled nested spawning affect the stability of agentic tasks."
-        }
-      ]
-    },
     "527c90fe001be1f4": {
       "bodyJa": "NVIDIAは次世代AIプラットフォーム「Vera Rubin」について、ワット当たり性能の大幅な向上と、AI推論におけるトークン当たりコストの削減を訴求している。データセンターの電力と運用費が高騰するなか、これらの指標は大規模AIを展開するクラウド事業者や企業にとって導入判断を左右する要素となりつつある。\n\nVera Rubinは、「Vera」と名付けられたCPUと「Rubin」と呼ばれるGPUを組み合わせた構成とされる。名称は、銀河の回転から暗黒物質の存在を示唆する観測で知られる天文学者ヴェラ・ルービンにちなむ。現行のBlackwell世代を継ぐ位置づけで、次世代の広帯域メモリや高速インターコネクトの採用により、演算性能とデータ供給能力の両面を引き上げる狙いがあると見られる。\n\n近年のAI基盤では、モデルの学習だけでなく、実運用で文章や画像を生成し続ける「推論」の比重が急速に高まっている。生成AIサービスは利用者への応答をトークン単位で処理するため、1トークンを生成するのにかかる電力とコストが、そのままサービスの採算性に直結する。ワット当たり性能を高めることは、同じ電力枠でより多くの処理をこなせることを意味し、電力供給に制約のあるデータセンターでは特に重要となる。\n\n背景には、AI向けアクセラレータをめぐる競争の激化がある。AMDはInstinctシリーズを、Googleは自社開発のTPUを展開し、クラウド各社も独自チップの内製を進めている。NVIDIAはGPUに加え、NVLinkやネットワーク技術、ソフトウェア基盤CUDAを含む一体的なエコシステムで優位を保ってきた経緯があり、Vera Rubinもそうした総合力の延長線上に位置づけられる。\n\n一方で、実際の性能や効率は、運用するモデルやワークロード、冷却・電力設備の条件によって変わり得る。公表される数値がどの程度まで実環境で再現されるかは、今後の第三者による検証や導入事例を通じて明らかになっていくとみられる。供給時期や価格の詳細を含め、実運用に向けた情報は段階的に示される可能性がある。",
       "bodyEn": "NVIDIA has positioned its Vera Rubin platform as a step change in the economics of running artificial intelligence at scale, emphasizing two metrics that increasingly determine whether large deployments are viable: performance per watt and the cost of generating each token during inference. As demand for generative AI services grows, operators are less concerned with raw peak throughput and more focused on how much useful work a data center can produce within fixed power and budget constraints. Vera Rubin is aimed squarely at that shift.\n\nThe platform pairs a new NVIDIA-designed CPU, named Vera, with a next-generation GPU called Rubin, both named after the American astronomer Vera Rubin, whose work provided evidence for dark matter. This follows NVIDIA's established pattern of naming architectures after scientists, and it succeeds the Grace CPU and Blackwell GPU generation. The tight coupling of CPU and GPU through high-bandwidth NVLink interconnects is central to the design, allowing memory and compute resources to be treated more like a single large system than a collection of discrete chips. Rubin is expected to use next-generation high-bandwidth memory, reported to be HBM4, which increases the bandwidth available for feeding data to the processor, a common bottleneck in large language model workloads.\n\nPerformance per watt matters because power, not floor space or even chip supply, has become the limiting factor for many operators. Grid connections, cooling capacity, and electricity costs cap how many accelerators a facility can realistically run. If Vera Rubin can deliver more tokens or more training throughput for the same amount of energy, an operator can either serve more customers within an existing power envelope or lower the energy cost embedded in every AI query. NVIDIA frames this in terms of what it calls AI factories, where the relevant output is tokens produced and the relevant input is energy consumed, making efficiency a direct driver of margin.\n\nThe emphasis on per-token cost reflects how the industry's center of gravity has moved from training to inference. Training a model is a large but finite expense, whereas inference recurs every time a user interacts with a service, and at scale it can dominate total cost of ownership. Lowering the cost per token therefore has an outsized effect on the profitability of AI products, which is why cloud providers and enterprises evaluating deployments watch this figure closely. NVIDIA argues that architectural gains, combined with software optimizations in its inference stack such as TensorRT and the Dynamo serving framework, compound to reduce that cost. Actual savings will depend heavily on model size, workload mix, and how effectively customers tune their systems, so specific figures should be treated as vendor projections until independent benchmarks appear.\n\nContext helps explain the stakes. Vera Rubin arrives as competition intensifies. AMD continues to push its Instinct MI300 and successor accelerators, while hyperscalers including Google, Amazon, and Microsoft are investing in custom silicon, such as TPUs, Trainium, and in-house designs, partly to reduce dependence on any single supplier. Efficiency claims are one way NVIDIA seeks to defend its dominant position, which rests not only on hardware but on the CUDA software ecosystem that many developers already rely on. The company's broader strategy also spans networking, through its Spectrum-X and NVLink technologies, and reference rack designs that integrate compute, memory, and cooling, reflecting a move toward selling systems rather than components.\n\nFor partners, the practical appeal is a more predictable path to scaling AI services without proportionally scaling energy bills or capital outlay. Rack-scale integration is likely to matter as much as the chips themselves, because dense, power-hungry accelerators increasingly require liquid cooling and carefully engineered power delivery that individual buyers struggle to assemble alone. Prospective customers will nonetheless want to weigh migration effort, supply availability, and total cost against alternatives before committing.\n\nAs with any newly introduced architecture, real-world results will become clearer once systems ship in volume and third parties publish comparative measurements. Until then, Vera Rubin represents NVIDIA's stated direction for the next phase of AI infrastructure, one in which efficiency and token economics, rather than headline performance alone, appear to be the decisive competitive terrain.",
@@ -1785,44 +1747,6 @@
           "s": "b",
           "ja": "その通りじゃ。記事は3ヶ月の併用経験をもとにしておるので、工程別の判断基準と実際の結果が見どころじゃな。",
           "en": "Exactly. The article draws on three months of using both tools, so the key points are its phase-by-phase criteria and the results it observed."
-        }
-      ]
-    },
-    "4e0bb299ae1b8e23": {
-      "bodyJa": "Snowflake が提供するマネージド MCP サーバーを使うと、Claude のデスクトップアプリから自然言語で指示するだけで、クラウド上のデータウェアハウスに対して SQL を実行できる。自前でサーバーを立てずに AI 主導のデータ分析を始められる点が、開発者やアナリストにとって大きな意味を持つ。\n\nMCP(Model Context Protocol)は、Anthropic が2024年後半に公開したオープンな仕様で、生成 AI と外部データソースやツールを標準化された方法で接続することを目的としている。これまで AI にデータベースを操作させるには、独自のプラグインや API 連携を個別に実装する必要があったが、MCP はその橋渡し部分を共通化する。クライアント(今回は Claude デスクトップアプリ)と MCP サーバーがやり取りし、サーバー側がデータソースへのアクセスを担う構造だ。\n\n今回紹介されているのは、この MCP サーバーを Snowflake 自身がマネージドサービスとして提供する構成である。ユーザーは Claude デスクトップアプリの設定ファイルに接続先や認証情報を記述するだけでよく、サーバーの構築・運用・スケーリングといったインフラ作業を最小限に抑えられる。接続が確立すれば、「先月の売上を地域別に集計して」といった自然言語の依頼を、Claude が適切な SQL に変換して実行し、結果を返すといった使い方が想定される。\n\n背景には、MCP を軸としたエコシステムの急速な広がりがある。当初は Anthropic 独自の取り組みだったが、その後 OpenAI をはじめとする他社や多数のツールベンダーが対応を表明し、事実上の共通インターフェースとして定着しつつある。データ基盤側でも、Snowflake だけでなく各社が AI エージェントからの接続を意識した機能を整備し始めている。\n\n一方で、AI が自動生成した SQL が常に意図どおりとは限らず、集計ロジックの誤りや想定外の負荷を招く可能性もある。実運用ではアクセス権限の設計やクエリ結果の検証を併用することが望ましいと見られる。とはいえ、専門的なインフラ知識がなくても対話形式でデータへアクセスできる仕組みは、分析業務の裾野を広げる一歩と言えそうだ。",
-      "bodyEn": "Snowflake now offers a managed implementation of the Model Context Protocol (MCP), and a recent walkthrough demonstrates how to point Claude Desktop at it so that users can query their data warehouse using natural language. The appeal is straightforward: analysts and engineers can ask questions in plain English, have Claude translate them into SQL, and receive results without standing up or maintaining a custom connector. That lowers the operational barrier to AI-assisted data analysis on Snowflake and shifts more of the plumbing onto the vendor.\n\nThe Model Context Protocol is an open standard introduced by Anthropic to give AI models a consistent way to talk to external tools, data sources, and services. Rather than building a bespoke integration for every system, developers expose capabilities through an MCP server, and any MCP-compatible client, such as Claude Desktop, can discover and call them. In practice this means the model can list available tools, understand what each one does, and invoke them with structured arguments. For a database, that typically includes operations to inspect schemas, list tables, and run queries, with the results returned to the model so it can interpret them and continue the conversation.\n\nWhat makes the Snowflake offering notable is the word \"managed.\" In a typical self-hosted setup, a team would deploy an MCP server themselves, handle its runtime, and wire it to credentials and network access. A managed server means Snowflake operates that layer, so the user mainly configures authentication and points their client at the provided endpoint. According to the walkthrough, this keeps infrastructure setup to a minimum, which is the central practical benefit. The tradeoff, as with any managed service, is reduced control over the server's behavior and dependence on the provider's roadmap and availability.\n\nOn the configuration side, connecting Claude Desktop generally involves editing its configuration file to register the Snowflake MCP endpoint and supplying the necessary authentication. Snowflake environments commonly rely on OAuth or key-pair authentication, and access is governed by the account's role-based access control, so the queries Claude can run are bounded by the permissions granted to the connecting user or service. It is worth remembering that query execution consumes Snowflake compute through a virtual warehouse, meaning natural-language questions that trigger large scans still carry the usual cost and performance considerations. Readers should treat any exact steps in a single blog post as version-dependent, since both Claude Desktop's configuration format and Snowflake's MCP interface are likely to evolve.\n\nThis development fits into a broader industry pattern. Since MCP was published, a growing ecosystem of servers has appeared for tools ranging from file systems and GitHub to Slack and various databases, and the protocol has gained support beyond Anthropic's own products. Data platforms in particular have moved quickly to meet AI clients where they are. Snowflake has been layering AI features across its stack, including Cortex functions and assistants aimed at letting users work with data through natural language, and a managed MCP server extends that strategy to external agents rather than only Snowflake's built-in surfaces. Competitors such as Databricks have pursued similar goals through their own AI and query interfaces, so vendor-provided connectors to popular assistants appear to be becoming table stakes.\n\nFor teams evaluating this approach, a few caveats are worth keeping in mind. Letting a language model generate and execute SQL introduces the possibility of incorrect or inefficient queries, so results should be validated, especially for reporting or decision-making. Granting an AI client read access to a warehouse also raises governance questions about what data is exposed and how prompts and outputs are logged, which is why scoping permissions tightly and starting with non-sensitive datasets is a reasonable precaution. Organizations with strict compliance requirements will likely want to review how authentication tokens are stored on the desktop and how the managed server handles data in transit.\n\nEven with those considerations, the significance of the setup is that it removes much of the integration friction that previously stood between a conversational AI and a production data warehouse. By combining an open protocol, a vendor-managed server, and a widely used desktop client, the workflow makes it possible to move from a question to a queried answer in a single interface. As MCP support matures across clients and platforms, this kind of managed connection is likely to become a common entry point for exploratory analysis, while more rigorous or repeatable work continues to rely on established SQL tooling.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-28T17:24:30.369Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Snowflakeの「マネージドMCP」って何？ Claudeから直接SQLを動かせるの？",
-          "en": "What is Snowflake’s “managed MCP”? Does it really let Claude run SQL directly?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、ClaudeとSnowflakeをつなぐ仕組みじゃな。記事によれば、自前でサーバーを立てず、チャットからSQLを実行できるぞ。",
-          "en": "Simply put, it connects Claude with Snowflake. According to the article, you can run SQL from chat without setting up or maintaining your own server."
-        },
-        {
-          "s": "a",
-          "ja": "それって何がうれしいの？ SQLに詳しくなくても、言葉でデータを調べやすくなるってこと？",
-          "en": "What’s the benefit? Does it make exploring data easier through everyday language, even if SQL feels intimidating?"
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事では、インフラ設定を最小限にしつつ、自然言語でSnowflakeのデータを分析できる点が注目されておる。",
-          "en": "That’s the idea. The article highlights natural-language data analysis in Snowflake while keeping infrastructure setup to a minimum."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 自前のサーバー管理を減らして、Claudeとの会話から読み取り用SQLを実行する仕組みなんだね。",
-          "en": "Got it! It reduces server management and lets Claude run read-only SQL through a conversation."
-        },
-        {
-          "s": "b",
-          "ja": "そうじゃな。ただし記事が扱うのは読み取り専用SQLツール1個で、Cortex系の構成や本番のマルチテナント権限設計は対象外じゃよ。",
-          "en": "Exactly. But the article covers only one read-only SQL tool; Cortex-based setups and production multi-tenant permission design are outside its scope."
         }
       ]
     },
@@ -9654,44 +9578,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-27T21:39:01.241Z"
     },
-    "b3b8acc62503ad85": {
-      "bodyJa": "Ollama v0.40.19 のリリースノートには、inkling2 に関する変更が掲載されています。短い履歴の高速化、ドラフト提案、会話スナップショットの三点が、ひとつの変更としてまとめて示されています。\n\n## inkling2の改良点\n\n変更の見出しは「inkling2: faster short histories, draft proposals and conv snapshots」です。日本語にすると、短い履歴の処理を速くすること、ドラフト提案、会話スナップショットの三つが、inkling2 の改良として並べられています。\n\n三つのうち、速度に直接関わるのは「faster short histories」、つまり短い履歴の扱いの高速化です。ローカルLLMの利用者にとっては、応答速度の向上を試せる内容だとされています。ドラフト提案と会話スナップショットは、同じ変更の中で併記されている項目です。\n\n## 変更の出どころ\n\nこの変更は @dhiltgen 氏によるもので、#19881 として参照されています。コミットは GitHub.com 上で作成され、GitHub の検証済み署名が付いています。\n\n## 版数の表記\n\nFull Changelog の比較範囲は v0.40.18 から v0.40.19-rc0 までです。タイトルは v0.40.19 ですが、変更履歴の末尾は rc0 という表記で、このリリースは先行版として扱われています。掲載されている変更はこの一件で、v0.40.18 からの差分としてまとめられています。\n\n公開日時は 2026年11月26日 06:20(UTC)です。",
-      "bodyEn": "Ollama has published v0.40.19, and the release entry centers on a single change to inkling2. For people running language models locally, the notable point is that the change is described as improving how quickly responses are handled.\n\n## inkling2 changes\n\nThe release notes contain one entry: \"inkling2: faster short histories, draft proposals and conv snapshots.\" It is credited to @dhiltgen and tied to pull request #19881. The entry names three parts of the change: faster handling of short histories, draft proposals, and conversation snapshots.\n\nTaken together, the entry presents the work as an improvement to inkling2 rather than a new product or a separate feature set. The summary of the release frames it the same way, saying inkling2 is improved with quicker handling of short histories alongside the draft proposals and conversation snapshots.\n\n## Full Changelog reference\n\nThe notes link to a full changelog comparing v0.40.18 with v0.40.19-rc0. The \"rc0\" in that tag matters: the summary describes this as a prerelease, so the build is an early candidate rather than a final stable version. The release page also states that the commit was created on GitHub.com and signed with GitHub's verified signature.\n\nThe comparison range suggests the changes between the two versions are limited to what is listed. The only item the notes call out by name is the inkling2 update in #19881.\n\n## What local LLM users can test\n\nAccording to the summary, this prerelease lets local LLM users try out quicker responses. The stated benefit is tied to the faster short-history handling, while the draft proposals and conversation snapshots are listed as part of the same inkling2 update.\n\nReaders who want to follow the change in detail can use the pull request number, #19881, and the v0.40.18...v0.40.19-rc0 changelog link given in the release notes. Because the entry is brief and the build is flagged as a release candidate, the notes are best treated as a short pointer to what changed rather than a complete account of it.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ローカルでLLMを使っている人は、今回の更新で普段の何が変わるの？",
-          "en": "If I run an LLM locally, what actually changes in my day-to-day with this update?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、inkling2が改良されて、短い履歴の処理が速くなるそうです。応答の速さを試せる先行リリースですね。",
-          "en": "This post says inkling2 got improvements, including faster handling of short histories. It's a prerelease, so you can try out quicker responses."
-        },
-        {
-          "s": "a",
-          "ja": "前は遅かったのかな？ドラフト提案とかスナップショットって、前からあったの？",
-          "en": "Was it slower before? And were draft proposals and snapshots already there?"
-        },
-        {
-          "s": "b",
-          "ja": "以前との細かい比較は、この記事には書かれていないので分かりません。ただ、短い履歴の高速化、ドラフト提案、会話スナップショットが今回の改良点として挙がっています。",
-          "en": "The post doesn't compare with earlier versions, so I can't say. It does list faster short histories, draft proposals, and conversation snapshots as this release's improvements."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、inkling2が速くなるのを先に試せるってことだね。",
-          "en": "So the big takeaway is that we can try a faster inkling2 early. Is that right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。先行リリースなので、実際にどれくらい応答が変わるのかは、試した人の報告や正式版の情報を待ちたいところです。",
-          "en": "Yes. Since it's a prerelease, how much responses really improve is something to watch for in user reports or the final release."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-27T21:39:21.542Z"
-    },
     "231f1a322b3ba681": {
       "bodyJa": "## チーム組織との共有会話\n\nOpenHands v1.46.0が2026年11月25日付でリリースされた。主な新機能は、チーム組織と共有した会話の一覧表示と共有解除、フィードバックボタンと送信フローの追加、オートメーションのGit Sync切替の3点である。\n\n会話まわりでは、チーム組織と共有している会話を一覧で確認し、そのうえで共有を解除できるようになった。この変更はOHE-4205として、#19954で@hieptlが取り込んだものだ。共有中の会話を把握して取り下げる操作が用意されたことで、チームでの共有管理がしやすくなると説明されている。\n\n## Feedbackボタン\n\nFeedbackボタンと、その送信フローが新たに加わった。#19272で@DevinVinsonが追加したもので、利用者が画面上のボタンからフィードバックを送れるようにする機能である。\n\n## Git Syncスイッチ\n\nオートメーションには、Git Syncのスイッチが追加された。目的は、有効化の状態(activation status)をローカルに保つことだとされる。OHE-3927として、#19925で@hieptlが実装した。設定の扱いを利用者側で切り替えられる点が、チーム運用や設定管理に携わる人にとって便利な更新と位置づけられる。\n\n## メンテナンス更新\n\n保守面では、リリースボットによってagent-serverが1.63.1、automationが1.35.1、extensionsが0.44.0へ更新された(#20026)。\n\n依存関係の更新も複数含まれる。@tanstack/react-virtualは3.11.3から3.14.26へ(#19864)、開発用のelectronは45.3.2から45.3.3へ(#20024)上がった。eslintグループでは2件の更新が入っている(#20023)。これらはいずれもDependabotによる自動更新である。",
       "bodyEn": "## OpenHands v1.46.0 Features\n\nOpenHands v1.46.0, dated 2026-11-25, adds three user-facing features and a set of dependency and component updates. The changes mainly affect how teams manage shared conversations, collect feedback, and handle automation settings.\n\nThe first feature lets users list and unshare conversations that have been shared with a team org. The release notes tie this to the reference OHE-4205 and attribute it to @hieptl in pull request #19954. According to the release summary, this gives teams more control over what is shared.\n\nThe second feature is a Feedback button together with a submission flow. The notes credit @DevinVinson and reference pull request #19272.\n\n## Automations Git Sync Switch\n\nThe third feature adds a Git Sync switch to automations, intended to keep activation status local. It is listed under OHE-3927 and attributed to @hieptl in pull request #19925. The notes describe the purpose only as keeping activation status local, so the switch is best understood as a setting that affects where an automation's active or inactive state is kept.\n\n## Maintenance Updates\n\nThe maintenance section begins with a bump of several components, made by the release bot in pull request #20026: agent-server moves to 1.63.1, automation to 1.35.1, and extensions to 0.44.0.\n\nSeveral dependency updates from Dependabot are also listed:\n\n@tanstack/react-virtual rises from 3.11.3 to 3.14.26 within the tanstack group, in pull request #19864.\n\nelectron, a development dependency, moves from 45.3.2 to 45.3.3 in pull request #20024.\n\nThe eslint group receives two updates in pull request #20023.\n\nThe notes also mention an i18next group bump, though the listing is cut off, so no further detail is available on that item.\n\n## What Changed for Users\n\nIn the release's own framing, the changes are most relevant to people who run OpenHands in a team setting or who manage automation configuration. The ability to review and withdraw shared conversations, the new route for sending feedback, and the local-activation option for automations are the user-visible items. The remaining entries are routine version bumps to supporting components and development tooling.",
@@ -15011,6 +14897,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T22:32:07.326Z"
+    },
+    "9ba8f4730fd5217e": {
+      "bodyJa": "Claude Code v2.1.354 から v2.1.358 までのリリースノートがまとまった。中心は v2.1.354 で、Claude Opus 5.6 と Sonnet 5.6 の追加、既定モデルの切り替え、エフォート既定値の変更が含まれる。保存済み設定の扱いも変わるため、利用者は確認しておきたい。\n\n## 5.6への移行\n\nv2.1.354 では Claude Opus 5.6 と Sonnet 5.6 が加わり、既定モデルが切り替わる。アカウントに保存されていた Opus 5.5 / Sonnet 5.5 の選択は、5.6 に移行するとされている。\n\n一方、設定ファイルに書かれたモデル ID はそのまま維持される。アカウント側の保存値と設定ファイルの記述とで挙動が異なる点に注意が必要だ。\n\n## エフォートの初期値\n\nOpus 5.6 / Sonnet 5.6 では、エフォートが medium から始まる。\n\nまた、Opus 5.5 / Sonnet 5.5 用に保存していたエフォートや自動 compact のウィンドウは、5.6 には引き継がれない。必要な場合は /effort や /autocompact で設定し直す。モデルが切り替わったあとも以前と同じ設定で使いたい場合は、この再設定が必要になる。\n\n## 管理者の許可\n\nEnterprise プランでは、Opus 5.6 / Sonnet 5.6 は最初はオフになっている。管理者がオンにするまで使えない。\n\n5.5 から 5.6 への移行も、Enterprise では管理者が許可した後に行われる。組織で利用している場合は、管理者側の設定を先に確認する必要がある。\n\n## 併せた追加と修正\n\nv2.1.354 には、モデル関連以外の変更も含まれる。クラウド各社での挙動の変更、コネクタとのファイル送受信、sandbox.filesystem.ask の追加が挙げられている。さらに、claude -p、サブエージェント、worktree まわりの修正が多数入っているという。\n\nv2.1.355 から v2.1.358 については、今回のまとめでは v2.1.354 が主役と位置づけられている。",
+      "bodyEn": "Claude Code v2.1.354 through v2.1.358 are covered in a release notes roundup, and the main change is in v2.1.354. That release adds new models and switches the default model, which affects how existing selections and saved settings behave.\n\n## Claude Opus 5.6 / Sonnet 5.6 Added\n\nAccording to the summary, v2.1.354 adds Claude Opus 5.6 and Sonnet 5.6 and changes the default model. Opus 5.5 and Sonnet 5.5 selections saved to an account migrate to 5.6. On Enterprise, that migration happens after an administrator allows it. Model IDs written in settings files are left as they are.\n\nThe same release is described as bringing changes to the default effort values and to behavior across cloud providers. It also adds file sending and receiving with connectors and introduces sandbox.filesystem.ask.\n\n## Effort Starts at Medium\n\nWith Opus 5.6 and Sonnet 5.6, effort starts at medium. Effort values saved for Opus 5.5 and Sonnet 5.5 are not carried over, and neither are the auto-compact windows saved for those models. Users need to set them again with /effort and /autocompact.\n\n## Enterprise: Off at First\n\nOn the Enterprise plan, Opus 5.6 and Sonnet 5.6 are off initially. They cannot be used until an administrator turns them on. Because account-saved 5.5 selections move to 5.6 only once an admin allows it, Enterprise teams may want to review their settings and decide when to enable the new models.\n\n## Fixes Around claude -p and Worktrees\n\nBeyond the model changes, the summary says v2.1.354 includes many fixes related to claude -p, subagents, and worktree. The roundup frames v2.1.354 as the centerpiece of this range. The remaining releases, v2.1.355 through v2.1.358, are part of the same summary.\n\nIn short, the practical points are the default model switch, the medium starting effort, the need to reconfigure effort and auto-compact settings, and the administrator approval required on Enterprise.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Opus 5.6とSonnet 5.6が入って、既定モデルが変わるんだよね。エフォートの初期値はどうなるの？",
+          "en": "Opus 5.6 and Sonnet 5.6 are coming in, and the default model changes, right? What happens with the effort setting?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、5.6ではエフォートが medium から始まるとされています。5.5用に保存した設定は引き継がれません。",
+          "en": "This article says effort starts at medium on 5.6. Settings you saved for 5.5 don't carry over."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ5.5を使っていた人は、/effort や /autocompact で設定し直せばいいのかな？",
+          "en": "So if I was on 5.5, I'd just set things again with /effort and /autocompact?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だとそうです。アカウントに保存した5.5の選択は5.6へ移行しますが、設定ファイルに書いたモデルIDはそのままです。",
+          "en": "That's what the article says. Account-saved 5.5 choices move to 5.6, but model IDs written in config files stay as they are."
+        },
+        {
+          "s": "a",
+          "ja": "Enterpriseは、管理者がオンにするまで5.6が使えないんだね。先に設定を見直しておくのが大事かも。",
+          "en": "On Enterprise, 5.6 stays off until an admin turns it on. So reviewing settings first seems important."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。Enterpriseでは許可が先で、移行もその後になります。チームの設定は見直しておくと安心です。",
+          "en": "Right. On Enterprise, approval comes first, and the move happens after. It's reassuring to review your team's settings."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-26T04:42:31.601Z"
+    },
+    "98bac082b9176f8f": {
+      "bodyJa": "完成した動画を入れるだけで、プロンプト・色・音・タイムラインをまとめて取り出すツール「DeCadre」が公開された。動画の分解にかかる数時間の手作業を省くことを狙ったものだと説明されている。\n\n## 動画にない解析ツール\n\n作者は約20年サウンドデザインと音楽制作に関わり、ここ数年はAI動画やトレーラーを作りながら自分用のツールを作ってきたという。音声の世界では、完成したトラックを入れると実際の数値を返す解析ツールが当たり前だった。ところが動画では同等のものが見当たらなかった。\n\n手作業でカットを拾い、色を合わせ、BPMを測り、プロンプトを書き直すだけで数時間が溶ける。チャットAIに動画を渡しても、「シネマティックで躍動感のある映像」といった感想文しか返ってこないとされる。\n\n## 入力条件と3つの出力\n\nDeCadreは短いリファレンス動画（最大3.5分、210秒、200MB）を受け取り、約1〜2分で3種類の結果をまとめて整理する。日本語を含む11言語に対応している。\n\n一つ目は画像・動画・音声向けのAIプロンプトだ。各シーンの再現や人物・商品の差し替えにそのまま使えるものと、AIチャットへ渡しやすいシーン単位のパックが含まれる。二つ目は色・音・リズム・絵コンテで、タイムコードに同期した静止画フレーム、Rec.709の3D LUT（.cube）と主色パレット、音量・テンポ・リズムの計測、クリーンな字幕が出力される。三つ目が8形式のタイムラインとRemote MCPである。\n\n## 8形式のタイムライン\n\n出力先は CapCut、DaVinci Resolve、Premiere Pro、Final Cut Pro、Remotion、HyperFrames、FFmpeg、Blender。Remote MCPでは、Claude Code、Cursor、Codex、Antigravity からリモート接続できる。\n\n## 公開CMでの解析例\n\n公開CM（Geely_EX2_1080p60）を解析した例では、シーン構成は9つのストーリーシーンと10カットで、末尾のロゴカードは自動的に除外されたという。色はRec.709の .cube 3D LUT と5色の統一パレットが得られた。音とリズムでは -12.8 LUFS、111.1 BPM、96個のビートマーカーに加え、モノラル再生時の位相キャンセル箇所の検出も示されている。",
+      "bodyEn": "## 完成動画を解析するツール\n\nDeCadre is a tool built by an author who has spent nearly 20 years in sound design and music production and now makes AI video and trailers. It matters because, according to the author, finished videos had no equivalent of the audio-world analyzers that return real numbers, so creators were left breaking footage down by hand.\n\nThe author describes the problem this way: cutting scenes manually, matching color, measuring BPM, and rewriting prompts can eat several hours. Sending a video to a chat AI, the author says, tends to return only impressionistic remarks such as \"cinematic and dynamic footage.\"\n\n## 短いリファレンス動画を入れると\n\nDeCadre accepts a short reference video of up to 3.5 minutes (210 seconds, 200MB). According to the author, it organizes three groups of output in roughly one to two minutes, with support for 11 languages including Japanese.\n\nThe first group is AI prompts for images, video, and audio. These are described as prompts usable for recreating each scene or swapping people and products, along with scene-by-scene packs that are easy to hand to an AI chat.\n\nThe second group covers color, sound, rhythm, and storyboard material: timecode-synced still frames, a Rec.709 3D LUT (.cube) with a dominant color palette, measurements of volume, tempo, and rhythm, and clean subtitles.\n\n## 8形式のタイムライン＋Remote MCP\n\nThe third group is timeline output in eight formats: CapCut, DaVinci Resolve, Premiere Pro, Final Cut Pro, Remotion, HyperFrames, FFmpeg, and Blender. It also offers remote connection through Remote MCP from Claude Code, Cursor, Codex, and Antigravity.\n\n## 公開CMを解析した実画面\n\nThe author shows a real analysis of a public commercial, Geely_EX2_1080p60. The result identified nine story scenes across ten cuts, with the closing logo card automatically excluded. For color, it produced a Rec.709 .cube 3D LUT and a unified five-color palette.\n\nFor sound and rhythm, the reported figures are -12.8 LUFS, 111.1 BPM, and 96 beat markers. The analysis also detected locations where phase cancellation occurs during mono playback.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "チャットAIに動画を投げても感想文しか返ってこない、って書いてあったよね。DeCadreは何を返してくれるの？",
+          "en": "The article says chat AI just gives vague impressions of a video. So what does DeCadre actually return?"
+        },
+        {
+          "s": "b",
+          "ja": "最大210秒の動画から、約1〜2分でAIプロンプト、3D LUTや色パレット、音量やテンポの計測値などを整理します。公開CMの例では-12.8 LUFS、111.1 BPMが出ていました。",
+          "en": "From a video up to 210 seconds, it produces AI prompts, a 3D LUT, color palette, and audio metrics in about 1-2 minutes. In the ad example, it measured -12.8 LUFS and 111.1 BPM."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、動画を作る人が手でやっていたカット拾いや色合わせを、かなり省けるってこと？",
+          "en": "So video creators could skip a lot of the manual work, like picking out cuts and matching colors?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。この記事では、手作業の分解で数時間かかることが課題でした。CapCutやDaVinci Resolveなど8形式のタイムライン出力もあるので、編集作業へつなげやすそうです。",
+          "en": "Yes. The article describes manual breakdown eating up hours. With timeline output for 8 formats, including CapCut and DaVinci Resolve, it seems easier to move into editing."
+        },
+        {
+          "s": "a",
+          "ja": "Remote MCPは、Claude CodeやCursorみたいなツールからつないで使えるってことかな？",
+          "en": "And Remote MCP means I can connect from tools like Claude Code or Cursor, right?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、Codexや Antigravityも挙がっています。ただ、動画は最大3.5分、210秒、200MBまでという条件があるので、そこは先に確認したいですね。",
+          "en": "Yes, Codex and Antigravity are listed too. But videos are limited to 3.5 minutes, 210 seconds, and 200MB, so that's worth checking first."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-26T06:01:32.596Z"
+    },
+    "e532aee5b738037a": {
+      "bodyJa": "## 問い合わせ分類の修正後に起きた不具合\n\n社内ヘルプデスクの問い合わせ分類で誤りを直したところ、別の回答が途中で切れた。このとき、どこから調べればよいのか。CCDV-Fの分野4「評価、テスト、デバッグ」は2026年12月7日の改定で配点が10%になっており、この場面を題材にした3問が紹介されている。\n\n## 題材となる運用シナリオ\n\n想定されているのは、問い合わせ文をClaude API(Messages API)へ送り、「要約・カテゴリ・優先度・推奨アクション」を構造化テキストで返す機能である。ある問い合わせでカテゴリの誤分類が起き、担当者がプロンプトに判定ルールを追記した。ところが反映後、長文の問い合わせでは出力が途中で切れ、別の問い合わせでは形式が崩れた。アクセスが集中する時間帯には、一部のリクエスト自体も失敗している。\n\n1つの修正が別の症状を生み、しかも症状が複数の種類にまたがっている点が、この例の核になっている。\n\n## 3問で問われる三つの判断\n\n3問は、評価データの作り方、原因の切り分け、修正後の確認を順に扱う。読者は各問で選択肢を一つ選び、「正解と解説を見る」を開いて図と見比べる形式になっている。\n\nここで紹介されている第1問は、プロンプトを直すたびに回答の質が上がったかを確かめるため、評価データと採点方法をどう決めるかを問うものだ。選択肢は次の四つである。\n\nAは、直近1週間に正常処理できた本番ログ50件を集め、自然な日本語かどうかを担当者が毎回目視で確認する方法。Bは、今回誤分類が起きた1件だけを評価データにし、期待する要約文との完全一致が100%になるまで直す方法。Cは、形式遵守率やF1スコア、応答時間などの測定可能な基準を定め、通常例と分類に迷う例を含む、調整には使っていないデータで測る方法。Dは、最初から全項目を人手評価だけで採点し、手間を抑えるためデータを10件に固定する方法である。\n\n## 判断の手がかりとなる例\n\n分類に迷う例の具体像として、「ログインできないので、明日の研修にも出られない」という問い合わせが挙げられている。この文はアカウントと研修の両方に関わる。選択肢Cにある「分類に迷う例」は、こうした問い合わせを指していると読める。\n\nなお、問題集の無料サンプルには、この記事とは別の3問が用意されている。第2問以降の選択肢と各問の解説は、「正解と解説を見る」の中で確認する構成である。受験準備だけでなく、実運用の見直しにも使える内容とされている。",
+      "bodyEn": "## Evaluation, Testing and Debugging\n\nDomain 4 of CCDV-F, \"Evaluation, Testing and Debugging,\" now carries a 10% weight following the December 7, 2026 revision. The article uses a help-desk example to let readers practice this domain through three questions: what to decide before a fix, why the failure happened, and what to check afterward. It is aimed at exam candidates and at developers reviewing a live system.\n\n## A Broken-Output Scenario\n\nThe setup is an internal help-desk feature. Inquiry text is sent to the Claude API (Messages API), and the feature returns a summary, category, priority and recommended action as structured text.\n\nAfter a misclassified inquiry, a staff member added decision rules to the prompt. Once that change went live, output was cut off partway for long inquiries, and the format broke for another inquiry. During busy periods, some requests also failed outright. The reader is asked to work through how to build evaluation data, how to isolate the cause, and how to confirm the fix.\n\n## Question One: Evaluation Data\n\nThe first question asks how to choose evaluation data and a scoring method so that each prompt change can be checked for improved quality. Four options are given.\n\nOption A collects 50 successfully processed production logs from the past week and relies on a person visually checking that the Japanese reads naturally. Option B uses only the single misclassified inquiry and keeps editing until the output matches an expected summary exactly. Option C sets measurable criteria such as format compliance rate, F1 score and response time, and tests on data not used for tuning, including ordinary cases and cases where classification is ambiguous. Option D scores every item by human review alone and fixes the data at 10 items to save effort.\n\nThe article offers an example of an ambiguous case: \"I can't log in, so I can't attend tomorrow's training either,\" which involves both an account issue and training.\n\n## How to Use the Exercise\n\nReaders are told to pick one answer per question, then open the \"view answer and explanation\" section and compare their choice with the accompanying diagrams. The article also notes that the free sample of its question collection contains three different questions from the ones presented here.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "分野4の配点が、12月7日の改定で10%になったんだよね。これって大きいことなのかな？",
+          "en": "Domain 4 is now worth 10% after the December 7 revision, right? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事で確かなのは、10%になったことまでだね。ただ、この記事は評価・テスト・デバッグを3問で練習できる形にしているよ。",
+          "en": "The article confirms it's 10% now. It also turns evaluation, testing and debugging into three practice questions, so you can try the area yourself."
+        },
+        {
+          "s": "a",
+          "ja": "問題の選択肢Cに「調整には使っていないデータ」ってあるけど、なんでそれが大事なの？",
+          "en": "Option C mentions data not used for tuning. Why does that matter?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的な言い方だと、直すときに見たデータだけで測ると、本当に良くなったか分かりにくいんだ。だから別のデータで確かめる、という考え方だね。",
+          "en": "In general terms, if you only test on the data you used while fixing things, it's hard to know you really improved. So you check on separate data."
+        },
+        {
+          "s": "a",
+          "ja": "私なら、困った1件だけ直して終わりにしちゃいそう。長文で切れた件も、別に見たほうがいいのかな？",
+          "en": "I'd probably fix just the one problem and stop. Should I look at the cut-off long inquiry separately too?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事の例だと、誤分類を直したあとに途中切れや形式崩れ、一部のリクエスト失敗も出ているよ。1件だけで判断せず、順に切り分けて見る場面だね。",
+          "en": "In this example, after the misclassification fix, there were also cut-off outputs, broken formats and failed requests. So it's a case for checking step by step, not judging from one item."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-26T06:01:54.758Z"
+    },
+    "c93cc8358e6c98b4": {
+      "bodyJa": "Kagura Memory Cloudの「連携」は、ChatGPTから調査メモを探す場合、社内スクリプトでテスト結果を送る場合、Slackの更新を取り込む場合のどれも同じ言葉で呼べます。ただし接続を始める側が違うため、使う設定も変わるというのがこの解説の要点です。\n\n## 接続を始める側で分ける\n\n整理の軸は「誰が接続を始めるのか」です。CIのようにこちらから書き込みに行く連携と、外部システムのイベントを継続的に受け取る連携とでは、必要な設定が異なります。目的に合わないものを選ぶと遠回りになるため、先に自分のケースがどちら側から始まるのかを見極めるのが出発点になります。\n\n## CIの終了処理から保存\n\n最初の例として挙げられているのは、CIの終了処理から「どのテストが失敗し、次に何を確認するか」を一件保存する使い方です。手順は、Kaguraを呼べるAPIキーをCI側に設定し、SDKの KaguraClient.remember を使うというものです。\n\n保存したメモを読む側は、いつものAIクライアントから同じコンテキストで調査メモを探せると説明されています。書き込みはCI、検索は普段使いのクライアントという役割分担です。\n\n## リソースとコネクタ\n\nすでに自社システムが構造化されたイベントを出していて、それを取り込みたい場合の候補が「リソース」です。取り込み元を設定し、そのシステムから専用トークンを使ってイベントを送ります。\n\nSlackの更新を継続的に取り込みたい場合は、対応するコネクタを開き、接続方式と取り込み元を選びます。リソースは自社システム側から送る形、コネクタは対応する接続先を選んで設定する形、という違いがあります。\n\n## 小さく始めて足す\n\nCIの小さな連携であれば、メモの保存に使うクラス一つで始められるとされています。その後、画像が必要になったらストレージを、外部システムのイベントを継続して受け取りたくなったらリソースかコネクタを、というように、目的が増えた時点で足していく進め方が示されています。最初からすべてを設定する必要はありません。\n\n具体的な接続手順は、公開されているKaguraの接続ガイドに記載されています。Kagura Memory Cloudのクラウド版は、Kagura AIのサイトから始められます。",
+      "bodyEn": "## Which side starts the connection\n\nKagura Memory Cloud offers several ways to connect, and choosing between them matters because they only look alike. According to the article, searching research notes from ChatGPT, sending test results from an internal script, and pulling in Slack updates all appear to be \"integration,\" but the side that initiates the connection differs, so the setting you use changes too.\n\n## Saving CI results with the SDK\n\nThe article suggests starting small: at the end of a CI run, save a single record of which test failed and what to check next. To do this, you set an API key that can call Kagura on the CI side and use the SDK's KaguraClient.remember. On the reading side, people look up the research notes from their usual AI client, in the same context where the notes were saved.\n\n## Resources and connectors for ongoing input\n\nIf your own systems already emit structured events and you want to ingest them, the article names \"resources\" as a candidate. You configure a source to ingest from, and that system sends data using a dedicated token. For continuously importing Slack updates, you open the corresponding connector and choose the connection method and the source to ingest from.\n\n## Adding pieces as needs grow\n\nThe article describes a gradual path. A small CI integration can begin with just the one class used for saving notes. If images become necessary, you add storage. If you need to keep receiving events from external systems, you add a resource or a connector. In short, components are added when the goal expands rather than all at once.\n\nFor the connection procedures themselves, the article points readers to the published Kagura connection guide. It also says the cloud version of Kagura Memory Cloud can be started from the Kagura AI site.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "CIでテストが落ちたとき、これで普段の仕事は何が楽になるの？",
+          "en": "When a test fails in CI, what actually gets easier in my day-to-day work?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、失敗したテストと次に確認することをCIの終了処理から一件保存します。あとでAIクライアントから同じコンテキストで調査メモを探せます。",
+          "en": "The article says CI can save the failed test and the next thing to check at the end of a run. Later, you can search those notes from your usual AI client."
+        },
+        {
+          "s": "a",
+          "ja": "前は、Slackの更新やシステムのイベントも同じやり方で入れてたの？",
+          "en": "Before this, would Slack updates or system events have gone in the same way?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、接続を始める側で設定を分けています。構造化イベントならリソース、Slackなら対応するコネクタです。以前との違いは書かれていないので、分かりません。",
+          "en": "The article sorts setups by who starts the connection: resources for structured events, a connector for Slack. It doesn't describe how things worked before, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ大事なのは、全部同じ「連携」でも、誰が始めるかで選ぶってことだね。",
+          "en": "So the big takeaway is that these all look like integrations, but you choose by who starts the connection."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。まずはCIの小さな連携から始め、画像ならストレージ、継続的なイベントならリソースかコネクタと、必要になった時点で足す流れに注目です。",
+          "en": "Right. Start with a small CI setup, then add storage for images, or resources or connectors for ongoing events, as your needs grow. That's the part to watch."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-26T06:02:07.442Z"
     }
   }
 }

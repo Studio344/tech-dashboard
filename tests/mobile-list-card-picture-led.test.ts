@@ -175,6 +175,29 @@ describe("picture-led phone list card (EntryCard)", () => {
     expect(card).toMatch(/<div aria-hidden="true" class:list=\{\["card-thumb"/);
   });
 
+  it("gives the share target more than 44px, so a fractional page offset cannot measure it short", () => {
+    // CI measured 43.999755859375px for a share box of exactly 44px at 320px
+    // on /en/c/claude/. The pill (hit area minus both insets) stays 28px and
+    // the negative margin cancels the inset, so the footer row is not taller.
+    const SHARE = '.card.has-thumb .card-footer .article-share[data-share-variant="card"]';
+    const px = (css: string, property: string): number => {
+      const match = css.match(new RegExp(`(?:^|[;\\s])${property}:\\s*(-?[0-9.]+)px`));
+      if (!match) throw new Error(`${property} is not set in px`);
+      return Number(match[1]);
+    };
+    const target = declarations(phone, SHARE);
+    const inset = px(declarations(phone, `${SHARE}::before`), "inset-block");
+    expect(px(target, "min-block-size")).toBeGreaterThanOrEqual(45);
+    expect(px(target, "min-inline-size")).toBeGreaterThanOrEqual(45);
+    expect(px(target, "min-block-size") - inset * 2).toBe(28);
+    expect(px(target, "margin-block")).toBe(-inset);
+    // Outside the phone block the timeline share control is as it was.
+    const base = portal.replace(phone, "")
+      .match(/\.article-share\[data-share-variant="card"\]\s*\{([^}]*)\}/)![1]!;
+    expect(px(base, "min-block-size")).toBe(44);
+    expect(px(base, "margin-block")).toBe(-8);
+  });
+
   it("leaves the card outside the phone block as it was", () => {
     const outside = portal.replace(phone, "");
     // 593-720px: text-first, no picture. From 721px: 118px thumbnail.

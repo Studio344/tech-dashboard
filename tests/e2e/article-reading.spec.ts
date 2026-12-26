@@ -1385,6 +1385,18 @@ test("at 1180px and below the hidden rails' contents and trending topics stay re
     await expect(page.locator('[data-rail-ranking="topics"]'), `${width}px hides the rail card`).toBeHidden();
     await expect(narrowTopics, `${width}px shows the topic chips`).toBeVisible();
     const chips = narrowTopics.locator("a.narrow-topic-chip");
+    // Since 2026-12-26 the chips fold behind the header toggle at <=720px
+    // (smoke.spec.ts covers the fold); open it so the same chip contract is
+    // still checked on a phone. Above 720px there is no toggle to press.
+    const foldToggle = narrowTopics.locator("[data-narrow-topics-toggle]");
+    if (width <= 720) {
+      await expect(chips.first(), `${width}px starts folded`).toBeHidden();
+      if ((await foldToggle.getAttribute("aria-expanded")) !== "true") await foldToggle.click();
+      await expect(foldToggle).toHaveAttribute("aria-expanded", "true");
+    } else {
+      await expect(foldToggle, `${width}px renders no fold toggle`).toBeHidden();
+    }
+    await expect(chips.first(), `${width}px shows the chips`).toBeVisible();
     const chipData = await chips.evaluateAll((links) => links.map((link) => {
       const rect = link.getBoundingClientRect();
       return {

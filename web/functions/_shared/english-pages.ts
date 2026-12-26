@@ -1,4 +1,5 @@
 import { urlWithLang } from "../../src/lib/lang-url.ts";
+import { coldArchiveRedirectLocation, coldArchiveRedirectResponse } from "./cold-anchor.ts";
 import { entryIdRedirectLocation } from "./entry-id-redirects.ts";
 import { readHead } from "./head-tags.ts";
 import {
@@ -62,6 +63,10 @@ async function englishPage(
   }
 
   if (response.status === 404) {
+    // Same order as /e/<id>/ (functions/e/[id].ts): the monthly archive card
+    // first, then the id the article moved to.
+    const archived = await coldArchiveRedirectLocation(baseUrl, env.ASSETS);
+    if (archived) return coldArchiveRedirectResponse(urlWithLang(archived, "en"));
     const moved = entryIdRedirectLocation(baseUrl);
     // An id can get its page back, and a remembered 301 would then hide it.
     if (moved) {

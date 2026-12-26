@@ -38,8 +38,11 @@ import { isArxivEntry } from "../../web/src/lib/research-lane.ts";
 import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { isRealBodyRecord } from "../../web/src/lib/body-quality.ts";
 import {
-  DETAIL_PAGES_INDEXABLE,
+  DETAIL_INDEX_MODE,
   isNonIndexableLane,
+  meetsEditorialIndexCriteria,
+  type EditorialImageEntry,
+  type EditorialIndexRecord,
 } from "../../web/src/lib/detail-index-policy.ts";
 import {
   isAddressableDetailEntry,
@@ -79,6 +82,25 @@ const ISSUE_237_KNOWLEDGE_EXCLUSION_ANCHORS = [
   "1fe4d821705368ab",
   "4804d6346be88fc2",
 ] as const;
+
+/**
+ * Whether the site-wide index mode (detail-index-policy.ts) offers a page for
+ * indexing, given that it already clears the per-entry criteria (real body,
+ * indexable lane, released). JSON-free twin of isIndexableDetailEntry.
+ */
+function indexableInMode(
+  entry: DetailAddressableEntry & EditorialImageEntry,
+  record: EditorialIndexRecord | undefined,
+): boolean {
+  switch (DETAIL_INDEX_MODE) {
+    case "none":
+      return false;
+    case "editorial":
+      return meetsEditorialIndexCriteria(entry, record);
+    case "bodied":
+      return true;
+  }
+}
 
 function collectRuntimeErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -156,6 +178,14 @@ interface FeedArtifactEntry extends PublicationEntry {
 }
 
 function rssItemDocuments(xml: string): ParsedRssItem[] {
+  // A feed missing from web/dist is answered with the HTML 404 page. Validated
+  // as XML, that page fails on the `&&` of an inline script ("char '&' is not
+  // expected", line 31), which reads like an escaping bug in the feed. Name the
+  // real failure first.
+  expect(
+    xml.slice(0, 120),
+    "feed response is not an RSS document (is web/dist complete and not being rebuilt?)",
+  ).toMatch(/^<\?xml [^>]*\?>\s*<rss\b/);
   expect(XMLValidator.validate(xml)).toBe(true);
   const document = new XMLParser({
     parseTagValue: false,
@@ -1134,18 +1164,21 @@ test.describe("Publisher generated artifact", () => {
 
     expect(bodiedResponse.status()).toBe(200);
     const bodiedHtml = await bodiedResponse.text();
-    if (DETAIL_PAGES_INDEXABLE) {
+    if (indexableInMode(bodied!, bodies[bodied!.id])) {
       expect(bodiedHtml).toMatch(
         /<meta\s+name="robots"\s+content="index,\s*follow"\s*\/?>/,
       );
       expect(sitemap).toContain(`<loc>${SITE_URL}/e/${bodied!.id}/</loc>`);
     } else {
-      // Site-wide switch off (detail-index-policy.ts): even a bodied,
-      // released, in-lane page stays reachable but is not offered for indexing.
+      // Mode "none", or "editorial" and this page is not a verified stage-2
+      // article (detail-index-policy.ts): a bodied, released, in-lane page
+      // stays reachable but is not offered for indexing.
       expect(bodiedHtml).toMatch(
         /<meta\s+name="robots"\s+content="noindex,\s*follow"\s*\/?>/,
       );
       expect(sitemap).not.toContain(`<loc>${SITE_URL}/e/${bodied!.id}/</loc>`);
+    }
+    if (DETAIL_INDEX_MODE === "none") {
       expect(sitemap).not.toContain(`<loc>${SITE_URL}/e/`);
     }
 
@@ -1267,7 +1300,7 @@ test.describe("Publisher generated artifact", () => {
     expect(await coldResponse.text()).toMatch(
       /<meta\s+name="robots"\s+content="noindex,\s*follow"\s*\/?>/,
     );
-    if (DETAIL_PAGES_INDEXABLE && hotQualifies(hot!)) {
+    if (hotQualifies(hot!) && indexableInMode(hot!, bodies[hot!.id])) {
       expect(sitemap).toContain(`<loc>${SITE_URL}/e/${hot!.id}/</loc>`);
     } else {
       expect(sitemap).not.toContain(`<loc>${SITE_URL}/e/${hot!.id}/</loc>`);

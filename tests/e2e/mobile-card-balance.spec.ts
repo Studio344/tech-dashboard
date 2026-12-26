@@ -59,6 +59,151 @@ test("mobile Top 3 scrim is dense behind the whole text block", async ({ page })
   }
 });
 
+// 2026-12-26 mobile feedback: "can the card be taller? the text is too strong
+// and it looks like there is no room". Before: 104 / 125px cards with 8px
+// insets, 2px / 5px gaps and a W8 title at 1.34 leading (text = 80% of the
+// card height). The three cards must share one rhythm whatever their titles.
+for (const { width, height, path } of [
+  { width: 390, height: 844, path: "/" },
+  { width: 390, height: 844, path: "/en/" },
+  { width: 320, height: 568, path: "/" },
+  { width: 320, height: 568, path: "/en/" },
+]) {
+  test(`mobile Top 3 cards share one roomy rhythm at ${width}px on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    const items = page.locator(".top-rank-item");
+    await expect(items).toHaveCount(3);
+
+    const measure = () => items.evaluateAll((nodes) => nodes.map((node) => {
+      const card = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      const title = node.querySelector<HTMLElement>(".rank-title")!;
+      const titleStyle = getComputedStyle(title);
+      const titleBox = title.getBoundingClientRect();
+      const summary = node.querySelector<HTMLElement>(".rank-summary")!.getBoundingClientRect();
+      const meta = node.querySelector<HTMLElement>(".rank-meta")!.getBoundingClientRect();
+      const numeral = node.querySelector<HTMLElement>(".rank-num")!.getBoundingClientRect();
+      const lineHeight = parseFloat(titleStyle.lineHeight);
+      return {
+        width: card.width,
+        height: card.height,
+        paddingTop: parseFloat(style.paddingTop),
+        paddingBottom: parseFloat(style.paddingBottom),
+        titleSize: parseFloat(titleStyle.fontSize),
+        titleWeight: Number(titleStyle.fontWeight),
+        titleFamily: titleStyle.fontFamily,
+        titleColor: titleStyle.color,
+        lineHeight,
+        titleLines: Math.round(titleBox.height / lineHeight),
+        topToTitle: titleBox.top - card.top,
+        numeralToTitle: Math.abs(numeral.top - titleBox.top),
+        titleToSummary: summary.top - titleBox.bottom,
+        summaryToMeta: meta.top - summary.bottom,
+        metaToBottom: card.bottom - meta.bottom,
+        textShare: (titleBox.height + summary.height + meta.height) / card.height,
+        metaInside: meta.bottom <= card.bottom + 0.5 && meta.right <= card.right + 0.5,
+        titleInside: titleBox.right <= card.right + 0.5 && titleBox.left >= card.left - 0.5,
+      };
+    }));
+
+    const cards = await measure();
+    const first = cards[0]!;
+    for (const [index, card] of cards.entries()) {
+      const label = `card ${index + 1}`;
+      // Title: same large size and colour as before, lighter face, open leading.
+      expect(card.titleSize, `${label} title size`).toBe(16);
+      expect(card.titleWeight, `${label} title weight`).toBe(700);
+      expect(card.titleFamily, `${label} title is not set in the single-weight W8 face`)
+        .not.toContain("Hiragino Kaku Gothic StdN");
+      expect(card.titleColor, `${label} title colour`).toBe("rgb(251, 248, 242)");
+      expect(card.lineHeight, `${label} title leading`).toBeCloseTo(24, 1);
+      expect(card.titleLines, `${label} title lines`).toBeLessThanOrEqual(3);
+      // Room around the text.
+      expect(card.paddingTop, `${label} top inset`).toBeGreaterThanOrEqual(14);
+      expect(card.paddingBottom, `${label} bottom inset`).toBeGreaterThanOrEqual(12);
+      expect(card.titleToSummary, `${label} title-to-summary gap`).toBeGreaterThanOrEqual(6);
+      expect(card.summaryToMeta, `${label} summary-to-meta gap`).toBeGreaterThanOrEqual(10);
+      expect(card.textShare, `${label} text share of the card height`).toBeLessThanOrEqual(0.72);
+      expect(card.numeralToTitle, `${label} numeral is level with the first title line`).toBeLessThanOrEqual(1);
+      expect(card.metaInside, `${label} source row stays inside the card`).toBe(true);
+      expect(card.titleInside, `${label} title stays inside the card`).toBe(true);
+      // One rhythm: every inset and gap equals card 1.
+      for (const key of [
+        "width", "paddingTop", "paddingBottom", "topToTitle", "titleToSummary", "summaryToMeta", "metaToBottom",
+      ] as const) {
+        expect(Math.abs(card[key] - first[key]), `${label} ${key} equals card 1`).toBeLessThanOrEqual(0.5);
+      }
+      // Height follows the title lines and nothing else: 129px for two
+      // lines, one 24px line more for three.
+      const expected = 129 + (Math.max(card.titleLines, 2) - 2) * 24;
+      expect(Math.abs(card.height - expected), `${label} height for ${card.titleLines} title lines`)
+        .toBeLessThanOrEqual(1);
+    }
+
+    // The same three cards with a one-, two- and three-line title (the data
+    // of the day decides the real mix, so each case is forced here).
+    await items.evaluateAll((nodes) => {
+      const texts = [
+        "短い題",
+        "二行目へ折り返す長さに調整した確認用の見出し文字",
+        "三行を超える長さのタイトル。".repeat(8),
+      ];
+      nodes.forEach((node, index) => {
+        for (const span of node.querySelectorAll<HTMLElement>(".rank-title > span")) {
+          span.textContent = texts[index]!;
+        }
+      });
+    });
+    const forced = await measure();
+    expect(forced.map((card) => card.titleLines), "forced title lines").toEqual([1, 2, 3]);
+    // One line sits on the two-line floor; three lines are clamped there.
+    expect(Math.abs(forced[0]!.height - forced[1]!.height), "one-line card equals the two-line card")
+      .toBeLessThanOrEqual(1);
+    expect(Math.abs(forced[1]!.height - 129), "two-line card height").toBeLessThanOrEqual(1);
+    expect(Math.abs(forced[2]!.height - 153), "three-line (clamped) card height").toBeLessThanOrEqual(1);
+    for (const [index, card] of forced.entries()) {
+      expect(card.numeralToTitle, `forced card ${index + 1} numeral is level with the title`).toBeLessThanOrEqual(1);
+      expect(Math.abs(card.topToTitle - forced[1]!.topToTitle), `forced card ${index + 1} title offset`)
+        .toBeLessThanOrEqual(0.5);
+      expect(Math.abs(card.metaToBottom - forced[1]!.metaToBottom), `forced card ${index + 1} source row offset`)
+        .toBeLessThanOrEqual(0.5);
+      expect(card.metaInside, `forced card ${index + 1} source row stays inside the card`).toBe(true);
+    }
+    expect(
+      await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+        <= window.innerWidth),
+      "no horizontal scroll",
+    ).toBe(true);
+  });
+}
+
+// The roomier phone card must not reach the >=721px picture cards.
+test("Top 3 picture cards above the phone breakpoint keep their heavy title and 196px height", async ({ page }) => {
+  for (const viewport of [{ width: 721, height: 1024 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const cards = await page.locator(".top-rank-item").evaluateAll((nodes) => nodes.map((node) => {
+      const style = getComputedStyle(node);
+      const title = getComputedStyle(node.querySelector(".rank-title")!);
+      return {
+        height: node.getBoundingClientRect().height,
+        padding: `${style.paddingTop} ${style.paddingBottom}`,
+        title: `${title.fontWeight} ${title.fontSize}/${title.lineHeight}`,
+        family: title.fontFamily,
+      };
+    }));
+    expect(cards).toHaveLength(3);
+    for (const [index, card] of cards.entries()) {
+      const label = `${viewport.width}px card ${index + 1}`;
+      expect(Math.abs(card.height - 196), `${label} height`).toBeLessThanOrEqual(0.5);
+      expect(card.padding, `${label} block padding`).toBe("10px 11px");
+      expect(card.title, `${label} title font`).toBe("800 17px/23.46px");
+      expect(card.family, `${label} title face`).toContain("Hiragino Kaku Gothic StdN");
+    }
+  }
+});
+
 test("mobile card title band is opaque enough and has no empty strip", async ({ page }) => {
   await openHome(page);
   const cards = page.locator(VISIBLE_CARD);

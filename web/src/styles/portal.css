@@ -4847,7 +4847,8 @@ main.home-main > aside.home-right > .digest {
  * chips, right above the article list. Panel and title match the category
  * filter it sits under; chips keep the 44px touch-target contract. Shown only
  * by the max-width: 1180px home block above, so other widths and the other
- * TimelineRightRail pages never render it. */
+ * TimelineRightRail pages never render it. At <=720px the chips fold behind
+ * the header row (see the fold block after the category filter's). */
 .narrow-topics {
   display: none;
   margin: 0 0 12px;
@@ -4868,6 +4869,20 @@ main.home-main > aside.home-right > .digest {
 .narrow-topics-scope {
   color: var(--muted-2);
   font-size: 11px;
+}
+
+/* Wrappers for the phone header row; above 720px they have no box, so the
+ * title and the scope stay inline children of the panel exactly as before. */
+.narrow-topics-header,
+.narrow-topics-state {
+  display: contents;
+}
+
+/* Phone-only (<=720px, see the fold block after the category filter's). */
+.narrow-topics-icon,
+.narrow-topics-summary,
+.narrow-topics-toggle {
+  display: none;
 }
 
 .narrow-topics-chips {
@@ -6434,14 +6449,22 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
     grid-row: 2;
     align-self: start;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: 8px;
     min-width: 0;
   }
 
+  /* One line in any font: at 320px the count and the "N hidden" pill fill
+   * the column to within 0.3px in the macOS fonts, and the wider Linux CI
+   * ones wrapped the pill onto a second line, which made the folded filter
+   * 21px taller than the folded topics row below. The count text gives way
+   * (ellipsis, its leading numbers stay) and the pill is never cut. */
   .cat-filter-summary {
-    display: inline;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 11.5px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -6449,11 +6472,16 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   }
 
   .cat-filter-header .cat-filter-note {
+    flex: none;
     margin-left: 0;
     padding: 1px 8px;
+    white-space: nowrap;
   }
 
-  .cat-filter-toggle {
+  /* The toggle, its row-wide hit area and the chevron are shared with the
+   * trending-topics fold below, so the two closed rows read as one pattern. */
+  .cat-filter-toggle,
+  .narrow-topics-toggle {
     grid-column: 2;
     grid-row: 1 / span 2;
     display: inline-flex;
@@ -6469,23 +6497,27 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
     -webkit-tap-highlight-color: transparent;
   }
 
-  .cat-filter-toggle::after {
+  .cat-filter-toggle::after,
+  .narrow-topics-toggle::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: 6px;
   }
 
-  .cat-filter-toggle:focus-visible {
+  .cat-filter-toggle:focus-visible,
+  .narrow-topics-toggle:focus-visible {
     outline: none;
   }
 
-  .cat-filter-toggle:focus-visible::after {
+  .cat-filter-toggle:focus-visible::after,
+  .narrow-topics-toggle:focus-visible::after {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
-  .cat-filter-chevron {
+  .cat-filter-chevron,
+  .narrow-topics-chevron {
     inline-size: 8px;
     block-size: 8px;
     margin-top: -4px;
@@ -6495,14 +6527,118 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
     transition: transform 0.15s ease;
   }
 
-  .cat-filter-toggle[aria-expanded="true"] .cat-filter-chevron {
+  .cat-filter-toggle[aria-expanded="true"] .cat-filter-chevron,
+  .narrow-topics-toggle[aria-expanded="true"] .narrow-topics-chevron {
     margin-top: 4px;
     transform: rotate(-135deg);
+  }
+
+  /* Trending topics (TimelineRightRail.astro), right under the filter on the
+   * home page: seven wrapped 44px chips cost ~196px at 390px (~246px at
+   * 320px) above the article list, so they fold the same way (site-owner
+   * decision 2026-12-26). Same panel padding, 44px header row, title and
+   * state-line type as the folded filter, so both closed rows are the same
+   * height; the state line names the top topics and counts the rest, and
+   * gives way to the "numbers are sources" scope once the chips are open. */
+  .narrow-topics {
+    padding: 4px 10px;
+  }
+
+  .narrow-topics:not([data-collapsed="true"]) {
+    padding-bottom: 10px;
+  }
+
+  .narrow-topics-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+
+  .narrow-topics[data-collapsed="true"] .narrow-topics-header {
+    margin-bottom: 0;
+  }
+
+  .narrow-topics[data-collapsed="true"] .narrow-topics-chips {
+    display: none;
+  }
+
+  .narrow-topics-title {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: var(--text-2);
+  }
+
+  /* The filter's gear and the topics' "#" sit in one fixed 12px slot, so the
+   * two titles start on the same vertical line whatever font draws the
+   * glyphs: the gear is ~7.8px wide in the macOS fallback font and ~11.7px
+   * in the Linux CI one, which moved the filter title 3.7px off the topics
+   * title while the gear's slot was sized by its glyph. Flex centring keeps
+   * a glyph wider than the slot (an emoji font) centred, not pushed right. */
+  .cat-filter-icon,
+  .narrow-topics-icon {
+    display: inline-flex;
+    flex: none;
+    justify-content: center;
+    inline-size: 12px;
+    font-size: 13px;
+  }
+
+  .narrow-topics-state {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  /* One line at any width: the tag names give way first (ellipsis), the
+   * "+N more" count always stays. */
+  .narrow-topics-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .narrow-topics-summary-tags {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .narrow-topics-summary-more {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .narrow-topics[data-collapsed="true"] .narrow-topics-scope,
+  .narrow-topics:not([data-collapsed="true"]) .narrow-topics-summary {
+    display: none;
+  }
+
+  .narrow-topics-chips {
+    margin-top: 0;
   }
 }
 
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
-  .cat-filter-chevron {
+  .cat-filter-chevron,
+  .narrow-topics-chevron {
     transition: none;
   }
 }

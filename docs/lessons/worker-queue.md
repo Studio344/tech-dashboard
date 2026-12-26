@@ -213,6 +213,8 @@
 - **教訓**: 同じ外部quotaを使う複数enrichmentは固定capの合計でなく、優先pipelineの実消費量から残枠を動的に配分する。非同期生成と次回反映は同じidentityで接続し、成功、部分成功、missの各状態が枠を永久占有しない引き継ぎ契約を持たせる。優先集合と通常集合を結合するI/Oは各集合でなく結合後の総数を単一capで制限する。
 - **追補 (2026-12-25, LL-508)**: 共有枠は件数ではなく費用で数える。要約1件を1、本文1件を6と数える (`bodyEnqueueAllowance`)。本文はClaudeを3回呼び、費用は要約1件の約5.3倍と見積もったためである。本文は1 runで最大5件になる。対話の修復に使えるのは、本文の枠の半分 (端数切り捨て) か、新しい本文を入れて余る枠の、多い方までとする。前回の修復でも対話が出来なかった記事は後に回す。新しい本文が待っている時、修復の枠は2件以下 (本文の枠が1件なら0件) に減る。失敗し続ける記事がその枠を占めると、ほかの修復が止まるためである。
 
+- **追補 (2026-12-26)**: 対話の修復は、新しい本文を入れて余った枠だけを使う（最大 5 件のまま）。本文の枠の半分を修復に残すのをやめた。直近 8 回の実行で本文の枠 35 件のうち 5 件が修復に使われ、その間、本文を待つ記事は約 290 件あった。修復 1 件は本文 1 件と同じ費用で、既に本文があるページに対話を足すだけなので、本文が無いページを先にする。本文待ちが枠を埋めている間、修復は進まない。あわせて、公開から 7 日以内の重要度 3 の記事を、1 回の実行につき 1 件だけ、より新しい記事の前に送る（`selectBodyJobBatch`）。1 件に限るのは、生成に失敗し続ける記事が 1 回おきに戻ってきても、取られる枠を 1 件に抑えるためである。
+
 ### LL-328: enrichment telemetryはproducerからUIまで同じoptional contractで配線する
 - **事象**: AI解説本文の生成枠を改善しても、旧heartbeatには本文Queueや共有枠のfieldが無く、Statusとfooterで0件と表示すると「backlogなし」と誤読される状態だった。producerは`bodyDrainEstimateHours`、Webは`bodyQueueDrainEstimateHours`を期待するfield driftもあり、Queueが`disabled`、`missing-binding`、`error`でもbacklog 0から処理待ちなしと表示できた。run停止中も保存済みETAを確定的に表示し、EntryCardだけが共通Queue helperを迂回して停止中にも解消目安を出していた。StatusのAI利用可否も最後にpublishされた観測値を現在状態のように表示していた。記事詳細もsidecar本文の有無だけでは、要約待ちとQueue投入済み本文を区別できなかった。
 - **根本原因**: producer、heartbeat、Web型、metrics、Status、footer、EntryCard、記事詳細を別々に追加し、古いsnapshotとの互換性、Queue mode、run状態、観測時刻と状態provenanceをend-to-endの単一契約として定義していなかった。Node Publisher移行後もWeb telemetryの正本が`data/index.json.health`であることと、Free bridgeのKV writeが`og.v1`だけである責務境界が明文化されていなかった。

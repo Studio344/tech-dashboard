@@ -482,6 +482,41 @@ describe("selectBodyJobBatch (LL-115)", () => {
     expect(batch.jobs.some((j) => j.entry.id === "new1")).toBe(true);
   });
 
+  describe("importance 3 first", () => {
+    const now = Date.parse("2026-06-28T00:00:00.000Z");
+    const order = (list: ReturnType<typeof entry>[], cap: number, excludeEntryIds?: Set<string>) =>
+      selectBodyJobBatch(list, new Set(), cap, { nowMs: now, excludeEntryIds }).jobs.map((j) => j.entry.id);
+    const newer = [
+      entry({ id: "n1", publishedAt: "2026-06-27T12:00:00.000Z" }),
+      entry({ id: "n2", publishedAt: "2026-06-27T11:00:00.000Z" }),
+      entry({ id: "n3", publishedAt: "2026-06-27T10:00:00.000Z" }),
+    ];
+
+    it("sends an importance-3 article of the last week ahead of newer articles", () => {
+      const top = entry({ id: "top", importance: 3, publishedAt: "2026-06-24T00:00:00.000Z" });
+      expect(order([...newer, top], 6)).toEqual(["top", "n1", "n2", "n3"]);
+      // The slot is inside the cap, not on top of it.
+      expect(order([...newer, top], 1)).toEqual(["top"]);
+    });
+
+    it("takes one per run, the newest, and leaves the rest in newest-first order", () => {
+      const older = entry({ id: "top-older", importance: 3, publishedAt: "2026-06-23T00:00:00.000Z" });
+      const top = entry({ id: "top", importance: 3, publishedAt: "2026-06-24T00:00:00.000Z" });
+      expect(order([...newer, older, top], 8)).toEqual(["top", "n1", "n2", "n3", "top-older"]);
+    });
+
+    it("lets the next importance-3 article through while the first one is pending", () => {
+      const older = entry({ id: "top-older", importance: 3, publishedAt: "2026-06-23T00:00:00.000Z" });
+      const top = entry({ id: "top", importance: 3, publishedAt: "2026-06-24T00:00:00.000Z" });
+      expect(order([...newer, older, top], 8, new Set(["top"]))[0]).toBe("top-older");
+    });
+
+    it("does not move an importance-3 article older than a week, or importance 2", () => {
+      const stale = entry({ id: "stale-top", importance: 3, publishedAt: "2026-06-20T00:00:00.000Z" });
+      expect(order([...newer, stale], 8)).toEqual(["n1", "n2", "n3", "stale-top"]);
+    });
+  });
+
   it("重複なし & drainEstimate を返す", () => {
     const batch = selectBodyJobBatch(entries, new Set(), 2, { nowMs: 0 });
     const ids = batch.jobs.map((j) => j.entry.id);
@@ -1501,18 +1536,22 @@ describe("old consumer echoes the new fingerprint without a chat code revision",
   };
 
   it.each([
-    { enqueueCap: 12, chatless: 12, bodyless: 12, repairs: 5, newBodies: 7 },
-    { enqueueCap: 5, chatless: 12, bodyless: 12, repairs: 2, newBodies: 3 },
+    // An article without a body comes before a chat for one that has its body:
+    // while new bodies fill the allowance, no slot goes to a repair.
+    { enqueueCap: 12, chatless: 12, bodyless: 12, repairs: 0, newBodies: 12 },
+    { enqueueCap: 5, chatless: 12, bodyless: 12, repairs: 0, newBodies: 5 },
     { enqueueCap: 1, chatless: 12, bodyless: 12, repairs: 0, newBodies: 1 },
-    // A slot that one side cannot use goes to the other.
-    { enqueueCap: 5, chatless: 12, bodyless: 1, repairs: 4, newBodies: 1 },
-    { enqueueCap: 5, chatless: 1, bodyless: 12, repairs: 1, newBodies: 4 },
+    { enqueueCap: 5, chatless: 1, bodyless: 12, repairs: 0, newBodies: 5 },
     { enqueueCap: 5, chatless: 0, bodyless: 12, repairs: 0, newBodies: 5 },
+    // Repairs get the slots new bodies leave empty, five at most.
+    { enqueueCap: 5, chatless: 12, bodyless: 1, repairs: 4, newBodies: 1 },
+    { enqueueCap: 5, chatless: 12, bodyless: 3, repairs: 2, newBodies: 3 },
+    { enqueueCap: 12, chatless: 12, bodyless: 2, repairs: 5, newBodies: 2 },
   ])("splits $enqueueCap slots between $chatless articles without a chat and $bodyless without a body", async ({ repairs, newBodies, ...missing }) => {
     const { health } = await runWithMissing(missing);
     expect(health.chatRepairEnqueued).toBe(repairs);
     expect(health.bodyMergePendingIds).toHaveLength(newBodies);
-    expect(health.bodyEnqueued).toBe(missing.enqueueCap);
+    expect(health.bodyEnqueued).toBe(repairs + newBodies);
   });
 
   it("repairs other chats first when the last repairs still left none", async () => {
@@ -1520,7 +1559,7 @@ describe("old consumer echoes the new fingerprint without a chat code revision",
     const failing = ["missing-chat-0", "missing-chat-1"];
     const failingKeys = await Promise.all(failing.map((id) => bodyCacheKeyForUrl(`https://example.com/${id}`)));
     const { health } = await runWithMissing(
-      { enqueueCap: 5, chatless: 4, bodyless: 12 },
+      { enqueueCap: 5, chatless: 4, bodyless: 3 },
       (key) => (failingKeys.includes(key) ? { ...newCache, chat: undefined } : null),
       failing,
     );

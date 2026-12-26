@@ -636,7 +636,7 @@ test("article supporting links, actions, and reactions follow one reading order"
   expect(state.clamps.length).toBeGreaterThan(0);
   expect(new Set(state.clamps)).toEqual(new Set(["3"]));
   for (const arrow of state.arrow) expect(arrow).toEqual(["38px", "38px", "8px"]);
-  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
+  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("この記事の要約");
   await expect(page.locator(".ed-tldr-label .ai-badge")).toHaveCount(0);
   await expect(page.locator(".ed-byline .ed-host, .rail-published")).toHaveCount(0);
   await expect(page.locator(".ed-published")).toHaveText(
@@ -1569,6 +1569,79 @@ test("article topics stay routable and detailed metadata remains accessible but 
   expect(safeArea.summaryBottom).toBeLessThan(safeArea.tabbarTop - 8);
   expect(safeArea.hitSummary).toBe(true);
   expect(safeArea.overflow).toBeLessThanOrEqual(0);
+});
+
+// Reader feedback 2026-12-26: "I want the whole article, not only a short
+// summary — the body first, and the summary as the summary of it." With a body
+// the summary is a standfirst (no panel, quieter than the prose) and the body
+// follows it; without one the summary keeps its panel and the page says so.
+test("the body is the article and the summary is its summary", async ({ page }) => {
+  expect(layoutEntry, "an addressable article with a body").toBeTruthy();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/e/${layoutEntry!.id}/`);
+    const scope = `${width}px`;
+    const lead = page.locator(".ed-tldr");
+    await expect(lead, `${scope}: one summary`).toHaveCount(1);
+    await expect(lead).toHaveAttribute("data-summary-role", "lead");
+    await expect(lead.locator(".ed-tldr-title.i18n-ja")).toHaveText("この記事の要約");
+    await expect(page.locator(".ed-summary-only"), `${scope}: no "summary only" note beside a body`).toHaveCount(0);
+    const look = await page.evaluate(() => {
+      const summary = document.querySelector<HTMLElement>(".ed-tldr")!;
+      const summaryText = summary.querySelector<HTMLElement>(".ed-tldr-body.i18n-ja li, .ed-tldr-body.i18n-ja p")!;
+      const prose = document.querySelector<HTMLElement>(".ed-body-prose.i18n-ja")!;
+      const paragraph = prose.querySelector<HTMLElement>("p")!;
+      const summaryStyle = getComputedStyle(summary);
+      return {
+        summaryBottom: summary.getBoundingClientRect().bottom,
+        proseTop: prose.getBoundingClientRect().top,
+        summaryHeight: summary.getBoundingClientRect().height,
+        proseHeight: prose.getBoundingClientRect().height,
+        panel: [summaryStyle.backgroundImage, summaryStyle.borderTopWidth, summaryStyle.borderRightWidth],
+        summaryFont: Number.parseFloat(getComputedStyle(summaryText).fontSize),
+        proseFont: Number.parseFloat(getComputedStyle(paragraph).fontSize),
+        summaryColor: getComputedStyle(summaryText).color,
+        proseColor: getComputedStyle(paragraph).color,
+      };
+    });
+    expect(look.summaryBottom, `${scope}: the summary stands above the body`).toBeLessThanOrEqual(look.proseTop);
+    expect(look.panel, `${scope}: the summary is not a panel`).toEqual(["none", "0px", "0px"]);
+    expect(look.proseFont, `${scope}: the body is set larger than its summary`).toBeGreaterThan(look.summaryFont);
+    expect(look.summaryColor, `${scope}: the summary is quieter than the body`).not.toBe(look.proseColor);
+    expect(look.proseHeight, `${scope}: the body is the larger block`).toBeGreaterThan(look.summaryHeight);
+  }
+
+  // Without a body the summary is all there is: it keeps its panel and its
+  // "AI summary" name, and the note under it says which kind of page this is.
+  expect(summaryOnlyEntry, "an addressable summary-only article").toBeTruthy();
+  await page.goto(`/e/${summaryOnlyEntry!.id}/`);
+  await expect(page.locator(".ed-tldr")).toHaveAttribute("data-summary-role", "main");
+  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
+  expect(
+    await page.locator(".ed-tldr").evaluate((node) => getComputedStyle(node).borderTopWidth),
+    "the only summary on the page keeps its panel",
+  ).toBe("1px");
+
+  const waitingHref = await page.evaluate(async (ids) => {
+    for (const id of ids) {
+      const html = await (await fetch(`/e/${id}/`)).text();
+      if (html.includes('data-body-state="waiting"')) return `/e/${id}/`;
+    }
+    return null;
+  }, entries
+    .filter((entry) => isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id])
+    .slice(0, 40)
+    .map((entry) => entry.id));
+  // A corpus where every eligible article has its body is valid.
+  if (!waitingHref) return;
+  await page.goto(waitingHref);
+  const waiting = page.locator(".ed-summary-only.ed-body-waiting");
+  await expect(waiting).toBeVisible();
+  await expect(page.locator(".ed-body-prose")).toHaveCount(0);
+  await expect(waiting.locator(".ed-summary-only-head .i18n-ja")).toHaveText("解説本文は生成待ち");
+  await expect(waiting.locator(".ed-summary-only-note .i18n-ja")).toContainText("現在 AI 要約のみ");
+  await expect(waiting.locator(".ed-summary-only-note .i18n-ja")).toContainText("完了時刻は確約できない");
+  await expect(page.locator('a.ed-header-cta[target="_blank"]'), "the source link stays").toBeVisible();
 });
 
 test("canonical source provenance and summary-only details retain their honest states", async ({

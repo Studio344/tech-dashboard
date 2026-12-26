@@ -38,7 +38,7 @@ export interface BodyRecord {
   generatedAt?: string;
 }
 
-export type ArticleBodyState = "ready" | "queued" | "summary-only";
+export type ArticleBodyState = "ready" | "queued" | "waiting" | "summary-only";
 
 const shardImports = import.meta.glob<string>("../../../data/bodies-*.json", {
   eager: true,
@@ -126,10 +126,58 @@ export function articleBodyState(
   entry: BodySourceEntry,
   body: BodyRecord | null,
   pendingIds: readonly string[] = [],
+  waiting?: BodyWaitingFacts,
 ): ArticleBodyState {
   if (body) return "ready";
   if (!hasMeaningfulSourceSnippet(entry)) return "summary-only";
-  return pendingIds.includes(entry.id) ? "queued" : "summary-only";
+  if (pendingIds.includes(entry.id)) return "queued";
+  return waiting && isWaitingForBody(entry, waiting) ? "waiting" : "summary-only";
+}
+
+/** What the page knows about the body queue, from the entry and index health. */
+export interface BodyWaitingFacts {
+  /** health.bodyQueueMode === "enabled": bodies are being generated at all. */
+  queueEnabled: boolean;
+  /**
+   * The entry is one of the live index entries. The Publisher generates bodies
+   * for those only; an article that has moved to the monthly archive keeps its
+   * page but is never sent to generation again.
+   */
+  inLiveIndex: boolean;
+  /** The entry has a generated summary in both languages (the body is written from them). */
+  hasBilingualSummary: boolean;
+  importance: number;
+  evergreen?: boolean;
+  /** publishedAt, or collectedAt when it is missing. */
+  publishedAt: string;
+  /** The clock of the data: index generatedAt. */
+  now: string;
+  /** health.bodyRetentionDays. */
+  retentionDays: number;
+  /** health.bodyBudgetEvictedIds: bodies the storage budget removed and keeps out. */
+  budgetEvictedIds: readonly string[];
+}
+
+/**
+ * "waiting" says a body has not been generated yet and the article is one the
+ * Publisher will send to generation when its turn comes. It restates the
+ * Publisher's own conditions (worker/src/body-queue.ts: needsBody,
+ * isBodyRetentionEligible, the budget exclusion) from what the page has. The
+ * Publisher also checks the summary against the source, which the page cannot;
+ * on the data of 2026-12-26 the two disagree on 1 of 294 articles. The page
+ * therefore names no time and no place in the queue. Anything unknown or
+ * unparseable reads as not waiting, so the page never promises more than
+ * "summary only".
+ */
+export function isWaitingForBody(entry: BodySourceEntry, facts: BodyWaitingFacts): boolean {
+  if (!facts.queueEnabled || !facts.inLiveIndex || !facts.hasBilingualSummary) return false;
+  if (!hasMeaningfulSourceSnippet(entry)) return false;
+  if (facts.budgetEvictedIds.includes(entry.id)) return false;
+  if (facts.evergreen === true || facts.importance >= 2) return true;
+  const publishedMs = Date.parse(facts.publishedAt);
+  const nowMs = Date.parse(facts.now);
+  if (!Number.isFinite(publishedMs) || !Number.isFinite(nowMs) || !(facts.retentionDays > 0)) return false;
+  return publishedMs >= nowMs - facts.retentionDays * 86_400_000;
 }
 
 /** True when the entry has a real, renderable, source-grounded body. */

@@ -12,12 +12,14 @@ import { SITE_URL } from "../../lib/site.ts";
 import {
   CATEGORY_META,
   DETAIL_PAGE_ENTRIES,
+  GENERATED_AT,
   WORKER_HEALTH,
   adjacentInCategory,
   entriesBySource,
   entriesByTag,
   categoryImportanceStanding,
   effectiveTitleLanguage,
+  getEntryById,
   importanceLabel,
   isArxivEntry,
   relatedEntries,
@@ -144,7 +146,24 @@ const articleChat = body ? validateArticleChat(body.chat) : null;
 const articleAnalysis = analysisForRecord(body);
 const expandedSummary = expandedSummaryForRecord(body);
 const hasRealBody = body !== null;
-const bodyState = articleBodyState(entry, body, WORKER_HEALTH?.bodyMergePendingIds);
+const bodyState = articleBodyState(entry, body, WORKER_HEALTH?.bodyMergePendingIds, {
+  queueEnabled: WORKER_HEALTH?.bodyQueueMode === "enabled",
+  // Listed live entries only: archived (warm) pages are never generated again.
+  inLiveIndex: getEntryById(entry.id) !== undefined,
+  hasBilingualSummary: Boolean(indexedSummaryJa && indexedSummaryEn),
+  importance: entry.importance,
+  evergreen: entry.evergreen,
+  publishedAt: entry.publishedAt || entry.collectedAt,
+  now: GENERATED_AT,
+  retentionDays: WORKER_HEALTH?.bodyRetentionDays ?? 0,
+  budgetEvictedIds: WORKER_HEALTH?.bodyBudgetEvictedIds ?? [],
+});
+// How many articles wait for a body, as the Publisher counted them. Shown with
+// the "waiting" note so "not yet" comes with its scale instead of a time.
+const bodyBacklogCount =
+  typeof WORKER_HEALTH?.bodyBacklog === "number" && WORKER_HEALTH.bodyBacklog > 0
+    ? Math.floor(WORKER_HEALTH.bodyBacklog)
+    : null;
 // Reachable always, indexable only with a real body (detail-indexability.ts).
 // The route is generated for every addressable entry so inbound links never
 // 404; sitemap.xml lists exactly the routes that emit `index, follow`, and the
@@ -756,15 +775,18 @@ const jsonLd = buildArticleJsonLd({
           </section>
         )}
 
-        {/* TL;DR */}
+        {/* Summary. With a body on the page the body is the article and this
+            is its summary: a quiet standfirst above it ("lead"). Without one
+            the summary is all the page has and keeps its panel ("main"). */}
         {!summaryAbsent && ((pointsJa.length > 0 || summaryJa) || (pointsEn.length > 0 || summaryEn.text)) && (
           <section
-            class="ed-tldr"
+            class:list={["ed-tldr", showsBody && "ed-tldr--lead"]}
+            data-summary-role={showsBody ? "lead" : "main"}
             data-en-summary-fallback={summaryEn.isFallback ? summaryEn.fallbackLang : undefined}
           >
             <div class="ed-tldr-label">
-              <span class="ed-tldr-title i18n-ja">AI 要約</span>
-              <span class="ed-tldr-title i18n-en" lang="en">AI summary</span>
+              <span class="ed-tldr-title i18n-ja">{showsBody ? "この記事の要約" : "AI 要約"}</span>
+              <span class="ed-tldr-title i18n-en" lang="en">{showsBody ? "Summary of this article" : "AI summary"}</span>
             </div>
             <div
               class="ed-tldr-body i18n-ja"
@@ -944,6 +966,18 @@ const jsonLd = buildArticleJsonLd({
             <p class="ed-summary-only-note">
               <span class="i18n-ja">AI 解説本文はこれから生成されます。完了時刻は確約できないため、それまでは上記の AI 要約と元記事をご覧ください。</span>
               <span class="i18n-en" lang="en">This article is confirmed in the body-generation queue. No completion time is promised; use the AI summary above or open the original source.</span>
+            </p>
+          </aside>
+        ) : bodyState === "waiting" && !summaryAbsent ? (
+          <aside class="ed-summary-only ed-body-waiting">
+            <div class="ed-summary-only-head">
+              <span class="ai-badge">AI</span>
+              <span class="i18n-ja">解説本文は生成待ち</span>
+              <span class="i18n-en" lang="en">Explainer not generated yet</span>
+            </div>
+            <p class="ed-summary-only-note">
+              <span class="i18n-ja">このページは現在 AI 要約のみです。解説本文は新しい記事と重要度の高い記事から順に生成しています{bodyBacklogCount !== null && `（現在 ${bodyBacklogCount} 件が生成待ち）`}。完了時刻は確約できないため、それまでは上記の要約と元記事をご覧ください。</span>
+              <span class="i18n-en" lang="en">This page has an AI summary only for now. Explainers are generated newest and most important first{bodyBacklogCount !== null && ` (${bodyBacklogCount} articles are waiting)`}. No completion time is promised; until then, use the summary above or open the original source.</span>
             </p>
           </aside>
         ) : !summaryAbsent ? (
@@ -1982,6 +2016,21 @@ const jsonLd = buildArticleJsonLd({
   }
   .ed-tldr-en summary { cursor: pointer; font-weight: 600; color: var(--text-2); }
   .ed-tldr-en ul { margin: 8px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  /* With a body on the page the summary is its standfirst, not the main block:
+     no panel, one rule in the category colour, quieter text. The body below
+     keeps the full text colour and size, so it is what the page is about. */
+  .ed-tldr.ed-tldr--lead {
+    padding: 2px 0 2px 16px;
+    border: 0;
+    border-left: 3px solid color-mix(in srgb, var(--cat-color) 55%, var(--border));
+    border-radius: 0;
+    background: none;
+  }
+  .ed-tldr--lead .ed-tldr-label { margin-bottom: 6px; }
+  .ed-tldr--lead .ed-tldr-title { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .ed-tldr--lead .ed-tldr-list { gap: 4px; }
+  .ed-tldr--lead .ed-tldr-list li,
+  .ed-tldr--lead .ed-tldr-single { color: var(--text-2); }
 
   /* BODY */
   .ed-body { padding: 28px 32px 8px; }

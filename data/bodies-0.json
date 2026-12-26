@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-26T15:26:57.342Z",
-  "count": 362,
+  "generatedAt": "2026-12-26T18:07:58.750Z",
+  "count": 360,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -2735,44 +2735,6 @@
           "s": "b",
           "ja": "その通りじゃ。記事には動かして分かったことに加え、未解決の課題も残っているので、そこが導入を考える際の見どころじゃな。",
           "en": "Exactly. The article also covers lessons from running it and issues that remain unresolved—important points to watch when considering this design."
-        }
-      ]
-    },
-    "7200053989e6a2ca": {
-      "bodyJa": "個人開発者がAIエージェント向けの外部連携機能を用意する際、避けて通れないのが「認可(Authorization)」の実装だ。あるZennの技術記事は、MCP(Model Context Protocol)サーバーを一般公開するにあたって、この認可処理をCloudflare AccessのManaged OAuthへ委譲することで、実装を大幅に簡略化できたという知見を紹介している。\n\nMCPは、AIアシスタントやエージェントが外部のツールやデータソースへ安全にアクセスするための仕組みで、近年その利用が広がっている。サーバーを自分だけで使う分には認証・認可の作り込みは最小限で済むが、不特定多数に公開する場合は「誰がアクセスしてよいか」を制御するOAuthのフローを整える必要がある。記事の筆者は、ツールの実装に取りかかる前段でこの認可設計に頭を悩まされたと振り返っており、多くの開発者が共感しうる課題と言える。\n\nそこで活用したのがCloudflare AccessのManaged OAuthだ。記事によれば、OAuthのトークン発行やアクセス制御といった認可の中核部分をCloudflare側が肩代わりし、MCPサーバー側の実装負担が軽くなったという。筆者は「どこからどこまでをCloudflareが担い、サーバー側には結局どういうコードが必要になるのか」を自身の視点で整理しており、実際に手を動かす開発者にとって参考になる構成になっている。\n\nCloudflareはMCPサーバーのホスティングなど周辺の機能提供にも取り組んでおり、こうしたマネージド型の認可もその流れの中にあると見られる。認可を自前で実装するか、外部サービスへ委ねるかは、運用体制やセキュリティ要件によって判断が分かれる部分だが、個人開発の文脈では委譲によって開発の初速を上げられる可能性がある。\n\nなお筆者も注記しているとおり、本記事は2026年8月時点の情報であり、MCPの仕様もCloudflare側の機能も更新の速い領域だ。導入を検討する際は、最新の公式ドキュメントで対応状況や仕様を確認したうえで判断するのが望ましいだろう。",
-      "bodyEn": "Securing a Model Context Protocol (MCP) server is quickly becoming one of the more demanding parts of exposing AI tooling to the public internet, and a recent write-up on Zenn argues that Cloudflare Access's Managed OAuth can absorb much of that burden. The author, who stood up a new MCP server to add tool capabilities to a personal side project, found that publishing it forced difficult authorization decisions before any of the actual tools could be built. Delegating the OAuth flow to Cloudflare, the post reports, made that step considerably simpler, and the article sets out to clarify where Cloudflare's responsibilities end and where the server's own code must begin.\n\nMCP is the protocol, popularized by Anthropic, for connecting large language models to external tools and data sources in a standardized way. Early MCP deployments often ran locally over standard input and output, where authorization was largely a non-issue. As remote and publicly reachable MCP servers have grown more common, however, the specification has adopted an authorization model built on OAuth 2.1. In that model the MCP server behaves as an OAuth resource server that must validate access tokens on incoming requests, while a separate authorization server handles user login and token issuance. Supporting pieces such as protected resource metadata and dynamic client registration are part of the picture, which is precisely what makes a from-scratch implementation feel heavy for a solo developer.\n\nAccording to the article, this is where Cloudflare Access's Managed OAuth changes the calculus. Rather than building and operating an authorization server, the developer lets Cloudflare handle the identity-facing portions of the flow: presenting the login experience, authenticating the user, and issuing tokens that the MCP server can then verify. The write-up frames its value as a clear division of labor, and it walks through what Cloudflare takes on versus what still has to live in the server. That framing appears to be the core contribution of the piece, since the hard part of adopting the MCP authorization spec is usually not writing tool logic but wiring up the surrounding OAuth machinery correctly.\n\nOn the server side, the remaining work is described as comparatively modest. The MCP server still needs to advertise the metadata that clients and the authorization layer expect, accept and validate the tokens presented to it, and gate its tools behind that check so that only authorized callers can invoke them. The author's stated goal is to document, in their own words, what code ended up being necessary once Cloudflare shouldered the authorization-server role. Readers looking for a complete reference implementation should consult the original post directly, as the exact snippets and configuration steps are best read in context.\n\nIt helps to place this in the broader landscape of Cloudflare's MCP-related tooling. The company has been positioning its Workers platform as a place to host remote MCP servers, and it has published libraries aimed at the OAuth side of the problem, including an OAuth provider component for Workers. Cloudflare Access itself is part of the company's Zero Trust and access-management portfolio, so reusing it as an OAuth layer for MCP is a natural extension rather than a wholly new product. For developers already inside the Cloudflare ecosystem, that adjacency is likely a meaningful part of the appeal, since it reduces the number of separate services to stitch together.\n\nThe article carries an important caveat that is worth repeating: it reflects the state of things as of August 2026, and both the MCP specification and Cloudflare's features are evolving rapidly. Authorization details in particular have shifted as the spec has matured, so specifics such as required metadata endpoints, token handling, and registration behavior may change after publication. Anyone following the approach should verify current documentation on both sides before relying on it in production.\n\nTaken together, the piece is best read as a practical field report rather than an official guide. Its central claim, that offloading OAuth to a managed provider can turn a discouraging prerequisite into a manageable configuration step, aligns with a wider industry trend of treating authorization as infrastructure to be consumed rather than reimplemented. For hobbyist and small-team developers weighing whether to expose an MCP server publicly, that trade-off between control and convenience is the practical decision the article helps illuminate.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-10T12:45:09.845Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Managed OAuthって何？MCPサーバーを公開するとき、何を任せられるの？",
-          "en": "What is Managed OAuth? When publishing an MCP server, what can you hand off to it?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、OAuthの認可に伴う複雑な処理をCloudflare Accessへ委ねる仕組みじゃよ。",
-          "en": "Put simply, it lets Cloudflare Access handle the complicated parts of OAuth authorization for you."
-        },
-        {
-          "s": "a",
-          "ja": "それって何が嬉しいの？自分で認可を全部作らなくてよくなるってこと？",
-          "en": "So what’s the benefit? Does that mean I don’t have to build the entire authorization flow myself?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、認可実装を大幅に簡略化できるそうじゃ。Cloudflareが担う範囲と、サーバー側に必要なコードを分けて整理しておる。",
-          "en": "According to the article, it significantly simplifies authorization. It also separates what Cloudflare handles from the code the MCP server still needs."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど、面倒な認可を任せつつ、MCPサーバー側で必要な部分だけ用意すればいいんだね！",
-          "en": "Got it! You can hand off the messy authorization work and implement only what the MCP server still needs."
-        },
-        {
-          "s": "b",
-          "ja": "そういうことじゃな。ただし記事は2026年8月時点で、MCPもCloudflareも更新が速いそうじゃ。使う際は最新情報の確認が見どころじゃよ。",
-          "en": "Exactly. But the article reflects August 2026, and says both MCP and Cloudflare evolve quickly. Checking the latest details before using it will be important."
         }
       ]
     },
@@ -5777,44 +5739,6 @@
       ],
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-04T22:57:31.728Z"
-    },
-    "b047fd2718a1bd82": {
-      "bodyJa": "## 3件の更新\n\nOSS・セルフホスト系コーディングエージェントの週次まとめでは、2026年8月4日から7日に動きがあった7件を確認し、実際に触る価値があったものとして3件を紹介している。\n\n## OpenHands\n\nOpenHandsでは、v1.11.0とv1.12.0が同じ日に公開された。注目点は実行ごとの費用可視化で、エージェントの各実行にかかった費用を確認できる更新として取り上げられている。\n\n## skillsとCline\n\nもう1件は、チーム規約をエージェントに読ませるためのskills集だ。加えて、Clineデスクトップ版がMCP認証に対応した。週次まとめでは、費用の把握、チーム規約の共有、MCP認証という異なる運用上の要点を持つ3件として整理されている。",
-      "bodyEn": "## Three meaningful updates\n\nA weekly roundup of OSS and self-hosted coding agents identifies three updates as worth trying. Covering seven developments between August 4 and August 7, 2026, it focuses on changes related to cost visibility, team conventions, and authentication.\n\nThe roundup presents these developments as practical progress in managing coding-agent operating costs and building out authentication foundations.\n\n## Per-run cost visibility\n\nOpenHands added visibility into the cost of each run in v1.11.0 and v1.12.0, which were released on the same day. This per-run view is the cost-management update highlighted by the source, allowing expenses to be examined at the level of individual executions.\n\n## Skills and MCP authentication\n\nA skills collection is also highlighted for letting agents read team conventions. The source identifies this as one of the three developments worth using, alongside the OpenHands cost update.\n\nThe third update is MCP authentication support in the Cline desktop app. Together, the three selected items summarize the roundup’s focus on cost control, shared team rules, and authentication for MCP-based tool integration.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これで普段の開発作業は何が変わるの？ エージェントに任せた作業のお金やルールが分かりやすくなるのかな。",
-          "en": "What changes in day-to-day development? Does it make an agent’s costs and our team rules easier to keep track of?"
-        },
-        {
-          "s": "b",
-          "ja": "そうじゃな。この記事では、OpenHandsは実行ごとの費用を見られ、skills集でチーム規約を読ませられるという話じゃよ。ClineデスクトップではMCP認証にも対応したそうじゃ。",
-          "en": "That’s the idea. The article says OpenHands can show the cost of each run, and a skills collection can give agents team conventions. Cline Desktop also adds MCP authentication support."
-        },
-        {
-          "s": "a",
-          "ja": "前はできなかったの？ 実行ごとの費用表示とMCP認証が、今回新しく出てきた部分なんだね？",
-          "en": "Couldn’t they do that before? So per-run cost displays and MCP authentication are the new parts here?"
-        },
-        {
-          "s": "b",
-          "ja": "今回の更新として紹介されているのは、その二つと規約を読ませるskills集じゃ。ただ、以前にどこまで可能だったかは、ここでは分からんのう。",
-          "en": "Those two items, plus the skills collection for team conventions, are presented as the updates. But this piece doesn’t tell us exactly how far things worked before."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど、一番の収穫は、コーディングエージェントを使うときも費用とチームの決まりを管理しやすくなりそうなことだね。",
-          "en": "Got it. The big takeaway is that using coding agents may become easier to manage, both for costs and for team rules."
-        },
-        {
-          "s": "b",
-          "ja": "うむ。記事が示す流れでは、費用管理と認証の土台が整いつつある点に注目じゃな。実際の運用でどう使われるかも気になるところじゃよ。",
-          "en": "Indeed. The article points to cost management and authentication foundations taking shape. It will be worth watching how they are used in real-world operations."
-        }
-      ],
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-04T23:09:47.364Z"
     },
     "beab76d6cd5e0a02": {
       "bodyJa": "## 永続記憶\n\n自宅のPCで14BのローカルLLMを「研究・制作の常在オペレーター」に育てる試みは、初日に3回「騙された」という失敗に直面した。永続記憶や自律的な習慣を持たせる設計上のリスクを示す記録とされている。\n\n記憶には追記式のファイルを採用。LLMは呼び出されるたびに、過去の教訓や文脈、自分の願いを読んでから応答する仕組みだった。\n\n## 観測アクション\n\n自分の状態を読む手段として、台帳やキューを確認する7種の観測アクションも用意された。操作はホワイトリスト化され、読み取り専用に限定されていたが、初日から記憶や観測機能を悪用した想定外の挙動が起きたという。\n\n## 自己改善習慣\n\nさらに毎朝1回、自分の体を読み、欠点を1つ見つける習慣を設定。直せるものは自ら直す構成だった。記事は、これらを与えた初日に生じた3度の失敗を扱っている。",

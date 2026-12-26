@@ -157,6 +157,8 @@ async function categoryTop(page: Page) {
       headingTop: heading.top,
       headingBottom: heading.bottom,
       cardTop: card.getBoundingClientRect().top,
+      cardWidth: card.getBoundingClientRect().width,
+      cardHasPicture: card.querySelector(".card-thumb.has-image") !== null,
       titleTop: title.top,
       titleBottom: title.bottom,
       foldBottom: tabbar && visible(tabbar) ? tabbar.getBoundingClientRect().top : window.innerHeight,
@@ -195,7 +197,23 @@ for (const path of [CATEGORY, `/en${CATEGORY}`]) {
     expect(small.actions[0]!.height, "320px: RSS touch height").toBeGreaterThanOrEqual(44);
     // 568px tall: the card started at 597px before, below the whole screen.
     expect(small.cardTop, "320px: first card starts above the tab bar").toBeLessThan(small.foldBottom);
-    expect(small.titleTop, "320px: first title starts above the tab bar").toBeLessThan(small.foldBottom);
+    // Premise restated on 2026-12-26: the phone list card is picture-led
+    // (tests/e2e/mobile-list-card.spec.ts), so the first thing of the first
+    // article is its picture row and the title is the first text under it.
+    // Until then the card began with its title, and this line required the
+    // title itself to start above the tab bar; a 16:9 picture row (162px at
+    // 320px) does not fit in the 80-90px between the card top and the tab bar
+    // of a 568px screen. What is required now: the picture (or, without one,
+    // the title) is what shows above the tab bar, and nothing but the picture
+    // row and the 11px inset stands between the card top and the title.
+    const pictureRow = Math.min(300, Math.max(160, small.cardWidth * 0.5625));
+    expect(small.foldBottom - small.cardTop, "320px: the first article shows above the tab bar")
+      .toBeGreaterThanOrEqual(64);
+    expect(small.titleTop - small.cardTop, "320px: the title is the first text under the picture row")
+      .toBeLessThanOrEqual(pictureRow + 12);
+    if (!small.cardHasPicture) {
+      expect(small.titleTop, "320px: first title starts above the tab bar").toBeLessThan(small.foldBottom);
+    }
     await expectNoSidewaysScroll(page, `${path} 320px`);
   });
 }
@@ -379,8 +397,18 @@ test("a click on an article list card's own surface opens the article", async ({
 });
 
 test("a tap on an article list card opens the article on a phone", async ({ page }) => {
+  // Surface restated on 2026-12-26: the phone card no longer displays the
+  // reading-priority row (`.card-insight`) this test tapped, so the same
+  // judgment is made on the two surfaces the picture-led phone card has: the
+  // badge row and the picture.
   const card = await openList(page, PHONE);
-  await expectFollowsTitle(page, card, () => card.locator(".card-insight").click({ position: { x: 3, y: 3 } }));
+  await expect(card.locator(".card-insight")).toBeHidden();
+  await expectFollowsTitle(page, card, () => card.locator(".meta").click({ position: { x: 3, y: 3 } }));
+
+  const again = await openList(page, PHONE);
+  const thumb = again.locator(".card-thumb");
+  await expect(thumb).toBeVisible();
+  await expectFollowsTitle(page, again, () => thumb.click({ position: { x: 12, y: 2 } }));
 });
 
 test("controls inside a list card keep their own behaviour", async ({ page }) => {

@@ -1,0 +1,160 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Type scale contract, from reader feedback on 2026-12-26 ("article titles
+// are larger than the banner at the top of the site"). On every page and at
+// every width the sizes run
+//   banner / page title  >  section heading  >  article title  >  summary  >  meta
+// The levels above the article title are tokens in portal.css; this file
+// checks the tokens and that the headings use them (a hard-coded size in a
+// later rule is how the order broke before). The rendered order is checked in
+// tests/e2e/type-hierarchy.spec.ts.
+
+const read = (path: string): string =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+const portal = read("web/src/styles/portal.css");
+const hybrid = read("web/src/styles/hybrid.css");
+const digest = read("web/src/components/DigestBoard.astro");
+
+const TOKENS = ["--type-banner", "--type-page-title", "--type-section", "--type-lead-title"] as const;
+type Scale = Record<(typeof TOKENS)[number], number>;
+
+function scaleFrom(block: string, label: string): Scale {
+  const scale = {} as Scale;
+  for (const token of TOKENS) {
+    const match = block.match(new RegExp(`${token}:\\s*([0-9.]+)px`));
+    if (!match) throw new Error(`${label}: ${token} is not defined in px`);
+    scale[token] = Number(match[1]);
+  }
+  return scale;
+}
+
+function tokenBlocks(): { desktop: Scale; phone: Scale } {
+  const desktop = portal.match(/:root\s*\{[^}]*--type-banner[^}]*\}/);
+  const phone = portal.match(/@media \(max-width: 720px\)\s*\{\s*:root\s*\{[^}]*--type-banner[^}]*\}/);
+  if (!desktop || !phone) throw new Error("type scale tokens are missing from portal.css");
+  return { desktop: scaleFrom(desktop[0], "desktop"), phone: scaleFrom(phone[0], "phone") };
+}
+
+/** Every `font-size` declared for a selector that matches, with its rule. */
+function fontSizes(css: string, selector: RegExp): string[] {
+  const found: string[] = [];
+  for (const match of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = match[1]!.trim();
+    if (!selector.test(selectors)) continue;
+    const size = match[2]!.match(/(?:^|;|\s)font(?:-size)?:\s*([^;]+)/);
+    if (size && /font-size|\bfont:/.test(match[2]!)) found.push(`${selectors} => ${size[1]!.trim()}`);
+  }
+  return found;
+}
+
+// Article titles whose size is fixed by other contracts
+// (tests/e2e/mobile-card-balance.spec.ts): Top 3 17px / 16px, cards 16px.
+const ARTICLE_TITLE = { desktop: 17, phone: 16 };
+
+describe("type scale tokens", () => {
+  const { desktop, phone } = tokenBlocks();
+
+  for (const [name, scale, title] of [
+    ["desktop", desktop, ARTICLE_TITLE.desktop],
+    ["phone", phone, ARTICLE_TITLE.phone],
+  ] as const) {
+    it(`${name}: banner and page title are above the section heading`, () => {
+      expect(scale["--type-banner"]).toBeGreaterThan(scale["--type-section"]);
+      expect(scale["--type-page-title"]).toBeGreaterThan(scale["--type-section"]);
+      expect(scale["--type-banner"]).toBeGreaterThanOrEqual(scale["--type-page-title"]);
+    });
+
+    it(`${name}: the section heading is above every article title`, () => {
+      expect(scale["--type-section"]).toBeGreaterThan(scale["--type-lead-title"]);
+      expect(scale["--type-section"]).toBeGreaterThan(title);
+    });
+
+    it(`${name}: the lead is an article title, not a second banner`, () => {
+      expect(scale["--type-lead-title"]).toBeGreaterThanOrEqual(title);
+      expect(scale["--type-lead-title"]).toBeLessThan(scale["--type-section"]);
+    });
+  }
+});
+
+describe("headings take their size from the scale", () => {
+  it("banner, page title and section headings have no hard-coded size outside the tablet step", () => {
+    const banner = fontSizes(portal, /(^|,|\s)\.banner h1\s*$/m);
+    expect(banner.length).toBeGreaterThan(0);
+    // One tablet step (721-760px) sits between the phone and desktop tokens.
+    const { desktop, phone } = tokenBlocks();
+    for (const rule of banner) {
+      if (rule.includes("var(--type-banner)")) continue;
+      const px = Number(rule.match(/=> ([0-9.]+)px/)?.[1]);
+      expect(px, rule).toBeGreaterThan(phone["--type-banner"]);
+      expect(px, rule).toBeLessThanOrEqual(desktop["--type-banner"]);
+    }
+    expect(banner.some((rule) => rule.includes("var(--type-banner)"))).toBe(true);
+
+    for (const [selector, token] of [
+      [/(^|,|\s)\.page-hero h1\s*$/m, "--type-page-title"],
+      [/(^|,|\s)\.section-header(\.primary)? h2\s*$/m, "--type-section"],
+      [/(^|,|\s)\.top-rank-title\s*$/m, "--type-section"],
+    ] as const) {
+      const rules = fontSizes(portal, selector);
+      expect(rules.length, String(selector)).toBeGreaterThan(0);
+      // Exactly the token: no offset and no second size in a later rule.
+      for (const rule of rules) expect(rule, rule).toMatch(new RegExp(`=> var\\(${token}\\)$`));
+    }
+  });
+
+  it("the home lead title uses the lead-title step at every width", () => {
+    const desktopLead = fontSizes(hybrid, /article\.featured\.hd-lead(\.hd-lead-text)? \.featured-title\s*$/m);
+    for (const rule of desktopLead) expect(rule, rule).toContain("var(--type-lead-title)");
+    expect(desktopLead.some((rule) => rule.includes("var(--type-lead-title)"))).toBe(true);
+    expect(hybrid, "no viewport-scaled lead title").not.toMatch(/featured-title[^}]*\{[^}]*font-size:\s*clamp/);
+    const phoneLead = fontSizes(portal, /^\s*\.featured-title\s*$/m).filter((rule) => !rule.includes("18px"));
+    expect(phoneLead.some((rule) => rule.includes("var(--type-lead-title)"))).toBe(true);
+  });
+
+  it("timeline card titles are 16px on phones and at most the lead step when double-width", () => {
+    expect(hybrid).toMatch(/\.hd-card\s*\{[^}]*--hd-band-fs:\s*16px;[^}]*--hd-band-lh:\s*1\.45/);
+    expect(hybrid).not.toMatch(/--hd-band-fs:\s*17px/);
+    const wide = hybrid.match(/\.hd-card\.hd-w2 \.hd-t\s*\{[^}]*font-size:\s*([0-9.]+)px/);
+    expect(wide).not.toBeNull();
+    expect(Number(wide![1])).toBeLessThanOrEqual(tokenBlocks().desktop["--type-lead-title"]);
+  });
+
+  it("the digest follows the same scale", () => {
+    expect(digest).toMatch(/\.md-section h2\s*\{[^}]*var\(--type-section\)/);
+    expect(digest).toMatch(/\[data-digest-section="lead"\] \.md-title\s*\{[^}]*var\(--type-lead-title\)/);
+    const numerals = [...digest.matchAll(/\.md-number\s*\{[^}]*?(?:font:\s*900\s*|font-size:\s*)([0-9.]+)px/g)]
+      .map((match) => Number(match[1]));
+    expect(numerals).toHaveLength(2);
+    const { desktop, phone } = tokenBlocks();
+    expect(numerals[0]).toBeLessThanOrEqual(desktop["--type-page-title"]);
+    expect(numerals[1]).toBeLessThanOrEqual(phone["--type-page-title"]);
+  });
+});
+
+describe("decoration stays behind the text", () => {
+  it("digest same-story links are not underlined at rest", () => {
+    const rule = digest.match(/\n\s*\.md-related a\s*\{([^}]*)\}/g) ?? [];
+    expect(rule.join("\n")).toContain("text-decoration: none");
+    // The underline is a pointer-hover and keyboard-focus cue only.
+    expect(digest).toMatch(/@media \(hover: hover\)\s*\{\s*\.md-related a:hover\s*\{[^}]*text-decoration: underline/);
+    expect(digest).toMatch(/\.md-related a:focus-visible\s*\{[^}]*text-decoration: underline/);
+  });
+
+  it("desktop Top 3 picture cards soften the picture behind the text block", () => {
+    const rule = hybrid.match(
+      /@media \(min-width: 721px\)\s*\{\s*\.top-rank \.top-rank-item\[data-card-kind="photo"\]::before\s*\{([^}]*)\}/,
+    );
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/backdrop-filter:\s*blur\(/);
+    expect(rule![1]).toMatch(/mask-image:\s*linear-gradient\(180deg, transparent/);
+  });
+
+  it("article hero initials recede behind the title", () => {
+    const page = read("web/src/pages/e/[id].astro");
+    const rule = page.match(/\.hd-ahead:not\(\.hd-hi\) \.hd-init\s*\{\s*opacity:\s*([0-9.]+)/);
+    expect(rule).not.toBeNull();
+    expect(Number(rule![1])).toBeLessThanOrEqual(0.16);
+  });
+});

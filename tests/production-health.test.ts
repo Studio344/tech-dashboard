@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PUBLISHER_RUNS_URL,
+  TRANSIENT_RETRY_DELAYS_MS,
+  fetchJsonWithRetry,
   summaryQueueStall,
   validateBridge,
   validateIndexFreshness,
@@ -427,5 +429,104 @@ describe("summarizer production health", () => {
     }).errors;
     expect(missing).toContain("summarizer health is not ok: ANTHROPIC_API_KEY is not configured.");
     expect(missing).toContain("summarizer ANTHROPIC_API_KEY secret is missing");
+  });
+});
+
+describe("transient gateway retry", () => {
+  // 2026-12-26: raw.githubusercontent.com answered the index fetch with a
+  // non-JSON `503 Backend.max_conn` in three Worker Health runs
+  // (51850910399, 51923560947, 51958087962) while every other check was
+  // 200, and the next runs passed. A single transient 503 must not fail
+  // the check, and a persistent one still must.
+  const retryDelaysMs = [1, 2, 3];
+
+  function stubFetch(responses: Array<() => Response>) {
+    const calls: string[] = [];
+    const fetchImpl = async (url: string) => {
+      calls.push(url);
+      const next = responses[Math.min(calls.length - 1, responses.length - 1)];
+      return next();
+    };
+    const sleeps: number[] = [];
+    const sleepImpl = async (ms: number) => {
+      sleeps.push(ms);
+    };
+    return { calls, sleeps, deps: { fetchImpl, sleepImpl, retryDelaysMs } };
+  }
+
+  const backendMaxConn = () =>
+    new Response("Backend.max_conn", { status: 503 });
+  const okIndex = () =>
+    new Response(JSON.stringify({ generatedAt: "2026-12-26T00:00:00.000Z" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+
+  it("recovers when a non-JSON 503 is followed by a 200", async () => {
+    const { calls, sleeps, deps } = stubFetch([backendMaxConn, okIndex]);
+    const { response, body } = await fetchJsonWithRetry(
+      "index",
+      "https://example.invalid/index.json",
+      {},
+      deps,
+    );
+    expect(response.status).toBe(200);
+    expect(body.generatedAt).toBe("2026-12-26T00:00:00.000Z");
+    expect(calls).toHaveLength(2);
+    expect(sleeps).toEqual([1]);
+  });
+
+  it("still fails when the 503 persists through every retry", async () => {
+    const { calls, sleeps, deps } = stubFetch([backendMaxConn]);
+    await expect(
+      fetchJsonWithRetry("index", "https://example.invalid/index.json", {}, deps),
+    ).rejects.toThrow("index returned HTTP 503 non-JSON response: Backend.max_conn");
+    expect(calls).toHaveLength(retryDelaysMs.length + 1);
+    expect(sleeps).toEqual(retryDelaysMs);
+  });
+
+  it("returns a persistent JSON 503 so the caller still flags the HTTP status", async () => {
+    const jsonUnavailable = () =>
+      new Response(JSON.stringify({ ok: false }), { status: 503 });
+    const { calls, deps } = stubFetch([jsonUnavailable]);
+    const { response, body } = await fetchJsonWithRetry(
+      "bridge",
+      "https://example.invalid/health",
+      {},
+      deps,
+    );
+    expect(response.status).toBe(503);
+    expect(response.ok).toBe(false);
+    expect(body).toEqual({ ok: false });
+    expect(calls).toHaveLength(retryDelaysMs.length + 1);
+  });
+
+  it("does not retry a non-JSON 200 or a 4xx", async () => {
+    const html = () => new Response("<html>oops</html>", { status: 200 });
+    const first = stubFetch([html, okIndex]);
+    await expect(
+      fetchJsonWithRetry("index", "https://example.invalid/index.json", {}, first.deps),
+    ).rejects.toThrow("index returned HTTP 200 non-JSON response");
+    expect(first.calls).toHaveLength(1);
+    expect(first.sleeps).toEqual([]);
+
+    const notFound = () =>
+      new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
+    const second = stubFetch([notFound, okIndex]);
+    const { response } = await fetchJsonWithRetry(
+      "index",
+      "https://example.invalid/index.json",
+      {},
+      second.deps,
+    );
+    expect(response.status).toBe(404);
+    expect(second.calls).toHaveLength(1);
+    expect(second.sleeps).toEqual([]);
+  });
+
+  it("keeps the default retry budget well under a minute", () => {
+    const totalDelay = TRANSIENT_RETRY_DELAYS_MS.reduce((sum, ms) => sum + ms, 0);
+    expect(TRANSIENT_RETRY_DELAYS_MS.length).toBeGreaterThanOrEqual(2);
+    expect(totalDelay).toBeLessThan(60_000);
   });
 });

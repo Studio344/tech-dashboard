@@ -289,6 +289,59 @@ describe("immutable main data for feature-branch CI", () => {
     }
   }, 20_000);
 
+  it("accepts generated data that a backsync made byte-identical to current main", () => {
+    const fixture = setup();
+    try {
+      backsyncMainData(fixture.root);
+      expect(git(fixture.root, "merge-base", "HEAD", fixture.mainSha)).toBe(fixture.baseSha);
+      expect(git(fixture.root, "diff", "--name-only", fixture.baseSha, "HEAD", "--", "data/index.json"))
+        .toBe("data/index.json");
+      const manifest = prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha);
+      expect(manifest.mainSha).toBe(fixture.mainSha);
+      applyCurrentData(fixture.root, fixture.snapshot, fixture.mainSha);
+      expect(git(fixture.root, "status", "--porcelain", "--", "data")).toBe("");
+      expect(readFileSync(join(fixture.root, "data/updates/_index.json"), "utf8")).toBe(fixture.seed);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
+  it("still refuses a backsynced branch whose generated data differs from current main", () => {
+    const fixture = setup();
+    try {
+      backsyncMainData(fixture.root);
+      json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { edited: 1 } });
+      git(fixture.root, "rm", "-q", "data/approved-entries.json");
+      json(fixture.root, "data/archive/2026-10.json", { month: "2026-10", entries: [] });
+      git(fixture.root, "add", "data");
+      git(fixture.root, "commit", "-qm", "edit generated data after the backsync");
+      expect(() => prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha)).toThrow(
+        /refusing to replace PR-modified data: data\/approved-entries\.json, data\/archive\/2026-10\.json, data\/stats\.json$/,
+      );
+      expect(existsSync(fixture.snapshot)).toBe(false);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
+  it("refuses backsynced data once main has moved past it", () => {
+    const fixture = setup();
+    try {
+      backsyncMainData(fixture.root);
+      git(fixture.root, "switch", "-q", "main");
+      json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { newer: 1 } });
+      git(fixture.root, "add", "data/stats.json");
+      git(fixture.root, "commit", "-qm", "newer main data");
+      git(fixture.root, "push", "-q", "origin", "main");
+      git(fixture.root, "switch", "-q", "tracker");
+      expect(() => prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha))
+        .toThrow(/refusing to replace PR-modified data: data\/stats\.json$/);
+      expect(existsSync(fixture.snapshot)).toBe(false);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
   it("fails closed when remote main itself is older than 36 hours", () => {
     const fixture = setup(50 * 3_600_000);
     try {
@@ -326,3 +379,12 @@ describe("immutable main data for feature-branch CI", () => {
     }
   }, 20_000);
 });
+
+// A backsync copies main's generated data onto the integration branch as an
+// ordinary commit, so the merge base with main stays at the old ancestor.
+// Declared after the suite so the line numbers cited by docs/lessons stay put.
+function backsyncMainData(root: string): void {
+  git(root, "restore", "--source", "main", "--staged", "--worktree", "--",
+    "data/index.json", "data/bodies.json", "data/stats.json", "data/approved-entries.json", "data/archive");
+  git(root, "commit", "-qm", "backsync main data");
+}

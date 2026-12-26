@@ -324,16 +324,112 @@ describe("immutable main data for feature-branch CI", () => {
     }
   }, 20_000);
 
-  it("refuses backsynced data once main has moved past it", () => {
+  it("accepts backsynced data after main publishes newer data, deletes a month and adds one", () => {
     const fixture = setup();
     try {
       backsyncMainData(fixture.root);
+      advanceMain(fixture.root, () => {
+        json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { newer: 1 } });
+        json(fixture.root, "data/archive/_index.json", { generatedAt: fixture.mainClock, months: ["2026-10"] });
+        rmSync(join(fixture.root, "data/archive/2026-09.json"));
+        json(fixture.root, "data/archive/2026-10.json", { month: "2026-10", entries: [] });
+      });
+      const newerMain = git(fixture.root, "rev-parse", "main");
+      expect(git(fixture.root, "diff", "--name-only", newerMain, "HEAD", "--", "data/stats.json"))
+        .toBe("data/stats.json");
+      const manifest = prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha);
+      expect(manifest.mainSha).toBe(newerMain);
+      applyCurrentData(fixture.root, fixture.snapshot, newerMain);
+      expect(readFileSync(join(fixture.root, "data/stats.json"), "utf8")).toContain('"newer":1');
+      expect(existsSync(join(fixture.root, "data/archive/2026-09.json"))).toBe(false);
+      expect(existsSync(join(fixture.root, "data/archive/2026-10.json"))).toBe(true);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
+  it("accepts a backsynced deletion after main restores the file through a merge commit", () => {
+    const fixture = setup();
+    try {
+      // Main dropped 2026-08 after the shared ancestor and the backsync copies
+      // that deletion; a merge commit on main then brings the month back.
+      backsyncMainData(fixture.root);
+      expect(existsSync(join(fixture.root, "data/archive/2026-08.json"))).toBe(false);
+      git(fixture.root, "switch", "-q", "-c", "release", "main");
+      json(fixture.root, "data/archive/2026-08.json", { month: "2026-08", entries: ["restored"] });
+      git(fixture.root, "add", "-A", "data");
+      git(fixture.root, "commit", "-qm", "restore the month on a release branch");
       git(fixture.root, "switch", "-q", "main");
-      json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { newer: 1 } });
-      git(fixture.root, "add", "data/stats.json");
-      git(fixture.root, "commit", "-qm", "newer main data");
+      git(fixture.root, "merge", "-q", "--no-ff", "-m", "merge release", "release");
       git(fixture.root, "push", "-q", "origin", "main");
       git(fixture.root, "switch", "-q", "tracker");
+      const mergedMain = git(fixture.root, "rev-parse", "main");
+      expect(prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha).mainSha).toBe(mergedMain);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
+  it("accepts a backsynced version that reached main only through a merge commit", () => {
+    const fixture = setup();
+    try {
+      git(fixture.root, "switch", "-q", "-c", "release", "main");
+      write(fixture.root, "release.txt", "release\n");
+      git(fixture.root, "add", "release.txt");
+      git(fixture.root, "commit", "-qm", "release code");
+      git(fixture.root, "switch", "-q", "main");
+      git(fixture.root, "merge", "-q", "--no-ff", "--no-commit", "release");
+      json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { merged: 1 } });
+      git(fixture.root, "add", "data/stats.json");
+      git(fixture.root, "commit", "-qm", "merge release with regenerated stats");
+      git(fixture.root, "push", "-q", "origin", "main");
+      git(fixture.root, "switch", "-q", "tracker");
+      backsyncMainData(fixture.root);
+      advanceMain(fixture.root, () => {
+        json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { newer: 1 } });
+      });
+      const newerMain = git(fixture.root, "rev-parse", "main");
+      expect(prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha).mainSha).toBe(newerMain);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
+  it("refuses data main's history never held, even after main has moved past the backsync", () => {
+    const fixture = setup();
+    try {
+      backsyncMainData(fixture.root);
+      // A hand edit, a deletion main never made, an addition main never had, and
+      // main's own bytes moved to a path where main never stored them.
+      json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { edited: 1 } });
+      git(fixture.root, "rm", "-q", "data/approved-entries.json");
+      json(fixture.root, "data/archive/2026-11.json", { month: "2026-11", entries: [] });
+      git(fixture.root, "mv", "data/archive/2026-09.json", "data/archive/2026-12.json");
+      git(fixture.root, "add", "data");
+      git(fixture.root, "commit", "-qm", "edit generated data after the backsync");
+      advanceMain(fixture.root, () => {
+        json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { newer: 1 } });
+        json(fixture.root, "data/index.json", { generatedAt: fixture.mainClock, count: 2, entries: [] });
+      });
+      expect(() => prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha)).toThrow(
+        /refusing to replace PR-modified data: data\/approved-entries\.json, data\/archive\/2026-11\.json, data\/archive\/2026-12\.json, data\/stats\.json$/,
+      );
+      expect(existsSync(fixture.snapshot)).toBe(false);
+    } finally {
+      rmSync(fixture.directory, { recursive: true, force: true });
+    }
+  }, 20_000);
+
+  it("refuses main's bytes stored with a file mode main never used", () => {
+    const fixture = setup();
+    try {
+      backsyncMainData(fixture.root);
+      git(fixture.root, "config", "core.fileMode", "false");
+      git(fixture.root, "update-index", "--chmod=+x", "data/stats.json");
+      git(fixture.root, "commit", "-qm", "make generated data executable");
+      advanceMain(fixture.root, () => {
+        json(fixture.root, "data/stats.json", { generatedAt: fixture.mainClock, totals: { newer: 1 } });
+      });
       expect(() => prepareCurrentData(fixture.root, fixture.snapshot, fixture.baseSha))
         .toThrow(/refusing to replace PR-modified data: data\/stats\.json$/);
       expect(existsSync(fixture.snapshot)).toBe(false);
@@ -387,4 +483,14 @@ function backsyncMainData(root: string): void {
   git(root, "restore", "--source", "main", "--staged", "--worktree", "--",
     "data/index.json", "data/bodies.json", "data/stats.json", "data/approved-entries.json", "data/archive");
   git(root, "commit", "-qm", "backsync main data");
+}
+
+// Publishes one more data commit on main and returns to the feature branch.
+function advanceMain(root: string, edit: () => void): void {
+  git(root, "switch", "-q", "main");
+  edit();
+  git(root, "add", "-A", "data");
+  git(root, "commit", "-qm", "newer main data");
+  git(root, "push", "-q", "origin", "main");
+  git(root, "switch", "-q", "tracker");
 }

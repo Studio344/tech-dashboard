@@ -25,6 +25,7 @@ export const SITEMAP_STATIC_PATHS = [
   "/status/",
   "/about/",
   "/editorial-policy/",
+  "/writers/",
   "/privacy/",
   "/contact/",
 ] as const;

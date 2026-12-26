@@ -4236,6 +4236,8 @@ test.describe("TECH Dashboard smoke", () => {
           gapFromFilter: panelRect.top - filterRect.bottom,
           titleTextLeft: visibleText(title).getBoundingClientRect().left,
           filterTitleTextLeft: visibleText(filter.querySelector(".cat-filter-title")!).getBoundingClientRect().left,
+          iconSlotWidth: panel.querySelector<HTMLElement>(".narrow-topics-icon")!.getBoundingClientRect().width,
+          filterIconSlotWidth: filter.querySelector<HTMLElement>(".cat-filter-icon")!.getBoundingClientRect().width,
           headerHeight: headerRect.height,
           headerWidth: headerRect.width,
           buttonWidth: buttonRect.width,
@@ -4271,6 +4273,11 @@ test.describe("TECH Dashboard smoke", () => {
       expect(Math.abs(closed.panelWidth - closed.filterWidth), "same width as the filter").toBeLessThanOrEqual(0.5);
       expect(Math.abs(closed.buttonRight - closed.filterButtonRight), "chevrons share a column").toBeLessThanOrEqual(0.5);
       expect(Math.abs(closed.titleTextLeft - closed.filterTitleTextLeft), "titles share a left edge").toBeLessThanOrEqual(1);
+      // Both icons sit in one fixed slot, so the shared edge does not depend
+      // on how wide the fallback font draws the gear (7.8px on macOS, 11.7px
+      // on the Linux CI runner).
+      expect(closed.iconSlotWidth, "topics icon slot").toBe(12);
+      expect(closed.filterIconSlotWidth, "filter icon slot").toBe(12);
       expect(closed.gapFromFilter, "12px between the two rows").toBeGreaterThanOrEqual(11);
       expect(closed.gapFromFilter).toBeLessThanOrEqual(13);
 

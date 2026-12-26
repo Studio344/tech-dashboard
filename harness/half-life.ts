@@ -16,7 +16,8 @@
  *   Long-term retention is sacrificed in favor of operational simplicity
  *   and zero paid-DB dependency.
  * - Cold-tier articles live as anchors inside /archive/{year-month}/
- *   aggregate pages. Old individual URLs 301-redirect to those anchors.
+ *   aggregate pages. An individual URL whose page is gone redirects to its
+ *   anchor with a 302 (web/functions/_shared/cold-anchor.ts).
  *
  * Default mapping (Category × SourceType → HalfLife)
  * --------------------------------------------------

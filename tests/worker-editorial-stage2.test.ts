@@ -39,7 +39,7 @@ import {
   validateEditorialFields,
 } from "../worker/src/editorial-stage2.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
-import { analysisForRecord, expandedSummaryForRecord } from "../web/src/lib/article-analysis.ts";
+import { analysisForRecord, cardExpandedSummary, expandedSummaryForRecord } from "../web/src/lib/article-analysis.ts";
 
 const entry: BodyPromptEntry = {
   title: "GLM-5.2 on Cloudflare Workers AI",
@@ -494,6 +494,28 @@ describe("what the article page takes from a stored record", () => {
     expect(expandedSummaryForRecord(record)).toEqual({ ja: "長い要約です。", en: "A longer summary." });
     expect(expandedSummaryForRecord({ ...record, summaryJa: "" })).toBeNull();
     expect(expandedSummaryForRecord({ bodyJa: "本文。", bodyEn: "Body." })).toBeNull();
+  });
+
+  it("a home card takes the longer summary only at importance 3 and only as a complete pair", () => {
+    expect(cardExpandedSummary(3, record)).toEqual({ ja: "長い要約です。", en: "A longer summary." });
+    expect(cardExpandedSummary(2, record)).toBeNull();
+    expect(cardExpandedSummary(1, record)).toBeNull();
+    expect(cardExpandedSummary(3, null)).toBeNull();
+    expect(cardExpandedSummary(3, { ...record, summaryEn: "A longer summary that stops in the" })).toBeNull();
+  });
+
+  it("the card marks the longer summary and the stylesheet gives it more lines than a regular card", () => {
+    const card = readFileSync(new URL("../web/src/components/HybridCard.astro", import.meta.url), "utf8");
+    expect(card).toContain("cardExpandedSummary(importance, bodyForEntry(entry))");
+    expect(card).toContain('data-summary-length={expandedSummary ? "long" : undefined}');
+    const css = readFileSync(new URL("../web/src/styles/hybrid.css", import.meta.url), "utf8");
+    const clamp = (pattern: RegExp): number => Number(css.match(pattern)?.[1]);
+    const regular = clamp(/\n\.hd-sum \{[^}]*-webkit-line-clamp: (\d+);/);
+    const longDesktop = clamp(/\n\.hd-card\[data-summary-length="long"\] \.hd-sum \{ -webkit-line-clamp: (\d+); \}/);
+    const longPhone = clamp(/\n  \.hd-card\[data-summary-length="long"\] \.hd-sum \{ -webkit-line-clamp: (\d+); \}/);
+    expect(regular).toBe(4);
+    expect(longDesktop).toBeGreaterThan(regular);
+    expect(longPhone).toBeGreaterThan(longDesktop);
   });
 
   it("the page renders the analysis apart from the body, under its own heading", () => {

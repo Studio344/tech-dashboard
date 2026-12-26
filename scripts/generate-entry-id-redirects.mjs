@@ -112,7 +112,11 @@ function addTo(sets, key, value) {
  *   about to appear.
  * - The target is an id of the same URL that has a page, the live one first; a
  *   live id whose summary is pending is the target only when no other has one.
- * - With neither, an existing redirect keeps its target and no new one is made.
+ * - With neither, the target is the id of the cold archive row that carries the
+ *   summary: it has no page, but the monthly archive lists it, and /e/<id>/
+ *   sends the reader to that card (web/functions/_shared/cold-anchor.ts,
+ *   docs/08-cold-article-links.md). That id itself gets no redirect.
+ * - With none of these, an existing redirect keeps its target and no new one is made.
  * - An id that was published under several URLs gets no new redirect and is no
  *   new target: which article it stands for is unknown. (On 2026-05-07 and
  *   2026-05-15 main's index put 26 ids on another article's URL for a while.)
@@ -126,6 +130,7 @@ export function planRedirects({ live, archive, idsByUrl, previous }) {
   const liveIds = new Set(live.map((row) => row.id));
   const pageIds = new Set();
   const targetByUrl = new Map();
+  const listedByUrl = new Map();
   const archivedById = new Map();
   const archivedByUrl = new Map();
   const knownIds = new Map([...idsByUrl].map(([url, ids]) => [url, new Set(ids)]));
@@ -139,6 +144,8 @@ export function planRedirects({ live, archive, idsByUrl, previous }) {
     if (row.archiveTier === "warm" && isAddressableDetailEntry(row)) {
       pageIds.add(row.id);
       targetByUrl.set(url, row.id);
+    } else if (row.archiveTier === "cold" && hasUsableDetailSummary(row)) {
+      listedByUrl.set(url, row.id);
     }
   }
   for (const row of live) {
@@ -146,6 +153,9 @@ export function planRedirects({ live, archive, idsByUrl, previous }) {
     const hasPage = isAddressableDetailEntry(row);
     if (hasPage) pageIds.add(row.id);
     if (hasPage || !targetByUrl.has(url)) targetByUrl.set(url, row.id);
+  }
+  for (const [url, id] of listedByUrl) {
+    if (!targetByUrl.has(url)) targetByUrl.set(url, id);
   }
   const urlsById = new Map();
   for (const [url, ids] of knownIds) for (const id of ids) addTo(urlsById, id, url);
@@ -162,7 +172,7 @@ export function planRedirects({ live, archive, idsByUrl, previous }) {
     const to = targetByUrl.get(url);
     if (to === undefined) continue;
     for (const from of ids) {
-      if (keepsPage(from)) continue;
+      if (keepsPage(from) || from === to) continue;
       const unclear = [from, to].filter(isUnclear);
       for (const id of unclear) undecided.add(id);
       if (unclear.length === 0) planned.set(from, { to, url });
@@ -171,6 +181,8 @@ export function planRedirects({ live, archive, idsByUrl, previous }) {
   for (const [from, { to, url }] of Object.entries(previous)) {
     if (keepsPage(from)) continue;
     const target = targetByUrl.get(url);
+    // The archive card of this URL is filed under <from> itself now.
+    if (target === from) continue;
     planned.set(from, { to: target === undefined || isUnclear(target) ? to : target, url });
   }
 

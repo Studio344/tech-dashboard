@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   COVER_PATTERN_COUNT,
@@ -75,6 +76,27 @@ describe("cardSpan", () => {
     expect(cardSpan(1)).toBe(1);
     expect(cardSpan(2)).toBe(1);
     expect(cardSpan(3)).toBe(2);
+  });
+});
+
+// Home LCP (measured 2026-12-26): on phones the lead photo is a small thumb and
+// the lead text is the LCP element, so the photo must not be fetched at high
+// priority next to the render-blocking stylesheets; above 720px it is the LCP
+// element and is preloaded from the head.
+describe("home lead photo priority", () => {
+  const page = readFileSync(new URL("../web/src/pages/index.astro", import.meta.url), "utf8");
+
+  it("preloads the lead photo at high priority only where it is the large half of the lead", () => {
+    expect(page).toContain(
+      '<link rel="preload" as="image" href={feat.image!.src} fetchpriority="high" media="(min-width: 721px)" />',
+    );
+    expect(page).toMatch(/\{feat && isLeadPhoto\(feat\) && \(\s*<link rel="preload"/);
+  });
+
+  it("keeps the lead <img> eager and without its own fetch priority", () => {
+    const img = page.match(/<img\s+src=\{featImg\}[^>]*\/>/)?.[0] ?? "";
+    expect(img).toContain('loading="eager"');
+    expect(img).not.toContain("fetchpriority");
   });
 });
 

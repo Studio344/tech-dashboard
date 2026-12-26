@@ -10,9 +10,12 @@
 // this script reads the account's own numbers:
 //
 //   1. Queue list: queue ids, the consumer attached to each queue.
-//   2. Realtime backlog of the summary queue and its dead-letter queue.
-//   3. GraphQL: queue backlog over time, message writes / reads / deletes by
-//      outcome (success, dlq, fail), consumer concurrency.
+//   2. Realtime backlog of the summary queue, the body queue and the
+//      dead-letter queue of each.
+//   3. GraphQL: queue backlog over time and consumer concurrency (summary
+//      queue), message writes / reads / deletes by outcome (success, dlq,
+//      fail) for both queues, with the number each moved to its dead-letter
+//      queue in the window.
 //   4. GraphQL: KV operations per day (reads, writes) against the free-tier
 //      daily write limit.
 //   5. GraphQL: Worker invocations by status for the summarizer and the bridge.
@@ -48,6 +51,18 @@ import {
 export const API_BASE = "https://api.cloudflare.com/client/v4";
 export const SUMMARY_QUEUE = "tech-dashboard-summary";
 export const SUMMARY_DLQ = "tech-dashboard-summary-dlq";
+// The body lane (worker-body/wrangler.toml). Its dead-letter queue was not
+// read before 2026-12-26, so nobody knew how many body jobs ended there.
+export const BODY_QUEUE = "tech-dashboard-body";
+export const BODY_DLQ = "tech-dashboard-body-dlq";
+const QUEUES = [SUMMARY_QUEUE, SUMMARY_DLQ, BODY_QUEUE, BODY_DLQ];
+/** Where a queue's backlog goes in `facts`. */
+const BACKLOG_FACT = {
+  [SUMMARY_QUEUE]: "summaryBacklog",
+  [SUMMARY_DLQ]: "dlqBacklog",
+  [BODY_QUEUE]: "bodyBacklog",
+  [BODY_DLQ]: "bodyDlqBacklog",
+};
 // Same namespace id as worker/wrangler.toml and worker-summarizer/wrangler.toml.
 export const SUMMARY_KV_NAMESPACE = "6d67debb991742efadfec473a121f5fc";
 export const SCRIPTS = ["tech-dashboard-summarizer", "tech-dashboard-harness"];
@@ -262,6 +277,21 @@ export function buildVerdicts(facts) {
   if (typeof facts.summaryBacklog === "number") {
     verdicts.push(`Summary queue backlog now: ${facts.summaryBacklog} message(s).`);
   }
+  if (typeof facts.bodyDlqBacklog === "number") {
+    verdicts.push(
+      facts.bodyDlqBacklog > 0
+        ? `Body dead-letter queue: ${facts.bodyDlqBacklog} message(s). Body jobs reached the consumer and failed every retry.`
+        : "Body dead-letter queue: empty.",
+    );
+  }
+  if (typeof facts.bodyBacklog === "number") {
+    verdicts.push(`Body queue backlog now: ${facts.bodyBacklog} message(s).`);
+  }
+  // Messages a consumer handed to a dead-letter queue in the window. Unlike
+  // the backlog above, this does not fall when Cloudflare expires old messages.
+  for (const [name, count] of facts.deadLettered ?? []) {
+    verdicts.push(`${name}: ${count} message(s) moved to its dead-letter queue in the window.`);
+  }
   if (facts.kvWritesByDay) {
     const over = facts.kvWritesByDay.filter(([, n]) => n >= KV_FREE_DAILY_WRITE_LIMIT);
     verdicts.push(
@@ -369,7 +399,7 @@ export async function diagnose({ client, hours, nowMs = Date.now() }) {
     const body = await client.get(`${client.accountPath}/queues`);
     queues = Array.isArray(body?.result) ? body.result : [];
     const lines = [];
-    for (const name of [SUMMARY_QUEUE, SUMMARY_DLQ]) {
+    for (const name of QUEUES) {
       const queue = queues.find((q) => q?.queue_name === name);
       if (!queue) {
         lines.push(`${name}: not found in this account`);
@@ -390,17 +420,16 @@ export async function diagnose({ client, hours, nowMs = Date.now() }) {
 
   const queueId = (name) => queues.find((q) => q?.queue_name === name)?.queue_id;
 
-  for (const name of [SUMMARY_QUEUE, SUMMARY_DLQ]) {
+  for (const name of QUEUES) {
     await section(report, `Realtime backlog: ${name}`, async () => {
       const id = queueId(name);
       if (!id) throw new DiagnosisError("not-found", "queue id unknown (see the queue list section)");
       const body = await client.get(`${client.accountPath}/queues/${encodeURIComponent(id)}/metrics`);
       const r = body?.result ?? {};
-      const backlog = Number(r.backlog_count);
-      if (Number.isFinite(backlog)) {
-        if (name === SUMMARY_QUEUE) facts.summaryBacklog = backlog;
-        else facts.dlqBacklog = backlog;
-      }
+      // Number(undefined) is NaN, but Number(null) is 0: a missing count must
+      // not read as an empty queue.
+      const backlog = r.backlog_count == null ? Number.NaN : Number(r.backlog_count);
+      if (Number.isFinite(backlog)) facts[BACKLOG_FACT[name]] = backlog;
       const oldest = Number(r.oldest_message_timestamp_ms);
       return [
         `backlog_count=${r.backlog_count ?? "?"}, backlog_bytes=${r.backlog_bytes ?? "?"}, oldest_message=${Number.isFinite(oldest) && oldest > 0 ? new Date(oldest).toISOString() : "none"}`,
@@ -408,17 +437,24 @@ export async function diagnose({ client, hours, nowMs = Date.now() }) {
     });
   }
 
-  await section(report, `Summary queue message operations (last ${hours}h)`, async () => {
-    const id = queueId(SUMMARY_QUEUE);
-    if (!id) throw new DiagnosisError("not-found", "queue id unknown");
-    const data = await client.graphql(QUEUE_OPERATIONS_QUERY, { accountTag, queueId: id, start, end });
-    const rows = data.queueMessageOperationsAdaptiveGroups ?? [];
-    if (rows.length === 0) return ["no message operations recorded"];
-    return rows.map((row) => {
-      const d = row.dimensions ?? {};
-      return `${d.actionType ?? "?"}${d.consumerType ? `/${d.consumerType}` : ""}${d.outcome ? ` outcome=${d.outcome}` : ""}: count=${row.count ?? 0}, avgRetry=${row.avg?.retryCount ?? "?"}, avgLagMs=${row.avg?.lagTime ?? "?"}`;
+  for (const [label, name] of [["Summary", SUMMARY_QUEUE], ["Body", BODY_QUEUE]]) {
+    await section(report, `${label} queue message operations (last ${hours}h)`, async () => {
+      const id = queueId(name);
+      if (!id) throw new DiagnosisError("not-found", "queue id unknown");
+      const data = await client.graphql(QUEUE_OPERATIONS_QUERY, { accountTag, queueId: id, start, end });
+      const rows = data.queueMessageOperationsAdaptiveGroups ?? [];
+      // Known only when the query answered: a failed section leaves no count.
+      const deadLettered = rows
+        .filter((row) => row.dimensions?.outcome === "dlq")
+        .reduce((sum, row) => sum + Number(row.count ?? 0), 0);
+      (facts.deadLettered ??= []).push([name, deadLettered]);
+      if (rows.length === 0) return ["no message operations recorded"];
+      return rows.map((row) => {
+        const d = row.dimensions ?? {};
+        return `${d.actionType ?? "?"}${d.consumerType ? `/${d.consumerType}` : ""}${d.outcome ? ` outcome=${d.outcome}` : ""}: count=${row.count ?? 0}, avgRetry=${row.avg?.retryCount ?? "?"}, avgLagMs=${row.avg?.lagTime ?? "?"}`;
+      });
     });
-  });
+  }
 
   await section(report, `Summary queue backlog by hour (last ${hours}h)`, async () => {
     const id = queueId(SUMMARY_QUEUE);

@@ -455,6 +455,48 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.state.summaryJobs.slice(jobsBefore).flat()).toContain(urlOf("alpha"));
   });
 
+  // The dead-letter queue and the rejections were readable only with a
+  // Cloudflare token (Diagnose Cloudflare). The committed index carries the
+  // counts, so their trend is in the data history.
+  const summaryFailures = () =>
+    (main.index().health as unknown as { summaryFailures?: Record<string, number> }).summaryFailures;
+
+  it("publishes how the summary jobs of the last six hours failed, one count per URL", async () => {
+    const at = (agoMs: number) => new Date(T0 + 3 * HOUR - agoMs).toISOString();
+    main.state.kv.set("summarizer.issue.v1", {
+      url: urlOf("beta"),
+      status: "retry",
+      deadLettered: true,
+      at: at(5 * MINUTE),
+      recentFailures: [
+        { url: urlOf("beta"), status: "retry", deadLettered: true, at: at(5 * MINUTE) },
+        { url: "https://example.com/redelivered", status: "retry", at: at(10 * MINUTE) },
+        { url: urlOf("alpha"), status: "rejected", at: at(4 * HOUR) },
+        // A rejection is acked, so it never reaches the dead-letter queue.
+        { url: "https://example.com/acked", status: "rejected", deadLettered: true, at: at(HOUR) },
+        { url: "https://example.com/too-old", status: "retry", deadLettered: true, at: at(6 * HOUR + 1) },
+      ],
+    });
+
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+
+    expect(summaryFailures()).toEqual({ windowHours: 6, total: 4, retry: 1, rejected: 2, deadLettered: 1 });
+  });
+
+  it("publishes zero failures for a readable empty marker, and no count at all when the marker cannot be read", async () => {
+    expect(summaryFailures()).toEqual({ windowHours: 6, total: 0, retry: 0, rejected: 0, deadLettered: 0 });
+
+    const cache = main.env.SUMMARY_CACHE as unknown as { get(key: string): Promise<unknown> };
+    const read = cache.get;
+    cache.get = async (key) => {
+      if (key === "summarizer.issue.v1") throw new Error("KV GET failed");
+      return read(key);
+    };
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+    // Unknown is not zero.
+    expect(main.index().health).not.toHaveProperty("summaryFailures");
+  });
+
   it("merges stored summaries at once while their URLs are still marked as failed, also outside the lookup window", async () => {
     const slugs = ["delta", "gamma", "beta", "alpha"];
     main.env.KV_LOOKUP_CAP = "1";
@@ -689,6 +731,20 @@ describe("finished summaries reach main with the next data commit", () => {
     expect((await runAndSummarize(3 * HOUR)).changed).toBe(true);
     expect(mergedCount()).toBe(burst.length);
     expect(main.index().health.summaryQueueBacklog).toBe(0);
+  });
+
+  // docs/09-editorial-quality-plan.md 5.3: stage 3 starts as a shadow. The
+  // Publisher lists the bundles and still writes every entry, unmerged.
+  it("reports event bundles in health as a shadow and merges no entry", async () => {
+    expect((await runAndSummarize(0)).changed).toBe(true);
+    const report = (main.index().health as unknown as {
+      eventBundles: { stage: string; compared: number; bundles: number; surplusEntries: number; listed: unknown[] };
+    }).eventBundles;
+    expect(report.stage).toBe("shadow");
+    expect(report.compared).toBeGreaterThanOrEqual(0);
+    expect(report.listed).toHaveLength(Math.min(report.bundles, 20));
+    expect(main.index().entries).toHaveLength(burst.length);
+    expect(main.index().entries.every((entry) => !("clusterId" in entry))).toBe(true);
   });
 
   // docs/09-editorial-quality-plan.md 4.2: the summary gate lives in the Web

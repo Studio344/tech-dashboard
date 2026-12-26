@@ -11,6 +11,7 @@ import {
   bodyEnqueueAllowance,
   isBodyRetentionEligible,
   needsBody,
+  nextBodyBacklogTrend,
   selectBodyJobBatch,
   selectBodyPipelineJobs,
 } from "../worker/src/body-queue.ts";
@@ -569,6 +570,74 @@ describe("shared enrichment budget and pending body merge", () => {
       const bodyJobs = bodyEnqueueAllowance(35, summaryJobs, 35);
       expect(summaryJobs + 6 * bodyJobs).toBeLessThanOrEqual(35);
     }
+  });
+
+  it("一時枠 65 では、要約の残りを本文 1 件 = 6 件分で最大 10 件まで渡す", () => {
+    expect(bodyEnqueueAllowance(65, 0, 35)).toBe(10);
+    expect(bodyEnqueueAllowance(65, 6, 35)).toBe(9);
+    expect(bodyEnqueueAllowance(65, 35, 35)).toBe(5);
+    // 再試行待ちの要約も枠を持ったままにする (35 のときと同じ)。
+    expect(bodyEnqueueAllowance(65, 2, 35, 8)).toBe(bodyEnqueueAllowance(65, 10, 35));
+  });
+
+  describe("nextBodyBacklogTrend", () => {
+    const sample = (at: string, backlog: number, merged: number) => ({ at, backlog, merged });
+    const now = sample("2026-12-27T12:00:00.000Z", 280, 9);
+
+    it("直近 24 時間の標本に今回の run を足して、古い順に返す", () => {
+      expect(
+        nextBodyBacklogTrend(
+          [
+            sample("2026-12-27T09:00:00.000Z", 290, 8),
+            sample("2026-12-26T11:59:59.999Z", 300, 4),
+            sample("2026-12-26T12:00:00.000Z", 299, 5),
+          ],
+          now,
+        ),
+      ).toEqual([
+        sample("2026-12-26T12:00:00.000Z", 299, 5),
+        sample("2026-12-27T09:00:00.000Z", 290, 8),
+        now,
+      ]);
+    });
+
+    it("前回の値が無い、または壊れているときは今回の run だけにする", () => {
+      for (const previous of [undefined, null, "trend", 3, {}, []]) {
+        expect(nextBodyBacklogTrend(previous, now)).toEqual([now]);
+      }
+      expect(
+        nextBodyBacklogTrend(
+          [
+            null,
+            "2026-12-27T09:00:00.000Z",
+            { at: "not a date", backlog: 1, merged: 1 },
+            { at: "2026-12-27T09:00:00.000Z", backlog: -1, merged: 0 },
+            { at: "2026-12-27T09:00:00.000Z", backlog: 1.5, merged: 0 },
+            { at: "2026-12-27T09:00:00.000Z", backlog: 1 },
+            { at: "2026-12-27T10:00:00.000Z", backlog: 285, merged: 3, extra: "dropped" },
+          ],
+          now,
+        ),
+      ).toEqual([sample("2026-12-27T10:00:00.000Z", 285, 3), now]);
+    });
+
+    it("今回の run と同時刻以降の標本は残さない (同じ run を 2 回数えない)", () => {
+      expect(
+        nextBodyBacklogTrend(
+          [sample(now.at, 281, 1), sample("2026-12-27T13:00:00.000Z", 270, 2)],
+          now,
+        ),
+      ).toEqual([now]);
+    });
+
+    it("標本は 48 件までにする", () => {
+      const previous = Array.from({ length: 60 }, (_, i) =>
+        sample(new Date(Date.parse(now.at) - (60 - i) * 60_000).toISOString(), 300 - i, 1));
+      const trend = nextBodyBacklogTrend(previous, now);
+      expect(trend).toHaveLength(48);
+      expect(trend.at(-1)).toEqual(now);
+      expect(trend[0]).toEqual(previous[13]);
+    });
   });
 
   it("同一 run で merge 済みの本文を backlog から差し引く", () => {

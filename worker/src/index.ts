@@ -65,6 +65,7 @@ import {
   DEFAULT_BODY_RETENTION_DAYS,
   isBodyRetentionEligible,
   needsBody,
+  nextBodyBacklogTrend,
   selectBodyPipelineJobs,
   type BodyPipelineSelection,
   bodyBoundExcerptPriority,
@@ -1392,6 +1393,7 @@ export async function runHarness(
   let previousBodyPendingIds: string[] = [];
   let previousChatRepairIds: string[] = [];
   let previousBodyBudgetEvictedIds: string[] = [];
+  let previousBodyBacklogTrend: unknown;
   if (existing?.content) {
     try {
       const parsed = JSON.parse(existing.content) as {
@@ -1400,9 +1402,11 @@ export async function runHarness(
           bodyMergePendingIds?: unknown;
           chatRepairPendingIds?: unknown;
           bodyBudgetEvictedIds?: unknown;
+          bodyBacklogTrend?: unknown;
         };
       };
       priorEntries = parsed.entries ?? [];
+      previousBodyBacklogTrend = parsed.health?.bodyBacklogTrend;
       const pendingIds = parsed.health?.bodyMergePendingIds;
       if (Array.isArray(pendingIds)) {
         previousBodyPendingIds = [...new Set(
@@ -1999,8 +2003,9 @@ export async function runHarness(
       + ` sameEvent=${eventBundles.sameEventBundles} surplus=${eventBundles.surplusEntries}`
       + ` oversize=${eventBundles.oversizeGroups}`,
   );
+  const lastRunAt = new Date().toISOString();
   const health = {
-    lastRunAt: new Date().toISOString(),
+    lastRunAt,
     batchIndex: batchIndex + 1,
     batchTotal: SOURCE_BATCHES,
     sourcesAttempted: sources.length,
@@ -2043,6 +2048,17 @@ export async function runHarness(
       0,
       totalEnrichmentEnqueueCap - summaryEnqueued - bodyPipeline.enqueued,
     ),
+    // Only while bodies are generated: a paused queue reports no backlog, and
+    // that zero would read as a day on which every waiting article got a body.
+    ...(bodyPipeline.health.bodyQueueMode === "enabled"
+      ? {
+          bodyBacklogTrend: nextBodyBacklogTrend(previousBodyBacklogTrend, {
+            at: lastRunAt,
+            backlog: bodyPipeline.health.bodyBacklog,
+            merged: bodyPipeline.health.bodyMerged,
+          }),
+        }
+      : {}),
   };
   // Body-file architecture (LL-115): the long-form body is NOT stored in
   // data/index.json. It lives in the four body shards. Body fields are blanked

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  bodyNetDrain,
   countBudgetExcludedIds,
   deriveQueueDisplay,
   displayableBodyDrainHours,
@@ -50,7 +51,136 @@ describe("summaryQueueWaiting", () => {
   });
 });
 
+// 2026-12-26: /status said 98 hours, the backlog over what one run sends. New
+// articles came to wait meanwhile, and the real figure was about 160 hours.
+describe("bodyNetDrain", () => {
+  const HOUR = 3_600_000;
+  const T0 = Date.parse("2026-12-26T00:00:00.000Z");
+  const sample = (hours: number, backlog: number, merged: number) => ({
+    at: new Date(T0 + hours * HOUR).toISOString(),
+    backlog,
+    merged,
+  });
+  // Ten hours: the backlog fell by 18 while 50 bodies were merged, so 32
+  // articles came to wait, 3.2 an hour.
+  const trend = [sample(0, 312, 0), sample(3, 306, 15), sample(6, 301, 15), sample(10, 294, 20)];
+
+  it("takes the articles that newly come to wait off what a run sends", () => {
+    // 5 a run - 3.2 an hour = 1.8 an hour; 294 / 1.8 = 163.3.
+    expect(bodyNetDrain({ bodyBacklog: 294, bodyEnqueueCap: 5, bodyBacklogTrend: trend })).toEqual({
+      hours: 164,
+      notShrinking: false,
+    });
+    // The same backlog over the allowance alone would be 59 hours.
+    expect(Math.ceil(294 / 5)).toBe(59);
+  });
+
+  it("follows a larger allowance at once, because the arrivals are measured apart from it", () => {
+    // 10 a run - 3.2 an hour = 6.8 an hour; 294 / 6.8 = 43.2.
+    expect(bodyNetDrain({ bodyBacklog: 294, bodyEnqueueCap: 10, bodyBacklogTrend: trend })).toEqual({
+      hours: 44,
+      notShrinking: false,
+    });
+  });
+
+  it("says that the backlog does not shrink when a run sends no more than arrives", () => {
+    for (const bodyEnqueueCap of [0, 3]) {
+      expect(bodyNetDrain({ bodyBacklog: 294, bodyEnqueueCap, bodyBacklogTrend: trend })).toEqual({
+        hours: null,
+        notShrinking: true,
+      });
+    }
+    // Exactly as many as arrive: 4 a run against 40 arrivals in 10 hours.
+    expect(
+      bodyNetDrain({ bodyBacklog: 300, bodyEnqueueCap: 4, bodyBacklogTrend: [sample(0, 300, 0), sample(10, 300, 40)] }),
+    ).toEqual({ hours: null, notShrinking: true });
+  });
+
+  it("gives no figure until the samples cover six hours", () => {
+    const unknown = { hours: null, notShrinking: false };
+    const health = { bodyBacklog: 294, bodyEnqueueCap: 5 };
+    expect(bodyNetDrain(health)).toEqual(unknown);
+    expect(bodyNetDrain({ ...health, bodyBacklogTrend: [] })).toEqual(unknown);
+    expect(bodyNetDrain({ ...health, bodyBacklogTrend: [sample(0, 300, 0)] })).toEqual(unknown);
+    expect(
+      bodyNetDrain({ ...health, bodyBacklogTrend: [sample(0, 300, 0), sample(5.9, 294, 20)] }),
+    ).toEqual(unknown);
+    expect(
+      bodyNetDrain({ ...health, bodyBacklogTrend: [sample(0, 300, 0), sample(6, 294, 18)] }),
+    ).toEqual({ hours: 98, notShrinking: false });
+  });
+
+  it("gives no figure without a backlog or an allowance, and zero hours for an empty backlog", () => {
+    const unknown = { hours: null, notShrinking: false };
+    expect(bodyNetDrain(undefined)).toEqual(unknown);
+    expect(bodyNetDrain(null)).toEqual(unknown);
+    expect(bodyNetDrain({ bodyEnqueueCap: 5, bodyBacklogTrend: trend })).toEqual(unknown);
+    expect(bodyNetDrain({ bodyBacklog: 294, bodyBacklogTrend: trend })).toEqual(unknown);
+    expect(bodyNetDrain({ bodyBacklog: 0, bodyEnqueueCap: 0 })).toEqual({ hours: 0, notShrinking: false });
+  });
+
+  it("leaves out what is not a sample, and reads the samples in order of time", () => {
+    const messy = [
+      trend[3],
+      null,
+      "sample",
+      { at: "not a date", backlog: 1, merged: 1 },
+      { at: sample(20, 0, 0).at, backlog: -1, merged: 0 },
+      { at: sample(20, 0, 0).at, backlog: 10 },
+      trend[0],
+      trend[2],
+      trend[1],
+    ];
+    expect(bodyNetDrain({ bodyBacklog: 294, bodyEnqueueCap: 5, bodyBacklogTrend: messy })).toEqual({
+      hours: 164,
+      notShrinking: false,
+    });
+    expect(bodyNetDrain({ bodyBacklog: 294, bodyEnqueueCap: 5, bodyBacklogTrend: "trend" })).toEqual({
+      hours: null,
+      notShrinking: false,
+    });
+  });
+
+  it("does not count articles that left without a body as help", () => {
+    // The backlog fell by 30 with 10 merged: 20 passed the retention age.
+    expect(
+      bodyNetDrain({ bodyBacklog: 270, bodyEnqueueCap: 5, bodyBacklogTrend: [sample(0, 300, 0), sample(10, 270, 10)] }),
+    ).toEqual({ hours: 54, notShrinking: false });
+  });
+});
+
 describe("deriveQueueDisplay", () => {
+  it("says that the body backlog does not shrink instead of an estimate", () => {
+    const shown = deriveQueueDisplay({
+      mode: "enabled",
+      backlog: 294,
+      drainEstimateHours: null,
+      notShrinking: true,
+      runTone: "ok",
+    });
+    expect(shown).toMatchObject({
+      state: "active",
+      tone: "warn",
+      labelJa: "新着が上回り、減っていません",
+      labelEn: "not shrinking: new articles keep pace",
+    });
+    // Without it, a missing figure reads as one that is still being worked out.
+    expect(
+      deriveQueueDisplay({ mode: "enabled", backlog: 294, drainEstimateHours: null, runTone: "ok" }),
+    ).toMatchObject({ labelJa: "目安を計算中", labelEn: "estimate pending" });
+    // The storage limit still comes first.
+    expect(
+      deriveQueueDisplay({
+        mode: "enabled",
+        backlog: 294,
+        drainEstimateHours: null,
+        notShrinking: true,
+        budgetExcludedCount: 3,
+        runTone: "ok",
+      }).labelJa,
+    ).toContain("全件の完了見込みなし");
+  });
+
   it("budget exclusions are a validated persistent set, not this-run prune count", () => {
     expect(countBudgetExcludedIds(undefined)).toBeNull();
     expect(countBudgetExcludedIds([])).toBe(0);
@@ -298,6 +428,11 @@ describe("deriveQueueDisplay", () => {
       "utf8",
     );
 
+    // The body estimate is the net one, on the server and after a client refresh.
+    expect(metrics).toContain("bodyNetDrain(WORKER_HEALTH)");
+    expect(metrics).not.toContain("WORKER_HEALTH?.bodyQueueDrainEstimateHours");
+    expect(status).toContain("notShrinking: DASHBOARD_METRICS.bodyQueueNotShrinking");
+    expect(status).toContain('notShrinking: card.dataset.bodyQueueNotShrinking === "true"');
     expect(metrics).toContain("summaryQueueSnapshotStage");
     expect(status).toContain("data-summary-queue-snapshot-stage");
     expect(status).toContain("DASHBOARD_METRICS.summaryQueueSnapshotStage");

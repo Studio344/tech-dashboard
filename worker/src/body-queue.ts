@@ -231,6 +231,51 @@ export function bodyEnqueueAllowance(
   return Math.min(safeBody, Math.floor(unused / BODY_JOB_COST_IN_SUMMARY_JOBS));
 }
 
+/** What one Publisher run that committed saw: when, how many wait, how many it merged. */
+export interface BodyBacklogSample {
+  at: string;
+  backlog: number;
+  merged: number;
+}
+
+/** How far back the samples reach; a day evens out the hours with few new articles. */
+const BODY_BACKLOG_TREND_MS = 24 * 3_600_000;
+const BODY_BACKLOG_TREND_MAX_SAMPLES = 48;
+
+function isBodyBacklogSample(value: unknown): value is BodyBacklogSample {
+  const sample = value as Partial<BodyBacklogSample> | null;
+  return (
+    typeof sample?.at === "string" &&
+    Number.isFinite(Date.parse(sample.at)) &&
+    Number.isSafeInteger(sample.backlog) && sample.backlog! >= 0 &&
+    Number.isSafeInteger(sample.merged) && sample.merged! >= 0
+  );
+}
+
+/**
+ * The samples of the last day, ending with this run's. The site reads from
+ * them how many articles newly came to wait for a body (web/src/lib/
+ * queue-health.ts, bodyNetDrain): the waiting count alone does not show it,
+ * because merged bodies lower it at the same time. `previous` comes from the
+ * committed index and is not trusted: what is not a sample, is older than a
+ * day or is not earlier than this run is left out.
+ */
+export function nextBodyBacklogTrend(
+  previous: unknown,
+  sample: BodyBacklogSample,
+): BodyBacklogSample[] {
+  const atMs = Date.parse(sample.at);
+  const kept = (Array.isArray(previous) ? previous : [])
+    .filter(isBodyBacklogSample)
+    .filter((earlier) => {
+      const earlierMs = Date.parse(earlier.at);
+      return earlierMs < atMs && earlierMs >= atMs - BODY_BACKLOG_TREND_MS;
+    })
+    .map(({ at, backlog, merged }) => ({ at, backlog, merged }))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return [...kept, sample].slice(-BODY_BACKLOG_TREND_MAX_SAMPLES);
+}
+
 export interface BodyBoundExcerptPriorityOpts extends BodyPipelineSelectionOpts {
   /** BODY_LOOKUP_CAP — the same cap runBodyPipeline hands to selectBodyPipelineJobs. */
   lookupCap: number;

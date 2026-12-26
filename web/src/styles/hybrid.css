@@ -597,41 +597,69 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 /* Phones: one column, as in the sample (≤600px viewport). A 360px threshold
  * left 390px phones on two ~170px columns with clamped titles. In one column
  * no card shares a row, so titles show in full (the mobile no-clip contract
- * in smoke.spec.ts): the band keeps its height as a minimum and grows with a
- * long title, and the media grows with the band instead of clipping it. */
+ * in smoke.spec.ts).
+ *
+ * Picture-led phone card (2026-12-26, site-owner feedback from a phone: "the
+ * top page reads as all text; the card summary may not be needed"):
+ *   row 1  picture, 16:9 of the card width, nothing printed over it except
+ *          the two kicker chips (a cover card has a short colour strip here)
+ *   row 2  title on the card surface, as tall as its lines
+ *   foot   source + time + share
+ * The summary is not displayed on the phone card (it stays in the markup, on
+ * the article page, in search and in the feeds); a pending card keeps its
+ * state badge. The title never sits on the picture, so lettering inside a
+ * publisher picture cannot run behind it, and its contrast is that of the
+ * text colour on the card surface whatever the picture is. */
 @container hd-days (max-width: 560px) {
-  /* Picture-led card: the media is ~62% of the card width (222px on a 390px
-     phone, was a fixed 180px), and the rows under it are tightened below. */
-  .hd-grid { --hd-cols: 1; --hd-media-h: clamp(208px, 62cqi, 260px); }
+  .hd-grid { --hd-cols: 1; --hd-media-h: clamp(160px, 56.25cqi, 300px); }
   .hd-card.hd-w2 { grid-column: auto; }
-  /* The band is as tall as its title. The three-line minimum only exists to
-     align bands across a multi-column row; in one column it left an empty
-     strip under one- and two-line titles. */
+  /* A cover has no picture to show: a strip keeps the category colour, the
+     chips and the initial without a 200px block of decoration. A photo that
+     failed to load keeps the picture height, so the card does not jump. */
+  .hd-card.hd-cover { --hd-media-h: clamp(84px, 26cqi, 120px); }
   /* 16px (was 17px): the size of the Top 3 title above it, below the 17px
      section heading and the 21px banner. The leading opens from 1.32 to 1.45,
      so the smaller title keeps its line distance (22.4px -> 23.2px). */
   .hd-card { --hd-band-fs: 16px; --hd-band-lh: 1.45; --hd-band-pad-y: 11px; }
+  /* Two media rows: the picture, then the title. The overlay box is dropped
+     (`display: contents`) so the chips and the title are placed in the media
+     grid themselves; the media is still not a containing block, so the
+     stretched title link keeps covering the whole card. */
+  .hd-card .hd-media,
+  .hd-card .hd-media.hd-cover-art {
+    grid-template: var(--hd-media-h) auto / minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+  .hd-card .hd-over,
+  .hd-photo:not(.is-img-failed) .hd-over { display: contents; }
+  .hd-card .hd-media .hd-kicker { grid-area: 1 / 1; align-self: start; z-index: 1; min-width: 0; }
   .hd-card .hd-t,
   .hd-card.hd-w2 .hd-t {
+    grid-area: 2 / 1;
+    z-index: 1;
+    min-width: 0;
     display: block;
     height: auto;
     min-height: 0;
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--text);
+    text-shadow: none;
     font-size: var(--hd-band-fs);
     -webkit-line-clamp: none;
     overflow: visible;
   }
-  .hd-card .hd-media,
-  .hd-card .hd-media.hd-cover-art { height: auto; min-height: var(--hd-media-h); }
-  /* One article = one surface: media, summary and source/share row sit on a
+  .hd-card[data-summary-state="ready"] .hd-text { display: none; }
+  /* One article = one surface: picture, title and source/share row sit on a
      single plate, and the space between plates separates articles. Padding
-     goes on the text rows (not the card) so media and text keep the full
-     card width; the hairline is an inset shadow, not a border, for the same
-     reason. The title band contract (inside the media, flush to its bottom)
-     is unchanged. */
+     goes on the text rows (not the card) so the picture keeps the full card
+     width; the hairline is an inset shadow, not a border, for the same
+     reason. */
   /* Depth instead of a flat outlined box: a larger radius, a drop shadow
      under the plate and more air between plates. The card keeps the full
-     column width (358px of 390px); the relief comes from the picture-to-text
-     ratio and the shadow, not from narrowing the title measure. */
+     column width (358px of 390px). */
   article.card.hd-card,
   article.card.hd-card:hover {
     background: var(--surface);

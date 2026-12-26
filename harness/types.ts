@@ -55,7 +55,7 @@ export type Importance = 1 | 2 | 3;
  *
  * - hot   : within Hot window. Featured on top page, sitemap, full HTML.
  * - warm  : older than Hot but still individually addressable. Category pages, sitemap, full HTML.
- * - cold  : aggregated into /archive/{year-month}/. Individual URLs 301-redirect to anchor.
+ * - cold  : aggregated into /archive/{year-month}/. An individual URL without a page 302-redirects to its anchor.
  * - dropped: past Cold threshold. Removed from site (per archive-over-retention policy).
  *           Kept here as a state value so pipelines can mark before deletion.
  */

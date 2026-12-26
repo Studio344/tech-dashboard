@@ -47,6 +47,8 @@ import {
 import { buildSummaryPrompt, parseResponse } from "../../worker/src/prompt.ts";
 import { isUsableSummaryCacheEntry, type SummaryJob } from "../../worker/src/summary-queue.ts";
 import {
+  countSummaryFailures,
+  isFinalSummaryDelivery,
   MAX_SUMMARY_FAILURES,
   readSummaryFailures,
   SUMMARIZER_ISSUE_KEY as ISSUE_KEY,
@@ -424,8 +426,11 @@ async function writeIssue(
   status: "retry" | "deferred" | "rejected",
   job: SummaryJob,
   err: unknown,
+  /** The Queue's delivery count; a retry of the last one goes to the dead-letter queue. */
+  attempts = 1,
 ): Promise<void> {
   try {
+    const deadLettered = status === "retry" && isFinalSummaryDelivery(attempts);
     const existing = await env.SUMMARY_CACHE.get<Record<string, unknown>>(ISSUE_KEY, "json");
     const scope = classifyIssueScope(err);
     const sameIssue =
@@ -439,7 +444,9 @@ async function writeIssue(
     const nowMs = Date.now();
     const at = new Date(nowMs).toISOString();
     const recentFailures = [
-      ...(status === "deferred" ? [] : [{ url: job.url, status, at }]),
+      ...(status === "deferred"
+        ? []
+        : [{ url: job.url, status, at, ...(deadLettered ? { deadLettered } : {}) }]),
       ...readSummaryFailures(existing, nowMs, SUMMARY_FAILURE_RETENTION_MS).filter(
         ({ url }) => url !== job.url,
       ),
@@ -449,6 +456,7 @@ async function writeIssue(
       JSON.stringify({
         ok: status === "deferred" || scope === "entry" || repeatCount < ERROR_REPEAT_THRESHOLD,
         status,
+        ...(deadLettered ? { deadLettered } : {}),
         scope,
         at,
         url: job.url,
@@ -499,11 +507,10 @@ export default {
       const marker = cache
         ? await cache.get<Record<string, unknown>>(ISSUE_KEY, "json")
         : null;
-      const recentFailureCount = readSummaryFailures(
-        marker,
-        Date.now(),
-        SUMMARY_FAILURE_RETENTION_MS,
-      ).length;
+      // Counts only: the URLs stay in KV. `recentFailureCount` is `total`,
+      // kept under its old name for the production monitor.
+      const recentFailures = countSummaryFailures(marker, Date.now());
+      const recentFailureCount = recentFailures.total;
       // The latest failure only; a marker without one just carries the list.
       const { recentFailures: _list, ...latest } = marker ?? {};
       const issue = Object.keys(latest).length > 0 ? latest : null;
@@ -553,6 +560,7 @@ export default {
           issueSeverity,
           issueScope,
           recentFailureCount,
+          recentFailures,
           issue,
         },
         {
@@ -614,7 +622,7 @@ export default {
           outcome = "rejected";
         } else {
           console.warn(`[summarizer] retry ${msg.body.url}: ${summary}`);
-          await writeIssue(env, "retry", msg.body, summary);
+          await writeIssue(env, "retry", msg.body, summary, msg.attempts);
           msg.retry();
           outcome = "retry";
         }

@@ -15,9 +15,11 @@
  *
  * A NEW body job of an importance-3 entry asks for editorial stage 2
  * (worker/src/editorial-stage2.ts, on with BODY_EDITORIAL_STAGE2=1): the
- * article's full text is fetched and the body, a longer summary and a separate
- * analysis are written from it, then checked sentence by sentence by another
- * model. When any of that fails, the job continues with step 1 as usual.
+ * article's full text is fetched and a signed feature article in Japanese
+ * (worker/src/feature-article.ts, by one of the AI writers of
+ * worker/src/writers.ts) plus the English body and summary are written from
+ * it, then checked sentence by sentence by another model. When any of that
+ * fails, the job continues with step 1 as usual.
  *
  * Why a separate Worker (mirrors the summarizer, LL-037/LL-108):
  *   Body generation is the heaviest LLM work (two long opus calls per entry).
@@ -38,33 +40,36 @@
 import {
   type BodyJob,
   type EditorialStage2Request,
-  type RelatedPastArticle,
   buildBodyPromptEn,
   buildBodyPromptJa,
   cleanBodyText,
 } from "../../worker/src/body-generate.ts";
 import { fetchArticleFullText } from "../../worker/src/article-excerpt.ts";
 import {
-  buildAnalysisPrompt,
   buildStage2BodyPromptEn,
-  buildStage2BodyPromptJa,
-  buildVerificationPrompt,
   decideStage2,
-  findUnsupportedTokens,
-  parseAnalysis,
   parseStage2Body,
   parseVerification,
   readStage2Request,
-  stage2Evidence,
-  stage2FocusItems,
-  stage2Sentences,
   STAGE2_MIN_FULL_TEXT_CHARS,
   validateEditorialFields,
   VERIFIER_SYSTEM_PROMPT,
   type EditorialFields,
   type Stage2Decision,
-  type Stage2Draft,
 } from "../../worker/src/editorial-stage2.ts";
+import {
+  buildFeaturePromptJa,
+  buildFeatureVerificationPrompt,
+  featureFocusItems,
+  featureLengthPlan,
+  featureSentences,
+  featureSourceCount,
+  featureSummaryText,
+  parseFeature,
+  type FeatureDraft,
+  type ParsedFeature,
+} from "../../worker/src/feature-article.ts";
+import { assignWriter } from "../../worker/src/writers.ts";
 import {
   buildBodyUsageRecord,
   type BodyCall,
@@ -128,6 +133,11 @@ interface Env {
   BODY_VERIFY_MODEL?: string;
   /** low | medium | high | xhigh | max (default medium). */
   BODY_VERIFY_EFFORT?: string;
+  /**
+   * How many feature articles (stage 2) may be STARTED per calendar month
+   * (UTC); default 60. "0" starts none: every job gets the standard format.
+   */
+  BODY_FEATURE_MONTHLY_CAP?: string;
 }
 
 const BODY_SYSTEM_PROMPT =
@@ -138,6 +148,15 @@ const DEFAULT_TIMEOUT_MS = 180_000;
 const DEFAULT_MAX_TOKENS = 16_000;
 const DEFAULT_EFFORT: AnthropicEffort = "high";
 const DEFAULT_VERIFY_EFFORT: AnthropicEffort = "medium";
+/**
+ * The monthly ceiling of feature attempts. The cost estimate of the format
+ * (docs/09-editorial-quality-plan.md 6.6) is made for 40-60 importance-3
+ * articles a month; this is what keeps a busier month inside it.
+ */
+const DEFAULT_FEATURE_MONTHLY_CAP = 60;
+const FEATURE_COUNT_KEY_PREFIX = "body.feature-count.v1:";
+/** Longer than any month, so a counter outlives the month it counts. */
+const FEATURE_COUNT_TTL_SECONDS = 40 * 86_400;
 const ISSUE_KEY = "body.issue.v1";
 const ISSUE_TTL_SECONDS = 6 * 60 * 60;
 const RECENT_ISSUE_MS = 60 * 60_000;
@@ -310,7 +329,17 @@ export interface BodyLlmConfig {
   chain: string[];
   maxTokens: number;
   /** Absent: editorial stage 2 is off and every job gets the standard format. */
-  stage2?: { verifyModel: string; verifyEffort: AnthropicEffort };
+  stage2?: { verifyModel: string; verifyEffort: AnthropicEffort; monthlyCap: number };
+}
+
+/** A whole number of 0 or more; anything else is a typo and throws like one. */
+function parseMonthlyCap(value: string | undefined): number {
+  const text = value?.trim() ?? "";
+  if (text === "") return DEFAULT_FEATURE_MONTHLY_CAP;
+  if (!/^\d{1,6}$/.test(text)) {
+    throw new Error(`BODY_FEATURE_MONTHLY_CAP must be a whole number of 0 or more (got "${text}").`);
+  }
+  return Number(text);
 }
 
 /**
@@ -333,6 +362,7 @@ function resolveStage2Settings(env: Env, chain: readonly string[]): BodyLlmConfi
   return {
     verifyModel,
     verifyEffort: parseAnthropicEffort(env.BODY_VERIFY_EFFORT, DEFAULT_VERIFY_EFFORT),
+    monthlyCap: parseMonthlyCap(env.BODY_FEATURE_MONTHLY_CAP),
   };
 }
 
@@ -364,13 +394,16 @@ interface Stage2Text {
 }
 
 /**
- * Editorial stage 2 for one importance-3 job (worker/src/editorial-stage2.ts):
- * body, longer summary and analysis from the article's full text, then the
- * independent check of every sentence. Returns null when the article must get
- * the standard format instead, and says why in `trace.stage2`. Never throws:
- * whatever goes wrong here, the caller still owes the article a body.
+ * Editorial stage 2 for one importance-3 job: a signed feature article in
+ * Japanese (worker/src/feature-article.ts) and the stage-2 English body and
+ * summary, all from the article's full text, then the independent check of
+ * every sentence. Returns null when the article must get the standard format
+ * instead, and says why in `trace.stage2`. Never throws: whatever goes wrong
+ * here, the caller still owes the article a body.
  *
- * Cost bound: at most four calls (JA, EN, analysis, check), once per enqueue.
+ * Cost bound: at most three calls (article, English, check), each capped by
+ * BODY_MAX_TOKENS, once per enqueue, and at most BODY_FEATURE_MONTHLY_CAP
+ * attempts a month.
  */
 async function tryStage2(
   config: BodyLlmConfig,
@@ -380,6 +413,7 @@ async function tryStage2(
   job: BodyJob,
   request: EditorialStage2Request,
   timeoutMs: number,
+  kv: KVNamespace,
 ): Promise<Stage2Text | null> {
   const own: BodyCall[] = [];
   const fallback = (reason: string, extra: Partial<Stage2Report> = {}): null => {
@@ -399,142 +433,130 @@ async function tryStage2(
     return fallback("full-text-short", { fullTextChars });
   }
 
-  let draft: Stage2Draft;
+  // The byline is decided from the entry, before any text exists.
+  const writer = assignWriter(job.entry);
+  const related = request.related;
+  const base = { fullTextChars, writer: writer.id };
+
+  // The monthly ceiling, claimed before the first paid call. A counter that
+  // cannot be read or written is not a free pass: the article gets the
+  // standard format.
   try {
-    const parts: { summary: string; body: string }[] = [];
-    for (const [kind, prompt, lang] of [
-      ["stage2-body-ja", buildStage2BodyPromptJa(job.entry, fullText), "ja"],
-      ["stage2-body-en", buildStage2BodyPromptEn(job.entry, fullText), "en"],
-    ] as const) {
-      const { text, call } = await callTracked(config, trace, kind, model, prompt, timeoutMs);
-      own.push(call);
-      const parsed = parseStage2Body(text);
-      const body = parsed ? cleanBodyText(parsed.body) : "";
-      if (
-        !parsed ||
-        body.length < MIN_BODY_CHARS ||
-        !looksCompleteBodyText(body, lang) ||
-        !looksCompleteBodyText(parsed.summary, lang)
-      ) {
-        return fallback(`unusable-${kind}`, { fullTextChars });
-      }
-      parts.push({ summary: parsed.summary, body });
-    }
-    draft = {
-      summaryJa: parts[0]!.summary,
-      bodyJa: parts[0]!.body,
-      summaryEn: parts[1]!.summary,
-      bodyEn: parts[1]!.body,
-    };
+    if (!(await claimFeatureSlot(kv, stage2.monthlyCap))) return fallback("feature-monthly-cap", base);
   } catch (err) {
-    return fallback(`call-failed:${describeAnthropicFailure(err)}`, { fullTextChars });
-  }
-  // The checks the standard format has to pass as well, before paying for more.
-  if (hasMaterialBodyGroundingConflict(job.entry, draft)) {
-    return fallback("grounding-conflict", { fullTextChars });
-  }
-  if (!validateEditorialFields({ ...draft, verifierModel: stage2.verifyModel })) {
-    return fallback("unusable-summary", { fullTextChars });
+    console.warn(`[body] feature counter failed for ${job.url}:`, err);
+    return fallback("feature-budget-unavailable", base);
   }
 
-  // The analysis is optional from here on: without it the article is published
-  // with the longer body and summary and no analysis.
-  let analysisDropped: string | undefined;
-  let analysisCall: BodyCall | undefined;
-  let cited: RelatedPastArticle[] = [];
+  let feature: ParsedFeature;
+  let english: { summary: string; body: string };
   try {
-    const { text, call } = await callTracked(
-      config, trace, "stage2-analysis", model,
-      buildAnalysisPrompt(job.entry, fullText, request.related), timeoutMs,
+    const ja = await callTracked(
+      config, trace, "feature-ja", model,
+      buildFeaturePromptJa(job.entry, fullText, related, writer), timeoutMs,
     );
-    own.push(call);
-    analysisCall = call;
-    const parsed = parseAnalysis(text, request.related.length);
-    if (!parsed) {
-      analysisDropped = "analysis-unparseable";
-    } else {
-      cited = parsed.citedIndexes.map((index) => request.related[index]!);
-      const evidence = stage2Evidence(job.entry, fullText, cited);
-      const unsupported = [
-        ...findUnsupportedTokens(parsed.analysisJa, evidence, "ja"),
-        ...findUnsupportedTokens(parsed.analysisEn, evidence, "en"),
-      ];
-      if (unsupported.length > 0) {
-        analysisDropped = "analysis-unsupported-tokens";
-        console.warn(
-          `[body] analysis dropped for ${job.url}: ${unsupported.length} name(s) or number(s) not in the source or the cited past articles`,
-        );
-      } else {
-        draft = { ...draft, analysisJa: parsed.analysisJa, analysisEn: parsed.analysisEn };
-      }
+    own.push(ja.call);
+    const parsedJa = parseFeature(
+      ja.text, featureLengthPlan(fullText, job.entry.lang), featureSourceCount(related),
+    );
+    if (!parsedJa.ok) return fallback(`unusable-feature-ja:${parsedJa.reason}`, base);
+    if (!looksCompleteBodyText(parsedJa.feature.body, "ja")) {
+      return fallback("unusable-feature-ja:truncated", base);
     }
+    feature = parsedJa.feature;
+
+    // The English text keeps the stage-2 form: body and summary, facts only.
+    const en = await callTracked(
+      config, trace, "stage2-body-en", model, buildStage2BodyPromptEn(job.entry, fullText), timeoutMs,
+    );
+    own.push(en.call);
+    const parsedEn = parseStage2Body(en.text);
+    const bodyEn = parsedEn ? cleanBodyText(parsedEn.body) : "";
+    if (
+      !parsedEn ||
+      bodyEn.length < MIN_BODY_CHARS ||
+      !looksCompleteBodyText(bodyEn, "en") ||
+      !looksCompleteBodyText(parsedEn.summary, "en")
+    ) {
+      return fallback("unusable-stage2-body-en", base);
+    }
+    english = { summary: parsedEn.summary, body: bodyEn };
   } catch (err) {
-    analysisDropped = `analysis-call-failed:${describeAnthropicFailure(err)}`;
+    return fallback(`call-failed:${describeAnthropicFailure(err)}`, base);
   }
-  if (analysisDropped) {
-    cited = [];
-    if (analysisCall) reject(analysisCall, `stage2:${analysisDropped}`);
+  const draft: FeatureDraft = {
+    points: feature.points,
+    bodyJa: feature.body,
+    summaryEn: english.summary,
+    bodyEn: english.body,
+  };
+  const editorial: EditorialFields = {
+    summaryJa: featureSummaryText(feature.points),
+    summaryEn: english.summary,
+    verifierModel: stage2.verifyModel,
+    writer: writer.id,
+    // Every past article of the job, in the order of its source numbers.
+    ...(related.length > 0 ? { sourceRelatedIds: related.map((item) => item.id) } : {}),
+  };
+  // The checks the standard format has to pass as well, before paying for more.
+  if (hasMaterialBodyGroundingConflict(job.entry, draft)) {
+    return fallback("grounding-conflict", base);
+  }
+  if (validateEditorialFields(editorial)?.writer !== writer.id) {
+    return fallback("unusable-summary", base);
   }
 
   // Independent check: another model, in a call that shares nothing with the
-  // writing calls, rules on every sentence. An answer that cannot be read is
-  // not a pass.
-  const sentences = stage2Sentences(draft);
-  const focus = stage2FocusItems(sentences, stage2Evidence(job.entry, fullText));
+  // writing calls, rules on every sentence of the article and of the English
+  // text. An answer that cannot be read is not a pass, and commentary is not
+  // exempt: one unsupported sentence of any kind sends the whole article back
+  // to the standard format.
+  const sentences = featureSentences(draft);
+  const focus = featureFocusItems(sentences, job.entry, fullText, related);
   let decision: Stage2Decision;
   try {
     const { text, call } = await callTracked(
       config, trace, "stage2-verify", stage2.verifyModel,
-      buildVerificationPrompt(job.entry, fullText, cited, sentences, focus), timeoutMs,
+      buildFeatureVerificationPrompt(job.entry, fullText, related, writer, sentences, focus), timeoutMs,
       { systemPrompt: VERIFIER_SYSTEM_PROMPT, effort: stage2.verifyEffort },
     );
     own.push(call);
     const verification = parseVerification(text, sentences.length, focus.length);
     if (!verification) {
-      return fallback("verification-unreadable", { fullTextChars, sentences: sentences.length });
+      return fallback("verification-unreadable", { ...base, sentences: sentences.length });
     }
     decision = decideStage2(sentences, focus, verification);
   } catch (err) {
     return fallback(`verification-failed:${describeAnthropicFailure(err)}`, {
-      fullTextChars,
+      ...base,
       sentences: sentences.length,
     });
   }
   const measured = {
-    fullTextChars,
+    ...base,
     sentences: sentences.length,
     flagged: decision.flagged.length,
     divergence: decision.divergence,
   };
-  if (decision.verdict === "fallback") return fallback("verification-rejected", measured);
-  if (decision.verdict === "no-analysis" && draft.analysisJa) {
-    analysisDropped = "analysis-verification-rejected";
-    if (analysisCall) reject(analysisCall, `stage2:${analysisDropped}`);
-    draft = { ...draft, analysisJa: undefined, analysisEn: undefined };
-    cited = [];
-  }
-  const withAnalysis = Boolean(draft.analysisJa && draft.analysisEn);
-  trace.stage2 = {
-    status: withAnalysis ? "applied" : "no-analysis",
-    ...(withAnalysis ? {} : { reason: analysisDropped ?? "analysis-missing" }),
-    ...measured,
-  };
-  return {
-    bodyJa: draft.bodyJa,
-    bodyEn: draft.bodyEn,
-    editorial: {
-      summaryJa: draft.summaryJa,
-      summaryEn: draft.summaryEn,
-      ...(withAnalysis
-        ? {
-            analysisJa: draft.analysisJa,
-            analysisEn: draft.analysisEn,
-            analysisRelatedIds: cited.map((item) => item.id),
-          }
-        : {}),
-      verifierModel: stage2.verifyModel,
-    },
-  };
+  if (decision.verdict !== "applied") return fallback("verification-rejected", measured);
+  trace.stage2 = { status: "applied", ...measured };
+  return { bodyJa: draft.bodyJa, bodyEn: draft.bodyEn, editorial };
+}
+
+/**
+ * Takes one of this month's feature slots, or says there is none left. Counts
+ * attempts, not published articles: a rejected article was paid for as well.
+ * Two deliveries running at once can both read the same count; with
+ * max_concurrency=2 that lets a month end at most one over the cap.
+ */
+async function claimFeatureSlot(kv: KVNamespace, cap: number, now = new Date()): Promise<boolean> {
+  if (cap <= 0) return false;
+  const key = FEATURE_COUNT_KEY_PREFIX + now.toISOString().slice(0, 7);
+  const stored = await kv.get(key);
+  const used = stored === null ? 0 : Number(stored);
+  if (!Number.isInteger(used) || used < 0 || used >= cap) return false;
+  await kv.put(key, String(used + 1), { expirationTtl: FEATURE_COUNT_TTL_SECONDS });
+  return true;
 }
 
 /** The job's stage-2 request when this delivery may run it; otherwise the reason it may not. */
@@ -592,7 +614,9 @@ async function processJob(env: Env, job: BodyJob, trace: JobTrace, delivery: num
       if (stage2Request && config.stage2) {
         const request = stage2Request;
         stage2Request = null;
-        stage2Text = await tryStage2(config, config.stage2, trace, attemptModel, job, request, timeoutMs);
+        stage2Text = await tryStage2(
+          config, config.stage2, trace, attemptModel, job, request, timeoutMs, env.SUMMARY_CACHE,
+        );
       }
       let bodyJa: string;
       let bodyEn: string;

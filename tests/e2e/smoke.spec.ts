@@ -6529,6 +6529,7 @@ test.describe("TECH Dashboard smoke", () => {
       "/status/",
       "/about/",
       "/editorial-policy/",
+      "/writers/",
       "/privacy/",
       "/search/",
       "/page/2/",

@@ -1,0 +1,66 @@
+---
+// The avatar of an AI writer (web/src/lib/ai-writers.ts): a round illustration
+// beside the name. It is drawn, never a photograph, and its alt text says it
+// belongs to an AI writer. One <img> per language, like ArticleIllustration,
+// so the alt text follows the language toggle.
+import { aiWriterAvatar, type AiWriterAvatarSize, type AiWriterDisplay } from "../lib/ai-writers.ts";
+
+interface Props {
+  writer: AiWriterDisplay;
+  /** The file: 96 is the face alone (bylines), 320 the whole picture. */
+  size: AiWriterAvatarSize;
+  /** CSS pixels the avatar is shown at. */
+  display: number;
+  /** A byline sits in the first screen; the writers' page can wait. */
+  loading?: "eager" | "lazy";
+}
+
+const { writer, size, display, loading = "lazy" } = Astro.props;
+const avatar = aiWriterAvatar(writer, size);
+---
+
+<span class="writer-avatar" data-writer-avatar={writer.id} style={`--avatar-size: ${display}px`}>
+  <img
+    class="i18n-ja"
+    src={avatar.src}
+    alt={avatar.altJa}
+    width={display}
+    height={display}
+    loading={loading}
+    decoding="async"
+    onerror="this.closest('.writer-avatar')?.setAttribute('hidden', '')"
+  />
+  <img
+    class="i18n-en"
+    lang="en"
+    src={avatar.src}
+    alt={avatar.altEn}
+    width={display}
+    height={display}
+    loading={loading}
+    decoding="async"
+    onerror="this.closest('.writer-avatar')?.setAttribute('hidden', '')"
+  />
+</span>
+
+<style>
+  .writer-avatar {
+    flex: none;
+    display: inline-flex;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--bg-2);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent);
+  }
+  /* A picture that fails to load leaves the name and the AI badge. */
+  .writer-avatar[hidden] {
+    display: none;
+  }
+  .writer-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

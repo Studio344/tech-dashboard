@@ -376,7 +376,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 - モデル: 本番の consumer は `claude-sonnet-5-5` (`wrangler.toml` の `SUMMARIZE_MODEL` / `BODY_MODEL`)。コード既定は `claude-opus-5-5` で、`claude-*` のみ受け付ける。effort は要約 medium、本文 high
 - 認証: `ANTHROPIC_API_KEY` secret (必須)。未設定時は job が明示エラーで retry し、consumer `/health` が `ok: false` と `configError` を返す
 - 出力: JSON `{ titleJa, summaryJa, summaryEn }` を期待。本文は専用 body consumer が別生成する
-- 重要度 3 の新しい本文だけ、body consumer が元記事の全文から本文・長い要約・考察を作り、別モデル (`BODY_VERIFY_MODEL`、本番は `claude-opus-5-5`) が全文と照合する (編集品質 段階 2。`worker/src/editorial-stage2.ts`、[09-editorial-quality-plan.md](09-editorial-quality-plan.md) 6.5)。通らなければ現行形式で作る
+- 重要度 3 の新しい本文だけ、body consumer が元記事の全文から AI ライターの署名付きの読み物型記事 (日本語。考察は本文に織り込み、事実の文に出典番号を付ける)・要点 3 つ・英語の本文と要約を作り、別モデル (`BODY_VERIFY_MODEL`、本番は `claude-opus-5-5`) が全ての文を全文と照合する (編集品質 段階 2。`worker/src/feature-article.ts`、`worker/src/writers.ts`、`worker/src/editorial-stage2.ts`、[09-editorial-quality-plan.md](09-editorial-quality-plan.md) 6.5、6.6)。1 文でも通らなければ現行形式で作る。試行は月 `BODY_FEATURE_MONTHLY_CAP` 件まで。表示は Pages の build 変数 `AI_WRITERS_DISPLAY` / `AI_WRITERS_HIDE_IDS` で止められる (README「読み物型記事を止める」)
 
 ---
 

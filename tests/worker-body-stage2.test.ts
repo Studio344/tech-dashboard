@@ -58,22 +58,42 @@ const ARTICLE_PARAGRAPHS = [
 const ARTICLE_HTML = `<html><body><article>${ARTICLE_PARAGRAPHS.map((p) => `<p>${p}</p>`).join("")}</article></body></html>`;
 const SHORT_ARTICLE_HTML = `<html><body><article>${ARTICLE_PARAGRAPHS.slice(0, 3).map((p) => `<p>${p}</p>`).join("")}</article></body></html>`;
 
-const STAGE2_JA = [
+const FEATURE_POINTS = [
+  "Cloudflare は GLM-5.2 を Workers AI で利用できるようにしたと発表しました。",
+  "無料枠は 1 日あたり 10000 ニューロンで、超過分は標準料金で課金されます。",
+  "レイテンシの数値とファインチューニングの対応時期は公表されていません。",
+];
+
+// The entry is a local-llm article, so the technical explainer writes it
+// (です・ます体). Facts end with a source number; commentary has none and is
+// worded as a view.
+const FEATURE_JA = [
   "@@SUMMARY",
-  "Cloudflare は GLM-5.2 を Workers AI で利用できるようにしたと発表した。Worker から既存の AI バインディングで呼び出せ、別のアカウントや API キーは不要とされる。無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI の標準料金で課金されると説明されている。",
+  ...FEATURE_POINTS,
   "@@BODY",
   "## GLM-5.2 の提供開始",
   "",
-  "Cloudflare は GLM-5.2 を Workers AI で提供すると発表した。Worker から既存の AI バインディングで呼び出せると説明されている。",
+  "Cloudflare は GLM-5.2 を Workers AI で利用できるようにしたと発表しました[1]。Worker から既存の AI バインディングで呼び出せ、別のアカウントや API キーは要らないと説明されています[1]。Workers AI の対応モデルは以前から拡充されてきました[2]。編集部としては、新しい手続きを増やさずに選択肢だけを増やす進め方だと見ています。",
   "",
-  "## 無料枠と料金",
+  "## 無料枠と料金の仕組み",
   "",
-  "無料枠は 1 日あたり 10000 ニューロンとされ、超過分は標準料金で課金される。コンテキストウィンドウは 128000 トークンで、関数呼び出しとストリーミングに対応すると説明されている。",
+  "無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI の標準料金で課金されます[1]。コンテキストウィンドウは 128000 トークンで、関数呼び出しとストリーミングに対応すると説明されています[1]。長いプロンプトは無料枠を速く消費するため、小さなプロンプトから試すことが勧められています[1]。筆者は、この注意書きが料金の仕組みを理解するいちばんの手がかりになると考えます。入力が長いほど消費が増えるのであれば、検証の段階で入力の長さを決めておくことが費用の見通しにつながるのではないでしょうか。",
   "",
-  "## 公表されていない点",
+  "## まだ示されていない点",
   "",
-  "レイテンシの数値は公表されていない。ファインチューニングへの対応時期も示されていない。",
+  "レイテンシの数値は公表されておらず、ファインチューニングへの対応時期も示されていません[1]。利用上限は提供開始後に変わる可能性があるとも説明されています[1]。応答速度が要件を満たすかどうかは、数値が示されるまで判断できないかもしれません。編集部としては、料金ページの更新と上限の変更を続けて確かめる必要があると考えます。開発者が既に他のモデルを使っている場合は、モデルの識別子を変えるだけで切り替えられると説明されています[1]。この点は、試す手間が小さいことを示す材料だと筆者は見ています。",
 ].join("\n");
+
+/** The same article with every view reworded as a plain statement. */
+const FEATURE_JA_VIEWS_AS_FACTS = FEATURE_JA
+  .replaceAll("編集部としては、", "")
+  .replaceAll("筆者は、", "")
+  .replace("進め方だと見ています。", "進め方です。")
+  .replace("手がかりになると考えます。", "手がかりになります。")
+  .replace("つながるのではないでしょうか。", "つながります。")
+  .replace("判断できないかもしれません。", "判断できません。")
+  .replace("必要があると考えます。", "必要があります。")
+  .replace("材料だと筆者は見ています。", "材料です。");
 
 const STAGE2_EN = [
   "@@SUMMARY",
@@ -90,19 +110,6 @@ const STAGE2_EN = [
   "## What was not published",
   "",
   "The company did not publish latency figures. It also did not say when fine-tuning support will be added.",
-].join("\n");
-
-const ANALYSIS = [
-  "@@ANALYSIS_JA",
-  "Workers AI を既に使っている開発者は、モデルの識別子を変えるだけで GLM-5.2 を試せる可能性がある。無料枠の範囲で検証できる点は、導入の判断材料になりそうだ。",
-  "",
-  "一方で、レイテンシの数値は示されておらず、応答速度が要件を満たすかは実際に試すまで分からない。利用上限が今後変わる可能性にも注意が必要だ。",
-  "@@ANALYSIS_EN",
-  "Developers who already use Workers AI may be able to try GLM-5.2 by changing only the model identifier. Testing within the free tier could inform an adoption decision.",
-  "",
-  "However, no latency figures are given, so whether response times meet a requirement is unknown until tested. Usage limits may also change later.",
-  "@@PAST",
-  "1",
 ].join("\n");
 
 const STANDARD_JA = "GLM-5.2をCloudflare Workers AIで試す手順を記事に沿って説明する。".repeat(8);
@@ -122,8 +129,10 @@ const RELATED = [{
 }];
 
 type CallKind =
-  | "stage2-body-ja" | "stage2-body-en" | "stage2-analysis" | "stage2-verify"
+  | "feature-ja" | "stage2-body-en" | "stage2-verify"
   | "body-ja" | "body-en" | "chat";
+
+const FEATURE_COUNT_KEY = /^body\.feature-count\.v1:\d{4}-\d{2}$/;
 
 interface Scenario {
   /** undefined: a normal page. null: HTTP 404. */
@@ -133,6 +142,8 @@ interface Scenario {
   env?: Record<string, string>;
   job?: Partial<BodyJob>;
   attempts?: number;
+  /** What KV holds as this month's count of feature attempts; an Error makes the read fail. */
+  featureCount?: string | Error;
 }
 
 /** A verifier answer for the prompt: every sentence examined, the given sections flagged. */
@@ -154,9 +165,11 @@ function verifierAnswer(
 
 function classify(system: string, prompt: string): CallKind {
   if (system === VERIFIER_SYSTEM_PROMPT) return "stage2-verify";
-  if (prompt.includes("@@ANALYSIS_JA")) return "stage2-analysis";
   if (prompt.includes("@@SUMMARY")) {
-    return prompt.startsWith("You are a professional technology editor") ? "stage2-body-en" : "stage2-body-ja";
+    if (prompt.startsWith("You are a professional technology editor")) return "stage2-body-en";
+    // The only Japanese stage-2 call is the signed article; a prompt of the
+    // retired body or analysis calls would not carry a byline.
+    if (prompt.includes("AI編集部の書き手")) return "feature-ja";
   }
   if (prompt === buildBodyPromptJa(entry)) return "body-ja";
   if (prompt === buildBodyPromptEn(entry)) return "body-en";
@@ -167,13 +180,17 @@ function classify(system: string, prompt: string): CallKind {
 async function deliver(scenario: Scenario = {}) {
   const ack = vi.fn();
   const retry = vi.fn();
-  const put = vi.fn(async (_key: string, _value: string) => {});
-  const calls: { kind: CallKind; model: string; prompt: string; effort: string }[] = [];
+  const put = vi.fn(async (_key: string, _value: string, _options?: { expirationTtl?: number }) => {});
+  const get = vi.fn(async (key: string) => {
+    if (!FEATURE_COUNT_KEY.test(key)) return null;
+    if (scenario.featureCount instanceof Error) throw scenario.featureCount;
+    return scenario.featureCount ?? null;
+  });
+  const calls: { kind: CallKind; model: string; prompt: string; effort: string; maxTokens: number }[] = [];
   const pageFetches: string[] = [];
   const defaults: Record<CallKind, string | ((prompt: string) => string)> = {
-    "stage2-body-ja": STAGE2_JA,
+    "feature-ja": FEATURE_JA,
     "stage2-body-en": STAGE2_EN,
-    "stage2-analysis": ANALYSIS,
     "stage2-verify": (prompt) => verifierAnswer(prompt),
     "body-ja": STANDARD_JA,
     "body-en": STANDARD_EN,
@@ -194,10 +211,11 @@ async function deliver(scenario: Scenario = {}) {
       system: string;
       messages: { content: string }[];
       output_config: { effort: string };
+      max_tokens: number;
     };
     const prompt = body.messages[0]!.content;
     const kind = classify(body.system, prompt);
-    calls.push({ kind, model: body.model, prompt, effort: body.output_config.effort });
+    calls.push({ kind, model: body.model, prompt, effort: body.output_config.effort, maxTokens: body.max_tokens });
     const answer = scenario.answers?.[kind] ?? defaults[kind];
     if (answer instanceof Error) throw answer;
     return Response.json({
@@ -231,7 +249,7 @@ async function deliver(scenario: Scenario = {}) {
         }],
       } as unknown as MessageBatch<BodyJob>,
       {
-        SUMMARY_CACHE: { get: async () => null, put, delete: async () => {} } as unknown as KVNamespace,
+        SUMMARY_CACHE: { get, put, delete: async () => {} } as unknown as KVNamespace,
         ANTHROPIC_API_KEY: "sk-ant-test",
         BODY_MODEL: WRITER,
         BODY_EDITORIAL_STAGE2: "1",
@@ -253,9 +271,13 @@ async function deliver(scenario: Scenario = {}) {
       kinds: calls.map((call) => call.kind),
       pageFetches,
       writes,
+      /** Writes of this month's count of feature attempts: [value, ttl]. */
+      featureCountWrites: put.mock.calls
+        .filter(([key]) => FEATURE_COUNT_KEY.test(key))
+        .map(([, value, options]) => [value, options?.expirationTtl] as const),
       record: records[0] as {
         event: string; url: string; entryId: string; source: string; delivery: number; outcome: string;
-        stage2: { status: string; reason?: string; fullTextChars?: number; sentences?: number; flagged?: number; divergence?: { tokenOnly: number; verifierOnly: number } };
+        stage2: { status: string; reason?: string; writer?: string; fullTextChars?: number; sentences?: number; flagged?: number; divergence?: { tokenOnly: number; verifierOnly: number } };
         callCount: number; totalTokens: number; unstoredTokens: number;
         calls: { kind: string; model: string; result: string; reasons: string[]; usage: unknown }[];
       },
@@ -273,12 +295,15 @@ afterEach(() => {
 });
 
 describe("editorial stage 2 in the body consumer (importance-3 jobs)", () => {
-  it("writes body, longer summary and analysis from the full text and has another model check every sentence", async () => {
+  it("writes a signed feature article and the English text from the full text and has another model check every sentence", async () => {
     const result = await deliver();
     expect(result.ack).toHaveBeenCalledOnce();
     expect(result.retry).not.toHaveBeenCalled();
     expect(result.pageFetches).toEqual([entry.url]);
-    expect(result.kinds).toEqual(["stage2-body-ja", "stage2-body-en", "stage2-analysis", "stage2-verify", "chat"]);
+    // Three stage-2 calls, no more: the article, the English text, the check.
+    expect(result.kinds).toEqual(["feature-ja", "stage2-body-en", "stage2-verify", "chat"]);
+    // Every call is capped by BODY_MAX_TOKENS (thinking included).
+    expect(result.calls.every((call) => call.maxTokens === 16_000)).toBe(true);
 
     // The writing calls use the body model; the check uses the other model,
     // its own system prompt, and shares no call with the writers.
@@ -290,29 +315,45 @@ describe("editorial stage 2 in the body consumer (importance-3 jobs)", () => {
     for (const call of result.calls.filter((c) => c.kind.startsWith("stage2"))) {
       expect(call.prompt).toContain(ARTICLE_PARAGRAPHS[9]);
     }
-    // Every sentence of all six sections is in front of the verifier.
+    // Every sentence of all four sections is in front of the verifier, the
+    // commentary included, each with its source number where it has one.
     const sections = new Set([...verify.prompt.matchAll(/^\[\d+\|([a-z-]+)\] /gm)].map((m) => m[1]));
-    expect(sections).toEqual(new Set(["summary-ja", "summary-en", "body-ja", "body-en", "analysis-ja", "analysis-en"]));
+    expect(sections).toEqual(new Set(["feature-summary-ja", "feature-ja", "summary-en", "body-en"]));
+    expect(verify.prompt).toMatch(/^\[\d+\|feature-ja\] 編集部としては、新しい手続きを増やさずに/m);
+    expect(verify.prompt).toMatch(/^\[\d+\|feature-ja\] .+以前から拡充されてきました\[2\]。$/m);
+    expect(verify.prompt).toContain(`[2] (2026-05-01) ${RELATED[0]!.title}`);
     expect(verify.prompt).toContain(RELATED[0]!.summaryEn);
+    // The writing prompt names the writer; the model does not choose one.
+    const feature = result.calls.find((call) => call.kind === "feature-ja")!;
+    expect(feature.prompt).toContain("回路ミナ");
+    expect(feature.prompt).not.toMatch(/深町レン|待田ソウ/);
 
     expect(result.writes).toHaveLength(1);
     const stored = result.writes[0]!;
     expect(stored.model).toBe(WRITER);
     expect(stored.verifierModel).toBe(VERIFIER);
     expect(stored.editorialRevision).toBe(DEPLOYED_EDITORIAL_REVISION);
-    expect(stored.bodyJa).toContain("## 無料枠と料金");
+    expect(stored.writer).toBe("kairo");
+    expect(stored.sourceRelatedIds).toEqual(["past-1"]);
+    expect(stored.bodyJa).toContain("## 無料枠と料金の仕組み");
     expect(stored.bodyJa).not.toContain("@@");
     expect(stored.bodyEn).toContain("## Free tier and billing");
-    expect(stored.summaryJa).toContain("10000 ニューロン");
+    // The three points, one sentence each, stored as one paragraph.
+    expect(stored.summaryJa).toBe(FEATURE_POINTS.join(""));
     expect(stored.summaryEn).toContain("10000 neurons");
-    // The analysis is its own field and is not part of the body.
-    expect(stored.analysisJa).toContain("可能性がある");
-    expect(stored.analysisEn).toContain("may be able to");
-    expect(stored.bodyJa).not.toContain("判断材料");
-    expect(stored.analysisRelatedIds).toEqual(["past-1"]);
+    // Commentary is part of the article: sourced facts and the writer's view
+    // stand in the same text, and no separate analysis is stored.
+    expect(stored.bodyJa).toContain("発表しました[1]。");
+    expect(stored.bodyJa).toContain("編集部としては、新しい手続きを増やさずに");
+    expect(stored.analysisJa).toBeUndefined();
+    expect(stored.analysisEn).toBeUndefined();
+    expect(stored.analysisRelatedIds).toBeUndefined();
     expect(stored.chat).toHaveLength(6);
+    // One feature slot of the month was taken, before the first call.
+    expect(result.featureCountWrites).toEqual([["1", 40 * 86_400]]);
 
     expect(result.record.stage2.status).toBe("applied");
+    expect(result.record.stage2.writer).toBe("kairo");
     expect(result.record.stage2.reason).toBeUndefined();
     expect(result.record.stage2.fullTextChars).toBeGreaterThanOrEqual(1200);
     expect(result.record.stage2.sentences).toBe(sections.size > 0 ? [...verify.prompt.matchAll(/^\[\d+\|/gm)].length : 0);
@@ -320,80 +361,61 @@ describe("editorial stage 2 in the body consumer (importance-3 jobs)", () => {
     expect(result.record.stage2.divergence).toEqual({ tokenOnly: 0, verifierOnly: 0 });
   });
 
-  it("publishes without the analysis when the verifier flags an analysis sentence", async () => {
+  it.each([
+    ["a sentence of the article, commentary included", "feature-ja"],
+    ["one of the three points", "feature-summary-ja"],
+    ["a sentence of the English body", "body-en"],
+  ])("falls back to the standard format when the verifier flags %s", async (_name, section) => {
     const result = await deliver({
-      answers: { "stage2-verify": (prompt) => verifierAnswer(prompt, { flagSections: ["analysis-en"] }) },
-    });
-    expect(result.ack).toHaveBeenCalledOnce();
-    expect(result.kinds).toEqual(["stage2-body-ja", "stage2-body-en", "stage2-analysis", "stage2-verify", "chat"]);
-    const stored = result.writes[0]!;
-    expect(stored.summaryJa).toBeTruthy();
-    expect(stored.bodyJa).toContain("## 無料枠と料金");
-    expect(stored.analysisJa).toBeUndefined();
-    expect(stored.analysisEn).toBeUndefined();
-    expect(stored.analysisRelatedIds).toBeUndefined();
-    expect(stored.editorialRevision).toBe(DEPLOYED_EDITORIAL_REVISION);
-    expect(result.record.stage2).toMatchObject({
-      status: "no-analysis",
-      reason: "analysis-verification-rejected",
-      flagged: 1,
-    });
-    const analysisCall = result.record.calls.find((call) => call.kind === "stage2-analysis")!;
-    expect(analysisCall.result).toBe("rejected");
-    expect(analysisCall.reasons).toEqual(["stage2:analysis-verification-rejected"]);
-  });
-
-  it("drops an analysis that names something found in neither the source nor the cited past articles, before the verifier sees it", async () => {
-    const result = await deliver({
-      answers: {
-        "stage2-analysis": ANALYSIS.replace("Workers AI may be able", "Workers AI and Vertex AI may be able"),
-      },
-    });
-    const verify = result.calls.find((call) => call.kind === "stage2-verify")!;
-    expect(verify.prompt).not.toContain("analysis-ja");
-    expect(verify.prompt).not.toContain("Vertex");
-    const stored = result.writes[0]!;
-    expect(stored.analysisJa).toBeUndefined();
-    expect(stored.summaryEn).toBeTruthy();
-    expect(result.record.stage2).toMatchObject({ status: "no-analysis", reason: "analysis-unsupported-tokens" });
-  });
-
-  it("keeps the article when the analysis call fails or cannot be parsed", async () => {
-    const failed = await deliver({ answers: { "stage2-analysis": new Error("connection reset") } });
-    expect(failed.ack).toHaveBeenCalledOnce();
-    expect(failed.writes[0]!.analysisJa).toBeUndefined();
-    expect(failed.writes[0]!.summaryJa).toBeTruthy();
-    expect(failed.record.stage2.status).toBe("no-analysis");
-    expect(failed.record.stage2.reason).toMatch(/^analysis-call-failed:/);
-
-    const unparseable = await deliver({ answers: { "stage2-analysis": "考察です。" } });
-    expect(unparseable.writes[0]!.analysisJa).toBeUndefined();
-    expect(unparseable.record.stage2).toMatchObject({ status: "no-analysis", reason: "analysis-unparseable" });
-  });
-
-  it("falls back to the standard format when the verifier flags a body sentence", async () => {
-    const result = await deliver({
-      answers: { "stage2-verify": (prompt) => verifierAnswer(prompt, { flagSections: ["body-ja"] }) },
+      answers: { "stage2-verify": (prompt) => verifierAnswer(prompt, { flagSections: [section] }) },
     });
     expect(result.ack).toHaveBeenCalledOnce();
     expect(result.kinds).toEqual([
-      "stage2-body-ja", "stage2-body-en", "stage2-analysis", "stage2-verify", "body-ja", "body-en", "chat",
+      "feature-ja", "stage2-body-en", "stage2-verify", "body-ja", "body-en", "chat",
     ]);
+    // Nothing of the feature article is published: no text, no byline, no
+    // source list, no sign that it was ever checked.
     const stored = result.writes[0]!;
     expect(stored.bodyJa).toBe(STANDARD_JA.trim());
-    expect(stored.summaryJa).toBeUndefined();
-    expect(stored.analysisJa).toBeUndefined();
-    expect(stored.editorialRevision).toBeUndefined();
-    expect(stored.verifierModel).toBeUndefined();
-    expect(result.record.stage2).toMatchObject({ status: "fallback", reason: "verification-rejected", flagged: 1 });
+    expect(stored.bodyEn).toBe(STANDARD_EN.trim());
+    expect(Object.keys(stored).sort()).toEqual(
+      ["articleChatRevision", "bodyEn", "bodyJa", "cachedAt", "chat", "model", "publisherContractFingerprint"],
+    );
+    expect(result.record.stage2).toMatchObject({
+      status: "fallback", reason: "verification-rejected", flagged: 1, writer: "kairo",
+    });
     expect(result.record.stage2.divergence).toEqual({ tokenOnly: 0, verifierOnly: 1 });
     // The stage-2 answers were paid for and not stored.
-    const stage2Calls = result.record.calls.filter((call) => call.kind.startsWith("stage2"));
-    expect(stage2Calls.map((call) => call.result)).toEqual(["rejected", "rejected", "rejected", "rejected"]);
-    expect(result.record.calls.filter((call) => !call.kind.startsWith("stage2")).map((call) => call.result))
+    const stage2Calls = result.record.calls.filter((call) => /^(feature|stage2)/.test(call.kind));
+    expect(stage2Calls.map((call) => [call.kind, call.result, call.reasons])).toEqual([
+      ["feature-ja", "rejected", ["stage2:verification-rejected"]],
+      ["stage2-body-en", "rejected", ["stage2:verification-rejected"]],
+      ["stage2-verify", "rejected", ["stage2:verification-rejected"]],
+    ]);
+    expect(result.record.calls.filter((call) => !/^(feature|stage2)/.test(call.kind)).map((call) => call.result))
       .toEqual(["stored", "stored", "stored"]);
-    expect(result.record.unstoredTokens).toBe(4 * 1200);
-    expect(result.record.totalTokens).toBe(7 * 1200);
+    expect(result.record.unstoredTokens).toBe(3 * 1200);
+    expect(result.record.totalTokens).toBe(6 * 1200);
+  });
+
+  it.each([
+    ["claims first-hand experience", FEATURE_JA.replace("筆者は、この注意書きが", "手元で試してみたところ、筆者は、この注意書きが"), "experience-claim"],
+    ["cites a source number that does not exist", FEATURE_JA.replace("拡充されてきました[2]", "拡充されてきました[3]"), "citation-out-of-range"],
+    ["carries no source numbers", FEATURE_JA.replace(/\[\d\]/g, ""), "citations-missing"],
+    ["has no sentence worded as the writer's view", FEATURE_JA_VIEWS_AS_FACTS, "no-commentary"],
+    ["lists its points as fewer than three sentences", FEATURE_JA.replace(`${FEATURE_POINTS[2]}\n`, ""), "summary-points"],
+    ["splits the text into list items", FEATURE_JA.replace("無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI", "- 無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI"), "list-markup"],
+    ["is far shorter than its band", FEATURE_JA.split("\n").slice(0, 8).join("\n"), "body-length"],
+    ["lacks its markers", STANDARD_JA, "markers"],
+  ])("rejects an article that %s before any further call is paid for", async (_name, answer, reason) => {
+    const result = await deliver({ answers: { "feature-ja": answer } });
+    expect(result.ack).toHaveBeenCalledOnce();
+    // Neither the English text nor the verifier is called for it.
+    expect(result.kinds).toEqual(["feature-ja", "body-ja", "body-en", "chat"]);
+    expect(result.record.stage2).toMatchObject({ status: "fallback", reason: `unusable-feature-ja:${reason}`, writer: "kairo" });
+    expect(result.writes[0]!.bodyJa).toBe(STANDARD_JA.trim());
+    expect(result.writes[0]!.writer).toBeUndefined();
+    expect(result.writes[0]!.editorialRevision).toBeUndefined();
   });
 
   it("makes a name the full text lacks a focus item, and falls back when the verifier rules it unsupported", async () => {
@@ -449,9 +471,68 @@ describe("editorial stage 2 in the body consumer (importance-3 jobs)", () => {
 
   it("falls back when a stage-2 body answer lacks its markers", async () => {
     const result = await deliver({ answers: { "stage2-body-en": STANDARD_EN } });
-    expect(result.kinds).toEqual(["stage2-body-ja", "stage2-body-en", "body-ja", "body-en", "chat"]);
+    expect(result.kinds).toEqual(["feature-ja", "stage2-body-en", "body-ja", "body-en", "chat"]);
     expect(result.record.stage2).toMatchObject({ status: "fallback", reason: "unusable-stage2-body-en" });
     expect(result.writes[0]!.editorialRevision).toBeUndefined();
+    expect(result.writes[0]!.writer).toBeUndefined();
+  });
+
+  it("falls back when the article call fails, and still owes the article a body", async () => {
+    const result = await deliver({ answers: { "feature-ja": new Error("connection reset") } });
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.kinds).toEqual(["feature-ja", "body-ja", "body-en", "chat"]);
+    expect(result.writes[0]!.bodyJa).toBe(STANDARD_JA.trim());
+    expect(result.record.stage2.reason).toMatch(/^call-failed:/);
+  });
+});
+
+describe("the monthly ceiling of feature articles (cost control)", () => {
+  it("counts an attempt from the count KV holds, and keeps the counter past the month's end", async () => {
+    const result = await deliver({ featureCount: "41" });
+    expect(result.record.stage2.status).toBe("applied");
+    expect(result.featureCountWrites).toEqual([["42", 40 * 86_400]]);
+  });
+
+  it("counts an attempt that is rejected as well: it was paid for", async () => {
+    const result = await deliver({
+      answers: { "stage2-verify": (prompt) => verifierAnswer(prompt, { flagSections: ["feature-ja"] }) },
+    });
+    expect(result.record.stage2.status).toBe("fallback");
+    expect(result.featureCountWrites).toEqual([["1", 40 * 86_400]]);
+  });
+
+  it("takes no slot when the full text cannot be used, since nothing is paid for then", async () => {
+    const result = await deliver({ articleHtml: null });
+    expect(result.featureCountWrites).toEqual([]);
+  });
+
+  it.each([
+    ["the month's count has reached the default of 60", { featureCount: "60" }],
+    ["the count has reached a lower BODY_FEATURE_MONTHLY_CAP", { featureCount: "5", env: { BODY_FEATURE_MONTHLY_CAP: "5" } }],
+    ["BODY_FEATURE_MONTHLY_CAP is 0 (no feature articles at all)", { env: { BODY_FEATURE_MONTHLY_CAP: "0" } }],
+    ["the stored count is not a number", { featureCount: "many" }],
+  ])("gives the standard format without a stage-2 call when %s", async (_name, scenario) => {
+    const result = await deliver(scenario);
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.kinds).toEqual(["body-ja", "body-en", "chat"]);
+    expect(result.featureCountWrites).toEqual([]);
+    expect(result.writes[0]!.bodyJa).toBe(STANDARD_JA.trim());
+    expect(result.writes[0]!.writer).toBeUndefined();
+    expect(result.record.stage2).toMatchObject({ status: "fallback", reason: "feature-monthly-cap" });
+  });
+
+  it("does not treat an unreadable counter as a free pass", async () => {
+    const result = await deliver({ featureCount: new Error("KV unavailable") });
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.kinds).toEqual(["body-ja", "body-en", "chat"]);
+    expect(result.record.stage2).toMatchObject({ status: "fallback", reason: "feature-budget-unavailable" });
+  });
+
+  it.each(["-1", "1.5", "sixty"])("refuses a BODY_FEATURE_MONTHLY_CAP of %s as it does any other typo", async (cap) => {
+    const result = await deliver({ env: { BODY_FEATURE_MONTHLY_CAP: cap } });
+    expect(result.kinds).toEqual([]);
+    expect(result.ack).not.toHaveBeenCalled();
+    expect(result.retry).toHaveBeenCalledOnce();
   });
 });
 
@@ -521,6 +602,7 @@ describe("editorial stage 2 is not run when it must not be", () => {
     expect(((await on.json()) as { editorialStage2: unknown }).editorialStage2).toEqual({
       verifyModel: VERIFIER,
       verifyEffort: "medium",
+      monthlyCap: 60,
       revision: DEPLOYED_EDITORIAL_REVISION,
     });
 
@@ -571,11 +653,10 @@ describe("body usage record (stage 0b)", () => {
 
   it("names the verifier's tokens apart from the writers' in a stage-2 delivery", async () => {
     const result = await deliver();
-    expect(result.record.callCount).toBe(5);
+    expect(result.record.callCount).toBe(4);
     expect(result.record.calls.map((call) => [call.kind, call.model, call.result])).toEqual([
-      ["stage2-body-ja", WRITER, "stored"],
+      ["feature-ja", WRITER, "stored"],
       ["stage2-body-en", WRITER, "stored"],
-      ["stage2-analysis", WRITER, "stored"],
       ["stage2-verify", VERIFIER, "stored"],
       ["chat", WRITER, "stored"],
     ]);

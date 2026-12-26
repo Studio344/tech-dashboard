@@ -22,10 +22,13 @@ export type BodyCallKind =
   | "body-ja"
   | "body-en"
   | "chat"
-  | "stage2-body-ja"
+  /** The signed Japanese feature article of stage 2 (feature-article.ts). */
+  | "feature-ja"
   | "stage2-body-en"
-  | "stage2-analysis"
-  | "stage2-verify";
+  | "stage2-verify"
+  /** Not made since editorial-stage2.v2; logs of older deliveries carry them. */
+  | "stage2-body-ja"
+  | "stage2-analysis";
 
 /** One Claude call of a delivery. */
 export interface BodyCall {
@@ -48,11 +51,15 @@ export interface BodyCall {
  * What became of editorial stage 2 in this delivery. "skipped": the job did
  * not ask for it or it was switched off, and no stage-2 call was made.
  * "fallback": it was started and the article got the standard format.
+ * "no-analysis" is not reported since editorial-stage2.v2 (the commentary is
+ * part of the article now); logs of older deliveries carry it.
  */
 export interface Stage2Report {
   status: "skipped" | "applied" | "no-analysis" | "fallback";
-  /** Why it was skipped, lost its analysis or fell back. */
+  /** Why it was skipped or fell back. */
   reason?: string;
+  /** The AI writer the article was assigned to (worker/src/writers.ts). */
+  writer?: string;
   fullTextChars?: number;
   sentences?: number;
   flagged?: number;

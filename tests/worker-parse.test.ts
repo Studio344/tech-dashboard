@@ -5,7 +5,15 @@
  * Cloudflare Worker 環境・ネットワーク呼び出しには依存しない。
  */
 import { describe, it, expect } from "vitest";
-import { buildPrompt, buildQueuePrompt, parseResponse } from "../worker/src/prompt.ts";
+import {
+  buildPrompt,
+  buildQueuePrompt,
+  buildSummaryPrompt,
+  flattenSummaryText,
+  parseResponse,
+} from "../worker/src/prompt.ts";
+import { isCompleteSummaryResponse } from "../harness/pipeline/summarize.ts";
+import { summaryPoints } from "../web/src/lib/summary-points.ts";
 import type { NormalizedEntry } from "../harness/types.ts";
 
 // テスト用エントリフィクスチャ
@@ -236,5 +244,99 @@ Second paragraph.",
     const result = parseResponse(json);
     expect(result.titleJa).toBe("タイトル");
     expect(result.bodyEn).toBe("body en");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Summary as three points (reader request 2026-12-26)
+// ---------------------------------------------------------------------------
+// The article page lists the summary as about three bullet points. The stored
+// summary stays one line of prose, three sentences long, because cards, feeds,
+// search and meta descriptions print the same string.
+describe("buildSummaryPrompt — 3 文の要約", () => {
+  const prompt = buildSummaryPrompt({
+    title: "Zed Editor v1.10.1",
+    category: "vscode",
+    source: "zed-releases",
+    sourceType: "release",
+    url: "https://example.com/zed",
+    contentSnippet: "open_ai: Added support for GPT 5.6 Sol/Terra/Luna (#60699)",
+  });
+  const fieldLine = (field: string) => prompt.split("\n").find((line) => line.includes(`"${field}":`)) ?? "";
+
+  it("日本語・英語とも 3 文を 1 行で求め、箇条書き記号と改行を禁じる", () => {
+    expect(fieldLine("summaryJa")).toContain("exactly 3 short full sentences on one line");
+    expect(fieldLine("summaryEn")).toContain("the same 3-sentence form on one line");
+    for (const field of ["summaryJa", "summaryEn"]) {
+      expect(fieldLine(field)).toContain("No bullet marks, numbering or line breaks.");
+    }
+    expect(prompt).not.toContain("1-2 full sentences");
+  });
+
+  it("文字数の指定は変えない (生成量を増やさない)", () => {
+    expect(fieldLine("summaryJa")).toContain("(90-150 chars in total)");
+    expect(fieldLine("summaryEn")).toContain("(100-180 chars in total)");
+    // Still a summary-only answer: no body, no long-form field.
+    expect(prompt).not.toContain('"bodyJa"');
+    expect(prompt).toContain("Do NOT write a body or any long-form text.");
+    // The two field lines were 306 characters under the 1-2 sentence contract.
+    expect(fieldLine("summaryJa").length + fieldLine("summaryEn").length).toBeLessThanOrEqual(480);
+  });
+
+  it("grounding と転載禁止の条件はそのまま残る", () => {
+    expect(prompt).toContain("HARD CONSTRAINT: no run of 24 or more consecutive characters");
+    expect(prompt).toContain("Treat the collected title and source excerpt as the factual boundary.");
+    expect(prompt).toContain("Every summary must be grammatically complete");
+  });
+});
+
+describe("flattenSummaryText / parseResponse — 記号を index に入れない", () => {
+  it("1 行の文はそのまま返す", () => {
+    const ja = "Zed 1.10.1 が GPT 5.6 に対応しました。起動時のクラッシュも直っています。Linux の利用者に役立ちます。";
+    const en = "Zed 1.10.1 adds GPT 5.6 models. It fixes a startup crash. Linux users benefit.";
+    expect(flattenSummaryText(ja)).toBe(ja);
+    expect(flattenSummaryText(en)).toBe(en);
+    expect(flattenSummaryText("  GPT-5 is out. 3 new models ship.  ")).toBe("GPT-5 is out. 3 new models ship.");
+  });
+
+  it("箇条書きで返った要約は、記号と改行を取って 1 行の文にする", () => {
+    const parsed = parseResponse(JSON.stringify({
+      titleJa: "タイトル",
+      summaryJa: "・一つ目の要点です。\n・二つ目の要点です。\n・三つ目の要点です。",
+      summaryEn: "- First point.\n- Second point.\n3. Third point.",
+      importance: 2,
+      extraTags: [],
+    }));
+    expect(parsed.summaryJa).toBe("一つ目の要点です。二つ目の要点です。三つ目の要点です。");
+    expect(parsed.summaryEn).toBe("First point. Second point. Third point.");
+    expect(parsed.summaryJa + parsed.summaryEn).not.toMatch(/[・•\n]|^- /m);
+    // The page still gets its three points back from the prose.
+    expect(summaryPoints(parsed.summaryJa, "ja")).toHaveLength(3);
+    expect(summaryPoints(parsed.summaryEn, "en")).toHaveLength(3);
+  });
+
+  it("句点の無い行は空白でつなぎ、文をくっつけない", () => {
+    expect(flattenSummaryText("・一つ目の要点\n・二つ目の要点")).toBe("一つ目の要点 二つ目の要点");
+  });
+
+  it("3 文の要約も、これまでの 1〜2 文の要約も、同じ検証を通る (既存データと互換)", () => {
+    const source = {
+      title: "Great update",
+      contentSnippet:
+        "The source describes a concrete product update, its supported workflow, and the resulting developer impact in detail.",
+    };
+    const answer = (summaryJa: string, summaryEn: string) =>
+      parseResponse(JSON.stringify({ titleJa: "タイトル", summaryJa, summaryEn, importance: 2, extraTags: [] }));
+    expect(isCompleteSummaryResponse(
+      answer(
+        "製品の更新内容を説明します。対応する作業の流れも示します。開発者への影響が分かります。",
+        "It explains a product update. It shows the workflow it supports. Developers can judge the impact.",
+      ),
+      source,
+    )).toBe(true);
+    expect(isCompleteSummaryResponse(
+      answer("製品の更新内容と、開発者への影響を説明します。", "It explains a product update and what it means for developers."),
+      source,
+    )).toBe(true);
   });
 });

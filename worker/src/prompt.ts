@@ -158,6 +158,48 @@ export function buildQueuePrompt(e: PromptEntry): string {
  * handled separately by worker-body and stored in data/bodies.json, so this
  * summary contract intentionally does not request or synthesize body text.
  */
+/**
+ * The summary is three short sentences, one point each. The article page lists
+ * them as three points (web/src/lib/summary-points.ts); cards, feeds, search
+ * and meta descriptions print the same string as prose. So the string carries
+ * no list marker and no line break: the page adds the list, the data does not.
+ *
+ * The length bands are the ones the 1-2 sentence contract had (90-150 JA
+ * chars, 100-180 EN chars), so the answer costs what it did. Summaries written
+ * under the old contract stay valid and are not regenerated: nothing reads the
+ * sentence count as a condition.
+ */
+const SUMMARY_JA_FIELD_CONTRACT =
+  "Complete Japanese summary in exactly 3 short full sentences on one line (90-150 chars in total): the concrete change; one key detail from the source (number, name, scope or condition); why it matters or who benefits. Each sentence ends with 。 and stands on its own. No bullet marks, numbering or line breaks.";
+const SUMMARY_EN_FIELD_CONTRACT =
+  "Complete English summary in the same 3-sentence form on one line (100-180 chars in total). No bullet marks, numbering or line breaks.";
+
+const SUMMARY_LINE_MARKER = /^(?:[・•‣▪●◦]\s*|[*\-–—]\s+|\d{1,2}[.)]\s+|[①-⑩]\s*)/u;
+
+/** The lines of a summary, each without a list marker in front of it. */
+export function summaryLinesWithoutMarkers(value: string): string[] {
+  return value
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim().replace(SUMMARY_LINE_MARKER, "").trim())
+    .filter(Boolean);
+}
+
+/**
+ * One line of prose out of a summary the model wrote as a list. The contract
+ * asks for no markers and no line breaks; this is the guard behind that line,
+ * so a marker never reaches the index and, from there, a card, a feed or a
+ * meta description. Text that is already one line of prose is returned as is.
+ */
+export function flattenSummaryText(value: string): string {
+  let out = "";
+  for (const line of summaryLinesWithoutMarkers(value)) {
+    // Japanese sentences follow each other without a space; anything else gets one.
+    out += out && !/[。！？]$/.test(out) ? ` ${line}` : line;
+  }
+  return out;
+}
+
 export function buildSummaryPrompt(e: PromptEntry): string {
   const context = sourceContextLines(e);
   return [
@@ -184,8 +226,8 @@ export function buildSummaryPrompt(e: PromptEntry): string {
     `{`,
     `  "titleJa": "Japanese headline per the rule above.",`,
     `  "titleEn": "English headline per the rule above.",`,
-    `  "summaryJa": "Complete Japanese summary in 1-2 full sentences (90-150 chars). Lead with the concrete change, end with why it matters or who benefits.",`,
-    `  "summaryEn": "Complete English summary in 1-2 full sentences (100-180 chars). Lead with the concrete change, end with why it matters or who benefits.",`,
+    `  "summaryJa": "${SUMMARY_JA_FIELD_CONTRACT}",`,
+    `  "summaryEn": "${SUMMARY_EN_FIELD_CONTRACT}",`,
     `  "importance": 1 | 2 | 3,`,
     `  "extraTags": ["lowercase-kebab", ...]`,
     `}`,
@@ -429,8 +471,8 @@ function coerceParsedResponse(obj: Record<string, unknown>): ParsedSummaryRespon
   return {
     titleJa: String(obj.titleJa ?? "").trim(),
     titleEn: String(obj.titleEn ?? "").trim(),
-    summaryJa: String(obj.summaryJa ?? "").trim(),
-    summaryEn: String(obj.summaryEn ?? "").trim(),
+    summaryJa: flattenSummaryText(String(obj.summaryJa ?? "")),
+    summaryEn: flattenSummaryText(String(obj.summaryEn ?? "")),
     bodyJa: String(obj.bodyJa ?? "").trim(),
     bodyEn: String(obj.bodyEn ?? "").trim(),
     importance: imp,

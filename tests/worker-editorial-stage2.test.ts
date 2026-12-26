@@ -238,6 +238,32 @@ describe("stage-2 answers", () => {
     expect(parseStage2Body("```\n@@SUMMARY\nS.\n@@BODY\nB.\n```")).toEqual({ summary: "S.", body: "B." });
   });
 
+  // Reader request 2026-12-26: the article page lists the summary as three
+  // points. The longer summary keeps its 200-300 chars and is asked for as
+  // three sentences of prose; the page groups them, the record holds no marker.
+  it("asks for the longer summary as three sentences of prose and stores no list marker", () => {
+    const entry = {
+      title: "Example 2.0 released",
+      category: "llm-api",
+      source: "example-blog",
+      sourceType: "blog",
+      url: "https://example.com/2",
+      lang: "en",
+    } as Parameters<typeof buildStage2BodyPromptJa>[0];
+    const ja = buildStage2BodyPromptJa(entry, "a".repeat(2_000));
+    const en = buildStage2BodyPromptEn(entry, "a".repeat(2_000));
+    expect(ja).toContain("(要約。200〜300 文字、3 文の 1 段落。");
+    expect(ja).toContain("見出し、箇条書き記号、改行は使わない。");
+    expect(en).toContain("(Summary. 80-130 words, one paragraph of 3 sentences:");
+    expect(en).toContain("No headings, no list markers, no line breaks.");
+
+    expect(parseStage2Body("@@SUMMARY\n・要約の一文目。\n・要約の二文目。\n- 要約の三文目。\n@@BODY\n本文。")).toEqual({
+      summary: "要約の一文目。 要約の二文目。 要約の三文目。",
+      body: "本文。",
+    });
+    expect(parseStage2Body("@@SUMMARY\n・\n@@BODY\n本文。"), "a marker alone is an empty summary").toBeNull();
+  });
+
   it.each([
     ["no markers", "本文だけ。"],
     ["no body", "@@SUMMARY\n要約。"],

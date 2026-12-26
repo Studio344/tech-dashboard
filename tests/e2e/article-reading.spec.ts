@@ -7,6 +7,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { canonicalSourceUrl, sourceLabel } from "../../web/src/lib/source-meta.ts";
+import { summaryPoints } from "../../web/src/lib/summary-points.ts";
 import { tagLabel } from "../../web/src/lib/tag-label.ts";
 import { normalizeTagKey } from "../../web/src/lib/tag-normalize.ts";
 
@@ -1642,6 +1643,101 @@ test("the body is the article and the summary is its summary", async ({ page }) 
   await expect(waiting.locator(".ed-summary-only-note .i18n-ja")).toContainText("現在 AI 要約のみ");
   await expect(waiting.locator(".ed-summary-only-note .i18n-ja")).toContainText("完了時刻は確約できない");
   await expect(page.locator('a.ed-header-cta[target="_blank"]'), "the source link stays").toBeVisible();
+});
+
+// Reader request 2026-12-26: "the body, and on top of it a summary of about
+// three bullet points." The page lists the stored prose one sentence per point,
+// at most three, with and without a body. The prose itself is unchanged: the
+// search metadata of the same page carries it without a marker, and the list
+// drops none of it.
+test("the summary is listed as at most three points and loses nothing", async ({ page }) => {
+  type SummaryFixture = ArticleFixture & { summaryJa?: string | null; summaryEn?: string | null };
+  const squash = (text: string) => text.replace(/\s+/g, "");
+  const listMarker = /^(?:[・•‣▪●◦]|[*\-–—]\s|\d{1,2}[.)]\s|[①-⑩])/u;
+  const usable = (entry: SummaryFixture) =>
+    isAddressableDetailEntry(entry)
+    && hasUsableDetailSummary(entry)
+    && Boolean(entry.summaryJa && entry.summaryEn)
+    // A stage-2 record shows its own longer summary; this test reads the index one.
+    && !(bodies[entry.id] as { summaryJa?: string } | undefined)?.summaryJa;
+  const sentences = (entry: SummaryFixture) => summaryPoints(entry.summaryJa, "ja").length;
+  const pool = entries as SummaryFixture[];
+  const withBody = pool.find((entry) => usable(entry) && hasBothBodies(entry) && sentences(entry) >= 2);
+  const withoutBody = pool.find((entry) => usable(entry) && !bodies[entry.id] && sentences(entry) >= 2);
+  const oneSentence = pool.find((entry) => usable(entry) && sentences(entry) === 1);
+  expect(withBody, "an article with a body and a summary of two or more sentences").toBeTruthy();
+  expect(withoutBody, "a summary-only article with a summary of two or more sentences").toBeTruthy();
+
+  for (const [entry, role, title] of [
+    [withBody!, "lead", "この記事の要約"],
+    [withoutBody!, "main", "AI 要約"],
+  ] as const) {
+    await page.goto(`/e/${entry.id}/`);
+    const summary = page.locator(".ed-tldr");
+    await expect(summary).toHaveAttribute("data-summary-role", role);
+    await expect(summary.locator(".ed-tldr-title.i18n-ja")).toHaveText(title);
+    const prose = await page.locator('meta[data-pagefind-meta="summaryJa[content]"]').getAttribute("content");
+    expect(prose, `${role}: the page's search metadata carries the summary`).toBeTruthy();
+    expect(prose!, `${role}: the stored summary is prose, not a list`).not.toMatch(/\n/);
+    expect(prose!.trim(), `${role}: the stored summary starts with no list marker`).not.toMatch(listMarker);
+
+    const expected = summaryPoints(prose, "ja");
+    const items = summary.locator(".ed-tldr-body.i18n-ja .ed-tldr-list > li");
+    await expect(items, `${role}: one point per sentence`).toHaveCount(expected.length);
+    expect(expected.length, `${role}: two or three points`).toBeGreaterThanOrEqual(2);
+    expect(expected.length, `${role}: two or three points`).toBeLessThanOrEqual(3);
+    const texts = await items.allTextContents();
+    expect(texts.map((text) => text.trim()), `${role}: the points are the sentences, in order`).toEqual(expected);
+    expect(squash(texts.join("")), `${role}: nothing of the summary is dropped`).toBe(squash(prose!));
+    for (const text of texts) expect(text.trim(), `${role}: the marker is drawn by the page, not typed`).not.toMatch(listMarker);
+    await expect(summary.locator(".ed-tldr-body.i18n-ja .ed-tldr-single"), `${role}: not also a paragraph`).toHaveCount(0);
+
+    // The English summary of the same page follows the same rule.
+    await page.locator('.lang-btn[data-lang="en"]').click();
+    const proseEn = await page.locator('meta[data-pagefind-meta="summaryEn[content]"]').getAttribute("content");
+    const expectedEn = summaryPoints(proseEn, "en");
+    const itemsEn = summary.locator(".ed-tldr-body.i18n-en .ed-tldr-list > li");
+    expect(proseEn, `${role}: the fixture has an English summary`).toBeTruthy();
+    if (expectedEn.length >= 2) {
+      await expect(itemsEn).toHaveCount(expectedEn.length);
+      expect((await itemsEn.allTextContents()).map((text) => text.trim())).toEqual(expectedEn);
+    } else {
+      await expect(itemsEn).toHaveCount(0);
+      await expect(summary.locator(".ed-tldr-body.i18n-en .ed-tldr-single")).toHaveText(proseEn!.trim());
+    }
+    await page.locator('.lang-btn[data-lang="ja"]').click();
+
+    // At phone width the list stays inside the summary and the page does not scroll sideways.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fit = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>(".ed-tldr")!.getBoundingClientRect();
+      const points = [...document.querySelectorAll<HTMLElement>(".ed-tldr-body.i18n-ja .ed-tldr-list > li")];
+      return {
+        inside: points.every((li) => {
+          const rect = li.getBoundingClientRect();
+          return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && rect.height > 0;
+        }),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(fit.inside, `${role}: every point sits inside the summary at 390px`).toBe(true);
+    expect(fit.overflow, `${role}: no sideways scroll at 390px`).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+
+  // A one-sentence summary is one point: it stays a paragraph, not a list of one.
+  if (oneSentence) {
+    await page.goto(`/e/${oneSentence.id}/`);
+    await expect(page.locator(".ed-tldr-body.i18n-ja .ed-tldr-list")).toHaveCount(0);
+    await expect(page.locator(".ed-tldr-body.i18n-ja .ed-tldr-single")).toHaveCount(1);
+  }
+
+  // Lists outside the article page keep the prose: no card excerpt on Home
+  // starts with a list marker.
+  await page.goto("/");
+  const cardTexts = await page.locator("#timeline .hd-sum:not(.hd-sum-pending)").allTextContents();
+  expect(cardTexts.length, "Home shows card excerpts").toBeGreaterThan(0);
+  for (const text of cardTexts) expect(text.trim()).not.toMatch(listMarker);
 });
 
 test("canonical source provenance and summary-only details retain their honest states", async ({

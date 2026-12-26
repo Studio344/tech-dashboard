@@ -8,6 +8,7 @@
  * (b) does NOT yet have a real body in data/bodies.json.
  *
  * Selection mirrors the summary queue's fairness model (LL-076/LL-101):
+ *   - the newest importance-3 entry of the last week first, then
  *   - reserve part of the cap for the NEWEST eligible entries, then
  *   - fill the rest with a cap-sized round-robin window over the backlog.
  * More is looked up this way than one run may send (bodyEnqueueAllowance, five
@@ -44,6 +45,10 @@ export interface BodyPipelineSelection {
 }
 
 export const DEFAULT_BODY_RETENTION_DAYS = 30;
+
+/** How far back, and how many per run, importance-3 articles go ahead of newer ones. */
+const IMPORTANT_FIRST_DAYS = 7;
+const IMPORTANT_FIRST_PER_RUN = 1;
 
 /** Parse an ISO timestamp to epoch ms, or 0 when missing/invalid. Exported so
  * bodies-budget.ts can rank entries by the same recency semantics used here
@@ -159,11 +164,24 @@ export function selectBodyJobBatch(
     jobs.push(bodyJobForEntry(entry, opts.publisherContractFingerprint));
   };
 
+  const byNewest = [...eligible].sort((a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt));
+
+  // The newest importance-3 article of the last week goes first. Only five
+  // bodies at most go out per run and the misses are sent in this order, so
+  // without this an importance-3 article waits behind every newer article of
+  // any importance (measured 2026-12-26: 5 of 12 from the last 7 days had a
+  // body). One per run: an article whose generation keeps failing comes back
+  // every other run, and must not take more than this one slot with it.
+  const importantSinceMs = (opts.nowMs ?? Date.now()) - IMPORTANT_FIRST_DAYS * 86_400_000;
+  byNewest
+    .filter((entry) => (entry.importance ?? 1) >= 3 && dateMs(entry.publishedAt) >= importantSinceMs)
+    .slice(0, IMPORTANT_FIRST_PER_RUN)
+    .forEach(pushJob);
+
   // Reserve half the cap for the newest eligible entries, so that fresh articles
   // come first, then fill it with a round-robin window over the rest.
   const recentSlots = Math.floor(safeCap / 2);
   if (recentSlots > 0) {
-    const byNewest = [...eligible].sort((a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt));
     let recentTaken = 0;
     for (const entry of byNewest) {
       if (recentTaken >= recentSlots || jobs.length >= safeCap) break;
@@ -211,6 +229,51 @@ export function bodyEnqueueAllowance(
   const safeBody = Math.max(0, Math.floor(configuredBodyCap));
   const unused = Math.max(0, safeTotal - safeSummary);
   return Math.min(safeBody, Math.floor(unused / BODY_JOB_COST_IN_SUMMARY_JOBS));
+}
+
+/** What one Publisher run that committed saw: when, how many wait, how many it merged. */
+export interface BodyBacklogSample {
+  at: string;
+  backlog: number;
+  merged: number;
+}
+
+/** How far back the samples reach; a day evens out the hours with few new articles. */
+const BODY_BACKLOG_TREND_MS = 24 * 3_600_000;
+const BODY_BACKLOG_TREND_MAX_SAMPLES = 48;
+
+function isBodyBacklogSample(value: unknown): value is BodyBacklogSample {
+  const sample = value as Partial<BodyBacklogSample> | null;
+  return (
+    typeof sample?.at === "string" &&
+    Number.isFinite(Date.parse(sample.at)) &&
+    Number.isSafeInteger(sample.backlog) && sample.backlog! >= 0 &&
+    Number.isSafeInteger(sample.merged) && sample.merged! >= 0
+  );
+}
+
+/**
+ * The samples of the last day, ending with this run's. The site reads from
+ * them how many articles newly came to wait for a body (web/src/lib/
+ * queue-health.ts, bodyNetDrain): the waiting count alone does not show it,
+ * because merged bodies lower it at the same time. `previous` comes from the
+ * committed index and is not trusted: what is not a sample, is older than a
+ * day or is not earlier than this run is left out.
+ */
+export function nextBodyBacklogTrend(
+  previous: unknown,
+  sample: BodyBacklogSample,
+): BodyBacklogSample[] {
+  const atMs = Date.parse(sample.at);
+  const kept = (Array.isArray(previous) ? previous : [])
+    .filter(isBodyBacklogSample)
+    .filter((earlier) => {
+      const earlierMs = Date.parse(earlier.at);
+      return earlierMs < atMs && earlierMs >= atMs - BODY_BACKLOG_TREND_MS;
+    })
+    .map(({ at, backlog, merged }) => ({ at, backlog, merged }))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return [...kept, sample].slice(-BODY_BACKLOG_TREND_MAX_SAMPLES);
 }
 
 export interface BodyBoundExcerptPriorityOpts extends BodyPipelineSelectionOpts {

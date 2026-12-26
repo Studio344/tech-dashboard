@@ -65,6 +65,7 @@ import {
   DEFAULT_BODY_RETENTION_DAYS,
   isBodyRetentionEligible,
   needsBody,
+  nextBodyBacklogTrend,
   selectBodyPipelineJobs,
   type BodyPipelineSelection,
   bodyBoundExcerptPriority,
@@ -1392,6 +1393,7 @@ export async function runHarness(
   let previousBodyPendingIds: string[] = [];
   let previousChatRepairIds: string[] = [];
   let previousBodyBudgetEvictedIds: string[] = [];
+  let previousBodyBacklogTrend: unknown;
   if (existing?.content) {
     try {
       const parsed = JSON.parse(existing.content) as {
@@ -1400,9 +1402,11 @@ export async function runHarness(
           bodyMergePendingIds?: unknown;
           chatRepairPendingIds?: unknown;
           bodyBudgetEvictedIds?: unknown;
+          bodyBacklogTrend?: unknown;
         };
       };
       priorEntries = parsed.entries ?? [];
+      previousBodyBacklogTrend = parsed.health?.bodyBacklogTrend;
       const pendingIds = parsed.health?.bodyMergePendingIds;
       if (Array.isArray(pendingIds)) {
         previousBodyPendingIds = [...new Set(
@@ -1999,8 +2003,9 @@ export async function runHarness(
       + ` sameEvent=${eventBundles.sameEventBundles} surplus=${eventBundles.surplusEntries}`
       + ` oversize=${eventBundles.oversizeGroups}`,
   );
+  const lastRunAt = new Date().toISOString();
   const health = {
-    lastRunAt: new Date().toISOString(),
+    lastRunAt,
     batchIndex: batchIndex + 1,
     batchTotal: SOURCE_BATCHES,
     sourcesAttempted: sources.length,
@@ -2043,6 +2048,17 @@ export async function runHarness(
       0,
       totalEnrichmentEnqueueCap - summaryEnqueued - bodyPipeline.enqueued,
     ),
+    // Only while bodies are generated: a paused queue reports no backlog, and
+    // that zero would read as a day on which every waiting article got a body.
+    ...(bodyPipeline.health.bodyQueueMode === "enabled"
+      ? {
+          bodyBacklogTrend: nextBodyBacklogTrend(previousBodyBacklogTrend, {
+            at: lastRunAt,
+            backlog: bodyPipeline.health.bodyBacklog,
+            merged: bodyPipeline.health.bodyMerged,
+          }),
+        }
+      : {}),
   };
   // Body-file architecture (LL-115): the long-form body is NOT stored in
   // data/index.json. It lives in the four body shards. Body fields are blanked
@@ -2933,13 +2949,15 @@ export async function runBodyPipeline(
     //     too, as a last resort (LL-411 follow-up 2).
     const budget = enforceShardedBodiesBudget(merge.payload, retainedEntries, budgetTargetBytes);
 
-    // 2) Reserve at most five of the same shared body Queue slots for missing
-    //    chats. While new bodies are waiting too, chats get half of the slots
-    //    (rounded down) or those new bodies leave empty, whichever is more, so
-    //    that a small allowance still reaches articles without a body. These
-    //    are ordinary body jobs: the consumer writes a fresh body+chat cache,
-    //    but mergeBodies keeps already-published prose intact. This is bounded
-    //    even if an old consumer overwrites the same KV key.
+    // 2) Missing chats get the shared body Queue slots that new bodies leave
+    //    empty, five at most. An article without a body comes first: a repair
+    //    costs a whole body job and adds a chat to a page that already has its
+    //    body, while the other page has only a summary (measured 2026-12-26:
+    //    5 of the 35 slots of the last eight runs went to repairs with about
+    //    290 articles waiting for a body). These are ordinary body jobs: the
+    //    consumer writes a fresh body+chat cache, but mergeBodies keeps
+    //    already-published prose intact. This is bounded even if an old
+    //    consumer overwrites the same KV key.
     let chatRepairBlocked = 0;
     const repairableJobs = [...new Map(
       [...chatRepairCandidates, ...normalCacheMissingChat].map((job) => [job.entry.id, job]),
@@ -2964,7 +2982,7 @@ export async function runBodyPipeline(
       publisherContractFingerprint,
       enqueueCap,
     );
-    const repairSlots = Math.max(enqueueCap - newBodyJobs.length, Math.floor(enqueueCap / 2));
+    const repairSlots = Math.max(0, enqueueCap - newBodyJobs.length);
     const repairJobs = repairableJobs.slice(0, Math.min(5, repairSlots));
     // Stage 2 is asked for on NEW bodies of importance-3 entries only. Chat
     // repair jobs stay standard jobs: their prose is discarded on merge, so a

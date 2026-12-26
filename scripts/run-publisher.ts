@@ -26,6 +26,7 @@ import type {
   QueueBatchBinding,
 } from "../worker/src/runtime-bindings.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
+import { enrichmentEnqueueCapAt } from "../worker/src/enrichment-cap.ts";
 import {
   PUBLISHER_DATA_PATH_RE,
   planPublisherImpactFromRepository,
@@ -61,6 +62,8 @@ interface OidcTokenState {
 interface PublisherRunnerDependencies {
   runHarness?: typeof runHarness;
   verifyBridgeContract?: typeof verifyBridgePublisherContract;
+  /** The time the shared enrichment allowance is chosen for; the clock by default. */
+  nowMs?: () => number;
 }
 
 interface DeferredKvPut {
@@ -707,7 +710,10 @@ export async function runPublisherCli(
     OG_BUDGET_PER_RUN: "24",
     BODY_QUEUE: new DeferredQueueBatchBinding("body", effects),
     ENABLE_BODY_QUEUE: "1",
-    ENRICHMENT_ENQUEUE_MAX_TOTAL: "35",
+    // 35, or 65 until BACKLOG_DRAIN_UNTIL (worker/src/enrichment-cap.ts).
+    ENRICHMENT_ENQUEUE_MAX_TOTAL: String(
+      enrichmentEnqueueCapAt((dependencies.nowMs ?? Date.now)()),
+    ),
     BODY_ENQUEUE_MAX_NEW: "35",
     BODY_LOOKUP_CAP: "35",
     BODY_RETENTION_DAYS: "30",

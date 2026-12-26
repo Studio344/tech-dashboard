@@ -7,6 +7,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { canonicalSourceUrl, sourceLabel } from "../../web/src/lib/source-meta.ts";
+import { summaryPoints } from "../../web/src/lib/summary-points.ts";
 import { tagLabel } from "../../web/src/lib/tag-label.ts";
 import { normalizeTagKey } from "../../web/src/lib/tag-normalize.ts";
 
@@ -522,6 +523,101 @@ test("article shows only the selected language and pairs each reading metric wit
   }
 });
 
+test("the disclosure is the last block of the article page, after the reading and the related articles", async ({
+  page,
+}) => {
+  expect(layoutEntry, "an addressable article with bilingual prose and dialogue").toBeTruthy();
+  expect(summaryOnlyEntry, "an addressable summary-only article").toBeTruthy();
+  const ids = [
+    layoutEntry!.id,
+    summaryOnlyEntry!.id,
+    ...(summaryPendingEntry ? [summaryPendingEntry.id] : []),
+  ];
+  // Everything a reader reads or follows on the page. The disclosure comes
+  // after all of it, in the markup and on screen.
+  const before = [
+    "article.entry-detail",
+    ".ed-head",
+    ".ed-pending-summary",
+    ".ed-tldr",
+    ".entry-toc-inline",
+    ".ed-body",
+    ".ed-summary-only",
+    ".ed-analysis",
+    ".ed-chat",
+    ".ed-topics",
+    ".ed-collected-via",
+    ".ed-meta-details",
+    "[data-ad-placement]",
+    ".ed-pn",
+    ".ed-rel-block",
+  ];
+  for (const id of ids) {
+    for (const [prefix, lang] of [["", "ja"], ["/en", "en"]] as const) {
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${prefix}/e/${id}/`);
+        const scope = `${prefix}/e/${id}/ ${width}px`;
+        const disclosure = page.locator(".ed-disclaim");
+        await expect(disclosure, `${scope}: one disclosure`).toHaveCount(1);
+        await expect(disclosure, `${scope}: still shown`).toBeVisible();
+        await expect(disclosure.locator(`:scope > .i18n-${lang}`), scope).toBeVisible();
+        await expect(disclosure.locator(`:scope > .i18n-${lang === "ja" ? "en" : "ja"}`), scope)
+          .toBeHidden();
+        await expect(disclosure.locator(`:scope > .i18n-${lang}`), scope).toContainText(
+          lang === "ja" ? /転載・翻訳ではありません.*元記事/ : /not a copy or translation.*original source/,
+        );
+
+        const state = await page.evaluate((selectors) => {
+          const main = document.querySelector("#entry-main")!;
+          const note = main.querySelector(".ed-disclaim")!;
+          const noteRect = note.getBoundingClientRect();
+          const shown = (node: Element) => node.getClientRects().length > 0;
+          const notBefore: string[] = [];
+          let compared = 0;
+          for (const selector of selectors) {
+            for (const node of main.querySelectorAll(selector)) {
+              compared += 1;
+              const follows =
+                (node.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+              const contains = node.contains(note);
+              const above = !shown(node) || node.getBoundingClientRect().bottom <= noteRect.top + 1;
+              if (!follows || contains || !above) notBefore.push(selector);
+            }
+          }
+          // Only the scroll-to-top control may follow the disclosure in the column.
+          const after: string[] = [];
+          for (let node = note.nextElementSibling; node; node = node.nextElementSibling) {
+            after.push(node.id || node.className);
+          }
+          return {
+            compared,
+            notBefore,
+            after,
+            parentIsMain: note.parentElement === main,
+            left: noteRect.left,
+            right: noteRect.right,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            innerWidth,
+          };
+        }, before);
+        expect(state.compared, `${scope}: the page has content to compare`).toBeGreaterThanOrEqual(3);
+        expect(state.notBefore, `${scope}: nothing the reader reads comes after the disclosure`)
+          .toEqual([]);
+        expect(state.parentIsMain, `${scope}: the disclosure closes the main column`).toBe(true);
+        expect(state.after, `${scope}: only the scroll-to-top control follows`).toEqual(["ed-fab"]);
+        expect(state.left, `${scope}: left edge`).toBeGreaterThanOrEqual(0);
+        expect(state.right, `${scope}: right edge`).toBeLessThanOrEqual(state.innerWidth + 1);
+        expect(state.overflow, `${scope}: no horizontal scroll`).toBeLessThanOrEqual(0);
+        // An /en/ visit stores the language choice; drop it so the next URL
+        // is read in its own language.
+        await page.evaluate(() => localStorage.clear());
+        await page.context().clearCookies();
+      }
+    }
+  }
+});
+
 test("article right rail stays inside the viewport, scrolls as one unit, and clears the fixed button", async ({
   page,
 }) => {
@@ -636,7 +732,7 @@ test("article supporting links, actions, and reactions follow one reading order"
   expect(state.clamps.length).toBeGreaterThan(0);
   expect(new Set(state.clamps)).toEqual(new Set(["3"]));
   for (const arrow of state.arrow) expect(arrow).toEqual(["38px", "38px", "8px"]);
-  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
+  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("この記事の要約");
   await expect(page.locator(".ed-tldr-label .ai-badge")).toHaveCount(0);
   await expect(page.locator(".ed-byline .ed-host, .rail-published")).toHaveCount(0);
   await expect(page.locator(".ed-published")).toHaveText(
@@ -1569,6 +1665,174 @@ test("article topics stay routable and detailed metadata remains accessible but 
   expect(safeArea.summaryBottom).toBeLessThan(safeArea.tabbarTop - 8);
   expect(safeArea.hitSummary).toBe(true);
   expect(safeArea.overflow).toBeLessThanOrEqual(0);
+});
+
+// Reader feedback 2026-12-26: "I want the whole article, not only a short
+// summary — the body first, and the summary as the summary of it." With a body
+// the summary is a standfirst (no panel, quieter than the prose) and the body
+// follows it; without one the summary keeps its panel and the page says so.
+test("the body is the article and the summary is its summary", async ({ page }) => {
+  expect(layoutEntry, "an addressable article with a body").toBeTruthy();
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/e/${layoutEntry!.id}/`);
+    const scope = `${width}px`;
+    const lead = page.locator(".ed-tldr");
+    await expect(lead, `${scope}: one summary`).toHaveCount(1);
+    await expect(lead).toHaveAttribute("data-summary-role", "lead");
+    await expect(lead.locator(".ed-tldr-title.i18n-ja")).toHaveText("この記事の要約");
+    await expect(page.locator(".ed-summary-only"), `${scope}: no "summary only" note beside a body`).toHaveCount(0);
+    const look = await page.evaluate(() => {
+      const summary = document.querySelector<HTMLElement>(".ed-tldr")!;
+      const summaryText = summary.querySelector<HTMLElement>(".ed-tldr-body.i18n-ja li, .ed-tldr-body.i18n-ja p")!;
+      const prose = document.querySelector<HTMLElement>(".ed-body-prose.i18n-ja")!;
+      const paragraph = prose.querySelector<HTMLElement>("p")!;
+      const summaryStyle = getComputedStyle(summary);
+      return {
+        summaryBottom: summary.getBoundingClientRect().bottom,
+        proseTop: prose.getBoundingClientRect().top,
+        summaryHeight: summary.getBoundingClientRect().height,
+        proseHeight: prose.getBoundingClientRect().height,
+        panel: [summaryStyle.backgroundImage, summaryStyle.borderTopWidth, summaryStyle.borderRightWidth],
+        summaryFont: Number.parseFloat(getComputedStyle(summaryText).fontSize),
+        proseFont: Number.parseFloat(getComputedStyle(paragraph).fontSize),
+        summaryColor: getComputedStyle(summaryText).color,
+        proseColor: getComputedStyle(paragraph).color,
+      };
+    });
+    expect(look.summaryBottom, `${scope}: the summary stands above the body`).toBeLessThanOrEqual(look.proseTop);
+    expect(look.panel, `${scope}: the summary is not a panel`).toEqual(["none", "0px", "0px"]);
+    expect(look.proseFont, `${scope}: the body is set larger than its summary`).toBeGreaterThan(look.summaryFont);
+    expect(look.summaryColor, `${scope}: the summary is quieter than the body`).not.toBe(look.proseColor);
+    expect(look.proseHeight, `${scope}: the body is the larger block`).toBeGreaterThan(look.summaryHeight);
+  }
+
+  // Without a body the summary is all there is: it keeps its panel and its
+  // "AI summary" name, and the note under it says which kind of page this is.
+  expect(summaryOnlyEntry, "an addressable summary-only article").toBeTruthy();
+  await page.goto(`/e/${summaryOnlyEntry!.id}/`);
+  await expect(page.locator(".ed-tldr")).toHaveAttribute("data-summary-role", "main");
+  await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
+  expect(
+    await page.locator(".ed-tldr").evaluate((node) => getComputedStyle(node).borderTopWidth),
+    "the only summary on the page keeps its panel",
+  ).toBe("1px");
+
+  const waitingHref = await page.evaluate(async (ids) => {
+    for (const id of ids) {
+      const html = await (await fetch(`/e/${id}/`)).text();
+      if (html.includes('data-body-state="waiting"')) return `/e/${id}/`;
+    }
+    return null;
+  }, entries
+    .filter((entry) => isAddressableDetailEntry(entry) && hasUsableDetailSummary(entry) && !bodies[entry.id])
+    .slice(0, 40)
+    .map((entry) => entry.id));
+  // A corpus where every eligible article has its body is valid.
+  if (!waitingHref) return;
+  await page.goto(waitingHref);
+  const waiting = page.locator(".ed-summary-only.ed-body-waiting");
+  await expect(waiting).toBeVisible();
+  await expect(page.locator(".ed-body-prose")).toHaveCount(0);
+  await expect(waiting.locator(".ed-summary-only-head .i18n-ja")).toHaveText("解説本文は生成待ち");
+  await expect(waiting.locator(".ed-summary-only-note .i18n-ja")).toContainText("現在 AI 要約のみ");
+  await expect(waiting.locator(".ed-summary-only-note .i18n-ja")).toContainText("完了時刻は確約できない");
+  await expect(page.locator('a.ed-header-cta[target="_blank"]'), "the source link stays").toBeVisible();
+});
+
+// Reader request 2026-12-26: "the body, and on top of it a summary of about
+// three bullet points." The page lists the stored prose one sentence per point,
+// at most three, with and without a body. The prose itself is unchanged: the
+// search metadata of the same page carries it without a marker, and the list
+// drops none of it.
+test("the summary is listed as at most three points and loses nothing", async ({ page }) => {
+  type SummaryFixture = ArticleFixture & { summaryJa?: string | null; summaryEn?: string | null };
+  const squash = (text: string) => text.replace(/\s+/g, "");
+  const listMarker = /^(?:[・•‣▪●◦]|[*\-–—]\s|\d{1,2}[.)]\s|[①-⑩])/u;
+  const usable = (entry: SummaryFixture) =>
+    isAddressableDetailEntry(entry)
+    && hasUsableDetailSummary(entry)
+    && Boolean(entry.summaryJa && entry.summaryEn)
+    // A stage-2 record shows its own longer summary; this test reads the index one.
+    && !(bodies[entry.id] as { summaryJa?: string } | undefined)?.summaryJa;
+  const sentences = (entry: SummaryFixture) => summaryPoints(entry.summaryJa, "ja").length;
+  const pool = entries as SummaryFixture[];
+  const withBody = pool.find((entry) => usable(entry) && hasBothBodies(entry) && sentences(entry) >= 2);
+  const withoutBody = pool.find((entry) => usable(entry) && !bodies[entry.id] && sentences(entry) >= 2);
+  const oneSentence = pool.find((entry) => usable(entry) && sentences(entry) === 1);
+  expect(withBody, "an article with a body and a summary of two or more sentences").toBeTruthy();
+  expect(withoutBody, "a summary-only article with a summary of two or more sentences").toBeTruthy();
+
+  for (const [entry, role, title] of [
+    [withBody!, "lead", "この記事の要約"],
+    [withoutBody!, "main", "AI 要約"],
+  ] as const) {
+    await page.goto(`/e/${entry.id}/`);
+    const summary = page.locator(".ed-tldr");
+    await expect(summary).toHaveAttribute("data-summary-role", role);
+    await expect(summary.locator(".ed-tldr-title.i18n-ja")).toHaveText(title);
+    const prose = await page.locator('meta[data-pagefind-meta="summaryJa[content]"]').getAttribute("content");
+    expect(prose, `${role}: the page's search metadata carries the summary`).toBeTruthy();
+    expect(prose!, `${role}: the stored summary is prose, not a list`).not.toMatch(/\n/);
+    expect(prose!.trim(), `${role}: the stored summary starts with no list marker`).not.toMatch(listMarker);
+
+    const expected = summaryPoints(prose, "ja");
+    const items = summary.locator(".ed-tldr-body.i18n-ja .ed-tldr-list > li");
+    await expect(items, `${role}: one point per sentence`).toHaveCount(expected.length);
+    expect(expected.length, `${role}: two or three points`).toBeGreaterThanOrEqual(2);
+    expect(expected.length, `${role}: two or three points`).toBeLessThanOrEqual(3);
+    const texts = await items.allTextContents();
+    expect(texts.map((text) => text.trim()), `${role}: the points are the sentences, in order`).toEqual(expected);
+    expect(squash(texts.join("")), `${role}: nothing of the summary is dropped`).toBe(squash(prose!));
+    for (const text of texts) expect(text.trim(), `${role}: the marker is drawn by the page, not typed`).not.toMatch(listMarker);
+    await expect(summary.locator(".ed-tldr-body.i18n-ja .ed-tldr-single"), `${role}: not also a paragraph`).toHaveCount(0);
+
+    // The English summary of the same page follows the same rule.
+    await page.locator('.lang-btn[data-lang="en"]').click();
+    const proseEn = await page.locator('meta[data-pagefind-meta="summaryEn[content]"]').getAttribute("content");
+    const expectedEn = summaryPoints(proseEn, "en");
+    const itemsEn = summary.locator(".ed-tldr-body.i18n-en .ed-tldr-list > li");
+    expect(proseEn, `${role}: the fixture has an English summary`).toBeTruthy();
+    if (expectedEn.length >= 2) {
+      await expect(itemsEn).toHaveCount(expectedEn.length);
+      expect((await itemsEn.allTextContents()).map((text) => text.trim())).toEqual(expectedEn);
+    } else {
+      await expect(itemsEn).toHaveCount(0);
+      await expect(summary.locator(".ed-tldr-body.i18n-en .ed-tldr-single")).toHaveText(proseEn!.trim());
+    }
+    await page.locator('.lang-btn[data-lang="ja"]').click();
+
+    // At phone width the list stays inside the summary and the page does not scroll sideways.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const fit = await page.evaluate(() => {
+      const box = document.querySelector<HTMLElement>(".ed-tldr")!.getBoundingClientRect();
+      const points = [...document.querySelectorAll<HTMLElement>(".ed-tldr-body.i18n-ja .ed-tldr-list > li")];
+      return {
+        inside: points.every((li) => {
+          const rect = li.getBoundingClientRect();
+          return rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && rect.height > 0;
+        }),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(fit.inside, `${role}: every point sits inside the summary at 390px`).toBe(true);
+    expect(fit.overflow, `${role}: no sideways scroll at 390px`).toBeLessThanOrEqual(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
+  }
+
+  // A one-sentence summary is one point: it stays a paragraph, not a list of one.
+  if (oneSentence) {
+    await page.goto(`/e/${oneSentence.id}/`);
+    await expect(page.locator(".ed-tldr-body.i18n-ja .ed-tldr-list")).toHaveCount(0);
+    await expect(page.locator(".ed-tldr-body.i18n-ja .ed-tldr-single")).toHaveCount(1);
+  }
+
+  // Lists outside the article page keep the prose: no card excerpt on Home
+  // starts with a list marker.
+  await page.goto("/");
+  const cardTexts = await page.locator("#timeline .hd-sum:not(.hd-sum-pending)").allTextContents();
+  expect(cardTexts.length, "Home shows card excerpts").toBeGreaterThan(0);
+  for (const text of cardTexts) expect(text.trim()).not.toMatch(listMarker);
 });
 
 test("canonical source provenance and summary-only details retain their honest states", async ({

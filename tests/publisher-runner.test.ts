@@ -216,6 +216,8 @@ describe("GitHub Actions publisher runner", () => {
         {
           runHarness: inspectingHarness,
           verifyBridgeContract: async () => undefined,
+          // After the temporary larger allowance (worker/src/enrichment-cap.ts).
+          nowMs: () => Date.parse("2026-12-30T00:01:00+09:00"),
         },
       ),
     ).resolves.toBe(0);
@@ -226,6 +228,73 @@ describe("GitHub Actions publisher runner", () => {
       BODY_ENQUEUE_MAX_NEW: "35",
       BODY_LOOKUP_CAP: "35",
     });
+  });
+
+  it.each([
+    { when: "on the day it was approved", at: "2026-12-26T18:00:00+09:00", total: "65" },
+    { when: "in its last second", at: "2026-12-29T23:59:59+09:00", total: "65" },
+    { when: "one second after its end", at: "2026-12-30T00:00:00+09:00", total: "35" },
+    { when: "a month later", at: "2027-01-30T00:00:00+09:00", total: "35" },
+  ])("hands the Publisher a shared allowance of $total $when", async ({ at, total }) => {
+    let capturedEnv: PublisherEnv | undefined;
+    await expect(
+      runPublisherCli(
+        ["--dry-run"],
+        {
+          GITHUB_ACTIONS: "true",
+          GITHUB_REF: "refs/heads/main",
+          GITHUB_REPOSITORY: "Studio344/tech-dashboard",
+          GITHUB_TOKEN: "test-token",
+          RUNNER_TEMP: mkdtempSync(join(tmpdir(), "publisher-effects-")),
+        },
+        {
+          runHarness: async (publisherEnv: PublisherEnv) => {
+            capturedEnv = publisherEnv;
+            return { changed: false, stats: {} };
+          },
+          verifyBridgeContract: async () => undefined,
+          nowMs: () => Date.parse(at),
+        },
+      ),
+    ).resolves.toBe(0);
+
+    // Only the total moves: the caps of the two queues stay.
+    expect(capturedEnv).toMatchObject({
+      ENQUEUE_MAX_NEW: "35",
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: total,
+      BODY_ENQUEUE_MAX_NEW: "35",
+      BODY_LOOKUP_CAP: "35",
+    });
+  });
+
+  it("chooses the shared allowance by the clock when no time is handed in", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const totals: Array<string | undefined> = [];
+      for (const at of ["2026-12-29T23:59:59+09:00", "2026-12-30T00:00:00+09:00"]) {
+        vi.setSystemTime(new Date(at));
+        await runPublisherCli(
+          ["--dry-run"],
+          {
+            GITHUB_ACTIONS: "true",
+            GITHUB_REF: "refs/heads/main",
+            GITHUB_REPOSITORY: "Studio344/tech-dashboard",
+            GITHUB_TOKEN: "test-token",
+            RUNNER_TEMP: mkdtempSync(join(tmpdir(), "publisher-effects-")),
+          },
+          {
+            runHarness: async (publisherEnv: PublisherEnv) => {
+              totals.push(publisherEnv.ENRICHMENT_ENQUEUE_MAX_TOTAL);
+              return { changed: false, stats: {} };
+            },
+            verifyBridgeContract: async () => undefined,
+          },
+        );
+      }
+      expect(totals).toEqual(["65", "35"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps heartbeat telemetry out of deferred KV effects", async () => {

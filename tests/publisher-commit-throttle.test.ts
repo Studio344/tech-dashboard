@@ -295,7 +295,15 @@ function createMain(envOverrides: Partial<PublisherEnv> = {}) {
 
   const index = () => JSON.parse(state.files.get("data/index.json")!) as {
     generatedAt: string;
-    health: { lastRunAt: string; batchIndex: number; sourcesAttempted: number; summaryQueueBacklog: number };
+    health: {
+      lastRunAt: string;
+      batchIndex: number;
+      sourcesAttempted: number;
+      summaryQueueBacklog: number;
+      bodyBacklog: number;
+      bodyMerged: number;
+      bodyBacklogTrend?: unknown;
+    };
     entries: Array<{ url: string; sourceId: string; summaryJa: string }>;
   };
   const urls = () => index().entries.map(({ url }) => url).sort();
@@ -613,8 +621,13 @@ const FINISHED_SUMMARY = {
   summaryEn: "An overview of what changes for people who build agents and what to verify before upgrading.",
 };
 
+// The shared allowance is 65 until the end of 2026-12-29 JST and 35 after it
+// (worker/src/enrichment-cap.ts). These tests say which one they mean.
+const AFTER_BACKLOG_DRAIN_MS = Date.parse("2026-12-30T00:01:00+09:00");
+const DURING_BACKLOG_DRAIN_MS = Date.parse("2026-12-27T12:00:00+09:00");
+
 /** The caps scripts/run-publisher.ts hands to the harness in production. */
-async function productionCaps(): Promise<Partial<PublisherEnv>> {
+async function productionCaps(nowMs = AFTER_BACKLOG_DRAIN_MS): Promise<Partial<PublisherEnv>> {
   let env: PublisherEnv | undefined;
   await runPublisherCli(
     ["--dry-run"],
@@ -630,6 +643,7 @@ async function productionCaps(): Promise<Partial<PublisherEnv>> {
         return { changed: false, stats: {} };
       },
       verifyBridgeContract: async () => undefined,
+      nowMs: () => nowMs,
     },
   );
   const {
@@ -823,6 +837,36 @@ describe("finished summaries reach main with the next data commit", () => {
       { summaries: 10, bodies: 4 },
       { summaries: 0, bodies: 5 },
     ]);
+  });
+
+  it("spends at most 65 summary jobs' worth per run while the larger allowance lasts", async () => {
+    Object.assign(main.env, await productionCaps(DURING_BACKLOG_DRAIN_MS));
+    expect(main.env.ENRICHMENT_ENQUEUE_MAX_TOTAL).toBe("65");
+    const sent: Array<{ summaries: number; bodies: number }> = [];
+    for (const hours of [0, 1, 3]) {
+      const { jobs, bodyJobs } = await runAndSummarize(hours * HOUR);
+      sent.push({ summaries: jobs.length, bodies: bodyJobs });
+    }
+    // Summary jobs first, as at 35; the bodies get (65 - summaries) / 6.
+    expect(sent).toEqual([
+      { summaries: 35, bodies: 0 },
+      { summaries: 10, bodies: 9 },
+      { summaries: 0, bodies: 10 },
+    ]);
+    expect(main.index().health).toMatchObject({ enrichmentEnqueueCap: 65 });
+  });
+
+  it("records how many articles wait and how many bodies it merged, one sample per commit", async () => {
+    for (const hours of [0, 1, 3]) await runAndSummarize(hours * HOUR);
+    const { health } = main.index();
+    const trend = health.bodyBacklogTrend as Array<{ at: string; backlog: number; merged: number }>;
+    expect(trend.length).toBeGreaterThanOrEqual(2);
+    expect(trend.at(-1)).toEqual({
+      at: health.lastRunAt,
+      backlog: health.bodyBacklog,
+      merged: health.bodyMerged,
+    });
+    expect(trend.map(({ at }) => at)).toEqual([...trend.map(({ at }) => at)].sort());
   });
 
   it("stops the run when a lookup fails, instead of sending the jobs again", async () => {

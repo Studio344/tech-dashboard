@@ -19,6 +19,7 @@ import { SOURCE_META } from "./source-meta.ts";
 import { STATS } from "./stats.ts";
 import {
   countBudgetExcludedIds,
+  bodyNetDrain,
   displayableBodyDrainHours,
   summaryQueueWaiting,
 } from "./queue-health.ts";
@@ -58,6 +59,7 @@ export interface DashboardMetrics {
   bodyQueueMode: string | null;
   bodyQueueBacklog: number | null;
   bodyQueueDrainEstimateHours: number | null;
+  bodyQueueNotShrinking: boolean;
   bodyQueueBudgetExcludedCount: number | null;
   bodyQueueEnqueued: number | null;
   bodyQueueMerged: number | null;
@@ -111,6 +113,7 @@ export function buildDashboardMetrics(now = new Date()): DashboardMetrics {
     WORKER_HEALTH?.bodyBudgetEvictedIds,
   );
   const summaryWaiting = summaryQueueWaiting(WORKER_HEALTH);
+  const bodyDrain = bodyNetDrain(WORKER_HEALTH);
 
   return {
     generatedAt: latestIso([GENERATED_AT, STATS.generatedAt, WORKER_HEALTH?.lastRunAt ?? null]),
@@ -161,13 +164,13 @@ export function buildDashboardMetrics(now = new Date()): DashboardMetrics {
       ? WORKER_HEALTH.bodyQueueMode
       : null,
     bodyQueueBacklog: optionalMetric(WORKER_HEALTH?.bodyBacklog),
+    // Net of the articles that newly come to wait (bodyNetDrain), not the
+    // Publisher's backlog-over-allowance figure.
     bodyQueueDrainEstimateHours: displayableBodyDrainHours(
-      optionalMetric(
-        WORKER_HEALTH?.bodyQueueDrainEstimateHours
-        ?? WORKER_HEALTH?.bodyDrainEstimateHours,
-      ),
+      bodyDrain.hours,
       WORKER_HEALTH?.bodyBudgetEvictedIds,
     ),
+    bodyQueueNotShrinking: bodyDrain.notShrinking,
     bodyQueueBudgetExcludedCount,
     bodyQueueEnqueued: optionalMetric(WORKER_HEALTH?.bodyEnqueued),
     bodyQueueMerged: optionalMetric(WORKER_HEALTH?.bodyMerged),

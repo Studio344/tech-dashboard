@@ -3147,7 +3147,7 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("h1.ed-title")).toBeVisible();
     const bodyState = await page.locator("article.entry-detail").getAttribute("data-body-state");
     const summaryState = await page.locator("article.entry-detail").getAttribute("data-summary-state");
-    expect(bodyState).toMatch(/^(ready|queued|summary-only)$/);
+    expect(bodyState).toMatch(/^(ready|queued|waiting|summary-only)$/);
     expect(summaryState).toMatch(/^(ready|pending)$/);
 
     // Summary-first (LL-112/LL-125): feed-driven detail pages can validly land
@@ -3203,6 +3203,16 @@ test.describe("TECH Dashboard smoke", () => {
       if (bodyState === "queued") {
         await expect(digest.locator(".ed-summary-only-head .i18n-ja")).toHaveText(
           "AI 解説本文を準備中",
+        );
+        await expect(digest.locator(".ed-summary-only-note .i18n-ja")).toContainText(
+          "完了時刻は確約できない",
+        );
+      } else if (bodyState === "waiting") {
+        await expect(digest.locator(".ed-summary-only-head .i18n-ja")).toHaveText(
+          "解説本文は生成待ち",
+        );
+        await expect(digest.locator(".ed-summary-only-note .i18n-ja")).toContainText(
+          "現在 AI 要約のみ",
         );
         await expect(digest.locator(".ed-summary-only-note .i18n-ja")).toContainText(
           "完了時刻は確約できない",
@@ -4922,7 +4932,10 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${fallbackEntry.id}/`);
     await page.locator('.lang-btn[data-lang="en"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
-    await expect(page.locator(".ed-tldr-title.i18n-en")).toHaveText("AI summary");
+    // Named by what the page has: its summary beside a body, the AI summary alone.
+    await expect(page.locator(".ed-tldr-title.i18n-en")).toHaveText(
+      (await page.locator(".ed-body-prose").count()) > 0 ? "Summary of this article" : "AI summary",
+    );
     const fallbackBody = page.locator(".ed-tldr-body.i18n-en");
     await expect(fallbackBody).toBeVisible();
     await expect(fallbackBody).toHaveAttribute("lang", "ja");
@@ -4948,7 +4961,9 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     await page.goto(`/e/${fallbackEntry.id}/`);
-    await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("AI 要約");
+    await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText(
+      (await page.locator(".ed-body-prose").count()) > 0 ? "この記事の要約" : "AI 要約",
+    );
     const fallbackBody = page.locator(".ed-tldr-body.i18n-ja");
     await expect(fallbackBody).toBeVisible();
     await expect(fallbackBody).toHaveAttribute("lang", "en");

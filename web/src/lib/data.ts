@@ -141,8 +141,9 @@ export interface WorkerHealth {
   bodyPruned?: number;
   bodyQueueDrainEstimateHours?: number;
   bodyBudgetEvictedIds?: string[];
-  /** Legacy artifact key retained while older Publisher snapshots age out. */
-  bodyDrainEstimateHours?: number;
+  bodyRetentionDays?: number;
+  /** Samples of the last day; read by bodyNetDrain (queue-health.ts). */
+  bodyBacklogTrend?: unknown;
   bodyMergePendingIds?: string[];
   enrichmentEnqueueCap?: number;
   enrichmentEnqueued?: number;

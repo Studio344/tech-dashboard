@@ -8,6 +8,11 @@ import {
   playwrightWebServerCommand,
 } from "../playwright.config.ts";
 import { SOURCE_BATCHES, sourceBatchIndexAt } from "../worker/src/index.ts";
+import { bodyEnqueueAllowance } from "../worker/src/body-queue.ts";
+import {
+  BACKLOG_DRAIN_ENRICHMENT_ENQUEUE_CAP,
+  ENRICHMENT_ENQUEUE_CAP,
+} from "../worker/src/enrichment-cap.ts";
 
 function readConfig(path: string): string {
   return readFileSync(join(process.cwd(), path), "utf8");
@@ -149,12 +154,24 @@ describe("Cloudflare Worker deploy config", () => {
     const summaryEnqueueCap = runnerValue("ENQUEUE_MAX_NEW");
     const bodyLookupCap = runnerValue("BODY_LOOKUP_CAP");
     const bodyEnqueueCap = runnerValue("BODY_ENQUEUE_MAX_NEW");
-    const totalEnqueueCap = runnerValue("ENRICHMENT_ENQUEUE_MAX_TOTAL");
+    // The runner takes the shared allowance from enrichmentEnqueueCapAt and
+    // from nowhere else, so that the larger one ends on its date.
+    expect(runner).toMatch(
+      /ENRICHMENT_ENQUEUE_MAX_TOTAL: String\(\s*enrichmentEnqueueCapAt\(\(dependencies\.nowMs \?\? Date\.now\)\(\)\),\s*\)/,
+    );
+    expect(runner.match(/ENRICHMENT_ENQUEUE_MAX_TOTAL/g)).toHaveLength(1);
+    const totalEnqueueCap = ENRICHMENT_ENQUEUE_CAP;
 
     expect(summaryLookupCap).toBeGreaterThanOrEqual(summaryEnqueueCap);
     expect(bodyLookupCap).toBeGreaterThanOrEqual(totalEnqueueCap);
     expect(bodyEnqueueCap).toBeGreaterThanOrEqual(totalEnqueueCap);
     expect(totalEnqueueCap).toBeLessThanOrEqual(35);
+    // The larger allowance changes the total only: summary jobs stay at 35 a
+    // run, and the body caps cover the ten bodies it can send.
+    expect(summaryEnqueueCap).toBe(35);
+    const drainBodyJobs = bodyEnqueueAllowance(BACKLOG_DRAIN_ENRICHMENT_ENQUEUE_CAP, 0, bodyEnqueueCap);
+    expect(drainBodyJobs).toBe(10);
+    expect(bodyLookupCap).toBeGreaterThanOrEqual(drainBodyJobs);
     expect(runner).toContain('BODY_RETENTION_DAYS: "30"');
   });
 

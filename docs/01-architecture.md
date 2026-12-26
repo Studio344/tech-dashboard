@@ -139,7 +139,7 @@ interface NormalizedEntry {
   title: string;           // 原文タイトル
   titleJa: string;         // 日本語 (原文が日本語ならそのまま)
   titleEn: string;         // 英語 (原文が英語ならそのまま)
-  summaryJa: string;       // 日本語要約 (1-2 文, 120 字以内)
+  summaryJa: string;       // 日本語要約 (1 行の文。2026-12-26 以降の生成分は 3 文で 90〜150 字、それ以前は 1〜2 文)
   summaryEn: string;       // 英語要約 (1-2 sentences, <= 200 chars)
   publishedAt: string;     // ISO 8601
   collectedAt: string;     // ISO 8601

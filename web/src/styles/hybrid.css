@@ -909,6 +909,12 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
    = 129px with two title lines, 153px with three, borders included (the
    3-line clamp stays: smoke.spec.ts "mobile article titles are not clipped
    mid-title").
+   Every part of that sum is a stated length. Before, the summary was 18.125px
+   (12.5px x 1.45), the gap 10px and the meta row as tall as its tallest part:
+   17.81px for plain text, 18.72px with the "重要度 高" chip, 18.6px with the
+   stale badge. A two-line card hid the difference in its min-height slack; a
+   three-line card has no slack, so its summary-to-meta gap changed with the
+   chip (0.90625px, CI run 51930244781) and with the title lines (1.06px).
    2026-12-26 (site-owner report on a phone: "the text is too strong, the card
    has no room"): the card was 104 / 125px with 8px insets, 2px / 4px gaps and
    a W8 title at 1.34 leading, so text filled 80% of the height. The title
@@ -920,10 +926,10 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   .top-rank .top-rank-list { gap: 8px; }
   .top-rank .top-rank-item {
     grid-template-columns: 24px auto minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) 18px;
     column-gap: 6px;
     min-height: 129px;
-    row-gap: 10px;
+    row-gap: 11px;
     padding: 14px 12px 12px 8px;
   }
   .top-rank .top-rank-item .rank-num {
@@ -947,14 +953,18 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     grid-column: 2;
     grid-row: 2;
   }
+  /* Fixed box: the stale badge (18.6px) centres on the row and no longer
+     sets its height. */
   .top-rank .top-rank-item .rank-meta {
     grid-column: 2 / -1;
     grid-row: 2;
+    height: 18px;
   }
   .top-rank .top-rank-item:has(> .rank-chip) .rank-meta {
     grid-column: 3;
   }
   .top-rank .top-rank-item .rank-content-link { row-gap: 6px; }
+  .top-rank .top-rank-item .rank-summary { line-height: 18px; }
   /* --hd-heavy starts with a single-weight W8 face, which ignores
      font-weight. On a phone the title is the whole card, so it uses the
      multi-weight family at 700: still the heaviest text on the card (summary

@@ -38,6 +38,7 @@ import {
   type EditorialStage2Request,
   type RelatedPastArticle,
 } from "./body-generate.ts";
+import { summaryLinesWithoutMarkers } from "./prompt.ts";
 
 /** Raise when a prompt, a band or a check changes what a stored record means. */
 export const EDITORIAL_STAGE2_REVISION = "editorial-stage2.v1";
@@ -223,7 +224,7 @@ export function buildStage2BodyPromptJa(e: BodyPromptEntry, fullText: string): s
     "",
     "出力形式 (この2つの見出し行をこの順でそのまま使う):",
     MARK_SUMMARY,
-    `(要約。${plan.summaryJaMinChars}〜${plan.summaryJaMaxChars} 文字、1 段落。何が発表・変更されたか、対象、時期や条件を、記事情報にある範囲で書く。見出しや箇条書きは使わない。)`,
+    `(要約。${plan.summaryJaMinChars}〜${plan.summaryJaMaxChars} 文字、3 文の 1 段落。何が発表・変更されたか、対象、時期や条件を、記事情報にある範囲で書く。各文はそれだけで意味が通るように書く。見出し、箇条書き記号、改行は使わない。)`,
     MARK_BODY,
     `(解説本文。${plan.jaMinChars}〜${plan.jaMaxChars} 文字。)`,
     "",
@@ -251,7 +252,7 @@ export function buildStage2BodyPromptEn(e: BodyPromptEntry, fullText: string): s
     "",
     "Output format (use these two marker lines as they are, in this order):",
     MARK_SUMMARY,
-    `(Summary. ${plan.summaryEnMinWords}-${plan.summaryEnMaxWords} words, one paragraph: what was announced or changed, for whom, and when or under which conditions, as far as the block states it. No headings, no lists.)`,
+    `(Summary. ${plan.summaryEnMinWords}-${plan.summaryEnMaxWords} words, one paragraph of 3 sentences: what was announced or changed, for whom, and when or under which conditions, as far as the block states it. Each sentence stands on its own. No headings, no list markers, no line breaks.)`,
     MARK_BODY,
     `(Explainer body. ${plan.enMinWords}-${plan.enMaxWords} words.)`,
     "",
@@ -290,7 +291,10 @@ export function parseStage2Body(raw: string): { summary: string; body: string } 
   // The summary is one paragraph of prose: a heading in it means the model
   // put the body there.
   if (/^##\s/m.test(summary)) return null;
-  return { summary: summary.replace(/\s*\n+\s*/g, " ").trim(), body };
+  // One line of prose, as before; a list marker the model put in front of a
+  // sentence is removed, so it cannot reach the page or a wide card.
+  const prose = summaryLinesWithoutMarkers(summary).join(" ");
+  return prose ? { summary: prose, body } : null;
 }
 
 /** What an analysis may contain (plan 6.2). Also quoted in the verifier prompt. */

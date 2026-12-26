@@ -30,14 +30,20 @@ const REQUIRED_PATHS = [
 ];
 export const MAX_DATA_AGE_HOURS = 36;
 
-function git(root, args, buffer = false) {
+const ABSENT = "absent";
+
+function gitEnv() {
   const env = { ...process.env };
   for (const key of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_PREFIX"]) {
     delete env[key];
   }
+  return env;
+}
+
+function git(root, args, buffer = false) {
   return execFileSync("git", args, {
     cwd: root,
-    env,
+    env: gitEnv(),
     encoding: buffer ? null : "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -100,6 +106,35 @@ export function assertNoGeneratedEdits(paths) {
 function listGitPaths(root, ref, pathspecs) {
   return git(root, ["ls-tree", "-r", "-z", "--name-only", ref, "--", ...pathspecs])
     .split("\0").filter(Boolean);
+}
+
+// Returns the given paths whose state at `headSha` (file mode plus blob, or
+// absence) never existed at that same path anywhere in `mainSha`'s history.
+// Paths are passed as literal pathspecs so a name with glob characters cannot
+// match a sibling, and renames stay an add plus a delete on both sides.
+function pathsOutsideMainHistory(root, headSha, mainSha, paths) {
+  if (!paths.length) return [];
+  const headStates = new Map();
+  for (const record of git(root, ["--literal-pathspecs", "ls-tree", "-r", "-z", headSha, "--", ...paths])
+    .split("\0").filter(Boolean)) {
+    const tab = record.indexOf("\t");
+    const [mode, , blob] = record.slice(0, tab).split(" ");
+    headStates.set(record.slice(tab + 1), `${mode} ${blob}`);
+  }
+  // `-m` diffs a merge against each parent, so a version that reached main
+  // only through a merge commit is still listed; root commits are listed too.
+  const tokens = execFileSync("git", [
+    "-c", "log.showRoot=true", "--literal-pathspecs", "log", "--raw", "-m", "--no-renames",
+    "--no-abbrev", "--format=", "-z", mainSha, "--", ...paths,
+  ], { cwd: root, env: gitEnv(), encoding: "utf8", maxBuffer: 512 * 1024 * 1024 }).split("\0");
+  const mainStates = new Set();
+  for (let index = 0; index < tokens.length; index += 1) {
+    const match = /^\s*:\d{6} (\d{6}) [0-9a-f]+ ([0-9a-f]+) ([A-Z])/.exec(tokens[index]);
+    if (!match) continue;
+    index += 1;
+    mainStates.add(`${tokens[index]}\0${match[3] === "D" ? ABSENT : `${match[1]} ${match[2]}`}`);
+  }
+  return paths.filter((path) => !mainStates.has(`${path}\0${headStates.get(path) ?? ABSENT}`));
 }
 
 function readGitFile(root, ref, path) {
@@ -192,9 +227,17 @@ export function prepareCurrentData(root, snapshotRoot, baseSha, now = Date.now()
   // branch based on main has not edited generated data just because its PR
   // differs from develop; inspect only changes since its shared main ancestor.
   const commonMain = assertSha(git(root, ["merge-base", headSha, mainSha]).trim(), "common main SHA");
-  const changedPaths = git(root, ["diff", "--name-only", commonMain, headSha, "--", "data"])
+  const diffPaths = (from) => git(root, ["diff", "--no-renames", "--name-only", from, headSha, "--", "data"])
     .split("\n").filter(Boolean);
-  assertNoGeneratedEdits(changedPaths);
+  // A backsync brings main's data commits into the integration branch without
+  // moving the merge base, so those paths differ from the ancestor while
+  // holding bytes main itself produced. Main keeps publishing afterwards, so
+  // the backsynced bytes soon stop matching current main as well. A path is an
+  // edit the snapshot would mask only when it differs from the ancestor, from
+  // current main, and from every version main's history holds for that path.
+  const differsFromMain = new Set(diffPaths(mainSha));
+  const changed = diffPaths(commonMain).filter((path) => differsFromMain.has(path));
+  assertNoGeneratedEdits(pathsOutsideMainHistory(root, headSha, mainSha, changed));
   const dataPaths = listGitPaths(root, mainSha, ["data"])
     .filter((path) => path.startsWith("data/archive/") || /^data\/bodies-.*\.json$/.test(path));
   const paths = assertSnapshotPaths([

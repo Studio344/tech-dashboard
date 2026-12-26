@@ -200,7 +200,7 @@ in-place session では branch と index が全 turn で共有されます。Git
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) は **検証目的のみ**で、デプロイは行いません。main/develop pushと両branch向けPRでbranch-flow gateを実行し、feature→mainを拒否します。push / PR ごとに dependency audit (soft gate) + `typecheck + npm test + npm run build:web + npm run test:e2e` を実行し、Cloudflare Pages の build 失敗を事前に検知します。
 
-develop は Publisher の生成dataを受け取らないため、develop pushとPRのCIは `scripts/ci-current-data.mjs` でremote mainの**同一immutable SHA**から `index`、`bodies`、全archive月とindex、`stats`、公開承認manifestをpinします。unit・Web build・E2Eは同じartifactを検証し、PR自身の`data/updates/_index.json`は保持します。mainのindexが36時間を超えて古い場合やPRが生成dataを意図的に変更した場合は上書きせず失敗します。main pushのCIはそのcommit自身のdataを検証します。`ALLOW_STALE_DATA=1`はCIで使いません。
+develop は Publisher の生成dataを受け取らないため、develop pushとPRのCIは `scripts/ci-current-data.mjs` でremote mainの**同一immutable SHA**から `index`、`bodies`、全archive月とindex、`stats`、公開承認manifestをpinします。unit・Web build・E2Eは同じartifactを検証し、PR自身の`data/updates/_index.json`は保持します。mainのindexが36時間を超えて古い場合やPRが生成dataを意図的に変更した場合は上書きせず失敗します (backsyncで取り込んだdataは、mainの履歴に同じパス・同じ内容の版があれば、その後mainが進んでいても変更に数えません。mainの履歴にない内容は拒否します)。main pushのCIはそのcommit自身のdataを検証します。`ALLOW_STALE_DATA=1`はCIで使いません。
 
 通常の GitHub review と任意の code review / security review は、変更リスクに応じて引き続き利用できます。ただし session 固有の承認コメントや repository variable を使う専用 clearance は CI / merge の必須条件にしません。
 

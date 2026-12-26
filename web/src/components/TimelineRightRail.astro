@@ -29,6 +29,11 @@ const {
 // shared with the article rail and the category side panel.
 const tags = trendingTopicTags(tagCount, now);
 const maxSourceCount = Math.max(1, ...tags.map((tag) => tag.sourceCount));
+// Folded chip row (<=720px): the closed header names the top topics and
+// counts the rest, so the row still says what is behind it.
+const NARROW_SUMMARY_TAG_COUNT = 3;
+const summaryTags = tags.slice(0, NARROW_SUMMARY_TAG_COUNT);
+const moreCount = tags.length - summaryTags.length;
 
 // Freshness for THIS surface, derived from the same entries that drive the
 // adjacent timeline/DailySummary. This avoids the global-vs-timeline "today"
@@ -46,18 +51,56 @@ const updatedLabel =
   <slot />
   {/* Chip row of the same trending topics, for the home page at <=1180px,
       where the side cards below are hidden and this column folds into the
-      main column (portal.css). Hidden everywhere else. */}
+      main column (portal.css). Hidden everywhere else. At <=720px (the
+      mobile-tabbar breakpoint, same as the category filter above it) the
+      chips fold behind the header row, which becomes one toggle button; the
+      closed row names the top topics and counts the rest. The fold is
+      CSS-only, so the icon, summary and toggle are not rendered above 720px
+      and the header wrappers have no box there. */}
   {tags.length > 0 && (
-    <nav class="narrow-topics" aria-labelledby="narrow-topics-title">
-      <h3 class="narrow-topics-title" id="narrow-topics-title">
-        <span class="i18n-ja">話題のトピック</span>
-        <span class="i18n-en" lang="en">Trending topics</span>
-      </h3>
-      <span class="narrow-topics-scope">
-        <span class="i18n-ja">数字は直近{TOPIC_TAG_WINDOW_DAYS}日のソース数</span>
-        <span class="i18n-en" lang="en">Sources in the last {TOPIC_TAG_WINDOW_DAYS} days</span>
-      </span>
-      <ul class="narrow-topics-chips" role="list">
+    <nav
+      class="narrow-topics"
+      data-narrow-topics
+      data-collapsed="true"
+      aria-labelledby="narrow-topics-title"
+    >
+      <div class="narrow-topics-header">
+        <h3 class="narrow-topics-title" id="narrow-topics-title">
+          <span class="narrow-topics-icon" aria-hidden="true">#</span>
+          <span class="i18n-ja">話題のトピック</span>
+          <span class="i18n-en" lang="en">Trending topics</span>
+        </h3>
+        <span class="narrow-topics-state" id="narrow-topics-state">
+          <span class="narrow-topics-summary" data-narrow-topics-summary>
+            <span class="narrow-topics-summary-tags">{summaryTags.map((t) => `#${t.tag}`).join(" · ")}</span>
+            {moreCount > 0 && (
+              <span class="narrow-topics-summary-more">
+                <span class="i18n-ja">ほか{moreCount}件</span>
+                <span class="i18n-en" lang="en">+{moreCount} more</span>
+              </span>
+            )}
+          </span>
+          <span class="narrow-topics-scope">
+            <span class="i18n-ja">数字は直近{TOPIC_TAG_WINDOW_DAYS}日のソース数</span>
+            <span class="i18n-en" lang="en">Sources in the last {TOPIC_TAG_WINDOW_DAYS} days</span>
+          </span>
+        </span>
+        <button
+          type="button"
+          class="narrow-topics-toggle"
+          data-narrow-topics-toggle
+          aria-expanded="false"
+          aria-controls="narrow-topics-panel"
+          aria-describedby="narrow-topics-state"
+        >
+          <span class="visually-hidden">
+            <span class="i18n-ja">話題のトピックを開閉</span>
+            <span class="i18n-en" lang="en">Toggle trending topics</span>
+          </span>
+          <span class="narrow-topics-chevron" aria-hidden="true"></span>
+        </button>
+      </div>
+      <ul class="narrow-topics-chips" id="narrow-topics-panel" role="list">
         {tags.map((t) => (
           <li>
             <a class="narrow-topic-chip" href={tagHref(t.tag)}>
@@ -119,6 +162,14 @@ const updatedLabel =
     <a class="side-action rail-action" href="/status"><span class="i18n-ja">配信元の稼働状況 →</span><span class="i18n-en" lang="en">Source health →</span></a>
   </div>
 </aside>
+
+<script>
+  import { initFoldDisclosure } from "../lib/fold-disclosure-client.ts";
+
+  for (const topicsRoot of document.querySelectorAll("[data-narrow-topics]")) {
+    initFoldDisclosure(topicsRoot, "[data-narrow-topics-toggle]");
+  }
+</script>
 
 <style>
   .rail-ranking-scope {

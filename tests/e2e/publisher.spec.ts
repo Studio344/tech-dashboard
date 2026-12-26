@@ -178,6 +178,14 @@ interface FeedArtifactEntry extends PublicationEntry {
 }
 
 function rssItemDocuments(xml: string): ParsedRssItem[] {
+  // A feed missing from web/dist is answered with the HTML 404 page. Validated
+  // as XML, that page fails on the `&&` of an inline script ("char '&' is not
+  // expected", line 31), which reads like an escaping bug in the feed. Name the
+  // real failure first.
+  expect(
+    xml.slice(0, 120),
+    "feed response is not an RSS document (is web/dist complete and not being rebuilt?)",
+  ).toMatch(/^<\?xml [^>]*\?>\s*<rss\b/);
   expect(XMLValidator.validate(xml)).toBe(true);
   const document = new XMLParser({
     parseTagValue: false,

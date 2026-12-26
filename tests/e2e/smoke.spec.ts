@@ -2969,7 +2969,8 @@ test.describe("TECH Dashboard smoke", () => {
   // Phone grouping (2026-12-16, user report on a 390px device):
   //  - the lead panel is one plain surface: the cover pattern (lines every
   //    third of the height / every 14px) is off, so no rule crosses the text;
-  //  - Top 3 cards are compact (no fixed 132px floor; 3-line clamp kept);
+  //  - Top 3 cards are as tall as their text (3-line clamp kept; roomier
+  //    insets since 2026-12-26);
   //  - each timeline article (media + summary + source/share row) is one
   //    surface, separated from the next one by page background.
   test("phone lead, Top 3 and timeline cards read as compact single surfaces", async ({ page }) => {
@@ -2991,10 +2992,14 @@ test.describe("TECH Dashboard smoke", () => {
     }));
     expect(rank).toHaveLength(3);
     for (const [index, card] of rank.entries()) {
-      // padding 16 + title lines + gaps/summary/meta ~44: 2 lines ~103px,
-      // 3 lines ~124px; a 1-line title sits on the 100px card floor.
-      const budget = Math.max(100.5, 16 + card.titleLines * 21.5 + 50);
-      expect(card.height, `Top 3 card ${index + 1} stays compact for ${card.titleLines} title lines`)
+      // 2026-12-26 (site-owner report: "the text is too strong, the card has
+      // no room"): the card is as tall as its text plus fixed insets, no
+      // taller. borders 2 + padding 26 + title lines x 24 + gaps/summary/meta
+      // ~53: 2 lines ~129px, 3 lines ~153px; a 1-line title sits on the 129px
+      // floor. The lower bound and the shared rhythm are asserted in
+      // mobile-card-balance.spec.ts.
+      const budget = Math.max(130, 82 + card.titleLines * 24);
+      expect(card.height, `Top 3 card ${index + 1} is no taller than its ${card.titleLines} title lines need`)
         .toBeLessThanOrEqual(budget);
     }
 
@@ -3854,6 +3859,13 @@ test.describe("TECH Dashboard smoke", () => {
     expect(titleLines, "closed rows show a single title line").toBe(1);
     await expect(rows.first().locator("[data-board-detail]")).toBeHidden();
 
+    // The pointer steps below use viewport coordinates, and a point at or past
+    // the bottom edge hovers nothing. Where the board sits depends on the data
+    // snapshot and the platform fonts (on the Linux CI runner the third row
+    // ended up at the bottom edge), so centre the first three rows first.
+    await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: "center" }));
+    for (const index of [0, 1, 2]) await expect(faces.nth(index)).toBeInViewport({ ratio: 1 });
+
     // Hover opens the row in place: full title, summary, source and the link.
     const second = rows.nth(1);
     await faces.nth(1).hover();
@@ -4164,6 +4176,253 @@ test.describe("TECH Dashboard smoke", () => {
         expect(desktop.noteTop, `${width}px note shares the title row`).toBeLessThan(desktop.titleBottom);
       }
     }
+  });
+
+  // Site-owner decision 2026-12-26: the trending-topics chip row under the
+  // filter (~196px at 390px, ~246px at 320px) folds the same way on a phone.
+  // The closed row is the toggle and still names the top topics.
+  for (const { route, lang, width, height } of [
+    { route: "/", lang: "ja", width: 390, height: 844 },
+    { route: "/", lang: "ja", width: 320, height: 568 },
+    { route: "/en/", lang: "en", width: 390, height: 844 },
+    { route: "/en/", lang: "en", width: 320, height: 568 },
+  ] as const) {
+    test(`mobile trending topics are folded behind a 44px toggle that names the top topics (${route} at ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(route);
+      if (lang === "en") await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
+
+      const topics = page.locator("main.home-main [data-narrow-topics]");
+      const toggle = topics.locator("[data-narrow-topics-toggle]");
+      const chips = topics.locator("a.narrow-topic-chip");
+      const summary = topics.locator("[data-narrow-topics-summary]");
+      const scope = topics.locator(".narrow-topics-scope");
+      // The hidden rail card keeps the ranking in the DOM (textContent, not
+      // innerText, so it reads while the card is display: none).
+      const ranked = (await page
+        .locator('[data-rail-ranking="topics"] .home-ranked-label')
+        .allTextContents()).map((tag) => tag.trim());
+      expect(ranked.length, "home has more trending topics than the summary names").toBeGreaterThan(3);
+
+      await expect(topics).toBeVisible();
+      await expect(toggle).toBeVisible();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle).toHaveAttribute("aria-controls", "narrow-topics-panel");
+      await expect(topics.locator("#narrow-topics-panel")).toHaveCount(1);
+      await expect(toggle).toHaveAccessibleName(lang === "ja" ? "話題のトピックを開閉" : "Toggle trending topics");
+      await expect(chips).toHaveCount(ranked.length);
+      for (const index of [0, ranked.length - 1]) {
+        await expect(chips.nth(index), "closed panel renders no chip").toBeHidden();
+      }
+
+      // Closed state still says what is behind it: the top three topics in
+      // ranking order and how many more there are.
+      const more = lang === "ja" ? `ほか${ranked.length - 3}件` : `+${ranked.length - 3} more`;
+      await expect(summary).toBeVisible();
+      await expect(summary.locator(".narrow-topics-summary-tags")).toHaveText(ranked.slice(0, 3).join(" · "));
+      await expect(summary.locator(`.narrow-topics-summary-more .i18n-${lang}`)).toHaveText(more);
+      await expect(summary.locator(`.narrow-topics-summary-more .i18n-${lang === "ja" ? "en" : "ja"}`)).toBeHidden();
+      await expect(scope, "the chip-number note belongs to the open panel").toBeHidden();
+      await expect(toggle).toHaveAccessibleDescription(`${ranked.slice(0, 3).join(" · ")} ${more}`);
+
+      // elementFromPoint only answers inside the viewport.
+      await topics.evaluate((panel) => panel.scrollIntoView({ block: "center" }));
+      const closed = await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>("main.home-main [data-narrow-topics]")!;
+        const filter = document.querySelector<HTMLElement>("main.home-main [data-category-filter]")!;
+        const header = panel.querySelector<HTMLElement>(".narrow-topics-header")!;
+        const button = panel.querySelector<HTMLElement>("[data-narrow-topics-toggle]")!;
+        const title = panel.querySelector<HTMLElement>(".narrow-topics-title")!;
+        const more = panel.querySelector<HTMLElement>(".narrow-topics-summary-more")!;
+        const visibleText = (root: Element) =>
+          [...root.querySelectorAll<HTMLElement>(".i18n-ja, .i18n-en")].find((node) => node.getClientRects().length > 0)!;
+        const panelRect = panel.getBoundingClientRect();
+        const filterRect = filter.getBoundingClientRect();
+        const headerRect = header.getBoundingClientRect();
+        const buttonRect = button.getBoundingClientRect();
+        const titleRect = title.getBoundingClientRect();
+        const hit = (x: number, y: number) => document.elementFromPoint(x, y)?.closest("[data-narrow-topics-toggle]") === button;
+        return {
+          panelHeight: panelRect.height,
+          filterHeight: filterRect.height,
+          filterFolded: filter.dataset.collapsed === "true",
+          panelLeft: panelRect.left,
+          panelWidth: panelRect.width,
+          filterLeft: filterRect.left,
+          filterWidth: filterRect.width,
+          gapFromFilter: panelRect.top - filterRect.bottom,
+          titleTextLeft: visibleText(title).getBoundingClientRect().left,
+          filterTitleTextLeft: visibleText(filter.querySelector(".cat-filter-title")!).getBoundingClientRect().left,
+          iconSlotWidth: panel.querySelector<HTMLElement>(".narrow-topics-icon")!.getBoundingClientRect().width,
+          filterIconSlotWidth: filter.querySelector<HTMLElement>(".cat-filter-icon")!.getBoundingClientRect().width,
+          headerHeight: headerRect.height,
+          headerWidth: headerRect.width,
+          buttonWidth: buttonRect.width,
+          buttonHeight: buttonRect.height,
+          buttonRight: buttonRect.right,
+          filterButtonRight: filter.querySelector("[data-category-filter-toggle]")!.getBoundingClientRect().right,
+          moreRight: more.getBoundingClientRect().right,
+          buttonLeft: buttonRect.left,
+          summaryHeight: panel.querySelector<HTMLElement>("[data-narrow-topics-summary]")!.getBoundingClientRect().height,
+          // The whole header row is the tap target, not just the chevron.
+          titleHitsToggle: hit(titleRect.left + 4, titleRect.top + titleRect.height / 2),
+          rowEndHitsToggle: hit(headerRect.right - 4, headerRect.top + headerRect.height / 2),
+          aboveArticles: panelRect.bottom <= document.querySelector("#timeline")!.getBoundingClientRect().top + 1,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(closed.buttonWidth, "toggle box width").toBeGreaterThanOrEqual(44);
+      expect(closed.buttonHeight, "toggle box height").toBeGreaterThanOrEqual(44);
+      expect(closed.headerHeight, "tappable row height").toBeGreaterThanOrEqual(44);
+      expect(closed.headerWidth, "tappable row spans the panel").toBeGreaterThanOrEqual(width - 60);
+      expect(closed.titleHitsToggle, "tapping the title toggles").toBe(true);
+      expect(closed.rowEndHitsToggle, "tapping the row end toggles").toBe(true);
+      expect(closed.panelHeight, "folded topics are one compact row").toBeLessThanOrEqual(72);
+      expect(closed.summaryHeight, "the summary stays on one line").toBeLessThanOrEqual(20);
+      expect(closed.moreRight, "the count is never cut off or under the chevron").toBeLessThanOrEqual(closed.buttonLeft);
+      expect(closed.aboveArticles, "folded topics stay above the article list").toBe(true);
+      expect(closed.overflow).toBeLessThanOrEqual(0);
+      // The two folded rows are one repeated pattern: same box, same height,
+      // titles and chevrons on the same vertical lines.
+      expect(closed.filterFolded, "the filter above is folded too").toBe(true);
+      expect(Math.abs(closed.panelHeight - closed.filterHeight), "same closed height as the filter").toBeLessThanOrEqual(1);
+      expect(Math.abs(closed.panelLeft - closed.filterLeft), "same left edge as the filter").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(closed.panelWidth - closed.filterWidth), "same width as the filter").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(closed.buttonRight - closed.filterButtonRight), "chevrons share a column").toBeLessThanOrEqual(0.5);
+      expect(Math.abs(closed.titleTextLeft - closed.filterTitleTextLeft), "titles share a left edge").toBeLessThanOrEqual(1);
+      // Both icons sit in one fixed slot, so the shared edge does not depend
+      // on how wide the fallback font draws the gear (7.8px on macOS, 11.7px
+      // on the Linux CI runner).
+      expect(closed.iconSlotWidth, "topics icon slot").toBe(12);
+      expect(closed.filterIconSlotWidth, "filter icon slot").toBe(12);
+      expect(closed.gapFromFilter, "12px between the two rows").toBeGreaterThanOrEqual(11);
+      expect(closed.gapFromFilter).toBeLessThanOrEqual(13);
+
+      // Neither state line may wrap in a wider font. At 320px the filter's
+      // count and "N hidden" pill fill their column to within 0.3px in the
+      // macOS fonts, and the Linux CI ones wrapped the pill, leaving the
+      // folded filter 21px taller than the topics row. Wider letter-spacing
+      // stands in for such a font on any platform.
+      const widerFont = await page.addStyleTag({
+        content: ".cat-filter, .narrow-topics { letter-spacing: 1.5px !important; }",
+      });
+      const widened = await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>("main.home-main [data-narrow-topics]")!;
+        const filter = document.querySelector<HTMLElement>("main.home-main [data-category-filter]")!;
+        const note = filter.querySelector<HTMLElement>("[data-category-filter-note]")!;
+        return {
+          panelHeight: panel.getBoundingClientRect().height,
+          filterHeight: filter.getBoundingClientRect().height,
+          noteShown: note.getClientRects().length > 0,
+          noteRight: note.getBoundingClientRect().right,
+          filterButtonLeft: filter.querySelector("[data-category-filter-toggle]")!.getBoundingClientRect().left,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(widened.filterHeight, "folded filter height in a wider font").toBe(closed.filterHeight);
+      expect(widened.panelHeight, "folded topics height in a wider font").toBe(closed.panelHeight);
+      if (widened.noteShown) {
+        expect(widened.noteRight, "the hidden-count pill is never cut off or under the chevron")
+          .toBeLessThanOrEqual(widened.filterButtonLeft);
+      }
+      expect(widened.overflow).toBeLessThanOrEqual(0);
+      await widerFont.evaluate((style) => style.remove());
+
+      // Keyboard: Enter opens, Tab lands on the first topic link, Space closes.
+      await toggle.focus();
+      await expect(toggle).toBeFocused();
+      const focusRing = await toggle.evaluate((node) => {
+        const ring = getComputedStyle(node, "::after");
+        return { style: ring.outlineStyle, width: Number.parseFloat(ring.outlineWidth) };
+      });
+      expect(focusRing.style, "keyboard focus draws a ring on the row").toBe("solid");
+      expect(focusRing.width).toBeGreaterThanOrEqual(2);
+      await page.keyboard.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(topics).toHaveAttribute("data-collapsed", "false");
+      await expect(toggle, "focus stays on the toggle after opening").toBeFocused();
+      await expect(summary, "open panel swaps the summary for the chip-number note").toBeHidden();
+      await expect(scope).toBeVisible();
+      const open = await chips.evaluateAll((links) => links.map((link) => {
+        const rect = link.getBoundingClientRect();
+        return {
+          tag: link.firstChild?.textContent?.trim() ?? "",
+          href: link.getAttribute("href") ?? "",
+          width: rect.width,
+          height: rect.height,
+        };
+      }));
+      expect(open.map((chip) => chip.tag), "open chips follow the rail ranking").toEqual(ranked);
+      for (const chip of open) {
+        expect(chip.href, `${chip.tag} links to its tag page`).toMatch(/^\/(en\/)?t\//);
+        expect(chip.height, `${chip.tag} target height`).toBeGreaterThanOrEqual(44);
+        expect(chip.width, `${chip.tag} target width`).toBeGreaterThanOrEqual(44);
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        "open panel adds no horizontal scroll",
+      ).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Tab");
+      await expect(chips.first()).toBeFocused();
+      await toggle.focus();
+      await page.keyboard.press("Space");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(topics).toHaveAttribute("data-collapsed", "true");
+      await expect(chips.first()).toBeHidden();
+      await expect(summary).toBeVisible();
+
+      // An open panel's links work, and a new page load starts folded again.
+      await toggle.click();
+      await chips.first().click();
+      await expect(page).toHaveURL(new RegExp(`${open[0]!.href.replace(/\/$/, "")}/?$`));
+      await page.goto(route);
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(topics).toHaveAttribute("data-collapsed", "true");
+      await expect(chips.first()).toBeHidden();
+    });
+  }
+
+  test("trending topic chips stay always-open with no toggle above the 720px fold", async ({ page }) => {
+    await page.goto("/");
+    const topics = page.locator("main.home-main [data-narrow-topics]");
+    for (const width of [721, 768, 1024, 1180]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(topics, `${width}px shows the chip row`).toBeVisible();
+      await expect(topics.locator("[data-narrow-topics-toggle]"), `${width}px renders no toggle`).toBeHidden();
+      await expect(topics.locator("[data-narrow-topics-summary]"), `${width}px renders no summary`).toBeHidden();
+      await expect(topics.locator(".narrow-topics-icon"), `${width}px renders no icon`).toBeHidden();
+      await expect(topics.locator("a.narrow-topic-chip").first(), `${width}px keeps the chips visible`).toBeVisible();
+      await expect(topics.locator("a.narrow-topic-chip").last(), `${width}px keeps the chips visible`).toBeVisible();
+      // The header wrappers have no box, so the title and the note stay
+      // inline on one line at the panel's 12px inset, as before the fold.
+      const row = await topics.evaluate((panel) => {
+        const title = panel.querySelector<HTMLElement>(".narrow-topics-title")!;
+        const scope = panel.querySelector<HTMLElement>(".narrow-topics-scope")!;
+        const titleRect = title.getBoundingClientRect();
+        const scopeRect = scope.getBoundingClientRect();
+        return {
+          headerDisplay: getComputedStyle(panel.querySelector(".narrow-topics-header")!).display,
+          stateDisplay: getComputedStyle(panel.querySelector(".narrow-topics-state")!).display,
+          titleDisplay: getComputedStyle(title).display,
+          titleInset: titleRect.left - panel.getBoundingClientRect().left,
+          scopeGap: scopeRect.left - titleRect.right,
+          sameLine: scopeRect.top < titleRect.bottom && scopeRect.bottom > titleRect.top,
+          chipsGap: panel.querySelector(".narrow-topics-chips")!.getBoundingClientRect().top - titleRect.bottom,
+        };
+      });
+      expect(row.headerDisplay, `${width}px header wrapper has no box`).toBe("contents");
+      expect(row.stateDisplay, `${width}px state wrapper has no box`).toBe("contents");
+      expect(row.titleDisplay, `${width}px title stays inline`).toBe("inline");
+      expect(row.titleInset, `${width}px title inset (1px border + 12px padding)`).toBeCloseTo(13, 0);
+      expect(row.sameLine, `${width}px note shares the title line`).toBe(true);
+      // 8px title margin plus the collapsed space between the two.
+      expect(row.scopeGap, `${width}px note follows the title`).toBeGreaterThanOrEqual(8);
+      expect(row.scopeGap).toBeLessThan(16);
+      expect(row.chipsGap, `${width}px chips sit under the title line`).toBeGreaterThan(0);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(topics, "the rail card replaces the chip row at 1181px and up").toBeHidden();
+    await expect(page.locator('[data-rail-ranking="topics"]')).toBeVisible();
   });
 
   test("mobile category filter shows every lane in a compact two-column grid", async ({ page }) => {

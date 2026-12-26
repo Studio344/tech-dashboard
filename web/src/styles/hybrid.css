@@ -280,14 +280,18 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     order: 1;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    /* An article title, one step above the Top 3 (17px) and below the
+       section heading (was clamp(22px, 3.3cqi, 32px), i.e. 28.9px at 1440px:
+       larger than the 25px banner, and a long title was cut at three lines).
+       Four lines of 19px show a 60-character title whole. */
+    -webkit-line-clamp: 4;
     overflow: hidden;
-    font-size: clamp(22px, 3.3cqi, 32px);
-    line-height: 1.28;
-    letter-spacing: -0.02em;
-    margin: 16px 0 auto;
+    font-size: var(--type-lead-title);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    margin: 14px 0 auto;
   }
-  article.featured.hd-lead.hd-lead-text .featured-title { font-size: clamp(26px, 4.6cqi, 46px); max-width: 18em; }
+  article.featured.hd-lead.hd-lead-text .featured-title { max-width: 30em; }
   article.featured.hd-lead .featured-sum {
     order: 2;
     margin: 14px 0 0;
@@ -297,7 +301,9 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     line-height: 1.8;
     max-width: none;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    /* Five lines (was three): the smaller title frees the room, so the panel
+       carries more of the summary instead of an empty band above the rule. */
+    -webkit-line-clamp: 5;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -496,7 +502,9 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.hd-card.hd-w2 .hd-t { font-size: 22px; -webkit-line-clamp: 2; }
+/* Double-width (importance 3) card: two lines one step above its 16px
+   neighbours (was 22px, above the section heading). */
+.hd-card.hd-w2 .hd-t { font-size: 19px; -webkit-line-clamp: 2; }
 
 .hd-card .hd-text { padding-top: 10px; min-width: 0; }
 .hd-sum {
@@ -599,7 +607,10 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   /* The band is as tall as its title. The three-line minimum only exists to
      align bands across a multi-column row; in one column it left an empty
      strip under one- and two-line titles. */
-  .hd-card { --hd-band-fs: 17px; --hd-band-pad-y: 11px; }
+  /* 16px (was 17px): the size of the Top 3 title above it, below the 17px
+     section heading and the 21px banner. The leading opens from 1.32 to 1.45,
+     so the smaller title keeps its line distance (22.4px -> 23.2px). */
+  .hd-card { --hd-band-fs: 16px; --hd-band-lh: 1.45; --hd-band-pad-y: 11px; }
   .hd-card .hd-t,
   .hd-card.hd-w2 .hd-t {
     display: block;
@@ -708,6 +719,26 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 }
 .top-rank .top-rank-item[data-card-kind="cover"] {
   --rk-scrim: rgba(12, 11, 9, 0.66);
+}
+/* Picture cards from 721px: the scrim alone keeps the contrast, but a
+   publisher picture that is itself a headline (white card, large lettering)
+   still showed its glyph shapes behind the title (same reader feedback as the
+   phone cards, 2026-12-25: lettering that shows through behind a title is
+   hard to read). The part of the picture behind the text block is softened;
+   the top band beside the numeral stays sharp, so the card still opens with
+   the picture. Phones blur the whole picture instead (rule below). */
+@media (min-width: 721px) {
+  .top-rank .top-rank-item[data-card-kind="photo"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(180deg, transparent 6%, #000 28%);
+    mask-image: linear-gradient(180deg, transparent 6%, #000 28%);
+  }
 }
 .top-rank .top-rank-item:hover {
   border-color: color-mix(in srgb, var(--cat-color) 55%, var(--border));

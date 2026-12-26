@@ -551,6 +551,14 @@ describe("what the article page takes from a stored record", () => {
     expect(component).toMatch(/<h2[^>]*>[\s\S]*考察[\s\S]*<\/h2>/);
     // After the body, and only when the record has an analysis.
     expect(page).toMatch(/articleAnalysis\s*&&[\s\S]{0,80}<ArticleAnalysis/);
-    expect(page.indexOf("<ArticleAnalysis")).toBeGreaterThan(page.indexOf("data-body-source"));
+    const bodyAt = page.indexOf('<section class="ed-body">');
+    expect(bodyAt).toBeGreaterThan(-1);
+    expect(page.indexOf("<ArticleAnalysis")).toBeGreaterThan(bodyAt);
+    // The disclosure (which carries data-body-source) closes the page, after
+    // the body, the analysis and the related articles.
+    expect(page.split('class="ed-disclaim"')).toHaveLength(2);
+    expect(page.indexOf('class="ed-disclaim"')).toBeGreaterThan(page.indexOf("<ArticleAnalysis"));
+    expect(page.indexOf('class="ed-disclaim"')).toBeGreaterThan(page.indexOf('class="ed-rel-block"'));
+    expect(page.indexOf("data-body-source")).toBeGreaterThan(page.indexOf('class="ed-disclaim"'));
   });
 });

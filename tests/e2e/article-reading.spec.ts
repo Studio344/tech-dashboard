@@ -523,6 +523,101 @@ test("article shows only the selected language and pairs each reading metric wit
   }
 });
 
+test("the disclosure is the last block of the article page, after the reading and the related articles", async ({
+  page,
+}) => {
+  expect(layoutEntry, "an addressable article with bilingual prose and dialogue").toBeTruthy();
+  expect(summaryOnlyEntry, "an addressable summary-only article").toBeTruthy();
+  const ids = [
+    layoutEntry!.id,
+    summaryOnlyEntry!.id,
+    ...(summaryPendingEntry ? [summaryPendingEntry.id] : []),
+  ];
+  // Everything a reader reads or follows on the page. The disclosure comes
+  // after all of it, in the markup and on screen.
+  const before = [
+    "article.entry-detail",
+    ".ed-head",
+    ".ed-pending-summary",
+    ".ed-tldr",
+    ".entry-toc-inline",
+    ".ed-body",
+    ".ed-summary-only",
+    ".ed-analysis",
+    ".ed-chat",
+    ".ed-topics",
+    ".ed-collected-via",
+    ".ed-meta-details",
+    "[data-ad-placement]",
+    ".ed-pn",
+    ".ed-rel-block",
+  ];
+  for (const id of ids) {
+    for (const [prefix, lang] of [["", "ja"], ["/en", "en"]] as const) {
+      for (const width of [320, 390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${prefix}/e/${id}/`);
+        const scope = `${prefix}/e/${id}/ ${width}px`;
+        const disclosure = page.locator(".ed-disclaim");
+        await expect(disclosure, `${scope}: one disclosure`).toHaveCount(1);
+        await expect(disclosure, `${scope}: still shown`).toBeVisible();
+        await expect(disclosure.locator(`:scope > .i18n-${lang}`), scope).toBeVisible();
+        await expect(disclosure.locator(`:scope > .i18n-${lang === "ja" ? "en" : "ja"}`), scope)
+          .toBeHidden();
+        await expect(disclosure.locator(`:scope > .i18n-${lang}`), scope).toContainText(
+          lang === "ja" ? /転載・翻訳ではありません.*元記事/ : /not a copy or translation.*original source/,
+        );
+
+        const state = await page.evaluate((selectors) => {
+          const main = document.querySelector("#entry-main")!;
+          const note = main.querySelector(".ed-disclaim")!;
+          const noteRect = note.getBoundingClientRect();
+          const shown = (node: Element) => node.getClientRects().length > 0;
+          const notBefore: string[] = [];
+          let compared = 0;
+          for (const selector of selectors) {
+            for (const node of main.querySelectorAll(selector)) {
+              compared += 1;
+              const follows =
+                (node.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+              const contains = node.contains(note);
+              const above = !shown(node) || node.getBoundingClientRect().bottom <= noteRect.top + 1;
+              if (!follows || contains || !above) notBefore.push(selector);
+            }
+          }
+          // Only the scroll-to-top control may follow the disclosure in the column.
+          const after: string[] = [];
+          for (let node = note.nextElementSibling; node; node = node.nextElementSibling) {
+            after.push(node.id || node.className);
+          }
+          return {
+            compared,
+            notBefore,
+            after,
+            parentIsMain: note.parentElement === main,
+            left: noteRect.left,
+            right: noteRect.right,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            innerWidth,
+          };
+        }, before);
+        expect(state.compared, `${scope}: the page has content to compare`).toBeGreaterThanOrEqual(3);
+        expect(state.notBefore, `${scope}: nothing the reader reads comes after the disclosure`)
+          .toEqual([]);
+        expect(state.parentIsMain, `${scope}: the disclosure closes the main column`).toBe(true);
+        expect(state.after, `${scope}: only the scroll-to-top control follows`).toEqual(["ed-fab"]);
+        expect(state.left, `${scope}: left edge`).toBeGreaterThanOrEqual(0);
+        expect(state.right, `${scope}: right edge`).toBeLessThanOrEqual(state.innerWidth + 1);
+        expect(state.overflow, `${scope}: no horizontal scroll`).toBeLessThanOrEqual(0);
+        // An /en/ visit stores the language choice; drop it so the next URL
+        // is read in its own language.
+        await page.evaluate(() => localStorage.clear());
+        await page.context().clearCookies();
+      }
+    }
+  }
+});
+
 test("article right rail stays inside the viewport, scrolls as one unit, and clears the fixed button", async ({
   page,
 }) => {

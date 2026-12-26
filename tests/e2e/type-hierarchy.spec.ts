@@ -90,11 +90,24 @@ for (const path of ["/", "/en/"]) {
       await expect(page.locator(VISIBLE_CARD).first()).toBeVisible();
       const label = `${path} ${viewport.name}`;
 
+      // 2026-12-26 (picture-led phone card): the one-column phone card does
+      // not display a summary once it exists, so on phones the summary level
+      // is the lead and the Top 3, and the timeline's is asserted to be absent
+      // instead of measured. A pending card's state badge is not a summary.
+      const phone = viewport.width <= 720;
+      if (phone) {
+        const shown = await page.locator(`${VISIBLE_CARD}[data-summary-state="ready"] .hd-sum`)
+          .evaluateAll((nodes) => nodes.filter((node) => node.getClientRects().length > 0).length);
+        expect(shown, `${label}: summarized phone cards show no summary`).toBe(0);
+      }
+      const summaries = ["article.featured .featured-sum", ".top-rank-item .rank-summary"];
+      if (!phone) summaries.push(`${VISIBLE_CARD} .hd-sum`);
+
       await expectOrder(page, label, [
         ["banner heading", ["section.banner h1"]],
         ["section headings", [".priority-section .section-header h2", ".top-rank-title", ".timeline-section .section-header h2"]],
         ["article titles", ["article.featured .featured-title", ".top-rank-item .rank-title", `${VISIBLE_CARD} .hd-t`]],
-        ["summaries", ["article.featured .featured-sum", ".top-rank-item .rank-summary", `${VISIBLE_CARD} .hd-sum`]],
+        ["summaries", summaries],
         ["meta", ["article.featured .featured-meta", ".top-rank-item .rank-meta", `${VISIBLE_CARD} .hd-foot`]],
       ]);
 

@@ -1,0 +1,364 @@
+---
+// The writers' page: who signs the feature articles (web/src/lib/ai-writers.ts).
+// Three AI writers, each a way of reading and a voice. No career and no
+// experience is told here, because a writer has none, and no real author or
+// publication is named. A byline on an article page links to its writer here.
+import Portal from "../layouts/Portal.astro";
+import PageHero from "../components/PageHero.astro";
+import WriterAvatar from "../components/WriterAvatar.astro";
+import { AI_WRITERS, AI_WRITERS_PATH, AI_WRITER_PROFILES, type AiWriterId } from "../lib/ai-writers.ts";
+
+const writers = (Object.keys(AI_WRITERS) as AiWriterId[]).map((id) => ({
+  writer: AI_WRITERS[id],
+  profile: AI_WRITER_PROFILES[id],
+}));
+---
+
+<Portal
+  pageKey="writers"
+  canonicalPath={AI_WRITERS_PATH}
+  breadcrumb={[{ label: "Home", href: "/" }, { label: "Writers" }]}
+  title="AI ライター紹介 — TECH Dashboard"
+  titleEn="The AI Writers — TECH Dashboard"
+  description="TECH Dashboard の読み物型の記事に署名する 3 体の AI ライター、深町レン・回路ミナ・待田ソウの得意ジャンル、特徴、文体、よく書くテーマ。いずれも AI で、実在の人物ではありません。"
+  descriptionEn="The three AI writers who sign TECH Dashboard's long-form articles: what each one covers, how it reads the material, its style and its recurring themes. All three are AI, not real people."
+>
+  <PageHero
+    className="page-hero-top-level page-hero-about"
+    kicker="Writers"
+    title="AI ライター紹介"
+    titleEn="The AI writers"
+    headingId="writers-heading"
+    description="読み物型の記事には、AI ライターの署名が付きます。書き手は 3 体で、いずれも AI です。実在の人物ではなく、経歴も、製品を使ったり取材したりした体験もありません。あるのは、材料の読み方と文体だけです。"
+    descriptionEn="Long-form articles on this site carry the byline of an AI writer. There are three, and all of them are AI: not real people, with no career and no experience of using a product or reporting a story. What each one has is a way of reading the material and a voice."
+    actions={[
+      { href: "/editorial-policy/#ai-writers", label: "編集方針", labelEn: "Editorial policy", mobilePriority: true },
+      { href: "/contact", label: "お問い合わせ", labelEn: "Contact" },
+    ]}
+  />
+
+  <div class="layout writers-layout">
+    <main class="writers-main">
+      {writers.map(({ writer, profile }) => (
+        <article id={writer.id} class="writer-card" data-writer-profile={writer.id} aria-labelledby={`writer-${writer.id}-name`}>
+          {/* A div, not <header>: portal.css styles every <header> as the site bar. */}
+          <div class="writer-head">
+            <WriterAvatar writer={writer} size={320} display={112} />
+            <div class="writer-id">
+              <h2 id={`writer-${writer.id}-name`} class="writer-name">
+                <span class="i18n-ja">{writer.nameJa}</span>
+                <span class="i18n-en" lang="en">{writer.nameEn}</span>
+                <span class="ai-badge" data-ai-badge>
+                  <span class="i18n-ja">AI ライター</span>
+                  <span class="i18n-en" lang="en">AI writer</span>
+                </span>
+              </h2>
+              <p class="writer-lead">
+                <span class="i18n-ja">{profile.leadJa}</span>
+                <span class="i18n-en" lang="en">{profile.leadEn}</span>
+              </p>
+            </div>
+          </div>
+
+          <dl class="writer-facts">
+            <div class="writer-fact" data-writer-fact="genres">
+              <dt>
+                <span class="i18n-ja">得意ジャンル</span>
+                <span class="i18n-en" lang="en">Covers</span>
+              </dt>
+              <dd>
+                <ul class="writer-genres i18n-ja" role="list">
+                  {profile.genresJa.map((genre) => <li>{genre}</li>)}
+                </ul>
+                <ul class="writer-genres i18n-en" lang="en" role="list">
+                  {profile.genresEn.map((genre) => <li>{genre}</li>)}
+                </ul>
+              </dd>
+            </div>
+            <div class="writer-fact" data-writer-fact="traits">
+              <dt>
+                <span class="i18n-ja">特徴</span>
+                <span class="i18n-en" lang="en">Approach</span>
+              </dt>
+              <dd>
+                <span class="i18n-ja">{profile.traitsJa}</span>
+                <span class="i18n-en" lang="en">{profile.traitsEn}</span>
+              </dd>
+            </div>
+            <div class="writer-fact" data-writer-fact="style">
+              <dt>
+                <span class="i18n-ja">文体</span>
+                <span class="i18n-en" lang="en">Style</span>
+              </dt>
+              <dd>
+                <span class="i18n-ja">{profile.styleJa}</span>
+                <span class="i18n-en" lang="en">{profile.styleEn}</span>
+              </dd>
+            </div>
+            <div class="writer-fact" data-writer-fact="themes">
+              <dt>
+                <span class="i18n-ja">よく書くテーマ</span>
+                <span class="i18n-en" lang="en">Recurring themes</span>
+              </dt>
+              <dd>
+                <ul class="writer-themes i18n-ja">
+                  {profile.themesJa.map((theme) => <li>{theme}</li>)}
+                </ul>
+                <ul class="writer-themes i18n-en" lang="en">
+                  {profile.themesEn.map((theme) => <li>{theme}</li>)}
+                </ul>
+              </dd>
+            </div>
+            <div class="writer-fact" data-writer-fact="school">
+              <dt>
+                <span class="i18n-ja">書き方の型</span>
+                <span class="i18n-en" lang="en">Tradition</span>
+              </dt>
+              <dd>
+                <span class="i18n-ja">{profile.schoolJa}</span>
+                <span class="i18n-en" lang="en">{profile.schoolEn}</span>
+              </dd>
+            </div>
+          </dl>
+        </article>
+      ))}
+
+      <section class="writers-note" data-writers-disclosure aria-labelledby="writers-note-heading">
+        <h2 id="writers-note-heading">
+          <span class="i18n-ja">AI ライターについて</span>
+          <span class="i18n-en" lang="en">About the AI writers</span>
+        </h2>
+        <p>
+          <span class="i18n-ja">
+            3 体はいずれも当サイトの AI 編集部の書き手で、記事の文章は大規模言語モデル (LLM) が生成しています。
+            実在の人物ではありません。経歴や前職はなく、製品を使った、取材した、会場にいたといった体験を記事に書くこともありません。
+          </span>
+          <span class="i18n-en" lang="en">
+            All three are writers of this site's AI newsroom, and their articles are generated by a large language
+            model. None of them is a real person. They have no career and no former employer, and an article never
+            claims that its writer used a product, reported a story or attended an event.
+          </span>
+        </p>
+        <p>
+          <span class="i18n-ja">
+            アバターは人物を描いたイラストです。写真ではなく、実在の人物に似せたものでもありません。
+          </span>
+          <span class="i18n-en" lang="en">
+            The avatars are illustrations of a character. They are not photographs, and they are not made to
+            resemble any real person.
+          </span>
+        </p>
+        <p>
+          <span class="i18n-ja">
+            それぞれの書き方は、広く読まれてきた書き手たちの考え方を、特定の人物の模倣としてではなく、流派の型として抽象化して取り入れたものです。
+            実在の人物名や媒体名は、書き手の設定にも記事にも使っていません。
+          </span>
+          <span class="i18n-en" lang="en">
+            Each way of writing draws on the thinking of widely read writers, taken in the abstract as the pattern
+            of a tradition and not as an imitation of any one person. No real person and no publication is named in
+            a writer's definition or in an article.
+          </span>
+        </p>
+        <p>
+          <span class="i18n-ja">
+            どの記事を誰が書くかは、記事のカテゴリ、タグ、情報源の種類から機械的に決まります。
+            記事の作り方、別のモデルによる確認、出典番号の読み方は <a href="/editorial-policy/#ai-writers">編集方針</a> に、
+            誤りの連絡先は <a href="/contact">お問い合わせ</a> にまとめています。
+          </span>
+          <span class="i18n-en" lang="en">
+            Which writer gets an article is decided mechanically from its category, its tags and the type of its
+            source. How an article is made, how another model checks it and how to read the source numbers are in
+            the <a href="/editorial-policy/#ai-writers">Editorial Policy</a>; to report an error, use
+            <a href="/contact">Contact</a>.
+          </span>
+        </p>
+      </section>
+    </main>
+  </div>
+</Portal>
+
+<style>
+  /* Single-column reading layout: override the site-wide 3-column grid. */
+  .writers-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 860px;
+  }
+
+  .writers-main {
+    min-width: 0;
+    display: grid;
+    gap: 20px;
+  }
+
+  .writer-card,
+  .writers-note {
+    min-width: 0;
+    padding: 28px 32px 30px;
+    border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--bg-2) 72%, transparent);
+    /* A byline links to #fukamachi and the like, under the fixed header. */
+    scroll-margin-top: 120px;
+  }
+
+  .writer-head {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .writer-id {
+    min-width: 0;
+  }
+
+  .writer-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+
+  .ai-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border: 1px solid color-mix(in srgb, var(--text) 26%, transparent);
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    color: var(--text-2);
+  }
+
+  .writer-lead {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--text-2);
+  }
+
+  .writer-facts {
+    display: grid;
+    gap: 18px;
+    margin: 26px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+
+  .writer-fact {
+    display: grid;
+    grid-template-columns: 8.5em minmax(0, 1fr);
+    gap: 4px 20px;
+    align-items: baseline;
+  }
+
+  .writer-fact dt {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.85;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .writer-fact dd {
+    min-width: 0;
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.85;
+    color: var(--text);
+  }
+
+  .writer-genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .writer-genres li {
+    padding: 2px 12px;
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+    border-radius: 999px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-2);
+  }
+
+  .writer-themes {
+    margin: 0;
+    padding-left: 1.2em;
+  }
+
+  .writer-themes li + li {
+    margin-top: 2px;
+  }
+
+  .writers-note h2 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .writers-note p {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--text-2);
+  }
+
+  .writers-note p:last-child {
+    margin-bottom: 0;
+  }
+
+  .writers-note a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 820px) {
+    .writers-main {
+      gap: 16px;
+    }
+
+    .writer-card,
+    .writers-note {
+      padding: 22px 18px 24px;
+      border-radius: 16px;
+    }
+
+    .writer-head {
+      gap: 16px;
+    }
+
+    .writer-head :global(.writer-avatar) {
+      --avatar-size: 80px !important;
+    }
+
+    /* Below the page title, which is 21px at this width. */
+    .writer-name {
+      font-size: 18px;
+    }
+
+    .writers-note h2 {
+      font-size: 16px;
+    }
+
+    .writer-lead {
+      font-size: 14.5px;
+    }
+
+    /* Label above its text: a narrow screen has no room for two columns. */
+    .writer-fact {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

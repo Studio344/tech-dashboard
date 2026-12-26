@@ -36,7 +36,7 @@ import {
 import { TOPIC_TAG_WINDOW_DAYS } from "../../lib/topic-tags.ts";
 import { articleBodyState, bodyForEntry, isFeatureWithheld } from "../../lib/bodies.ts";
 import {
-  aiWriterBylineJa,
+  aiWriterProfilePath,
   featureForRecord,
   illustrationForEntry,
   renderWithSourceLinks,
@@ -45,6 +45,7 @@ import {
 import illustrationManifest from "../../lib/ai-illustrations.json";
 import ArticleSources from "../../components/ArticleSources.astro";
 import ArticleIllustration from "../../components/ArticleIllustration.astro";
+import WriterAvatar from "../../components/WriterAvatar.astro";
 import { validateArticleChat } from "../../lib/article-chat.ts";
 import ArticleChat from "../../components/ArticleChat.astro";
 import ArticleAnalysis from "../../components/ArticleAnalysis.astro";
@@ -733,20 +734,23 @@ const jsonLd = buildArticleJsonLd({
         )}
         {/* TITLE: the h1 and category link live in the full-width hero above the layout. */}
         <header class="ed-head">
-          {/* Byline of a feature article. The AI badge is part of it and is
+          {/* Byline of a feature article: avatar, name and the AI badge, and
+              nothing else beside the name. The badge is part of it and is
               always shown: the name is an AI writer of this site, not a
-              person. The English view names the newsroom, because the English
-              text is not written in the writer's voice. */}
+              person, and the avatar is an illustration. It comes first in the
+              markup, so it is read before the name, and CSS shows it after
+              the name. Avatar and name link to the writer on /writers/. The
+              English view names the newsroom, because the English text is
+              not written in the writer's voice. */}
           {showsBody && feature && (
             <p class="ed-writer" data-article-writer={feature.writer.id}>
               <span class="ai-badge" data-ai-badge>AI</span>
-              <span class="ed-writer-text i18n-ja">
-                <span class="ed-writer-name">{aiWriterBylineJa(feature.writer)}</span>
-              </span>
-              <span class="ed-writer-text i18n-en" lang="en">
-                <span class="ed-writer-name">By the AI newsroom</span>
-                <span class="ed-writer-note">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
-              </span>
+              <a class="ed-writer-link" href={aiWriterProfilePath(feature.writer)} data-article-writer-link>
+                <WriterAvatar writer={feature.writer} size={96} display={40} loading="eager" />
+                <span class="ed-writer-name i18n-ja">{feature.writer.nameJa}</span>
+                <span class="ed-writer-name i18n-en" lang="en">By the AI newsroom</span>
+              </a>
+              <span class="ed-writer-note i18n-en" lang="en">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
             </p>
           )}
           <div class="ed-byline">
@@ -2362,17 +2366,32 @@ const jsonLd = buildArticleJsonLd({
   .ed-writer {
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 6px 10px;
-    margin: 0 0 12px;
+    margin: 0 0 14px;
     font-size: 13px; line-height: 1.5;
     color: var(--text-2);
   }
-  .ed-writer-text {
-    display: inline-flex; flex-wrap: wrap; align-items: baseline;
-    gap: 2px 10px;
+  /* Avatar, name, badge: the badge is first in the markup and shown last. */
+  .ed-writer-link {
+    order: 0;
+    display: inline-flex; align-items: center;
+    gap: 10px;
     min-width: 0;
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
   }
+  .ed-writer .ai-badge { order: 1; }
   .ed-writer-name { font-weight: 700; color: var(--text); }
-  .ed-writer-note { font-size: 12.5px; color: var(--muted); }
+  .ed-writer-link:hover .ed-writer-name,
+  .ed-writer-link:focus-visible .ed-writer-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ed-writer-note {
+    order: 2;
+    flex-basis: 100%;
+    font-size: 12.5px; color: var(--muted);
+  }
   [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; }
   [data-article-format="feature"] .ed-tldr--lead .ed-tldr-list { gap: 8px; }
   [data-article-format="feature"] .ed-body-prose.i18n-ja { line-height: 1.95; }

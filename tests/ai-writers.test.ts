@@ -6,7 +6,7 @@
  * prompt, what the site shows, and the display kill switch. The consumer flow
  * (calls, fallback, monthly cap) is in tests/worker-body-stage2.test.ts.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BodyPromptEntry, RelatedPastArticle } from "../worker/src/body-generate.ts";
 import { validateEditorialFields } from "../worker/src/editorial-stage2.ts";
@@ -33,8 +33,11 @@ import {
 } from "../worker/src/writers.ts";
 import {
   AI_WRITERS,
-  aiWriterBylineJa,
+  AI_WRITERS_PATH,
+  AI_WRITER_PROFILES,
+  aiWriterAvatar,
   aiWriterById,
+  aiWriterProfilePath,
   aiWritersDisplayPolicy,
   featureForRecord,
   ILLUSTRATION_CAPTION_JA,
@@ -47,6 +50,7 @@ import {
 import illustrationManifest from "../web/src/lib/ai-illustrations.json";
 import { bodyForEntryIn, visibleBodyForEntryIn, type BodyRecord } from "../web/src/lib/bodies.ts";
 import { editorialIndexShortfalls } from "../web/src/lib/detail-index-policy.ts";
+import { SITEMAP_STATIC_PATHS } from "../web/src/lib/route-inventory.ts";
 import { summaryPoints } from "../web/src/lib/summary-points.ts";
 
 const entry: BodyPromptEntry & { id: string } = {
@@ -115,9 +119,14 @@ function rejection(raw: string, sourceCount = SOURCES): string {
 describe("AI writers: definitions", () => {
   it("defines the three writers with their bylines", () => {
     expect(WRITER_IDS).toEqual(["fukamachi", "kairo", "machida"]);
-    expect(writerBylineJa(WRITERS.fukamachi)).toBe("文: 深町レン（AI編集部・主筆）");
-    expect(writerBylineJa(WRITERS.kairo)).toBe("文: 回路ミナ（AI編集部・技術解説）");
-    expect(writerBylineJa(WRITERS.machida)).toBe("文: 待田ソウ（AI編集部・検証）");
+    // The name alone: a byline carries no role beside it.
+    expect(writerBylineJa(WRITERS.fukamachi)).toBe("文: 深町レン");
+    expect(writerBylineJa(WRITERS.kairo)).toBe("文: 回路ミナ");
+    expect(writerBylineJa(WRITERS.machida)).toBe("文: 待田ソウ");
+    for (const id of WRITER_IDS) {
+      expect(writerBylineJa(WRITERS[id])).not.toContain(WRITERS[id].roleJa);
+      expect(writerBylineJa(WRITERS[id])).not.toMatch(/担当|主筆|解説|検証|[（(]/);
+    }
   });
 
   it("records an illustration style per writer and the rules every style obeys", () => {
@@ -171,12 +180,13 @@ describe("AI writers: definitions", () => {
         id,
         nameJa: worker.nameJa,
         nameEn: worker.nameEn,
-        roleJa: worker.roleJa,
-        roleEn: worker.roleEn,
         illustrationStyleJa: worker.illustration.labelJa,
         illustrationStyleEn: worker.illustration.labelEn,
       });
-      expect(aiWriterBylineJa(AI_WRITERS[id])).toBe(writerBylineJa(worker));
+      // The role is told to the model only; the site has no copy of it to show.
+      expect(JSON.stringify(AI_WRITERS[id])).not.toContain(worker.roleJa);
+      expect(JSON.stringify(AI_WRITERS[id])).not.toContain(worker.roleEn);
+      expect(writerBylineJa(worker)).toBe(`文: ${AI_WRITERS[id].nameJa}`);
     }
   });
 });
@@ -324,7 +334,8 @@ describe("feature article: independent verification", () => {
 
   it("asks the verifier to rule on facts and commentary as what they are", () => {
     const prompt = buildFeatureVerificationPrompt(entry, FULL_TEXT, RELATED, WRITERS.kairo, sentences, []);
-    expect(prompt).toContain("byline: 文: 回路ミナ（AI編集部・技術解説）");
+    expect(prompt).toContain("byline: 文: 回路ミナ;");
+    expect(prompt).not.toContain("AI編集部・技術解説");
     expect(prompt).toContain("A FACT sentence ends with a source number");
     expect(prompt).toContain("A COMMENTARY sentence has no source number");
     expect(prompt).toContain("an unsourced fact");
@@ -387,7 +398,8 @@ describe("feature article: display", () => {
 
   it("resolves the byline and the sources the text uses", () => {
     const feature = featureForRecord(record)!;
-    expect(aiWriterBylineJa(feature.writer)).toBe("文: 回路ミナ（AI編集部・技術解説）");
+    expect(feature.writer.nameJa).toBe("回路ミナ");
+    expect(aiWriterProfilePath(feature.writer)).toBe("/writers/#kairo");
     expect(feature).toMatchObject({ relatedIds: ["past-1"], sourceCount: 2, cited: [1, 2] });
     // Without stored past ids, [2] names nothing and is not listed.
     expect(featureForRecord({ writer: "kairo", bodyJa: BODY })).toMatchObject({ sourceCount: 1, cited: [1] });
@@ -443,12 +455,31 @@ describe("feature article: display", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // The badge sits inside the byline, so a byline never shows without it.
     expect(page).toMatch(/data-article-writer=\{feature\.writer\.id\}>\s*<span class="ai-badge" data-ai-badge>AI<\/span>/);
-    expect(page).toContain("aiWriterBylineJa(feature.writer)");
     expect(page).toContain("By the AI newsroom");
     // The disclosure says what the writer is and how to read the numbers.
     expect(page).toContain("実在の人物ではありません");
     // Analysis cards are for older records only: a feature shows none.
     expect(page).toContain("showsBody && feature && !heroPhoto");
+  });
+
+  it("signs with avatar, name and AI badge, with no role beside the name", () => {
+    const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
+    const start = page.indexOf('<p class="ed-writer"');
+    const byline = page.slice(start, page.indexOf("</p>", start));
+    expect(start).toBeGreaterThan(0);
+    // Avatar and name are one link to the writer on the writers' page.
+    expect(byline).toMatch(
+      /<a class="ed-writer-link" href=\{aiWriterProfilePath\(feature\.writer\)\} data-article-writer-link>\s*<WriterAvatar writer=\{feature\.writer\} size=\{96\} display=\{40\} loading="eager" \/>\s*<span class="ed-writer-name i18n-ja">\{feature\.writer\.nameJa\}<\/span>/,
+    );
+    expect(byline).toContain('<span class="ai-badge" data-ai-badge>AI</span>');
+    // Nothing else: no role, no "〜担当", no bracketed note after the name.
+    expect(byline).not.toMatch(/role|担当|主筆|AI編集部|（/);
+    expect(page).not.toMatch(/roleJa|roleEn|aiWriterBylineJa/);
+    const lib = readFileSync("web/src/lib/ai-writers.ts", "utf8");
+    expect(lib).not.toMatch(/roleJa|roleEn|AI編集部・|担当/);
+    // The badge is first in the markup and CSS shows it after the name.
+    expect(page).toMatch(/\.ed-writer-link \{\s*order: 0;/);
+    expect(page).toContain(".ed-writer .ai-badge { order: 1; }");
   });
 
   it("names the site, not the writer, as the author in structured data", () => {
@@ -546,5 +577,167 @@ describe("feature article: index policy", () => {
     const legacy = editorialIndexShortfalls(image, { ...expanded, bodyJa: "あ".repeat(1300) });
     expect(legacy).toContain("no-analysis");
     expect(legacy).not.toContain("short-body");
+  });
+});
+
+describe("AI writers: avatars", () => {
+  const FILES = { fukamachi: "fukamachi-ren", kairo: "kairo-mina", machida: "machida-sou" } as const;
+
+  it("ships a small file of each size for every writer", () => {
+    for (const id of WRITER_IDS) {
+      for (const [size, maxBytes] of [[320, 40_000], [96, 8_000]] as const) {
+        const avatar = aiWriterAvatar(AI_WRITERS[id], size);
+        expect(avatar.src).toBe(`/avatars/${FILES[id]}-${size}.webp`);
+        const file = readFileSync(`web/public${avatar.src}`);
+        // A WebP file (RIFF....WEBP), far below the 400-860 KB originals.
+        expect(file.subarray(0, 4).toString("latin1")).toBe("RIFF");
+        expect(file.subarray(8, 12).toString("latin1")).toBe("WEBP");
+        expect(statSync(`web/public${avatar.src}`).size).toBeLessThan(maxBytes);
+      }
+    }
+  });
+
+  it("says in the alt text that the picture is an AI writer's avatar, an illustration", () => {
+    expect(aiWriterAvatar(AI_WRITERS.fukamachi, 96)).toMatchObject({
+      altJa: "AIライター「深町レン」のアバター（版画風のイラスト）",
+      altEn: "Avatar of the AI writer Ren Fukamachi (woodcut print illustration)",
+    });
+    for (const id of WRITER_IDS) {
+      const avatar = aiWriterAvatar(AI_WRITERS[id], 320);
+      expect(avatar.altJa).toContain("AIライター");
+      expect(avatar.altJa).toContain(AI_WRITERS[id].nameJa);
+      expect(avatar.altJa).toContain("イラスト");
+      expect(avatar.altEn).toContain("AI writer");
+      expect(avatar.altEn).toContain("illustration");
+      expect(`${avatar.altJa}${avatar.altEn}`).not.toMatch(/写真|photo|portrait/i);
+    }
+  });
+
+  it("renders one image per language with its own alt text", () => {
+    const component = readFileSync("web/src/components/WriterAvatar.astro", "utf8");
+    expect(component).toMatch(/class="i18n-ja"\s+src=\{avatar\.src\}\s+alt=\{avatar\.altJa\}/);
+    expect(component).toMatch(/class="i18n-en"\s+lang="en"\s+src=\{avatar\.src\}\s+alt=\{avatar\.altEn\}/);
+    expect(component).toContain("data-writer-avatar={writer.id}");
+  });
+});
+
+describe("AI writers: the writers' page", () => {
+  const page = readFileSync("web/src/pages/writers.astro", "utf8");
+  // Everything the page can say about a writer, in both languages.
+  const profileText = (id: (typeof WRITER_IDS)[number]) => {
+    const profile = AI_WRITER_PROFILES[id];
+    return {
+      ja: [profile.leadJa, ...profile.genresJa, profile.traitsJa, profile.styleJa, ...profile.themesJa, profile.schoolJa].join("\n"),
+      en: [profile.leadEn, ...profile.genresEn, profile.traitsEn, profile.styleEn, ...profile.themesEn, profile.schoolEn].join("\n"),
+    };
+  };
+
+  it("has a profile for every writer, complete in both languages", () => {
+    expect(Object.keys(AI_WRITER_PROFILES)).toEqual(WRITER_IDS);
+    for (const id of WRITER_IDS) {
+      const profile = AI_WRITER_PROFILES[id];
+      for (const text of [
+        profile.leadJa, profile.leadEn, profile.traitsJa, profile.traitsEn,
+        profile.styleJa, profile.styleEn, profile.schoolJa, profile.schoolEn,
+      ]) {
+        expect(text.trim().length).toBeGreaterThan(10);
+      }
+      for (const list of [profile.genresJa, profile.genresEn, profile.themesJa, profile.themesEn]) {
+        expect(list.length).toBeGreaterThanOrEqual(3);
+        expect(list.every((item) => item.trim().length > 0)).toBe(true);
+      }
+      expect(profile.genresEn.length).toBe(profile.genresJa.length);
+      expect(profile.themesEn.length).toBe(profile.themesJa.length);
+    }
+  });
+
+  it("keeps the profile in step with the writer's stance and voice", () => {
+    // The tradition is the worker's stance, in the abstract ("〜に連なる型").
+    expect(AI_WRITER_PROFILES.fukamachi.schoolJa).toContain("通史");
+    expect(AI_WRITER_PROFILES.kairo.schoolJa).toContain("技術解説書");
+    expect(AI_WRITER_PROFILES.machida.schoolJa).toContain("校閲");
+    for (const id of WRITER_IDS) {
+      expect(AI_WRITER_PROFILES[id].schoolJa).toMatch(/に連なる型$/);
+      expect(WRITERS[id].stance).toContain("に連なる型");
+    }
+    // The written style is the one the prompt asks for.
+    expect(WRITERS.fukamachi.voice[0]).toContain("常体");
+    expect(AI_WRITER_PROFILES.fukamachi.styleJa).toContain("常体");
+    expect(WRITERS.kairo.voice[0]).toContain("です・ます体");
+    expect(AI_WRITER_PROFILES.kairo.styleJa).toContain("です・ます体");
+    expect(WRITERS.machida.voice[0]).toContain("常体");
+    expect(AI_WRITER_PROFILES.machida.styleJa).toContain("常体");
+  });
+
+  it("gives a writer no biography and names no real author or publication", () => {
+    for (const id of WRITER_IDS) {
+      const { ja, en } = profileText(id);
+      // No career, no former employer, no first-hand experience.
+      expect(ja).not.toMatch(/経歴|前職|出身|歴任|勤務|在籍|入社|卒業|年目|歳|受賞|経験し|体験し|使ってみ|取材し|インタビューし/);
+      expect(en).not.toMatch(/\b(?:career|formerly|previously|worked at|years? of experience|graduated|born|award|interviewed|tested|tried)\b/i);
+      // A tradition in the abstract: no "〜氏", no quoted title, no outlet.
+      expect(ja).not.toMatch(/氏|さん|『|新聞|誌の|通信社/);
+      expect(en).not.toMatch(/\b(?:Mr|Ms|Mrs|Dr)\.|Times|Journal|Magazine|Post\b/);
+    }
+  });
+
+  it("shows avatar, name, genres, approach, style and themes of each writer", () => {
+    expect(page).toContain("AI_WRITER_PROFILES[id]");
+    expect(page).toContain("<article id={writer.id}");
+    expect(page).toContain("<WriterAvatar writer={writer} size={320} display={112} />");
+    expect(page).toContain("{writer.nameJa}");
+    expect(page).toContain("{writer.nameEn}");
+    for (const [fact, label, field] of [
+      ["genres", "得意ジャンル", "profile.genresJa"],
+      ["traits", "特徴", "profile.traitsJa"],
+      ["style", "文体", "profile.styleJa"],
+      ["themes", "よく書くテーマ", "profile.themesJa"],
+      ["school", "書き方の型", "profile.schoolJa"],
+    ]) {
+      expect(page).toContain(`data-writer-fact="${fact}"`);
+      expect(page).toContain(`<span class="i18n-ja">${label}</span>`);
+      expect(page).toContain(field);
+      expect(page).toContain(field.replace(/Ja$/, "En"));
+    }
+    // The role that was once beside the name is not on this page either.
+    expect(page).not.toMatch(/roleJa|roleEn|AI編集部・|主筆/);
+  });
+
+  it("says the writers are AI, have no biography, and follow abstracted traditions", () => {
+    // Every name carries the badge.
+    expect(page).toMatch(/<span class="ai-badge" data-ai-badge>\s*<span class="i18n-ja">AI ライター<\/span>/);
+    expect(page).toContain("data-writers-disclosure");
+    for (const text of [
+      "いずれも AI です",
+      "実在の人物ではありません",
+      "経歴や前職はなく",
+      "写真ではなく、実在の人物に似せたものでもありません",
+      "流派の型として抽象化して取り入れたものです",
+      "実在の人物名や媒体名は、書き手の設定にも記事にも使っていません",
+      "None of them is a real person",
+      "not as an imitation of any one person",
+      "No real person and no publication is named",
+    ]) {
+      expect(page).toContain(text);
+    }
+    expect(page).toContain('href="/editorial-policy/#ai-writers"');
+  });
+
+  it("is reachable: from a byline, from the menu, from the policy page, and from the sitemap", () => {
+    expect(AI_WRITERS_PATH).toBe("/writers/");
+    for (const id of WRITER_IDS) {
+      expect(aiWriterProfilePath(AI_WRITERS[id])).toBe(`/writers/#${id}`);
+    }
+    expect(page).toContain("canonicalPath={AI_WRITERS_PATH}");
+    expect(page).toContain('pageKey="writers"');
+    const article = readFileSync("web/src/pages/e/[id].astro", "utf8");
+    expect(article).toContain("href={aiWriterProfilePath(feature.writer)}");
+    const portal = readFileSync("web/src/layouts/Portal.astro", "utf8");
+    expect(portal).toMatch(/\{ href: "\/writers", key: "writers", label: "Writers", /);
+    const policy = readFileSync("web/src/pages/editorial-policy.astro", "utf8");
+    expect(policy).toContain('<a href="/writers/">AI ライター紹介</a>');
+    expect(policy).toContain('<a href="/writers/">The AI writers</a>');
+    expect(policy).not.toContain("AI編集部・主筆");
+    expect(SITEMAP_STATIC_PATHS).toContain("/writers/");
   });
 });

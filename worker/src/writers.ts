@@ -14,9 +14,10 @@
  *   - which writer gets an article is decided here from the entry, never by
  *     the model.
  *
- * The page shows the byline together with an AI badge, and structured data
- * names the site as the author (web/src/lib/ai-writers.ts mirrors the display
- * fields; tests/ai-writers.test.ts keeps the two in step).
+ * The page shows the writer's avatar and name together with an AI badge, and
+ * structured data names the site as the author (web/src/lib/ai-writers.ts
+ * mirrors the display fields; tests/ai-writers.test.ts keeps the two in step).
+ * The role is for the prompt only: the page shows no role beside the name.
  *
  * Cloudflare-type-free and pure.
  */
@@ -42,7 +43,7 @@ export interface Writer {
   id: WriterId;
   nameJa: string;
   nameEn: string;
-  /** Shown in the byline: 「文: {nameJa}（{roleJa}）」. */
+  /** What the writer is for, told to the model. Never shown on the page. */
   roleJa: string;
   roleEn: string;
   /** The tradition of writing this voice follows, in the abstract. */
@@ -143,9 +144,9 @@ export function isWriterId(value: unknown): value is WriterId {
   return typeof value === "string" && Object.hasOwn(WRITERS, value);
 }
 
-/** 「文: 深町レン（AI編集部・主筆）」 */
+/** 「文: 深町レン」: the name alone, as the page shows it. */
 export function writerBylineJa(writer: Writer): string {
-  return `文: ${writer.nameJa}（${writer.roleJa}）`;
+  return `文: ${writer.nameJa}`;
 }
 
 type AssignableEntry = Pick<NormalizedEntry, "category" | "sourceType"> &

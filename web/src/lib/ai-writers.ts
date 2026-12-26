@@ -6,10 +6,11 @@
  * worker/src/writers.ts). A record without a known `writer` is not one, and
  * everything here answers null for it, so older records look as they did.
  *
- * Three things live here:
+ * Four things live here:
  *   - the bylines (a MIRROR of the display fields in worker/src/writers.ts;
  *     the web build must not import worker code, and tests/ai-writers.test.ts
  *     keeps the two in step);
+ *   - the avatars and the profiles of the writers' page (/writers/);
  *   - the display kill switch: AI_WRITERS_DISPLAY and AI_WRITERS_HIDE_IDS,
  *     read from the build environment;
  *   - the source numbers of an article ([1], [2], ...) and the optional
@@ -24,8 +25,6 @@ export interface AiWriterDisplay {
   id: AiWriterId;
   nameJa: string;
   nameEn: string;
-  roleJa: string;
-  roleEn: string;
   /** The look of an illustration made for this writer's articles. */
   illustrationStyleJa: string;
   illustrationStyleEn: string;
@@ -36,8 +35,6 @@ export const AI_WRITERS: Readonly<Record<AiWriterId, AiWriterDisplay>> = {
     id: "fukamachi",
     nameJa: "深町レン",
     nameEn: "Ren Fukamachi",
-    roleJa: "AI編集部・主筆",
-    roleEn: "AI newsroom, lead writer",
     illustrationStyleJa: "版画風",
     illustrationStyleEn: "Woodcut print",
   },
@@ -45,8 +42,6 @@ export const AI_WRITERS: Readonly<Record<AiWriterId, AiWriterDisplay>> = {
     id: "kairo",
     nameJa: "回路ミナ",
     nameEn: "Mina Kairo",
-    roleJa: "AI編集部・技術解説",
-    roleEn: "AI newsroom, technical explainer",
     illustrationStyleJa: "等角図解風",
     illustrationStyleEn: "Isometric diagram",
   },
@@ -54,8 +49,6 @@ export const AI_WRITERS: Readonly<Record<AiWriterId, AiWriterDisplay>> = {
     id: "machida",
     nameJa: "待田ソウ",
     nameEn: "Sou Machida",
-    roleJa: "AI編集部・検証",
-    roleEn: "AI newsroom, verification",
     illustrationStyleJa: "切り絵風",
     illustrationStyleEn: "Paper cutout",
   },
@@ -67,10 +60,144 @@ export function aiWriterById(value: unknown): AiWriterDisplay | null {
     : null;
 }
 
-/** 「文: 深町レン（AI編集部・主筆）」 */
-export function aiWriterBylineJa(writer: AiWriterDisplay): string {
-  return `文: ${writer.nameJa}（${writer.roleJa}）`;
+// ---------------------------------------------------------------------------
+// Avatars and the writers' page.
+// ---------------------------------------------------------------------------
+
+/** The page that introduces the writers; a byline links to its writer there. */
+export const AI_WRITERS_PATH = "/writers/";
+
+export function aiWriterProfilePath(writer: AiWriterDisplay): string {
+  return `${AI_WRITERS_PATH}#${writer.id}`;
 }
+
+const AVATAR_FILES: Readonly<Record<AiWriterId, string>> = {
+  fukamachi: "fukamachi-ren",
+  kairo: "kairo-mina",
+  machida: "machida-sou",
+};
+
+/** Files under web/public/avatars/: the whole picture, and the face alone. */
+export type AiWriterAvatarSize = 320 | 96;
+
+export interface AiWriterAvatar {
+  src: string;
+  /** Pixel size of the square file. */
+  size: AiWriterAvatarSize;
+  altJa: string;
+  altEn: string;
+}
+
+/**
+ * The avatar of a writer: an illustration, not a photograph and not a
+ * likeness of anyone. The alt text says so, so the picture is never read as
+ * a portrait of a person where the AI badge is out of sight.
+ */
+export function aiWriterAvatar(writer: AiWriterDisplay, size: AiWriterAvatarSize): AiWriterAvatar {
+  return {
+    src: `/avatars/${AVATAR_FILES[writer.id]}-${size}.webp`,
+    size,
+    altJa: `AIライター「${writer.nameJa}」のアバター（${writer.illustrationStyleJa}のイラスト）`,
+    altEn: `Avatar of the AI writer ${writer.nameEn} (${writer.illustrationStyleEn.toLowerCase()} illustration)`,
+  };
+}
+
+/**
+ * What the writers' page says about one writer. A profile is a way of reading
+ * and a voice, as in worker/src/writers.ts: no career, no former employer, no
+ * first-hand experience, and no real author or publication by name.
+ */
+export interface AiWriterProfile {
+  /** One line under the name. */
+  leadJa: string;
+  leadEn: string;
+  /** 得意ジャンル: the kinds of article this writer is given. */
+  genresJa: readonly string[];
+  genresEn: readonly string[];
+  /** 特徴: how the writer reads the material. */
+  traitsJa: string;
+  traitsEn: string;
+  /** 文体 */
+  styleJa: string;
+  styleEn: string;
+  /** よく書くテーマ */
+  themesJa: readonly string[];
+  themesEn: readonly string[];
+  /** The tradition of writing the voice follows, in the abstract. */
+  schoolJa: string;
+  schoolEn: string;
+}
+
+export const AI_WRITER_PROFILES: Readonly<Record<AiWriterId, AiWriterProfile>> = {
+  fukamachi: {
+    leadJa: "出来事を、それまでの経緯の中に置いて読む書き手です。",
+    leadEn: "Reads an event as part of the story that led up to it.",
+    genresJa: ["業界の動き", "企業の発表", "提携・資金調達", "製品や方針の転換"],
+    genresEn: ["Industry moves", "Company announcements", "Partnerships and funding", "Changes of product or policy"],
+    traitsJa:
+      "一つの発表を単独では扱いません。当サイトの過去記事と並べ、何が新しく、何が以前からの続きなのかを見分けます。複数の材料が同じことを言っているのか、食い違っているのかを確かめながら進めます。",
+    traitsEn:
+      "Never treats an announcement on its own. It is set beside this site's earlier articles to tell what is new from what continues, checking whether the sources agree or diverge along the way.",
+    styleJa: "常体（だ・である）。落ち着いた、中くらいの長さの文で、結論を急ぎません。",
+    styleEn: "Plain form in Japanese, in calm sentences of medium length. In no hurry to conclude.",
+    themesJa: [
+      "新しい発表は、これまでの流れのどこに位置するのか",
+      "何が転換で、何が続きなのか",
+      "材料どうしは同じことを言っているか",
+    ],
+    themesEn: [
+      "Where a new announcement sits in the story so far",
+      "What is a turn and what is a continuation",
+      "Whether the sources say the same thing",
+    ],
+    schoolJa: "年代記や通史の書き方に連なる型",
+    schoolEn: "The tradition of chronicles and narrative history",
+  },
+  kairo: {
+    leadJa: "仕組みを部品と手順に分けて説明する書き手です。",
+    leadEn: "Explains how something works by taking it apart into parts and steps.",
+    genresJa: ["開発ツールのリリース", "変更履歴", "コーディング支援 AI", "ローカル LLM", "MCP・エージェント"],
+    genresEn: ["Developer tool releases", "Changelogs", "AI coding assistants", "Local LLMs", "MCP and agents"],
+    traitsJa:
+      "「何が入力で、何が起き、何が出てくるか」の順に分けて説明します。開発者が次に確かめるとよい点を、元記事から言える範囲で示します。手順やコマンドを新しく作ることはしません。",
+    traitsEn:
+      "Explains in the order of what goes in, what happens and what comes out, and points to what a developer could check next, as far as the source supports it. It never invents steps or commands.",
+    styleJa: "です・ます体。短めの文を重ね、用語は初めて出るところで意味を添えます。",
+    styleEn: "Polite form in Japanese, in short sentences. A term is explained where it first appears.",
+    themesJa: [
+      "新しい機能はどういう仕組みで動くのか",
+      "今回の変更で、使う側は何を確かめればよいか",
+      "用語が指しているものは何か",
+    ],
+    themesEn: ["How a new feature works", "What a change asks its users to check", "What a term refers to"],
+    schoolJa: "技術解説書や手引きの書き方に連なる型",
+    schoolEn: "The tradition of technical manuals and guides",
+  },
+  machida: {
+    leadJa: "主張とその根拠を分けて読む書き手です。",
+    leadEn: "Reads a claim apart from the evidence given for it.",
+    genresJa: ["研究・論文", "ベンチマークと評価", "セキュリティ・脆弱性", "AI の安全性", "法務・プライバシー"],
+    genresEn: ["Research and papers", "Benchmarks and evaluation", "Security and vulnerabilities", "AI safety", "Legal and privacy"],
+    traitsJa:
+      "数字や評価が出てきたら、誰が、どの条件で示したものかを先に確かめます。元記事が示していないこと、材料どうしの食い違い、まだ確かめられていないことを、読者に見える形で書きます。否定のための否定はしません。",
+    traitsEn:
+      "When a figure or a rating appears, it first asks who reported it and under what conditions. What the source does not show, where sources disagree and what is still unconfirmed are written where the reader can see them. It does not doubt for the sake of doubting.",
+    styleJa: "常体（だ・である）。短い文で、疑問は「何が示されれば解消するか」とあわせて書きます。",
+    styleEn: "Plain form in Japanese, in short sentences. A doubt comes with what would settle it.",
+    themesJa: [
+      "その数字は誰が、どの条件で測ったものか",
+      "まだ確かめられていないことは何か",
+      "何が示されれば疑問は解消するのか",
+    ],
+    themesEn: [
+      "Who measured a figure, and under what conditions",
+      "What is still unconfirmed",
+      "What would settle an open question",
+    ],
+    schoolJa: "懐疑的な検証や校閲の書き方に連なる型",
+    schoolEn: "The tradition of sceptical review and copy-checking",
+  },
+};
 
 // ---------------------------------------------------------------------------
 // Display kill switch.

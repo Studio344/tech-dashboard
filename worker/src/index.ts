@@ -598,6 +598,19 @@ async function verifyRepositoryPublisherContract(
   return assertPublisherContractContent(contractFile.content);
 }
 
+// Raw baseline reads get a longer transient retry window than other GitHub
+// calls. ghFetch's default (3 attempts over ~2.25s of backoff) was not
+// enough for raw.githubusercontent.com `503 Backend.max_conn` bursts: the
+// Publisher failed on data/archive/2026-07.json (2026-12-25 run
+// 51727411793), data/archive/2024-06.json (2026-12-26 run 51947957011) and
+// data/index.json (2026-12-26 run 51952110965), then succeeded on the next
+// run each time. Five attempts over 32s of backoff ride out such a burst
+// inside the same run; a 503 that persists through every attempt is still
+// returned to the caller below and thrown as before, and 404 still means
+// "absent" without retrying. Only this idempotent GET gets the longer
+// window; writes keep the default.
+export const GH_RAW_RETRY_DELAYS_MS = [2_000, 5_000, 10_000, 15_000] as const;
+
 // Read a file from raw.githubusercontent.com (public repo, no auth, no
 // redirect). Baseline reads pass an immutable commit SHA so the CDN cannot
 // return an older branch snapshot while the final commit adopts a newer parent.
@@ -606,6 +619,7 @@ export async function ghGetFileRaw(
   env: GithubRepositoryEnv,
   path: string,
   ref: string,
+  options: GhFetchOptions = {},
 ): Promise<{ content: string } | null> {
   const url = `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/${ref}/${path}`;
   const res = await ghFetch(
@@ -617,6 +631,15 @@ export async function ghGetFileRaw(
       },
     },
     `gh raw ${path}`,
+    {
+      ...options,
+      retries: options.retries ?? GH_RAW_RETRY_DELAYS_MS.length,
+      backoffMs:
+        options.backoffMs ??
+        ((attempt) =>
+          GH_RAW_RETRY_DELAYS_MS[attempt - 1] ??
+          GH_RAW_RETRY_DELAYS_MS[GH_RAW_RETRY_DELAYS_MS.length - 1]),
+    },
   );
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`gh raw ${path} ${res.status}: ${await res.text()}`);

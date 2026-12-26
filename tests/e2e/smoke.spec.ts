@@ -9957,7 +9957,10 @@ test.describe("TECH Dashboard smoke", () => {
     // Exclude default-muted (hidden) category lanes: spacing is only
     // measurable on cards the reader can actually see.
     // Hybrid home timeline (HybridCard): one column on a phone, each card is
-    // media / text / foot. Gaps come from the foot padding.
+    // media (picture row + title) / text / foot. Gaps come from the card margin.
+    // 2026-12-26 (picture-led phone card): the text row holds the pending
+    // badge only; a summarized card has no text row on a phone. Which of the
+    // two the first card is depends on the day's data, so both are stated.
     const cards = page.locator('article.card.hd-card:not([data-catvis="muted"])');
     await expect(cards.first()).toBeVisible();
     expect(await cards.count(), "mobile timeline provides cards for spacing checks").toBeGreaterThanOrEqual(2);
@@ -9968,8 +9971,10 @@ test.describe("TECH Dashboard smoke", () => {
         return { x: box.x, y: box.y, width: box.width, height: box.height };
       };
       return nodes.slice(0, 2).map((node) => ({
+        state: node.getAttribute("data-summary-state"),
         panel: rect(node),
         media: rect(node.querySelector(".hd-media")),
+        title: rect(node.querySelector(".hd-t")),
         text: rect(node.querySelector(".hd-text")),
         foot: rect(node.querySelector(".hd-foot b")),
       }));
@@ -9979,9 +9984,18 @@ test.describe("TECH Dashboard smoke", () => {
     expect(firstCard!.panel, "first mobile timeline card has a visible box").not.toBeNull();
     expect(secondCard!.panel, "second mobile timeline card has a visible box").not.toBeNull();
     expect(firstCard!.media, "mobile card media has a box").not.toBeNull();
-    expect(firstCard!.text, "mobile card text has a box").not.toBeNull();
     expect(firstCard!.media!.width, "mobile card media spans the card").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
-    expect(firstCard!.text!.width, "mobile card text keeps the full card width").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
+    expect(firstCard!.title, "mobile card title has a box").not.toBeNull();
+    expect(firstCard!.title!.width, "mobile card title keeps the full card width").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
+    for (const [index, card] of [firstCard!, secondCard!].entries()) {
+      if (card.state === "ready") {
+        expect(card.text, `mobile card ${index + 1} is summarized and shows no summary row`).toBeNull();
+      } else {
+        expect(card.text, `mobile card ${index + 1} is pending and keeps its state row`).not.toBeNull();
+        expect(card.text!.width, `mobile card ${index + 1} state row keeps the full card width`)
+          .toBeGreaterThanOrEqual(card.panel!.width - 1);
+      }
+    }
     expect(firstCard!.foot!.y, "source line sits below the media").toBeGreaterThanOrEqual(firstCard!.media!.y + firstCard!.media!.height);
     expect(
       secondCard!.media!.y - (firstCard!.foot!.y + firstCard!.foot!.height),

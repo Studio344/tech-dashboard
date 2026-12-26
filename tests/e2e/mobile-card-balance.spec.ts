@@ -238,6 +238,9 @@ test("mobile card title band is opaque enough and has no empty strip", async ({ 
       const card = node.getBoundingClientRect();
       return {
         id: node.getAttribute("data-entry-id"),
+        kind: node.getAttribute("data-card-kind"),
+        pictureRow: band.getBoundingClientRect().top - media.top,
+        cardWidth: card.width,
         bandBackground: style.backgroundColor,
         bandHeight: band.getBoundingClientRect().height,
         // The bottom inset is a transparent border (hybrid.css), the top one padding.
@@ -253,11 +256,25 @@ test("mobile card title band is opaque enough and has no empty strip", async ({ 
   );
   expect(measured.length).toBeGreaterThan(0);
   for (const card of measured) {
-    expect(alphaOf(card.bandBackground), `${card.id} band alpha`).toBeGreaterThanOrEqual(0.8);
+    // 2026-12-26: the title sits on the opaque card surface under the picture
+    // (was a 0.86 plate over it), so the floor is the full alpha.
+    expect(alphaOf(card.bandBackground), `${card.id} band alpha`).toBe(1);
     // Band = title lines + its padding; a few px of line-box slack, no spare line.
     expect(card.bandHeight - card.textHeight - card.padding, `${card.id} empty strip`).toBeLessThan(10);
-    // Picture-led: the media is at least 208px and outweighs the rows under it.
-    expect(card.mediaHeight, `${card.id} media height`).toBeGreaterThanOrEqual(208);
+    if (card.kind === "photo") {
+      // Picture-led: the media is at least 208px, and the picture row alone
+      // (16:9 of the card width, no title on it) is taller than the 131-154px
+      // the title band left visible of the 222px media before.
+      expect(card.mediaHeight, `${card.id} media height`).toBeGreaterThanOrEqual(208);
+      expect(Math.abs(card.pictureRow - card.cardWidth * 0.5625), `${card.id} picture row is 16:9`)
+        .toBeLessThanOrEqual(1);
+      expect(card.pictureRow, `${card.id} picture row height`).toBeGreaterThanOrEqual(190);
+    } else {
+      // A cover has no picture: a colour strip (26% of the card width), not a
+      // picture-sized block of decoration.
+      expect(Math.abs(card.pictureRow - card.cardWidth * 0.26), `${card.id} cover strip height`)
+        .toBeLessThanOrEqual(1);
+    }
     expect(card.mediaHeight, `${card.id} media vs text rows`).toBeGreaterThan(card.belowMedia * 1.5);
   }
 });
@@ -297,3 +314,320 @@ test("mobile pending card keeps a 44px share target beside a compact source row"
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
 });
+
+// ---------------------------------------------------------------------------
+// 2026-12-26 phone feedback (site owner, on a phone): "the top page reads as
+// all text; the card summary may not be needed, or put the title and summary
+// inside the picture". Adopted: the picture-led card. On the one-column phone
+// list the picture is a 16:9 row of its own, the title sits under it on the
+// card surface and the summary is not displayed. The stylesheet half of the
+// contract is in tests/mobile-card-picture-led.test.ts.
+//
+// Data premises, stated where they matter: which cards have a picture, which
+// are still waiting for a summary and how long titles are all depend on the
+// day's data, so every rule is asserted per card kind and state, and the edge
+// cases (long title, failed picture) are forced on a real card.
+
+type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number };
+
+function relativeLuminance(color: string): number {
+  const [red, green, blue] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
+  const channel = (value: number): number => {
+    const unit = value / 255;
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const [light, dark] = [relativeLuminance(foreground), relativeLuminance(background)]
+    .sort((a, b) => b - a) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+async function measureCards(page: Page) {
+  return page.locator(VISIBLE_CARD).evaluateAll((nodes) => nodes
+    .filter((node) => node.getClientRects().length > 0)
+    .map((node) => {
+      const box = (element: Element | null): Box | null => {
+        if (!element || element.getClientRects().length === 0) return null;
+        const rect = element.getBoundingClientRect();
+        return {
+          left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height,
+        };
+      };
+      const title = node.querySelector<HTMLElement>(".hd-t")!;
+      const titleStyle = getComputedStyle(title);
+      const kind = node.getAttribute("data-card-kind");
+      const picture = kind === "photo"
+        ? node.querySelector(node.classList.contains("is-img-failed") ? ".hd-fallback" : ".hd-media img")
+        : null;
+      return {
+        id: node.getAttribute("data-entry-id"),
+        kind,
+        state: node.getAttribute("data-summary-state"),
+        card: box(node)!,
+        media: box(node.querySelector(".hd-media"))!,
+        picture: box(picture),
+        kicker: box(node.querySelector(".hd-kicker"))!,
+        title: box(title)!,
+        text: box(node.querySelector(".hd-text")),
+        foot: box(node.querySelector(".hd-foot"))!,
+        share: box(node.querySelector(".hd-foot .article-share")),
+        badge: box(node.querySelector(".summary-pending-badge")),
+        shownSummaries: [...node.querySelectorAll(".hd-sum:not(.hd-sum-pending)")]
+          .filter((element) => element.getClientRects().length > 0).length,
+        titleColor: titleStyle.color,
+        titleBackground: titleStyle.backgroundColor,
+        titleBackdrop: titleStyle.backdropFilter,
+        titleShadow: titleStyle.textShadow,
+        titleHidden: title.scrollHeight - title.clientHeight,
+        titleInset: parseFloat(titleStyle.paddingLeft),
+        cardBackground: getComputedStyle(node).backgroundColor,
+        cardGap: parseFloat(getComputedStyle(node).marginBottom),
+        links: node.querySelectorAll("a[href]").length,
+      };
+    }));
+}
+
+const spread = (values: number[]): number => (values.length === 0 ? 0 : Math.max(...values) - Math.min(...values));
+const clamp = (min: number, value: number, max: number): number => Math.min(max, Math.max(min, value));
+/** hybrid.css: picture row `clamp(160px, 56.25cqi, 300px)`, cover strip `clamp(84px, 26cqi, 120px)`. */
+const pictureRowFor = (cardWidth: number): number => clamp(160, cardWidth * 0.5625, 300);
+const coverStripFor = (cardWidth: number): number => clamp(84, cardWidth * 0.26, 120);
+
+async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  expect(
+    await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+      <= window.innerWidth),
+    "no horizontal scroll",
+  ).toBe(true);
+}
+
+for (const { width, height, path } of [
+  { width: 390, height: 844, path: "/" },
+  { width: 390, height: 844, path: "/en/" },
+  { width: 390, height: 844, path: "/page/2/" },
+  { width: 320, height: 568, path: "/" },
+  { width: 320, height: 568, path: "/en/" },
+]) {
+  test(`phone card is picture-led with the title under the picture at ${width}px on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await expect(page.locator(VISIBLE_CARD).first()).toBeVisible();
+    const cards = await measureCards(page);
+    expect(cards.length, "the list has cards to measure").toBeGreaterThan(0);
+
+    for (const card of cards) {
+      const label = `${card.id} (${card.kind}, ${card.state})`;
+      // Picture row, then the title: the title starts where the picture ends.
+      if (card.kind === "photo") {
+        expect(card.picture, `${label} picture is rendered`).not.toBeNull();
+        expect(Math.abs(card.picture!.top - card.media.top), `${label} picture starts the card`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.picture!.width - card.card.width), `${label} picture spans the card`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.picture!.height - pictureRowFor(card.card.width)), `${label} picture is 16:9`)
+          .toBeLessThanOrEqual(1);
+        expect(Math.abs(card.title.top - card.picture!.bottom), `${label} title starts under the picture`)
+          .toBeLessThanOrEqual(0.5);
+      } else {
+        expect(Math.abs(card.title.top - card.media.top - coverStripFor(card.card.width)), `${label} cover strip height`)
+          .toBeLessThanOrEqual(1);
+      }
+      // Only the chips are printed on the picture row.
+      expect(card.kicker.top, `${label} chips sit on the picture row`).toBeGreaterThanOrEqual(card.media.top);
+      expect(card.kicker.bottom, `${label} chips end above the title`).toBeLessThanOrEqual(card.title.top);
+      expect(card.kicker.left, `${label} chips inside the card`).toBeGreaterThanOrEqual(card.card.left);
+      expect(card.kicker.right, `${label} chips inside the card`).toBeLessThanOrEqual(card.card.right + 0.5);
+      // The title is on the opaque card surface: its contrast is the same
+      // whatever the picture is (AAA, 7:1; the tokens give about 13:1).
+      expect(card.titleBackground, `${label} title surface is the card surface`).toBe(card.cardBackground);
+      expect(alphaOf(card.titleBackground), `${label} title surface is opaque`).toBe(1);
+      expect(card.titleBackdrop, `${label} no blur plate`).toBe("none");
+      expect(card.titleShadow, `${label} no text shadow`).toBe("none");
+      expect(contrastRatio(card.titleColor, card.titleBackground), `${label} title contrast`).toBeGreaterThanOrEqual(7);
+      // Full title, inside the card.
+      expect(card.titleHidden, `${label} title is not clipped`).toBeLessThanOrEqual(1);
+      expect(card.title.left, `${label} title inside the card`).toBeGreaterThanOrEqual(card.card.left - 0.5);
+      expect(card.title.right, `${label} title inside the card`).toBeLessThanOrEqual(card.card.right + 0.5);
+      expect(card.title.bottom, `${label} title ends inside the media block`).toBeLessThanOrEqual(card.media.bottom + 0.5);
+      // Summary: not displayed once it exists; the pending state stays visible.
+      if (card.state === "ready") {
+        expect(card.text, `${label} has no summary row`).toBeNull();
+        expect(card.shownSummaries, `${label} shows no summary text`).toBe(0);
+        expect(Math.abs(card.foot.top - card.media.bottom), `${label} source row follows the title`).toBeLessThanOrEqual(0.5);
+      } else {
+        expect(card.badge, `${label} keeps its pending badge`).not.toBeNull();
+        expect(card.badge!.top, `${label} pending badge is under the title`).toBeGreaterThanOrEqual(card.media.bottom - 0.5);
+      }
+      expect(card.foot.bottom, `${label} source row is on the card`).toBeLessThanOrEqual(card.card.bottom + 0.5);
+      // One link per card (the title); the share control is its own 44px target.
+      expect(card.links, `${label} has one link`).toBe(1);
+      if (card.share) {
+        expect(card.share.width, `${label} share width`).toBeGreaterThanOrEqual(44);
+        expect(card.share.height, `${label} share height`).toBeGreaterThanOrEqual(44);
+        expect(card.share.right, `${label} share inside the card`).toBeLessThanOrEqual(card.card.right + 0.5);
+      }
+    }
+
+    // Repeated parts have one size.
+    expect(spread(cards.map((card) => card.card.width)), "card widths").toBeLessThanOrEqual(0.5);
+    expect(spread(cards.filter((card) => card.picture).map((card) => card.picture!.height)), "picture heights")
+      .toBeLessThanOrEqual(0.5);
+    expect(
+      spread(cards.filter((card) => card.kind === "cover").map((card) => card.title.top - card.media.top)),
+      "cover strip heights",
+    ).toBeLessThanOrEqual(0.5);
+    expect(spread(cards.map((card) => card.titleInset)), "title insets").toBe(0);
+    expect(spread(cards.map((card) => card.cardGap)), "gaps under cards").toBe(0);
+    expect(cards[0]!.cardGap, "gap under a card").toBeGreaterThanOrEqual(16);
+    expect(spread(cards.filter((card) => card.share).map((card) => card.share!.height)), "share target heights")
+      .toBeLessThanOrEqual(0.5);
+    await expectNoSidewaysScroll(page);
+  });
+}
+
+test("phone card opens from the picture, the title and the source row; share stays its own control", async ({ page }) => {
+  await openHome(page);
+  const card = page.locator(VISIBLE_CARD).first();
+  const hits = await card.evaluate((node) => {
+    node.scrollIntoView({ block: "center", behavior: "instant" });
+    const link = node.querySelector<HTMLAnchorElement>(".hd-t a")!;
+    const media = node.querySelector(".hd-media")!.getBoundingClientRect();
+    const title = node.querySelector(".hd-t")!.getBoundingClientRect();
+    const centre = (selector: string): [number, number] => {
+      const rect = node.querySelector(selector)!.getBoundingClientRect();
+      return [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    };
+    const hit = ([x, y]: [number, number]) => {
+      const element = document.elementFromPoint(x, y);
+      return { link: element?.closest("a") === link, share: Boolean(element?.closest(".article-share")) };
+    };
+    const focusable = [...node.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")]
+      .filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0)
+      .map((element) => (element === link ? "title" : element.matches(".article-share") ? "share" : element.tagName));
+    return {
+      // Middle of the picture row (below the chips, above the title).
+      picture: hit([media.left + media.width / 2, (media.top + title.top) / 2]),
+      title: hit(centre(".hd-t")),
+      source: hit(centre(".hd-foot b")),
+      time: hit(centre(".hd-foot time")),
+      share: node.querySelector(".hd-foot .article-share")?.getClientRects().length
+        ? hit(centre(".hd-foot .article-share"))
+        : null,
+      focusable,
+      nestedLinks: node.querySelectorAll("a a").length,
+      imageAlts: [...node.querySelectorAll<HTMLImageElement>(".hd-media img")].map((image) => image.alt),
+      labels: [node, link].map((element) => element.getAttribute("aria-label") ?? element.getAttribute("title")),
+      // The link's rendered text: the title, in one language.
+      linkText: link.innerText.trim(),
+      titleSpans: [...link.querySelectorAll(":scope > span")]
+        .filter((element) => element.getClientRects().length > 0).length,
+    };
+  });
+  for (const part of ["picture", "title", "source", "time"] as const) {
+    expect(hits[part].link, `a tap on the ${part} opens the article`).toBe(true);
+  }
+  if (hits.share) {
+    expect(hits.share.share, "a tap on the share control reaches the control").toBe(true);
+    expect(hits.share.link, "the share control is not covered by the card link").toBe(false);
+  }
+  // One keyboard stop for the article (the title link), then the share control.
+  expect(hits.focusable.filter((name) => name === "title")).toHaveLength(1);
+  expect(hits.focusable.filter((name) => name !== "title" && name !== "share")).toEqual([]);
+  expect(hits.nestedLinks).toBe(0);
+  // The title is announced once: decorative picture, no label repeating it.
+  for (const alt of hits.imageAlts) expect(alt).toBe("");
+  expect(hits.labels).toEqual([null, null]);
+  expect(hits.titleSpans, "one language of the title is rendered").toBe(1);
+  expect(hits.linkText.length).toBeGreaterThan(0);
+
+  // Keyboard: focus lands on the title link and the ring is drawn round the card.
+  const titleLink = card.locator(".hd-t a");
+  await titleLink.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(titleLink).toBeFocused();
+  const outline = await card.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(outline.style).toBe("solid");
+  expect(outline.width).toBeGreaterThanOrEqual(2);
+
+  // A real tap on the picture follows the title link.
+  const internal = page.locator(`${VISIBLE_CARD}[data-detail-destination="internal"]`).first();
+  test.skip((await internal.count()) === 0, "premise: the first page has a card that opens an article page");
+  const href = await internal.locator(".hd-t a").getAttribute("href");
+  const point = await internal.evaluate((node) => {
+    node.scrollIntoView({ block: "center", behavior: "instant" });
+    const media = node.querySelector(".hd-media")!.getBoundingClientRect();
+    const title = node.querySelector(".hd-t")!.getBoundingClientRect();
+    return { x: media.left + media.width / 2, y: (media.top + title.top) / 2 };
+  });
+  await Promise.all([
+    page.waitForURL((url) => url.pathname === new URL(href!, url).pathname),
+    page.mouse.click(point.x, point.y),
+  ]);
+});
+
+test("phone card holds a very long title and a failed picture without breaking", async ({ page }) => {
+  await openHome(page);
+  const photo = page.locator(`${VISIBLE_CARD}[data-card-kind="photo"]`).first();
+  test.skip((await photo.count()) === 0, "premise: the first page has a card with a picture");
+  const id = await photo.getAttribute("data-entry-id");
+  const before = (await measureCards(page)).find((card) => card.id === id)!;
+
+  await photo.evaluate((node) => {
+    // Forced: a title far longer than any real one, in both languages.
+    for (const span of node.querySelectorAll<HTMLElement>(".hd-t a > span")) {
+      span.textContent = "とても長いタイトルが何行にも折り返す場合の確認 LongUnbrokenTokenWithoutSpaces ".repeat(6);
+    }
+    // Forced: the publisher picture fails to load.
+    node.querySelector(".hd-media img")!.dispatchEvent(new Event("error"));
+  });
+  await expect(photo).toHaveClass(/is-img-failed/);
+  const after = (await measureCards(page)).find((card) => card.id === id)!;
+  // The fallback takes the picture's box; the title grows under it.
+  expect(after.picture, "fallback is rendered in the picture row").not.toBeNull();
+  expect(Math.abs(after.picture!.height - before.picture!.height), "picture row keeps its height").toBeLessThanOrEqual(0.5);
+  expect(Math.abs(after.title.top - after.picture!.bottom), "title still starts under the picture row").toBeLessThanOrEqual(0.5);
+  expect(after.title.height, "title grows with its lines").toBeGreaterThan(before.title.height + 60);
+  expect(after.titleHidden, "long title is not clipped").toBeLessThanOrEqual(1);
+  expect(after.title.right, "long title stays inside the card").toBeLessThanOrEqual(after.card.right + 0.5);
+  expect(after.foot.bottom, "source row stays on the card").toBeLessThanOrEqual(after.card.bottom + 0.5);
+  expect(after.foot.top, "source row stays under the title").toBeGreaterThanOrEqual(after.title.bottom - 0.5);
+  expect(contrastRatio(after.titleColor, after.titleBackground), "title contrast over the fallback").toBeGreaterThanOrEqual(7);
+  await expectNoSidewaysScroll(page);
+});
+
+// The picture-led layout is the one-column phone card only. From the widths
+// where cards share a row, the card is unchanged: title band over the media,
+// summary under it.
+for (const viewport of [
+  { width: 720, height: 1024 },
+  { width: 721, height: 1024 },
+  { width: 1440, height: 900 },
+]) {
+  test(`multi-column card keeps the title band over the media and its summary at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator(VISIBLE_CARD).first()).toBeVisible();
+    const columns = await page.locator(".hd-grid").first().evaluate((node) =>
+      getComputedStyle(node).gridTemplateColumns.split(" ").length);
+    expect(columns, "premise: cards share a row at this width").toBeGreaterThan(1);
+    const cards = await measureCards(page);
+    expect(cards.length, "the list has cards to measure").toBeGreaterThan(0);
+    for (const card of cards) {
+      const label = `${viewport.width}px ${card.id}`;
+      expect(Math.abs(card.title.bottom - card.media.bottom), `${label} title band is flush with the media bottom`)
+        .toBeLessThanOrEqual(0.5);
+      if (card.picture) {
+        expect(Math.abs(card.picture.height - card.media.height), `${label} picture fills the media`).toBeLessThanOrEqual(0.5);
+      }
+      expect(alphaOf(card.titleBackground), `${label} title band plate`).toBeCloseTo(0.86, 2);
+      expect(card.text, `${label} keeps its text row`).not.toBeNull();
+      if (card.state === "ready") expect(card.shownSummaries, `${label} shows its summary`).toBe(1);
+    }
+    await expectNoSidewaysScroll(page);
+  });
+}

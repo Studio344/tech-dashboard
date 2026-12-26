@@ -359,7 +359,7 @@ custom domain `techdb.studio344.net` は新プロジェクトに移行済みで�
 
 - **hreflang**: canonicalを持ち`noindex` propの無いページは、日本語版・英語版とも同じ`ja` / `en` / `x-default` (日本語版) の3本を出力する。
 - **canonical**: それぞれ自分自身のURLを指す。
-- **robots**: 元の静的ページの値をそのまま引き継ぐ。`noindex`の記事詳細は英語版も`noindex`で、解除は`web/src/lib/detail-index-policy.ts`の1か所で両言語に効く。
+- **robots**: 元の静的ページの値をそのまま引き継ぐ。`noindex`の記事詳細は英語版も`noindex`で、解除は`web/src/lib/detail-index-policy.ts`の`DETAIL_INDEX_MODE`1か所で両言語に効く (`none` / `editorial` / `bodied`。条件と手順は[docs/10-noindex-adsense-readiness.md](docs/10-noindex-adsense-readiness.md))。
 - **sitemap**: 日本語版だけを収録する。英語版はhreflangから発見される。
 - **互換**: 以前の`?lang=en`付きURLは引き続き英語で開き、browserのaddress barは`/en/`へ置き換わる。Home・記事詳細ではPages Functionが従来どおり英語headを返し、canonicalは`/en/`側を指す。
 - **`/en/`に無いもの**: feed、画像、JSON、低頻度tagのrecovery pageは英語版を持たず、元のURLへ302で移動する。必須markerを置換できないページは500 (`no-store`) でfail-closedにする。
@@ -702,7 +702,7 @@ tech-dashboard/
 │  │  ├─ lib/source-meta.ts  # web 自己完結用の sources メタ複製 (R-005)
 │  │  ├─ lib/site.ts         # canonical URL 単一情報源 (R-004)
 │  │  ├─ lib/detail-addressability.ts # JSON-free な live/hot/warm detail route policy (到達可能性)
-│  │  ├─ lib/detail-indexability.ts   # sitemap 収録 + robots meta を決める索引可能性 policy (現在は DETAIL_PAGES_INDEXABLE=false で全件 noindex)
+│  │  ├─ lib/detail-indexability.ts   # sitemap 収録 + robots meta を決める索引可能性 policy (現在は DETAIL_INDEX_MODE="none" で全件 noindex。実測は npm run index:readiness)
 │  │  ├─ lib/body-quality.ts          # JSON-free な「実本文か filler か」述語 (bodies.ts / e2e が共有)
 │  │  ├─ lib/sitemap.ts      # indexable route 列挙 + 50,000 URL / 50 MB fail-closed serializer
 │  │  ├─ styles/portal.css   # 全 CSS (モバイル最適化済み)

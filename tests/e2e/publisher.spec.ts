@@ -115,7 +115,11 @@ function collectRuntimeErrors(page: Page): string[] {
     // data-dependent class of console noise must not fail the smoke check.
     // Everything else (script errors, real 4xx/5xx) still does.
     if (text.includes("ERR_BLOCKED_BY_RESPONSE")) return;
-    errors.push(`console: ${text}`);
+    // Chromium's "Failed to load resource" text does not say which resource.
+    // Its location does, and that is what tells a missing build output
+    // (/pagefind/pagefind.js while web/dist is being rebuilt) from a page bug.
+    const source = message.location().url;
+    errors.push(source ? `console: ${text} (${source})` : `console: ${text}`);
   });
   return errors;
 }

@@ -25,6 +25,8 @@ AI 関連アップデート (Copilot / Claude / Codex / Gemini / Editor / Cline 
 
 本文 Queue の `health.bodyBacklog` は本文待ちの件数、`health.bodyBudgetEvictedIds` は保存容量の上限により**run をまたいで生成対象から除外中**の ID 集合です（今回 prune した件数ではありません）。Status は両方を区別して表示します。`/metrics.json.bodyQueueBudgetExcludedCount` は未記録なら `null`、空集合なら `0`、除外中なら重複を除いた件数です。除外がある間、`/metrics.json.bodyQueueDrainEstimateHours` は `null` とし、Status でも全件が処理されるかのような有限 ETA を出しません。Publisher が保存する `health.bodyQueueDrainEstimateHours` は変更しません。
 
+Status と `/metrics.json.bodyQueueDrainEstimateHours` の本文の消化見込みは、新しく本文待ちになる記事を引いた正味の値です（`web/src/lib/queue-health.ts` の `bodyNetDrain`）。Publisher は data を commit した run ごとに `{ at, backlog, merged }` を `health.bodyBacklogTrend` に残し（直近 24 時間、最大 48 件）、サイトは「本文待ちの増減 + 取り込んだ本文数」から 1 時間当たりの流入を出して、1 run の本文上限 (`health.bodyEnqueueCap`) から引きます。標本が 6 時間分に満たない間は `null`（「目安を計算中」）、流入が上限以上のときは `null` と `bodyQueueNotShrinking: true`（「新着が上回り、減っていません」）です。`health.bodyQueueDrainEstimateHours` は本文待ち ÷ 上限のままで、表示には使いません。
+
 ### 手動運用 (年 1 回程度)
 
 | 作業 | コマンド | 期日の気付き方 |
@@ -241,7 +243,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `SUMMARIZE_TIMEOUT_MS` / `BODY_TIMEOUT_MS` | `120000` / `180000` | 1 回の API 呼び出しの上限 |
 | `ENQUEUE_MAX_NEW` | `35` | Publisher 1 run 当たりの要約 Queue 投入上限 (`scripts/run-publisher.ts` で指定) |
 | `KV_LOOKUP_CAP` | `300` | 要約が KV に出来上がっているかを Publisher が 1 run で確認する記事数の上限 (`scripts/run-publisher.ts` で指定)。確認しなかった記事は要約が無いものとして再投入するため、要約待ちの記事数より大きく保つ (下限は R-026) |
-| `ENRICHMENT_ENQUEUE_MAX_TOTAL` | `35` | 要約と本文が共有する 1 run 当たりの生成枠 (`scripts/run-publisher.ts` で指定)。要約 1 件を 1、本文 1 件を 6 と数える (`worker/src/body-queue.ts`) |
+| `ENRICHMENT_ENQUEUE_MAX_TOTAL` | `35`（2026-12-29 23:59:59 JST までは `65`） | 要約と本文が共有する 1 run 当たりの生成枠。要約 1 件を 1、本文 1 件を 6 と数える (`worker/src/body-queue.ts`)。値は `scripts/run-publisher.ts` が run ごとに `enrichmentEnqueueCapAt` (`worker/src/enrichment-cap.ts`) から取る。`65` は本文待ちを消化するための一時的な値で、期限を過ぎた run から自動で `35` に戻る |
 
 安全側の挙動: 安全分類による拒否はサーバー側 fallback (`fallbacks: "default"`) で別モデルが再実行し、最終的な拒否や `max_tokens` 切れは例外として model chain / Queue retry に戻します (途中で切れた本文や JSON を KV に書かない)。課金は Anthropic の API 料金です。要約生成が使ったトークン数は、次の節の方法で確認できます。
 

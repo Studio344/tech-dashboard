@@ -992,14 +992,49 @@ const catColorOf = (slug: string): string =>
     .board .b-summary { display: none; }
     .board .b-src { display: none; }
 
-    .board .b-title {
-      grid-area: title;
-      display: block;
-      white-space: nowrap;
+    .board .b-title { grid-area: title; }
+  }
+
+  /* Phone rows (wider than the 300px side column). A one-line title was cut
+     off mid-word at the right edge with no mark (design audit 2026-12-26:
+     7 of 10 rows at 390px). The rank, the lane and the title now run as one
+     text flow of at most two lines, so a title wraps instead of being cut and
+     a longer one ends in an ellipsis. Giving the title two lines of its own
+     under the lane row made the digest 1267px tall, past the 1150px phone
+     budget; sharing the first line keeps a wrapped row as tall as the old
+     two-row one. The padding sits on the list item because a clamped box
+     shows the top of its hidden third line inside its own bottom padding. */
+  @container digest (min-width: 301px) and (max-width: 560px) {
+    .board > li { position: relative; padding: 7px 10px; }
+    .board .b-row {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
       overflow: hidden;
-      text-overflow: clip; /* hard cut at the right edge, no ellipsis */
-      line-height: 1.4;
-      font-size: 13.5px;
+      overflow-wrap: anywhere;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    /* The whole row stays the link, padding included. */
+    .board .b-row::after { content: ""; position: absolute; inset: 0; }
+    .board .b-row:hover { background: none; }
+    .board .b-num { display: inline; margin-right: 7px; }
+    .board .b-cat {
+      display: inline-block;
+      margin-right: 7px;
+      line-height: 1.3;
+      /* The chip clips its own overflow, so on the baseline it would sit on
+         its bottom edge and push the first line 3px taller than the second. */
+      vertical-align: middle;
+    }
+    .board .b-tags { min-width: 0; vertical-align: middle; }
+    .board .b-tags:has(.t-tag) { margin-right: 7px; }
+    .board .b-title {
+      display: inline;
+      white-space: normal;
+      overflow: visible;
     }
   }
 

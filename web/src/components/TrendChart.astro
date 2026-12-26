@@ -29,6 +29,10 @@ const formatTick = (key: string): string =>
     day: "numeric",
   }).format(new Date(`${key}T00:00:00+09:00`));
 
+// Month/day in JST for the Japanese axis ("12/26"); keys are YYYY-MM-DD.
+const formatTickJa = (key: string): string =>
+  `${Number(key.slice(5, 7))}/${Number(key.slice(8, 10))}`;
+
 const deltaColor =
   wow.deltaPct > 0 ? "#4ade80" : wow.deltaPct < 0 ? "#f87171" : "var(--muted)";
 const deltaSign = wow.deltaPct > 0 ? "▲" : wow.deltaPct < 0 ? "▼" : "—";
@@ -44,20 +48,23 @@ const trendSourceEn = category === "research"
 <section class="trend" style={`--cat-color:${color}`}>
   <div class="trend-head">
     <div class="trend-title">
-      Trend
-      <span class="range-pill">Last {days} days</span>
+      <span><span class="i18n-ja">推移</span><span class="i18n-en" lang="en">Trend</span></span>
+      <span class="range-pill">
+        <span class="i18n-ja">直近{days}日</span>
+        <span class="i18n-en" lang="en">Last {days} days</span>
+      </span>
     </div>
     <div class="trend-kpis">
       <span>
-        This week <span class="v">{wow.thisWeek}</span>
+        <span class="i18n-ja">今週</span><span class="i18n-en" lang="en">This week</span> <span class="v">{wow.thisWeek}</span>
         <span class="delta" style={`color:${deltaColor}`}>
           {deltaSign} {Math.abs(wow.deltaPct)}%
         </span>
       </span>
-      <span>Last week <span class="v">{wow.prevWeek}</span></span>
-      <span>Daily avg <span class="v">{wow.avgPerDay}</span></span>
+      <span><span class="i18n-ja">先週</span><span class="i18n-en" lang="en">Last week</span> <span class="v">{wow.prevWeek}</span></span>
+      <span><span class="i18n-ja">1日平均</span><span class="i18n-en" lang="en">Daily avg</span> <span class="v">{wow.avgPerDay}</span></span>
       {wow.peak && wow.peak.count > 0 && (
-        <span>Peak <span class="v">{wow.peak.count}</span></span>
+        <span><span class="i18n-ja">最大</span><span class="i18n-en" lang="en">Peak</span> <span class="v">{wow.peak.count}</span></span>
       )}
     </div>
   </div>
@@ -81,7 +88,8 @@ const trendSourceEn = category === "research"
     <div class="x-axis">
       {axisTicks.map((t, idx) => (
         <span class:list={[{ today: idx === axisTicks.length - 1 }]}>
-          {formatTick(t.key)}{idx === axisTicks.length - 1 ? " ↑today" : ""}
+          <span class="i18n-ja">{formatTickJa(t.key)}{idx === axisTicks.length - 1 ? " ↑今日" : ""}</span>
+          <span class="i18n-en" lang="en">{formatTick(t.key)}{idx === axisTicks.length - 1 ? " ↑today" : ""}</span>
         </span>
       ))}
     </div>

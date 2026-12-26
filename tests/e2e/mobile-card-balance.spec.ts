@@ -153,6 +153,18 @@ for (const { width, height, path } of [
         for (const span of node.querySelectorAll<HTMLElement>(".rank-title > span")) {
           span.textContent = texts[index]!;
         }
+        // CI run 51930244781: the "重要度 高" chip is taller than the plain
+        // source row and moved it by 0.90625px on a three-line card. Which
+        // cards carry the chip is data too, so the mix is forced: none on
+        // the two-line card, one on the three-line card.
+        const chip = node.querySelector(":scope > .rank-chip");
+        if (index === 1) chip?.remove();
+        if (index === 2 && !chip) {
+          const forcedChip = document.createElement("span");
+          forcedChip.className = "badge importance-badge high rank-chip";
+          forcedChip.textContent = "重要度 高";
+          node.insertBefore(forcedChip, node.querySelector(":scope > .rank-content-link"));
+        }
       });
     });
     const forced = await measure();
@@ -162,6 +174,12 @@ for (const { width, height, path } of [
       .toBeLessThanOrEqual(1);
     expect(Math.abs(forced[1]!.height - 129), "two-line card height").toBeLessThanOrEqual(1);
     expect(Math.abs(forced[2]!.height - 153), "three-line (clamped) card height").toBeLessThanOrEqual(1);
+    // The one-line card is left out: it sits on the two-line floor, so its
+    // spare 24px line is between the summary and the source row.
+    expect(
+      Math.abs(forced[2]!.summaryToMeta - forced[1]!.summaryToMeta),
+      "three-line card with the chip keeps the two-line card's summary-to-meta gap",
+    ).toBeLessThanOrEqual(0.5);
     for (const [index, card] of forced.entries()) {
       expect(card.numeralToTitle, `forced card ${index + 1} numeral is level with the title`).toBeLessThanOrEqual(1);
       expect(Math.abs(card.topToTitle - forced[1]!.topToTitle), `forced card ${index + 1} title offset`)

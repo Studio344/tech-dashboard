@@ -40,7 +40,7 @@ const fixture = {
 };
 
 const {
-  articleBodyState, bodyForEntry, bodyForEntryIn, hasRealBody, BODIES, BODIES_COUNT,
+  articleBodyState, bodyForEntry, bodyForEntryIn, hasRealBody, isWaitingForBody, BODIES, BODIES_COUNT,
 } = await import("../web/src/lib/bodies.ts");
 const bodyForFixture = (entry: Parameters<typeof bodyForEntryIn>[0]) =>
   bodyForEntryIn(entry, fixture.bodies);
@@ -140,6 +140,58 @@ describe("articleBodyState", () => {
     expect(
       articleBodyState(src("missing", { contentSnippet: "" }), null, ["missing"]),
     ).toBe("summary-only");
+  });
+});
+
+describe("articleBodyState: waiting (本文なしの理由を正直に言い分ける)", () => {
+  const facts = {
+    queueEnabled: true,
+    inLiveIndex: true,
+    hasBilingualSummary: true,
+    importance: 2,
+    publishedAt: "2026-12-20T00:00:00.000Z",
+    now: "2026-12-26T00:00:00.000Z",
+    retentionDays: 30,
+    budgetEvictedIds: [] as string[],
+  };
+  const state = (over: Partial<typeof facts> & { evergreen?: boolean } = {}, snippet?: string) =>
+    articleBodyState(src("missing", snippet === undefined ? {} : { contentSnippet: snippet }), null, [], { ...facts, ...over });
+
+  it("生成対象で本文がまだ無い記事は waiting", () => {
+    expect(state()).toBe("waiting");
+    expect(isWaitingForBody(src("missing"), facts)).toBe(true);
+  });
+
+  it("本文があれば ready、投入済みなら queued が先に立つ", () => {
+    const entry = src("real-1");
+    expect(articleBodyState(entry, bodyForFixture(entry), [], facts)).toBe("ready");
+    expect(articleBodyState(src("missing"), null, ["missing"], facts)).toBe("queued");
+  });
+
+  it("Publisher が生成に回さない記事は waiting と言わない", () => {
+    expect(state({ queueEnabled: false }), "本文生成が止まっている").toBe("summary-only");
+    expect(state({ inLiveIndex: false }), "月別アーカイブへ移った記事").toBe("summary-only");
+    expect(state({ hasBilingualSummary: false }), "要約が両言語そろっていない").toBe("summary-only");
+    expect(state({}, ""), "出典の抜粋が無い").toBe("summary-only");
+    expect(state({ budgetEvictedIds: ["missing"] }), "容量の都合で外された").toBe("summary-only");
+  });
+
+  it("重要度 1 は保持期間内だけ、重要度 2 以上と evergreen は期間を問わず waiting", () => {
+    expect(state({ importance: 1 })).toBe("waiting");
+    expect(state({ importance: 1, publishedAt: "2026-11-26T00:00:00.000Z" }), "ちょうど 30 日").toBe("waiting");
+    expect(state({ importance: 1, publishedAt: "2026-11-25T23:59:59.000Z" })).toBe("summary-only");
+    expect(state({ importance: 2, publishedAt: "2026-01-01T00:00:00.000Z" })).toBe("waiting");
+    expect(state({ importance: 1, evergreen: true, publishedAt: "2026-01-01T00:00:00.000Z" })).toBe("waiting");
+  });
+
+  it("日付や保持日数が読めなければ約束しない", () => {
+    expect(state({ importance: 1, publishedAt: "" })).toBe("summary-only");
+    expect(state({ importance: 1, now: "not a date" })).toBe("summary-only");
+    expect(state({ importance: 1, retentionDays: 0 })).toBe("summary-only");
+  });
+
+  it("キューの情報を渡さない呼び出しは従来どおり summary-only", () => {
+    expect(articleBodyState(src("missing"), null, [])).toBe("summary-only");
   });
 });
 

@@ -134,9 +134,15 @@ function applyDayVisibility(day: HTMLElement, visible: number, total: number): v
       count.dataset.totalEntries = String(total);
     }
     const storedTotal = count.dataset.totalEntries;
-    count.textContent = visible < total
-      ? `${visible} / ${storedTotal} entries`
-      : `${storedTotal} entries`;
+    const figure = visible < total ? `${visible} / ${storedTotal}` : `${storedTotal}`;
+    // A localized counter keeps its unit in language spans and exposes only
+    // the number for rewriting; a plain counter is rewritten whole.
+    const number = count.querySelector<HTMLElement>("[data-day-count-number]");
+    if (number) {
+      number.textContent = figure;
+    } else {
+      count.textContent = `${figure} entries`;
+    }
   }
 }
 

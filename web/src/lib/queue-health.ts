@@ -87,6 +87,8 @@ export interface QueueDisplayOptions {
   backlog: number | null | undefined;
   drainEstimateHours: number | null | undefined;
   budgetExcludedCount?: number | null;
+  /** The backlog does not shrink (bodyNetDrain); said instead of an estimate. */
+  notShrinking?: boolean;
   runTone: WorkerRunTone;
   runState?: WorkerRunState;
 }
@@ -135,6 +137,72 @@ export function displayableBodyDrainHours(
   return excludedIds === undefined || excludedCount === 0 ? hours : null;
 }
 
+/** The least time the samples must cover before a rate is read from them. */
+const BODY_TREND_MIN_SPAN_MS = 6 * 3_600_000;
+
+interface BodyBacklogSample {
+  atMs: number;
+  backlog: number;
+  merged: number;
+}
+
+function readBodyBacklogTrend(trend: unknown): BodyBacklogSample[] {
+  if (!Array.isArray(trend)) return [];
+  return trend
+    .map((sample: { at?: unknown; backlog?: unknown; merged?: unknown } | null) => ({
+      atMs: typeof sample?.at === "string" ? Date.parse(sample.at) : Number.NaN,
+      backlog: sample?.backlog as number,
+      merged: sample?.merged as number,
+    }))
+    .filter(({ atMs, backlog, merged }) =>
+      Number.isFinite(atMs)
+      && Number.isSafeInteger(backlog) && backlog >= 0
+      && Number.isSafeInteger(merged) && merged >= 0)
+    .sort((a, b) => a.atMs - b.atMs);
+}
+
+/**
+ * How long until every waiting article has a body, with the articles that
+ * newly come to wait taken off what a run can send. The Publisher's own
+ * `bodyQueueDrainEstimateHours` is the backlog over the run's allowance alone,
+ * and showed 98 hours on 2026-12-26 while the real figure was about 160.
+ *
+ * The new arrivals are read from `health.bodyBacklogTrend`: between two
+ * samples the backlog changed by the arrivals minus the bodies merged, so the
+ * arrivals are that change plus the merged bodies. A run goes out every hour
+ * and sends `bodyEnqueueCap` bodies at most.
+ *
+ * `hours` is null while there is nothing to read the arrivals from (the
+ * samples cover less than six hours), and also when the backlog does not
+ * shrink, which `notShrinking` tells apart.
+ */
+export function bodyNetDrain(
+  health:
+    | { bodyBacklog?: number; bodyEnqueueCap?: number; bodyBacklogTrend?: unknown }
+    | null
+    | undefined,
+): { hours: number | null; notShrinking: boolean } {
+  const unknown = { hours: null, notShrinking: false };
+  const backlog = normalizedCount(health?.bodyBacklog);
+  const perRun = normalizedCount(health?.bodyEnqueueCap);
+  if (backlog === null || perRun === null) return unknown;
+  if (backlog === 0) return { hours: 0, notShrinking: false };
+
+  const samples = readBodyBacklogTrend(health?.bodyBacklogTrend);
+  const first = samples[0];
+  const last = samples.at(-1);
+  if (!first || !last || last.atMs - first.atMs < BODY_TREND_MIN_SPAN_MS) return unknown;
+
+  const merged = samples.slice(1).reduce((sum, sample) => sum + sample.merged, 0);
+  const spanHours = (last.atMs - first.atMs) / 3_600_000;
+  // Articles also leave without a body when they pass the retention age. That
+  // can make the figure negative; it then counts as no arrivals, not as help.
+  const arrivalsPerHour = Math.max(0, (last.backlog - first.backlog + merged) / spanHours);
+  const netPerHour = perRun - arrivalsPerHour;
+  if (netPerHour <= 0) return { hours: null, notShrinking: true };
+  return { hours: Math.ceil(backlog / netPerHour), notShrinking: false };
+}
+
 export function bodyBudgetExclusionCopy(count: number): { ja: string; en: string } {
   return {
     ja: `保存容量の上限で ${count} 件は本文生成対象外`,
@@ -181,6 +249,7 @@ export function deriveQueueDisplay({
   backlog: rawBacklog,
   drainEstimateHours,
   budgetExcludedCount: rawBudgetExcludedCount,
+  notShrinking = false,
   runTone,
   runState,
 }: QueueDisplayOptions): QueueDisplay {
@@ -297,8 +366,16 @@ export function deriveQueueDisplay({
     ...common,
     state: "active",
     tone: "warn",
-    labelJa: budgetLimited ? "全件の完了見込みなし" : etaLabel(normalizedCount(drainEstimateHours), "ja"),
-    labelEn: budgetLimited ? "no full-backlog ETA" : etaLabel(normalizedCount(drainEstimateHours), "en"),
+    labelJa: budgetLimited
+      ? "全件の完了見込みなし"
+      : notShrinking
+        ? "新着が上回り、減っていません"
+        : etaLabel(normalizedCount(drainEstimateHours), "ja"),
+    labelEn: budgetLimited
+      ? "no full-backlog ETA"
+      : notShrinking
+        ? "not shrinking: new articles keep pace"
+        : etaLabel(normalizedCount(drainEstimateHours), "en"),
     modeLabelJa: "自動処理中",
     modeLabelEn: "active",
   });

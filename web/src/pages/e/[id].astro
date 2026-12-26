@@ -12,12 +12,14 @@ import { SITE_URL } from "../../lib/site.ts";
 import {
   CATEGORY_META,
   DETAIL_PAGE_ENTRIES,
+  GENERATED_AT,
   WORKER_HEALTH,
   adjacentInCategory,
   entriesBySource,
   entriesByTag,
   categoryImportanceStanding,
   effectiveTitleLanguage,
+  getEntryById,
   importanceLabel,
   isArxivEntry,
   relatedEntries,
@@ -37,6 +39,7 @@ import { validateArticleChat } from "../../lib/article-chat.ts";
 import ArticleChat from "../../components/ArticleChat.astro";
 import ArticleAnalysis from "../../components/ArticleAnalysis.astro";
 import { analysisForRecord, expandedSummaryForRecord } from "../../lib/article-analysis.ts";
+import { summaryPoints } from "../../lib/summary-points.ts";
 import { sectionizeBody, type BodySection } from "../../lib/body-sections.ts";
 import { entryTocItems } from "../../lib/entry-toc.ts";
 import { highlightTagsInText } from "../../lib/body-highlight.ts";
@@ -144,7 +147,24 @@ const articleChat = body ? validateArticleChat(body.chat) : null;
 const articleAnalysis = analysisForRecord(body);
 const expandedSummary = expandedSummaryForRecord(body);
 const hasRealBody = body !== null;
-const bodyState = articleBodyState(entry, body, WORKER_HEALTH?.bodyMergePendingIds);
+const bodyState = articleBodyState(entry, body, WORKER_HEALTH?.bodyMergePendingIds, {
+  queueEnabled: WORKER_HEALTH?.bodyQueueMode === "enabled",
+  // Listed live entries only: archived (warm) pages are never generated again.
+  inLiveIndex: getEntryById(entry.id) !== undefined,
+  hasBilingualSummary: Boolean(indexedSummaryJa && indexedSummaryEn),
+  importance: entry.importance,
+  evergreen: entry.evergreen,
+  publishedAt: entry.publishedAt || entry.collectedAt,
+  now: GENERATED_AT,
+  retentionDays: WORKER_HEALTH?.bodyRetentionDays ?? 0,
+  budgetEvictedIds: WORKER_HEALTH?.bodyBudgetEvictedIds ?? [],
+});
+// How many articles wait for a body, as the Publisher counted them. Shown with
+// the "waiting" note so "not yet" comes with its scale instead of a time.
+const bodyBacklogCount =
+  typeof WORKER_HEALTH?.bodyBacklog === "number" && WORKER_HEALTH.bodyBacklog > 0
+    ? Math.floor(WORKER_HEALTH.bodyBacklog)
+    : null;
 // Reachable always, indexable only with a real body (detail-indexability.ts).
 // The route is generated for every addressable entry so inbound links never
 // 404; sitemap.xml lists exactly the routes that emit `index, follow`, and the
@@ -177,20 +197,16 @@ const additionalTags = entry.tags.slice(5);
 const entryFavicon = sourceFaviconUrl(sourceUrl);
 const collectionFavicon = sourceFaviconUrl(entry.url);
 
-function splitJaPoints(s: string): string[] {
-  if (!s) return [];
-  return s.split(/(?<=[。！？])\s*/).map((x) => x.trim()).filter(Boolean);
-}
-function splitEnPoints(s: string): string[] {
-  if (!s) return [];
-  return s.split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
-}
 const tldrJa = expandedSummary?.ja ?? summaryJa;
 const tldrEn = expandedSummary?.en ?? summaryEn.text;
-// The longer summary has more sentences than the four the short one shows.
-const tldrPointLimit = expandedSummary ? 8 : 4;
-const pointsJa = summaryAbsent || (summaryJaResult.isFallback && !expandedSummary) ? [] : splitJaPoints(tldrJa);
-const pointsEn = summaryAbsent ? [] : splitEnPoints(tldrEn);
+// The summary is listed as points, one sentence each and at most three; a
+// longer (stage-2) summary has its sentences grouped into three, none dropped
+// (summary-points.ts). Each text is split by the language it is written in: a
+// summary shown as a fallback keeps its own.
+const tldrJaLang = !expandedSummary && summaryJaResult.fallbackLang === "en" ? "en" : "ja";
+const tldrEnLang = !expandedSummary && summaryEn.fallbackLang === "ja" ? "ja" : "en";
+const pointsJa = summaryAbsent ? [] : summaryPoints(tldrJa, tldrJaLang);
+const pointsEn = summaryAbsent ? [] : summaryPoints(tldrEn, tldrEnLang);
 
 const sourceTypeLabel = SOURCE_TYPE_LABEL;
 const entryImportance = effectiveImportance(entry);
@@ -756,15 +772,18 @@ const jsonLd = buildArticleJsonLd({
           </section>
         )}
 
-        {/* TL;DR */}
+        {/* Summary. With a body on the page the body is the article and this
+            is its summary: a quiet standfirst above it ("lead"). Without one
+            the summary is all the page has and keeps its panel ("main"). */}
         {!summaryAbsent && ((pointsJa.length > 0 || summaryJa) || (pointsEn.length > 0 || summaryEn.text)) && (
           <section
-            class="ed-tldr"
+            class:list={["ed-tldr", showsBody && "ed-tldr--lead"]}
+            data-summary-role={showsBody ? "lead" : "main"}
             data-en-summary-fallback={summaryEn.isFallback ? summaryEn.fallbackLang : undefined}
           >
             <div class="ed-tldr-label">
-              <span class="ed-tldr-title i18n-ja">AI 要約</span>
-              <span class="ed-tldr-title i18n-en" lang="en">AI summary</span>
+              <span class="ed-tldr-title i18n-ja">{showsBody ? "この記事の要約" : "AI 要約"}</span>
+              <span class="ed-tldr-title i18n-en" lang="en">{showsBody ? "Summary of this article" : "AI summary"}</span>
             </div>
             <div
               class="ed-tldr-body i18n-ja"
@@ -773,9 +792,9 @@ const jsonLd = buildArticleJsonLd({
               {summaryJaResult.isFallback && summaryJaResult.fallbackLang && (
                 <LanguageFallbackBadge fallbackLang={summaryJaResult.fallbackLang} variant="summary" />
               )}
-              {pointsJa.length > 2 ? (
+              {pointsJa.length > 1 ? (
                 <ul class="ed-tldr-list">
-                  {pointsJa.slice(0, tldrPointLimit).map((p) => <li>{p}</li>)}
+                  {pointsJa.map((p) => <li>{p}</li>)}
                 </ul>
               ) : (
                 <p class="ed-tldr-single">{tldrJa}</p>
@@ -788,9 +807,9 @@ const jsonLd = buildArticleJsonLd({
               {summaryEn.isFallback && summaryEn.fallbackLang && (
                 <LanguageFallbackBadge fallbackLang={summaryEn.fallbackLang} variant="summary" />
               )}
-              {pointsEn.length > 2 ? (
+              {pointsEn.length > 1 ? (
                 <ul class="ed-tldr-list">
-                  {pointsEn.slice(0, tldrPointLimit).map((p) => <li>{p}</li>)}
+                  {pointsEn.map((p) => <li>{p}</li>)}
                 </ul>
               ) : (
                 <p class="ed-tldr-single">{tldrEn}</p>
@@ -798,16 +817,6 @@ const jsonLd = buildArticleJsonLd({
             </div>
           </section>
         )}
-
-        <p
-          class="ed-disclaim"
-          data-disclosure-state={disclosureState}
-          data-generation-scope={summaryAbsent ? undefined : summaryLanguageScope}
-          data-body-source={showsBody ? (expandedSummary ? "article-full-text" : "summary-and-collection-metadata") : undefined}
-        >
-          <span class="i18n-ja">{disclosureJa}</span>
-          <span class="i18n-en" lang="en">{disclosureEn}</span>
-        </p>
 
         {/* Contents, folded, for widths where the right rail (and its TOC)
             is hidden (<=1180px; CSS shows it only there). Same items as the
@@ -944,6 +953,18 @@ const jsonLd = buildArticleJsonLd({
             <p class="ed-summary-only-note">
               <span class="i18n-ja">AI 解説本文はこれから生成されます。完了時刻は確約できないため、それまでは上記の AI 要約と元記事をご覧ください。</span>
               <span class="i18n-en" lang="en">This article is confirmed in the body-generation queue. No completion time is promised; use the AI summary above or open the original source.</span>
+            </p>
+          </aside>
+        ) : bodyState === "waiting" && !summaryAbsent ? (
+          <aside class="ed-summary-only ed-body-waiting">
+            <div class="ed-summary-only-head">
+              <span class="ai-badge">AI</span>
+              <span class="i18n-ja">解説本文は生成待ち</span>
+              <span class="i18n-en" lang="en">Explainer not generated yet</span>
+            </div>
+            <p class="ed-summary-only-note">
+              <span class="i18n-ja">このページは現在 AI 要約のみです。解説本文は新しい記事と重要度の高い記事から順に生成しています{bodyBacklogCount !== null && `（現在 ${bodyBacklogCount} 件が生成待ち）`}。完了時刻は確約できないため、それまでは上記の要約と元記事をご覧ください。</span>
+              <span class="i18n-en" lang="en">This page has an AI summary only for now. Explainers are generated newest and most important first{bodyBacklogCount !== null && ` (${bodyBacklogCount} articles are waiting)`}. No completion time is promised; until then, use the summary above or open the original source.</span>
             </p>
           </aside>
         ) : !summaryAbsent ? (
@@ -1307,6 +1328,19 @@ const jsonLd = buildArticleJsonLd({
           </div>
         </section>
       )}
+
+      {/* The disclosure closes the page's content: after the article, the
+          adjacent-article links and the related articles, so it never sits
+          between the reader and the summary, body or commentary. */}
+      <p
+        class="ed-disclaim"
+        data-disclosure-state={disclosureState}
+        data-generation-scope={summaryAbsent ? undefined : summaryLanguageScope}
+        data-body-source={showsBody ? (expandedSummary ? "article-full-text" : "summary-and-collection-metadata") : undefined}
+      >
+        <span class="i18n-ja">{disclosureJa}</span>
+        <span class="i18n-en" lang="en">{disclosureEn}</span>
+      </p>
 
       <a class="ed-fab" id="ed-fab" href="#" aria-labelledby="ed-fab-label" style={`--cat-color:${catColor}`}>
         <span class="ed-fab-arrow" aria-hidden="true">↑</span>
@@ -1774,12 +1808,18 @@ const jsonLd = buildArticleJsonLd({
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
   }
   .hd-ahero-cover .hd-ahead {
-    min-height: 440px;
+    min-height: 340px;
     grid-template-rows: auto 1fr auto;
     padding: 30px 36px 34px;
   }
   .hd-ahead .hd-init { font-size: 300px; }
-  .hd-ahero-cover .hd-ahead .hd-init { font-size: 440px; }
+  /* The initials run behind the title and the facts row here (on a card they
+     sit in a corner of the picture). At the shared 0.32 they read as a second
+     line of lettering under the title (reader feedback: lettering that shows
+     through behind a title is hard to read), so in this panel they recede to
+     a texture. The importance-3 panel already uses 0.12 (hybrid.css). */
+  .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.14; }
+  .hd-ahero-cover .hd-ahead .hd-init { font-size: 360px; }
   .ed-cat-pill {
     display: inline-flex; align-items: center; gap: 5px;
     color: inherit;
@@ -1787,31 +1827,36 @@ const jsonLd = buildArticleJsonLd({
     text-decoration: none;
   }
   .ed-cat-pill:hover { text-decoration: underline; }
+  /* The article title is the page heading of this page: one size for photo
+     and cover heroes, from the type scale (--type-article-title in
+     portal.css: 40px at most, the page-title step on phones). It was 50px /
+     60px (cover) on desktop and 26px in a 270px column on phones, which read
+     as oversized and cramped (design audit and reader feedback 2026-12-26).
+     Japanese titles break between phrases where the browser supports it. */
   .hd-ahead .ed-title {
-    font-size: 50px; line-height: 1.2;
-    letter-spacing: -0.025em;
-    max-width: 18em;
+    font-size: var(--type-article-title); line-height: 1.3;
+    letter-spacing: -0.02em;
+    max-width: 24em;
     margin: 0;
     color: inherit;
     overflow-wrap: anywhere;
+    word-break: auto-phrase;
     text-wrap: balance;
   }
-  .hd-ahero-cover .hd-ahead .ed-title { font-size: 60px; max-width: 16em; align-self: center; }
+  .hd-ahero-cover .hd-ahead .ed-title { align-self: center; }
   .hd-facts {
-    display: flex; flex-wrap: wrap; gap: 8px 28px;
+    display: flex; flex-wrap: wrap; gap: 10px 32px;
     margin: 0;
     font-size: 13px;
-    border-top: 2px solid currentColor;
-    padding-top: 14px;
+    line-height: 1.45;
+    border-top: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+    padding-top: 16px;
   }
-  .hd-facts dt { font-size: 11.5px; opacity: 0.7; font-weight: 700; }
-  .hd-facts dd { margin: 0; }
+  .hd-facts dt { font-size: 11.5px; opacity: 0.7; font-weight: 700; margin-bottom: 2px; }
+  .hd-facts dd { margin: 0; overflow-wrap: anywhere; }
   /* Lane + importance + authority can outgrow a phone-width panel, whose
      cover art clips overflow: wrap instead of cutting the line off. */
   .hd-ahead .hd-kicker { flex-wrap: wrap; }
-  @media (max-width: 1100px) {
-    .hd-ahead .ed-title, .hd-ahero-cover .hd-ahead .ed-title { font-size: 36px; }
-  }
   /* TITLE */
   .ed-head {
     padding: 24px 32px 18px;
@@ -1982,6 +2027,21 @@ const jsonLd = buildArticleJsonLd({
   }
   .ed-tldr-en summary { cursor: pointer; font-weight: 600; color: var(--text-2); }
   .ed-tldr-en ul { margin: 8px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  /* With a body on the page the summary is its standfirst, not the main block:
+     no panel, one rule in the category colour, quieter text. The body below
+     keeps the full text colour and size, so it is what the page is about. */
+  .ed-tldr.ed-tldr--lead {
+    padding: 2px 0 2px 16px;
+    border: 0;
+    border-left: 3px solid color-mix(in srgb, var(--cat-color) 55%, var(--border));
+    border-radius: 0;
+    background: none;
+  }
+  .ed-tldr--lead .ed-tldr-label { margin-bottom: 6px; }
+  .ed-tldr--lead .ed-tldr-title { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .ed-tldr--lead .ed-tldr-list { gap: 4px; }
+  .ed-tldr--lead .ed-tldr-list li,
+  .ed-tldr--lead .ed-tldr-single { color: var(--text-2); }
 
   /* BODY */
   .ed-body { padding: 28px 32px 8px; }
@@ -2231,8 +2291,9 @@ const jsonLd = buildArticleJsonLd({
     color: var(--important);
   }
   .ed-disclaim {
-    /* Same 32px gutters as the AI summary above and the prose below. */
-    margin: 12px 32px 0;
+    /* Last block of the main column; same 4px inset as the related
+       articles above it. */
+    margin: 28px 4px 0;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.55;
@@ -2591,11 +2652,26 @@ const jsonLd = buildArticleJsonLd({
   }
   @media (max-width: 820px) {
     .hd-ahero-figure { aspect-ratio: 16 / 9; }
-    .hd-ahead { padding: 20px 20px 22px; }
-    .hd-ahero-photo .hd-ahead { margin: -48px 12px 0; }
-    .hd-ahero-cover .hd-ahead { min-height: 300px; }
-    .hd-ahead .ed-title, .hd-ahero-cover .hd-ahead .ed-title { font-size: 26px; }
-    .hd-ahead .hd-init, .hd-ahero-cover .hd-ahead .hd-init { font-size: 200px; }
+    /* Phone title panel (reader feedback 2026-12-26: "no room at the sides,
+       type too large"). The cover hero kept its desktop 36px side padding
+       here, leaving a 270px text column at 390px (200px at 320px). Both
+       heroes now share one inset, so the column is wider, and the facts sit
+       in two even columns instead of a ragged wrap. */
+    .hd-ahead,
+    .hd-ahero-cover .hd-ahead { padding: 22px 20px 24px; gap: 16px; }
+    .hd-ahero-photo .hd-ahead { margin: -48px 8px 0; }
+    .hd-ahero-cover .hd-ahead { min-height: 260px; }
+    .hd-ahead .ed-title { line-height: 1.45; letter-spacing: -0.01em; }
+    .hd-facts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+    /* The initials end up under the facts at this width: keep them as a
+       faint corner texture so the facts stay the readable layer. */
+    .hd-ahead .hd-init, .hd-ahero-cover .hd-ahead .hd-init { font-size: 132px; }
+    .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.08; }
+    .hd-ahead.hd-hi .hd-init { opacity: 0.07; }
     .ed-head, .ed-pending-summary, .ed-tldr, .ed-body, .ed-reaction-panel, .ed-topics, .ed-collected-via, .ed-meta-details {
       margin-left: 18px; margin-right: 18px;
     }
@@ -2605,13 +2681,15 @@ const jsonLd = buildArticleJsonLd({
     .ed-summary-only { margin-left: 0; margin-right: 0; }
     .ed-tldr-list li { font-size: 14px; line-height: 1.8; }
     .ed-sec-h { font-size: 18px; margin-top: 32px; margin-bottom: 12px; }
-    .ed-disclaim { margin-inline: 18px; }
     .entry-toc-inline { margin-inline: 18px; }
     .ed-pullquote { padding: 18px 18px 14px; }
     .ed-rel-grid { grid-template-columns: 1fr; }
     .ed-pn { grid-template-columns: 1fr; }
   }
   @media (max-width: 720px) {
+    /* Same 16px gutter as the article card under it, so the two panels share
+       their left and right edges. */
+    .hd-ahero { padding-inline: 16px; }
     .ed-meta-strip { grid-template-columns: minmax(0, 1fr); }
     /* Both actions stay inset and rounded like the rest of the reading column. */
     .ed-action-strip {

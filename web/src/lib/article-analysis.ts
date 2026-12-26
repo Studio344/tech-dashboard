@@ -59,3 +59,16 @@ export function expandedSummaryForRecord(
 ): { ja: string; en: string } | null {
   return record ? bilingual(record.summaryJa, record.summaryEn) : null;
 }
+
+/**
+ * The longer summary a home card shows in place of the index summary, or null
+ * for the index summary. Importance-3 cards only: they are the double-width
+ * cards, the only ones with room for 200-300 characters, and stage 2 writes
+ * the longer summary for importance 3 alone.
+ */
+export function cardExpandedSummary(
+  importance: number,
+  record: EditorialRecordFields | null | undefined,
+): { ja: string; en: string } | null {
+  return importance === 3 ? expandedSummaryForRecord(record) : null;
+}

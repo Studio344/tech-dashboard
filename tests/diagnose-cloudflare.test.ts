@@ -50,10 +50,19 @@ function healthyHandler(call: Call) {
             producers: [{ script: "tech-dashboard-harness" }],
           },
           { queue_id: "q-dlq", queue_name: "tech-dashboard-summary-dlq", consumers: [], producers: [] },
+          {
+            queue_id: "q-body",
+            queue_name: "tech-dashboard-body",
+            consumers: [{ script: "tech-dashboard-body", settings: { batch_size: 1, max_retries: 2 }, dead_letter_queue: "tech-dashboard-body-dlq" }],
+            producers: [{ script: "tech-dashboard-harness" }],
+          },
+          { queue_id: "q-body-dlq", queue_name: "tech-dashboard-body-dlq", consumers: [], producers: [] },
         ],
       },
     };
   }
+  if (call.url.endsWith("/q-body/metrics")) return { json: { success: true, result: { backlog_count: 4 } } };
+  if (call.url.endsWith("/q-body-dlq/metrics")) return { json: { success: true, result: { backlog_count: 7 } } };
   if (call.url.endsWith("/q-summary/metrics")) return { json: { success: true, result: { backlog_count: 0 } } };
   if (call.url.endsWith("/q-dlq/metrics")) return { json: { success: true, result: { backlog_count: 35 } } };
   if (call.url.endsWith("/graphql")) {
@@ -130,6 +139,61 @@ describe("diagnose-cloudflare script", () => {
     expect(verdicts).toContain("Dead-letter queue: 35 message(s)");
     expect(verdicts).toContain("reached the free daily limit (1000) on 2026-11-27");
     expect(verdicts).toContain("scriptThrewException=3");
+  });
+
+  // Until 2026-12-26 only the summary queue's dead-letter queue was read, so
+  // nobody knew how many body jobs had failed every retry.
+  it("reads the body queue and its dead-letter queue, and counts what each queue dead-lettered in the window", async () => {
+    const operations = (rows: Array<[string, string | undefined, number]>) => ({
+      json: { data: { viewer: { accounts: [{ queueMessageOperationsAdaptiveGroups: rows.map(
+        ([actionType, outcome, count]) => ({ count, avg: { retryCount: 1, lagTime: 5 }, dimensions: { actionType, outcome } }),
+      ) }] } } },
+    });
+    const { impl } = fakeFetch((call) => {
+      const body = call.body as { query?: string; variables?: { queueId?: string } } | undefined;
+      if (call.url.endsWith("/graphql") && String(body?.query).includes("QueueOperations")) {
+        return body?.variables?.queueId === "q-body"
+          ? operations([["WriteMessage", undefined, 30], ["DeleteMessage", "success", 20], ["DeleteMessage", "dlq", 2], ["RetryMessage", "dlq", 1]])
+          : operations([["DeleteMessage", "success", 9]]);
+      }
+      return healthyHandler(call);
+    });
+    const client = diag.createClient({ token: TOKEN, accountId: ACCOUNT, fetchImpl: impl });
+    const result = await diag.diagnose({ client, hours: 24, nowMs: NOW });
+
+    const section = (title: string) => result.report.find((s: { title: string }) => s.title === title);
+    expect(section("Queues and consumers").lines.join("\n")).toContain(
+      "tech-dashboard-body: consumers=tech-dashboard-body (batch_size=1, max_retries=2, max_concurrency=?, retry_delay=?, dlq=tech-dashboard-body-dlq)",
+    );
+    expect(section("Realtime backlog: tech-dashboard-body-dlq").lines[0]).toContain("backlog_count=7");
+    expect(section("Body queue message operations (last 24h)").lines).toContain(
+      "DeleteMessage outcome=dlq: count=2, avgRetry=1, avgLagMs=5",
+    );
+    expect(result.verdicts).toEqual(expect.arrayContaining([
+      "Dead-letter queue: 35 message(s). Jobs reached the consumer and failed every retry.",
+      "Body dead-letter queue: 7 message(s). Body jobs reached the consumer and failed every retry.",
+      "Body queue backlog now: 4 message(s).",
+      "tech-dashboard-summary: 0 message(s) moved to its dead-letter queue in the window.",
+      "tech-dashboard-body: 3 message(s) moved to its dead-letter queue in the window.",
+    ]));
+  });
+
+  it("says nothing about a queue it could not read, instead of calling it empty", async () => {
+    const { impl } = fakeFetch((call) => {
+      if (call.url.endsWith("/queues")) {
+        const listed = healthyHandler(call).json as { result: Array<{ queue_name: string }> };
+        return { json: { success: true, result: listed.result.filter((q) => q.queue_name !== "tech-dashboard-body-dlq") } };
+      }
+      // A count that is missing is not an empty queue.
+      if (call.url.endsWith("/q-dlq/metrics")) return { json: { success: true, result: { backlog_count: null } } };
+      if (call.url.endsWith("/graphql")) return { json: { errors: [{ message: "not authorized for that account" }] } };
+      return healthyHandler(call);
+    });
+    const client = diag.createClient({ token: TOKEN, accountId: ACCOUNT, fetchImpl: impl });
+    const result = await diag.diagnose({ client, hours: 24, nowMs: NOW });
+    expect(result.verdicts.join("\n")).not.toMatch(/dead-letter queue/i);
+    expect(result.report.find((s: { title: string }) => s.title === "Realtime backlog: tech-dashboard-body-dlq"))
+      .toMatchObject({ ok: false, lines: [expect.stringMatching(/^ERROR \(not-found\): /)] });
   });
 
   it("reports a missing consumer and zero invocations instead of guessing", () => {

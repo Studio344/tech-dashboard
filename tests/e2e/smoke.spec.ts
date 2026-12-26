@@ -3837,6 +3837,13 @@ test.describe("TECH Dashboard smoke", () => {
     if (rowCount < 3) test.skip(true, "needs at least three visible board rows");
     const faces = rows.locator("[data-board-face]");
 
+    // The pointer steps below use raw viewport coordinates (page.mouse.move
+    // does not scroll), so the board is centred first. Unscrolled, the third
+    // row sits about 50px above the 900px fold once the second row is open
+    // (measured 2026-12-26: y=843), and a longer title or a different font
+    // pushes it below the fold, where the pointer hits nothing.
+    await board.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+
     // Closed: the link row is replaced by a one-line title button.
     await expect(rows.first().locator("a.b-row")).toBeHidden();
     await expect(faces.first()).toHaveAttribute("aria-expanded", "false");
@@ -3869,6 +3876,9 @@ test.describe("TECH Dashboard smoke", () => {
     const third = rows.nth(2);
     const thirdFace = await faces.nth(2).boundingBox();
     const point = { x: thirdFace!.x + 20, y: thirdFace!.y + 4 };
+    expect(point.y, "the next row is inside the viewport, so the pointer can reach it").toBeLessThan(
+      page.viewportSize()!.height,
+    );
     await page.mouse.move(point.x, point.y);
     await expect(third).toHaveAttribute("data-board-open", "");
     await expect(board.locator("li[data-board-open]")).toHaveCount(1);

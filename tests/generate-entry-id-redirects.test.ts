@@ -174,17 +174,66 @@ describe("planRedirects", () => {
     expect(result.ambiguous).toEqual([]);
   });
 
-  it("keeps an old target but creates no new mapping when the URL has no live or warm id", () => {
+  it.each([
+    ["without a summary", { archiveTier: "cold", ...PENDING }],
+    ["that is hot", { archiveTier: "hot" }],
+  ])("keeps an old target but creates no new mapping when the URL only has an archive row %s", (_case, overrides) => {
     const result = plan({
-      archive: [row(B, { archiveTier: "cold" })],
+      archive: [row(B, overrides)],
       history: { [KEY_1]: [A, B, C] },
       previous: { [A]: { to: B, url: KEY_1 } },
     });
+    const tier = `archive ${overrides.archiveTier}`;
     expect(result.redirects).toEqual({ [A]: { to: B, url: KEY_1 } });
-    expect(result.withoutPage).toEqual([{ from: A, to: B, url: KEY_1, tier: "archive cold" }]);
-    expect(result.nowhere).toEqual([
-      { url: KEY_1, ids: [C], archivedAs: B, tier: "archive cold" },
-    ]);
+    expect(result.withoutPage).toEqual([{ from: A, to: B, url: KEY_1, tier }]);
+    expect(result.nowhere).toEqual([{ url: KEY_1, ids: [C], archivedAs: B, tier }]);
+  });
+
+  // docs/08-cold-article-links.md: /e/<id>/ of a cold article goes to its card
+  // on the monthly archive, so that id is somewhere to send the old ids.
+  it("sends the ids a URL lost to the cold archive row that carries its summary", () => {
+    const result = plan({
+      archive: [row(B, { archiveTier: "cold" })],
+      history: { [KEY_1]: [A, B, C] },
+    });
+    expect(result.redirects).toEqual({
+      [A]: { to: B, url: KEY_1 },
+      [C]: { to: B, url: KEY_1 },
+    });
+    // The card is not a page: the report still says so.
+    expect(result.withoutPage.map(({ from, tier }) => [from, tier]))
+      .toEqual([[A, "archive cold"], [C, "archive cold"]]);
+    expect(result.nowhere).toEqual([]);
+  });
+
+  it("prefers any id with a page, and a live id, to the cold archive row", () => {
+    const cold = row(B, { archiveTier: "cold" });
+    const history = { [KEY_1]: [A, B, C] };
+    expect(plan({ archive: [cold], live: [row(C)], history }).redirects).toEqual({
+      [A]: { to: C, url: KEY_1 },
+      [B]: { to: C, url: KEY_1 },
+    });
+    expect(plan({ archive: [cold], live: [row(C, PENDING)], history }).redirects).toEqual({
+      [A]: { to: C, url: KEY_1 },
+      [B]: { to: C, url: KEY_1 },
+    });
+  });
+
+  it("drops a mapping whose own id is the cold archive row now, and points its old target there", () => {
+    const result = plan({
+      archive: [row(A, { archiveTier: "cold" })],
+      previous: { [A]: { to: B, url: KEY_1 } },
+    });
+    expect(result.redirects).toEqual({ [B]: { to: A, url: KEY_1 } });
+  });
+
+  it("creates no redirect to a cold archive row whose id was published under two URLs", () => {
+    const result = plan({
+      archive: [row(B, { archiveTier: "cold" })],
+      history: { [KEY_1]: [A, B], [KEY_2]: [B] },
+    });
+    expect(result.redirects).toEqual({});
+    expect(result.ambiguous).toEqual([{ id: B, urls: [KEY_2, KEY_1] }]);
   });
 
   it("re-points a mapping by URL, and its old target with it, without help from the history", () => {

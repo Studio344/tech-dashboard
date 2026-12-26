@@ -407,6 +407,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 | `/feed.json` | JSON Feed 1.1 | 最新 50 件 |
 | `/metrics.json` | Dashboard metrics | Timeline / About の自動更新用 counts |
 | `/cold-archive-search.json` | cold 記事の検索 index | cold 記事のタイトル・タグ検索用データ (schema v3、`no-store`) |
+| `/cold-anchors/[0-f].json` | cold 記事の転送先 | 記事ページの無い cold 記事の ID → 月別 Archive 内の位置。`/e/[id]` の Pages Function だけが読む (16 ファイル、`no-store`。[08-cold-article-links.md](08-cold-article-links.md)) |
 | `/sitemap.xml` | Sitemap XML | canonical かつ indexable な HTML route (実本文を持つ detail のみ。本文なし detail は到達可能だが `noindex, follow`) |
 | `/robots.txt` | Robots directives | crawl 許可 + canonical Sitemap directive |
 
@@ -441,7 +442,7 @@ data artifact のサイズ予算は `tests/data-schema.test.ts` で検証する�
 ### 6.5 検索
 
 - **エンジン**: [Pagefind](https://pagefind.app/) (ビルド時に `web/dist` を走査して静的インデックス生成)
-- **cold 記事**: 個別ページを持たないため、`/cold-archive-search.json` をブラウザで照合し、`/archive/[month]` 内の該当記事へ案内する。形式、検証、サイズ上限は [04-site-spec.md](04-site-spec.md) §3.4 を正本とする
+- **cold 記事**: 個別ページを持たないため、`/cold-archive-search.json` をブラウザで照合し、`/archive/[month]` 内の該当記事へ案内する。以前の `/e/[id]/` を直接開いた場合も、月別 Archive に載っていれば同じ位置へ 302 で送る ([08-cold-article-links.md](08-cold-article-links.md))。形式、検証、サイズ上限は [04-site-spec.md](04-site-spec.md) §3.4 を正本とする
 - **UI**: ヘッダの検索バーにインラインポップオーバー。タイプ中 120ms デバウンスで最大 10 件表示
 - **操作**:
   - `/` キー: フォーカス

@@ -3852,6 +3852,13 @@ test.describe("TECH Dashboard smoke", () => {
     expect(titleLines, "closed rows show a single title line").toBe(1);
     await expect(rows.first().locator("[data-board-detail]")).toBeHidden();
 
+    // The pointer steps below use viewport coordinates, and a point at or past
+    // the bottom edge hovers nothing. Where the board sits depends on the data
+    // snapshot and the platform fonts (on the Linux CI runner the third row
+    // ended up at the bottom edge), so centre the first three rows first.
+    await rows.nth(1).evaluate((row) => row.scrollIntoView({ block: "center" }));
+    for (const index of [0, 1, 2]) await expect(faces.nth(index)).toBeInViewport({ ratio: 1 });
+
     // Hover opens the row in place: full title, summary, source and the link.
     const second = rows.nth(1);
     await faces.nth(1).hover();
@@ -4280,6 +4287,36 @@ test.describe("TECH Dashboard smoke", () => {
       expect(closed.filterIconSlotWidth, "filter icon slot").toBe(12);
       expect(closed.gapFromFilter, "12px between the two rows").toBeGreaterThanOrEqual(11);
       expect(closed.gapFromFilter).toBeLessThanOrEqual(13);
+
+      // Neither state line may wrap in a wider font. At 320px the filter's
+      // count and "N hidden" pill fill their column to within 0.3px in the
+      // macOS fonts, and the Linux CI ones wrapped the pill, leaving the
+      // folded filter 21px taller than the topics row. Wider letter-spacing
+      // stands in for such a font on any platform.
+      const widerFont = await page.addStyleTag({
+        content: ".cat-filter, .narrow-topics { letter-spacing: 1.5px !important; }",
+      });
+      const widened = await page.evaluate(() => {
+        const panel = document.querySelector<HTMLElement>("main.home-main [data-narrow-topics]")!;
+        const filter = document.querySelector<HTMLElement>("main.home-main [data-category-filter]")!;
+        const note = filter.querySelector<HTMLElement>("[data-category-filter-note]")!;
+        return {
+          panelHeight: panel.getBoundingClientRect().height,
+          filterHeight: filter.getBoundingClientRect().height,
+          noteShown: note.getClientRects().length > 0,
+          noteRight: note.getBoundingClientRect().right,
+          filterButtonLeft: filter.querySelector("[data-category-filter-toggle]")!.getBoundingClientRect().left,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+      expect(widened.filterHeight, "folded filter height in a wider font").toBe(closed.filterHeight);
+      expect(widened.panelHeight, "folded topics height in a wider font").toBe(closed.panelHeight);
+      if (widened.noteShown) {
+        expect(widened.noteRight, "the hidden-count pill is never cut off or under the chevron")
+          .toBeLessThanOrEqual(widened.filterButtonLeft);
+      }
+      expect(widened.overflow).toBeLessThanOrEqual(0);
+      await widerFont.evaluate((style) => style.remove());
 
       // Keyboard: Enter opens, Tab lands on the first topic link, Space closes.
       await toggle.focus();

@@ -28,6 +28,7 @@ import {
   expandedSummaryForRecord,
   type EditorialRecordFields,
 } from "./article-analysis.ts";
+import { isFeatureRecord } from "./ai-writers.ts";
 import { isLowQualityImageSrc } from "./image-quality.ts";
 
 /**
@@ -59,7 +60,8 @@ import { isLowQualityImageSrc } from "./image-quality.ts";
  *   criteria AND whose body record is a verified stage-2 article
  *   (meetsEditorialIndexCriteria below): written from the full source text,
  *   every sentence checked against it by a second model, with an analysis
- *   section, enough prose and an image from the article. The set grows by
+ *   section (or, for a feature article, the commentary inside a body long
+ *   enough to hold both), enough prose and an image from the article. The set grows by
  *   itself as stage-2 articles are generated.
  * - "bodied": every page that clears the per-entry criteria
  *   (meetsDetailIndexCriteria, detail-indexability.ts). This is the set the
@@ -124,6 +126,8 @@ export type EditorialIndexShortfall =
 
 export interface EditorialIndexRecord extends EditorialRecordFields {
   bodyJa?: string;
+  /** Feature format: the AI writer of the article (ai-writers.ts). */
+  writer?: unknown;
 }
 
 export interface EditorialImageEntry {
@@ -160,11 +164,20 @@ export function editorialIndexShortfalls(
 ): EditorialIndexShortfall[] {
   const shortfalls: EditorialIndexShortfall[] = [];
   if (!expandedSummaryForRecord(record)) shortfalls.push("no-expanded-summary");
-  if (!analysisForRecord(record)) shortfalls.push("no-analysis");
-  else if (charCount(record?.analysisJa) < EDITORIAL_INDEX_MIN_ANALYSIS_JA_CHARS) {
-    shortfalls.push("short-analysis");
+  // A feature article (ai-writers.ts) carries its commentary inside the body
+  // instead of a separate analysis, so it has no analysis to show and its body
+  // has to hold what body and analysis held together.
+  const feature = isFeatureRecord(record);
+  if (!feature) {
+    if (!analysisForRecord(record)) shortfalls.push("no-analysis");
+    else if (charCount(record?.analysisJa) < EDITORIAL_INDEX_MIN_ANALYSIS_JA_CHARS) {
+      shortfalls.push("short-analysis");
+    }
   }
-  if (charCount(record?.bodyJa) < EDITORIAL_INDEX_MIN_BODY_JA_CHARS) shortfalls.push("short-body");
+  const minBodyChars = feature
+    ? EDITORIAL_INDEX_MIN_BODY_JA_CHARS + EDITORIAL_INDEX_MIN_ANALYSIS_JA_CHARS
+    : EDITORIAL_INDEX_MIN_BODY_JA_CHARS;
+  if (charCount(record?.bodyJa) < minBodyChars) shortfalls.push("short-body");
   if (!hasEditorialImage(entry)) shortfalls.push("no-image");
   return shortfalls;
 }

@@ -39,9 +39,14 @@ import {
   type RelatedPastArticle,
 } from "./body-generate.ts";
 import { summaryLinesWithoutMarkers } from "./prompt.ts";
+import { isWriterId, type WriterId } from "./writers.ts";
 
-/** Raise when a prompt, a band or a check changes what a stored record means. */
-export const EDITORIAL_STAGE2_REVISION = "editorial-stage2.v1";
+/**
+ * Raise when a prompt, a band or a check changes what a stored record means.
+ * v2: the Japanese text of a new record is a signed feature article
+ * (feature-article.ts) and no separate analysis is written any more.
+ */
+export const EDITORIAL_STAGE2_REVISION = "editorial-stage2.v2";
 export const STAGE2_IMPORTANCE = 3;
 /** Shorter full text than this adds too little to the excerpt: standard format. */
 export const STAGE2_MIN_FULL_TEXT_CHARS = 1_200;
@@ -202,7 +207,7 @@ export const MARK_ANALYSIS_JA = "@@ANALYSIS_JA";
 export const MARK_ANALYSIS_EN = "@@ANALYSIS_EN";
 export const MARK_PAST = "@@PAST";
 
-function materialLines(e: BodyPromptEntry, fullText: string): string[] {
+export function materialLines(e: BodyPromptEntry, fullText: string): string[] {
   const lines: string[] = [];
   lines.push(`タイトル / Title: ${compact(e.titleJa || e.title, 200)}`);
   if (e.titleEn && e.titleEn !== e.title) lines.push(`English title: ${compact(e.titleEn, 200)}`);
@@ -268,7 +273,7 @@ export function buildStage2BodyPromptEn(e: BodyPromptEntry, fullText: string): s
   ].join("\n");
 }
 
-function sectionAfter(raw: string, marker: string, next: readonly string[]): string | null {
+export function sectionAfter(raw: string, marker: string, next: readonly string[]): string | null {
   const lines = (raw ?? "").replace(/\r\n?/g, "\n").split("\n");
   const start = lines.findIndex((line) => line.trim() === marker);
   if (start < 0) return null;
@@ -465,6 +470,8 @@ export function stage2Evidence(
 // ---------------------------------------------------------------------------
 
 export type Stage2Section =
+  | "feature-summary-ja"
+  | "feature-ja"
   | "summary-ja"
   | "summary-en"
   | "body-ja"
@@ -479,7 +486,7 @@ export interface Stage2Sentence {
   text: string;
 }
 
-function splitSentences(text: string, lang: "ja" | "en"): string[] {
+export function splitSentences(text: string, lang: "ja" | "en"): string[] {
   const out: string[] = [];
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     const trimmed = line.trim();
@@ -716,6 +723,18 @@ export interface EditorialFields {
   analysisRelatedIds?: string[];
   /** The model that checked the text; differs from `model`, which wrote it. */
   verifierModel?: string;
+  /**
+   * Feature format (feature-article.ts): the id of the AI writer whose byline
+   * the Japanese article carries (writers.ts). Its presence is what makes a
+   * record a feature article: `bodyJa` is then the article and `summaryJa` its
+   * three points, one sentence each.
+   */
+  writer?: WriterId;
+  /**
+   * Feature format: ids of this site's past articles behind the source numbers
+   * [2], [3], ... of the article, in that order ([1] is the original article).
+   */
+  sourceRelatedIds?: string[];
 }
 
 const SUMMARY_JA_MAX = 600;
@@ -748,6 +767,18 @@ export function validateEditorialFields(value: EditorialFields | null | undefine
   const relatedIds = Array.isArray(value.analysisRelatedIds)
     ? value.analysisRelatedIds.filter((id): id is string => typeof id === "string" && id.length > 0)
     : [];
+  // A byline that names no known writer is no byline: the record is kept as a
+  // plain stage-2 record and the page shows it without one. The numbers in a
+  // feature article point into the list by position, so one bad id drops the
+  // list as a whole instead of shifting the ids after it.
+  const writer = isWriterId(value.writer) ? value.writer : null;
+  const sourceRelatedIds =
+    writer &&
+    Array.isArray(value.sourceRelatedIds) &&
+    value.sourceRelatedIds.length <= STAGE2_MAX_RELATED &&
+    value.sourceRelatedIds.every((id) => typeof id === "string" && id.length > 0)
+      ? value.sourceRelatedIds
+      : [];
   return {
     summaryJa,
     summaryEn,
@@ -759,5 +790,7 @@ export function validateEditorialFields(value: EditorialFields | null | undefine
         }
       : {}),
     verifierModel,
+    ...(writer ? { writer } : {}),
+    ...(sourceRelatedIds.length > 0 ? { sourceRelatedIds: [...sourceRelatedIds] } : {}),
   };
 }

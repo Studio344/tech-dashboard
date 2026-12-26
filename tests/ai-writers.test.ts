@@ -1,0 +1,550 @@
+/**
+ * tests/ai-writers.test.ts
+ *
+ * The feature format (signed long-read articles by the AI writers): the writer
+ * definitions, the writing prompt, the deterministic parse, the verification
+ * prompt, what the site shows, and the display kill switch. The consumer flow
+ * (calls, fallback, monthly cap) is in tests/worker-body-stage2.test.ts.
+ */
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import type { BodyPromptEntry, RelatedPastArticle } from "../worker/src/body-generate.ts";
+import { validateEditorialFields } from "../worker/src/editorial-stage2.ts";
+import {
+  buildFeaturePromptJa,
+  buildFeatureVerificationPrompt,
+  citedSourceNumbers,
+  featureFocusItems,
+  featureLengthPlan,
+  featureSentences,
+  featureSourceCount,
+  featureSummaryText,
+  FEATURE_HARD_RULES,
+  parseFeature,
+  withoutCitations,
+} from "../worker/src/feature-article.ts";
+import {
+  assignWriter,
+  ILLUSTRATION_RULES,
+  isWriterId,
+  writerBylineJa,
+  WRITER_IDS,
+  WRITERS,
+} from "../worker/src/writers.ts";
+import {
+  AI_WRITERS,
+  aiWriterBylineJa,
+  aiWriterById,
+  aiWritersDisplayPolicy,
+  featureForRecord,
+  ILLUSTRATION_CAPTION_JA,
+  illustrationForEntry,
+  isFeatureHidden,
+  isFeatureRecord,
+  renderWithSourceLinks,
+  withoutSourceNumbers,
+} from "../web/src/lib/ai-writers.ts";
+import illustrationManifest from "../web/src/lib/ai-illustrations.json";
+import { bodyForEntryIn, visibleBodyForEntryIn, type BodyRecord } from "../web/src/lib/bodies.ts";
+import { editorialIndexShortfalls } from "../web/src/lib/detail-index-policy.ts";
+import { summaryPoints } from "../web/src/lib/summary-points.ts";
+
+const entry: BodyPromptEntry & { id: string } = {
+  id: "feature-entry",
+  title: "GLM-5.2 on Cloudflare Workers AI",
+  titleJa: "Cloudflare Workers AI で GLM-5.2 を試す",
+  titleEn: "Trying GLM-5.2 on Cloudflare Workers AI",
+  category: "local-llm",
+  source: "qiita-llm",
+  sourceType: "community",
+  url: "https://example.com/glm-5-2",
+  summaryJa: "Cloudflare Workers AI で GLM-5.2 を無料で試す手順を解説する。",
+  summaryEn: "A walkthrough of running GLM-5.2 for free on Cloudflare Workers AI.",
+  contentSnippet:
+    "The source gives a step-by-step walkthrough for running GLM-5.2 on Cloudflare Workers AI, including setup and cost constraints.",
+  tags: ["llm", "cloudflare", "glm"],
+  publishedAt: "2026-06-27T10:00:00.000Z",
+};
+
+const FULL_TEXT = [
+  "Cloudflare announced that GLM-5.2 is now available on Workers AI, its serverless inference platform, starting on June 27, 2026.",
+  "The model can be called from a Worker through the existing AI binding, and no separate account or API key is required for developers.",
+  "According to the announcement, the free tier includes 10000 neurons per day, and requests beyond that allowance are billed at the standard Workers AI rate.",
+  "GLM-5.2 supports a context window of 128000 tokens and offers function calling, JSON mode, and streaming responses from the first day.",
+  "The company did not publish latency figures for GLM-5.2, and it did not say when fine-tuning support will be added to the platform.",
+  "Cloudflare recommends testing the model with small prompts first, because long prompts consume the daily free allowance much faster.",
+].join("\n\n");
+
+const RELATED: RelatedPastArticle[] = [{
+  id: "past-1",
+  title: "Workers AI に新しいモデルが追加",
+  summaryJa: "Cloudflare が Workers AI の対応モデルを拡充した。",
+  summaryEn: "Cloudflare expanded the models available on Workers AI.",
+  publishedAt: "2026-05-01T00:00:00.000Z",
+}];
+
+const POINTS = [
+  "Cloudflare は GLM-5.2 を Workers AI で利用できるようにしたと発表しました。",
+  "無料枠は 1 日あたり 10000 ニューロンで、超過分は標準料金で課金されます。",
+  "レイテンシの数値とファインチューニングの対応時期は公表されていません。",
+];
+
+const BODY = [
+  "## GLM-5.2 の提供開始",
+  "",
+  "Cloudflare は GLM-5.2 を Workers AI で利用できるようにしたと発表しました[1]。Worker から既存の AI バインディングで呼び出せ、別のアカウントや API キーは要らないと説明されています[1]。Workers AI の対応モデルは以前から拡充されてきました[2]。編集部としては、新しい手続きを増やさずに選択肢だけを増やす進め方だと見ています。",
+  "",
+  "## 無料枠と料金の仕組み",
+  "",
+  "無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI の標準料金で課金されます[1]。コンテキストウィンドウは 128000 トークンで、関数呼び出しとストリーミングに対応すると説明されています[1]。長いプロンプトは無料枠を速く消費するため、小さなプロンプトから試すことが勧められています[1]。筆者は、この注意書きが料金の仕組みを理解するいちばんの手がかりになると考えます。入力が長いほど消費が増えるのであれば、検証の段階で入力の長さを決めておくことが費用の見通しにつながるのではないでしょうか。",
+  "",
+  "## まだ示されていない点",
+  "",
+  "レイテンシの数値は公表されておらず、ファインチューニングへの対応時期も示されていません[1]。応答速度が要件を満たすかどうかは、数値が示されるまで判断できないかもしれません。編集部としては、料金ページの更新と上限の変更を続けて確かめる必要があると考えます。この点は、試す手間が小さいことを示す材料だと筆者は見ています。",
+].join("\n");
+
+const RAW = ["@@SUMMARY", ...POINTS, "@@BODY", BODY].join("\n");
+const PLAN = featureLengthPlan(FULL_TEXT, "en");
+const SOURCES = featureSourceCount(RELATED);
+
+function rejection(raw: string, sourceCount = SOURCES): string {
+  const parsed = parseFeature(raw, PLAN, sourceCount);
+  return parsed.ok ? "ok" : parsed.reason;
+}
+
+describe("AI writers: definitions", () => {
+  it("defines the three writers with their bylines", () => {
+    expect(WRITER_IDS).toEqual(["fukamachi", "kairo", "machida"]);
+    expect(writerBylineJa(WRITERS.fukamachi)).toBe("文: 深町レン（AI編集部・主筆）");
+    expect(writerBylineJa(WRITERS.kairo)).toBe("文: 回路ミナ（AI編集部・技術解説）");
+    expect(writerBylineJa(WRITERS.machida)).toBe("文: 待田ソウ（AI編集部・検証）");
+  });
+
+  it("records an illustration style per writer and the rules every style obeys", () => {
+    expect(WRITERS.fukamachi.illustration.labelJa).toBe("版画風");
+    expect(WRITERS.kairo.illustration.labelJa).toBe("等角図解風");
+    expect(WRITERS.machida.illustration.labelJa).toBe("切り絵風");
+    const rules = ILLUSTRATION_RULES.join("\n");
+    for (const word of ["写真風にしない", "実在の人物", "実在の製品", "ロゴ", "文字"]) {
+      expect(rules).toContain(word);
+    }
+  });
+
+  it("gives a writer a stance, a voice and commentary wording, and no biography", () => {
+    for (const id of WRITER_IDS) {
+      const writer = WRITERS[id];
+      expect(writer.roleJa.startsWith("AI編集部")).toBe(true);
+      expect(writer.stance).toContain("型");
+      expect(writer.voice.length).toBeGreaterThanOrEqual(3);
+      expect(writer.commentaryMarkers).toContain("編集部としては");
+      expect(Object.keys(writer).sort()).toEqual(
+        ["commentaryMarkers", "id", "illustration", "nameEn", "nameJa", "roleEn", "roleJa", "stance", "voice"],
+      );
+      // A stance is a tradition in the abstract: no "〜氏", no quoted title.
+      expect(`${writer.stance}${writer.voice.join("")}`).not.toMatch(/氏|さん|『|新聞|誌の/);
+    }
+  });
+
+  it("assigns the writer from the entry alone", () => {
+    expect(assignWriter({ category: "local-llm", sourceType: "community", tags: [] }).id).toBe("kairo");
+    expect(assignWriter({ category: "news", sourceType: "release" }).id).toBe("kairo");
+    expect(assignWriter({ category: "news", sourceType: "changelog", tags: ["llm"] }).id).toBe("kairo");
+    expect(assignWriter({ category: "claude", sourceType: "blog", tags: ["security"] }).id).toBe("machida");
+    expect(assignWriter({ category: "research", sourceType: "paper" }).id).toBe("machida");
+    expect(assignWriter({ category: "news", sourceType: "blog", tags: ["benchmark"] }).id).toBe("machida");
+    expect(assignWriter({ category: "news", sourceType: "blog", tags: ["funding"] }).id).toBe("fukamachi");
+    expect(assignWriter({ category: "news", sourceType: "blog" }).id).toBe("fukamachi");
+  });
+
+  it("knows a writer id from anything else", () => {
+    expect(isWriterId("kairo")).toBe(true);
+    for (const value of ["", "Kairo", "toString", "constructor", null, 1, undefined]) {
+      expect(isWriterId(value)).toBe(false);
+    }
+  });
+
+  it("keeps the site's copy of the display fields in step with the worker's", () => {
+    expect(Object.keys(AI_WRITERS)).toEqual(WRITER_IDS);
+    for (const id of WRITER_IDS) {
+      const worker = WRITERS[id];
+      expect(AI_WRITERS[id]).toEqual({
+        id,
+        nameJa: worker.nameJa,
+        nameEn: worker.nameEn,
+        roleJa: worker.roleJa,
+        roleEn: worker.roleEn,
+        illustrationStyleJa: worker.illustration.labelJa,
+        illustrationStyleEn: worker.illustration.labelEn,
+      });
+      expect(aiWriterBylineJa(AI_WRITERS[id])).toBe(writerBylineJa(worker));
+    }
+  });
+});
+
+describe("feature article: length plan and prompt", () => {
+  it("scales the band with the material and tops out at 3,500-4,500", () => {
+    expect(featureLengthPlan("x".repeat(8000), "en")).toMatchObject({
+      jaMinChars: 3500, jaMaxChars: 4500, minSections: 5, maxSections: 6,
+    });
+    expect(featureLengthPlan("あ".repeat(3750), "ja")).toMatchObject({ jaMinChars: 3500, jaMaxChars: 4500 });
+    expect(featureLengthPlan("x".repeat(4000), "en")).toMatchObject({
+      jaMaxChars: 3000, minSections: 4, maxSections: 5,
+    });
+    expect(featureLengthPlan("x".repeat(200), "en")).toMatchObject({
+      jaMaxChars: 1200, minSections: 3, maxSections: 4,
+    });
+  });
+
+  it("writes as the assigned writer, from the material only", () => {
+    const prompt = buildFeaturePromptJa(entry, FULL_TEXT, RELATED, WRITERS.machida);
+    expect(prompt).toContain("書き手「待田ソウ」(AI編集部・検証)");
+    expect(prompt).toContain(WRITERS.machida.stance);
+    for (const line of WRITERS.machida.voice) expect(prompt).toContain(line);
+    for (const rule of FEATURE_HARD_RULES) expect(prompt).toContain(rule);
+    expect(prompt).toContain("以下の「記事情報」と「過去記事」だけを材料に");
+    expect(prompt).toContain("@@SUMMARY\n(要点を 3 行。");
+    expect(prompt).toContain(`(本文。${PLAN.jaMinChars}〜${PLAN.jaMaxChars} 文字。)`);
+    expect(prompt).toContain("[2] (2026-05-01) Workers AI に新しいモデルが追加");
+    expect(prompt).toContain(FULL_TEXT.slice(0, 80));
+  });
+
+  it("tells the writer to weave commentary into the flow and to mark fact and view apart", () => {
+    const prompt = buildFeaturePromptJa(entry, FULL_TEXT, [], WRITERS.kairo);
+    expect(prompt).toContain("本文の流れの中で織り込む");
+    expect(prompt).toContain("観点ごとの項目や箇条書きに分けない");
+    expect(prompt).toContain("事実を述べた文には、根拠の出典番号を文末の句点の直前に付ける");
+    expect(prompt).toContain("考察・感想・展望の文には出典番号を付けず");
+    expect(prompt).toContain("「編集部としては」");
+    expect(prompt).toContain("過去記事 (このサイトに掲載済み。番号がそのまま出典番号):\n(none)");
+  });
+
+  it("forbids invented experience, invented opinions and real names as models", () => {
+    const rules = FEATURE_HARD_RULES.join("\n");
+    expect(rules).toContain("書き手に経歴や体験を持たせない");
+    expect(rules).toContain("「使ってみた」");
+    expect(rules).toContain("材料に無い反応や評判を作らない");
+    expect(rules).toContain("誰の意見かと出典番号を添えて");
+    expect(rules).toContain("実在の書き手・評論家・媒体の名前を、文体の手本としても比較としても出さない");
+    expect(rules).toContain("分量を満たすために内容を作らない");
+  });
+});
+
+describe("feature article: parse and deterministic checks", () => {
+  it("accepts a well-formed article", () => {
+    const parsed = parseFeature(RAW, PLAN, SOURCES);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.feature.points).toEqual(POINTS);
+    expect(parsed.feature.body).toBe(BODY);
+    expect(parsed.feature.cited).toEqual([1, 2]);
+    expect(featureSummaryText(parsed.feature.points)).toBe(POINTS.join(""));
+  });
+
+  it("accepts an answer wrapped in a code fence", () => {
+    expect(rejection("```\n" + RAW + "\n```")).toBe("ok");
+  });
+
+  it.each([
+    ["markers", BODY],
+    ["markers", RAW + "\n@@EXTRA\nmore"],
+    ["summary-points", RAW.replace(POINTS[2]! + "\n", "")],
+    ["summary-points", RAW.replace(POINTS[0]!, "発表しました。無料です。")],
+    ["summary-points", RAW.replace(POINTS[1]!, "無料枠は 1 日あたり 10000 ニューロン")],
+    ["body-length", ["@@SUMMARY", ...POINTS, "@@BODY", BODY.slice(0, 200)].join("\n")],
+    ["body-length", RAW + "\n\n" + "編集部としては、長すぎると考えます。".repeat(400)],
+    ["sections", RAW.replace("## 無料枠と料金の仕組み\n\n", "").replace("## まだ示されていない点\n\n", "")],
+    ["list-markup", RAW.replace("無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI", "- 無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI")],
+    ["citation-out-of-range", RAW.replace("拡充されてきました[2]", "拡充されてきました[3]")],
+    ["citations-missing", RAW.replaceAll("[1]", "[2]")],
+    ["experience-claim", RAW.replace("編集部としては、新しい手続き", "実際に試したところ、新しい手続き")],
+    ["experience-claim", RAW.replace("筆者は、この注意書きが", "筆者の経験では、この注意書きが")],
+  ])("rejects %s", (reason, raw) => {
+    expect(rejection(raw)).toBe(reason);
+  });
+
+  it("rejects a citation of a past article when there is none", () => {
+    expect(rejection(RAW, 1)).toBe("citation-out-of-range");
+  });
+
+  it("rejects an article with too few numbered sentences", () => {
+    const sparse = RAW.replaceAll("[1]", "").replaceAll("[2]", "")
+      .replace("発表しました。Worker から", "発表しました[1]。Worker から");
+    expect(rejection(sparse)).toBe("citations-missing");
+  });
+
+  it("rejects an article that words every view as a fact", () => {
+    const flat = RAW
+      .replaceAll("編集部としては、", "")
+      .replaceAll("筆者は、", "")
+      .replace("進め方だと見ています。", "進め方です。")
+      .replace("手がかりになると考えます。", "手がかりになります。")
+      .replace("つながるのではないでしょうか。", "つながります。")
+      .replace("判断できないかもしれません。", "判断できません。")
+      .replace("必要があると考えます。", "必要があります。")
+      .replace("材料だと筆者は見ています。", "材料です。");
+    expect(rejection(flat)).toBe("no-commentary");
+  });
+
+  it("reads and strips source numbers", () => {
+    expect(citedSourceNumbers("a[2]。b[1]。c[2]。")).toEqual([2, 1]);
+    expect(withoutCitations("a[2]。b[12]。c[123]")).toBe("a。b。c[123]");
+  });
+});
+
+describe("feature article: independent verification", () => {
+  const draft = {
+    points: POINTS,
+    bodyJa: BODY,
+    summaryEn: "Cloudflare announced that GLM-5.2 is available on Workers AI. The free tier includes 10000 neurons per day.",
+    bodyEn: "## GLM-5.2 arrives\n\nCloudflare announced that GLM-5.2 is now available on Workers AI. The model can be called from a Worker through the existing AI binding.",
+  };
+  const sentences = featureSentences(draft);
+
+  it("numbers every sentence of the article and of the English text", () => {
+    expect(sentences.map((s) => s.n)).toEqual(sentences.map((_, index) => index + 1));
+    expect(sentences.filter((s) => s.section === "feature-summary-ja").map((s) => s.text)).toEqual(POINTS);
+    const article = sentences.filter((s) => s.section === "feature-ja");
+    expect(article.length).toBeGreaterThanOrEqual(12);
+    // Commentary is checked too, not only the numbered facts.
+    expect(article.some((s) => s.text.includes("編集部としては"))).toBe(true);
+    expect(article.some((s) => s.text.includes("[1]"))).toBe(true);
+    expect(sentences.some((s) => s.section === "summary-en")).toBe(true);
+    expect(sentences.some((s) => s.section === "body-en")).toBe(true);
+  });
+
+  it("raises names and numbers the material does not hold", () => {
+    expect(featureFocusItems(sentences, entry, FULL_TEXT, RELATED)).toEqual([]);
+    const invented = featureSentences({
+      ...draft,
+      bodyJa: BODY.replace("128000 トークン", "512000 トークン"),
+    });
+    const items = featureFocusItems(invented, entry, FULL_TEXT, RELATED);
+    expect(items.map((item) => item.token)).toContain("512000");
+  });
+
+  it("asks the verifier to rule on facts and commentary as what they are", () => {
+    const prompt = buildFeatureVerificationPrompt(entry, FULL_TEXT, RELATED, WRITERS.kairo, sentences, []);
+    expect(prompt).toContain("byline: 文: 回路ミナ（AI編集部・技術解説）");
+    expect(prompt).toContain("A FACT sentence ends with a source number");
+    expect(prompt).toContain("A COMMENTARY sentence has no source number");
+    expect(prompt).toContain("an unsourced fact");
+    expect(prompt).toContain("it claims first-hand experience");
+    expect(prompt).toContain("it invents an opinion, reaction or quotation and attributes it to someone");
+    expect(prompt).toContain("it names a real author, critic or publication");
+    expect(prompt).toContain("it states a future outcome as certain");
+    expect(prompt).toContain(`TEXT UNDER REVIEW (${sentences.length} sentences):`);
+    expect(prompt).toContain("[1|feature-summary-ja] " + POINTS[0]);
+    expect(prompt).toContain("|feature-ja] ");
+    expect(prompt).toContain("[2] (2026-05-01) Workers AI に新しいモデルが追加");
+    expect(prompt).toContain("FOCUS ITEMS (0):\n(none)");
+  });
+});
+
+describe("feature article: stored fields", () => {
+  const base = { summaryJa: POINTS.join(""), summaryEn: "An English summary.", verifierModel: "claude-opus-5-5" };
+
+  it("keeps a known writer and its source ids", () => {
+    expect(validateEditorialFields({ ...base, writer: "machida", sourceRelatedIds: ["a", "b"] })).toMatchObject({
+      writer: "machida",
+      sourceRelatedIds: ["a", "b"],
+    });
+  });
+
+  it("drops an unknown writer, and source ids without a writer", () => {
+    const unknown = validateEditorialFields({ ...base, writer: "someone", sourceRelatedIds: ["a"] });
+    expect(unknown).not.toBeNull();
+    expect(unknown).not.toHaveProperty("writer");
+    expect(unknown).not.toHaveProperty("sourceRelatedIds");
+    expect(validateEditorialFields({ ...base, sourceRelatedIds: ["a"] })).not.toHaveProperty("sourceRelatedIds");
+  });
+
+  it("drops malformed source ids and keeps the writer", () => {
+    for (const sourceRelatedIds of [["a", ""], ["a", 1], ["a", "b", "c", "d"], "a"]) {
+      const fields = validateEditorialFields({ ...base, writer: "kairo", sourceRelatedIds });
+      expect(fields?.writer).toBe("kairo");
+      expect(fields).not.toHaveProperty("sourceRelatedIds");
+    }
+  });
+
+  it("leaves a record without the feature fields as it was", () => {
+    const fields = validateEditorialFields(base);
+    expect(fields).toMatchObject(base);
+    expect(fields).not.toHaveProperty("writer");
+  });
+});
+
+describe("feature article: display", () => {
+  const record = { writer: "kairo", sourceRelatedIds: ["past-1"], bodyJa: BODY };
+
+  it("is a feature only for a known writer", () => {
+    expect(isFeatureRecord(record)).toBe(true);
+    expect(isFeatureRecord({ bodyJa: BODY })).toBe(false);
+    expect(isFeatureRecord({ writer: "nobody", bodyJa: BODY })).toBe(false);
+    expect(isFeatureRecord(null)).toBe(false);
+    expect(featureForRecord({ bodyJa: BODY })).toBeNull();
+    expect(aiWriterById("toString")).toBeNull();
+  });
+
+  it("resolves the byline and the sources the text uses", () => {
+    const feature = featureForRecord(record)!;
+    expect(aiWriterBylineJa(feature.writer)).toBe("文: 回路ミナ（AI編集部・技術解説）");
+    expect(feature).toMatchObject({ relatedIds: ["past-1"], sourceCount: 2, cited: [1, 2] });
+    // Without stored past ids, [2] names nothing and is not listed.
+    expect(featureForRecord({ writer: "kairo", bodyJa: BODY })).toMatchObject({ sourceCount: 1, cited: [1] });
+  });
+
+  it("links source numbers and escapes the text between them", () => {
+    const escape = (text: string) => text.replace(/</g, "&lt;");
+    expect(renderWithSourceLinks("a<b[1]。c[2]。d[9]。", 2, escape)).toBe(
+      'a&lt;b<sup class="ed-cite"><a href="#src-1" aria-label="出典 1">[1]</a></sup>。' +
+        'c<sup class="ed-cite"><a href="#src-2" aria-label="出典 2">[2]</a></sup>。d[9]。',
+    );
+    expect(renderWithSourceLinks("番号なし。", 2, escape)).toBe("番号なし。");
+    expect(withoutSourceNumbers("見出し[1]")).toBe("見出し");
+  });
+
+  it("shows the stored summary as three points", () => {
+    expect(summaryPoints(featureSummaryText(POINTS), "ja")).toEqual(POINTS);
+  });
+
+  it("ships no generated illustration and shows only a well-formed local one", () => {
+    expect(illustrationManifest).toEqual({ illustrations: {} });
+    expect(ILLUSTRATION_CAPTION_JA).toBe("画像: AI生成（イメージ）");
+    const good = { src: "/illustrations/abc.webp", altJa: "積み重なる層の抽象図", altEn: "Abstract stacked layers", width: 1200, height: 675 };
+    expect(illustrationForEntry("x", { illustrations: { x: good } })).toEqual(good);
+    expect(illustrationForEntry("y", { illustrations: { x: good } })).toBeNull();
+    for (const bad of [
+      { ...good, src: "https://example.com/a.webp" },
+      { ...good, src: "/illustrations/../secret.png" },
+      { ...good, src: "/illustrations/a.svg" },
+      { ...good, altJa: " " },
+      { ...good, altEn: undefined },
+      { ...good, width: 100 },
+      { ...good, height: "675" },
+      null,
+    ]) {
+      expect(illustrationForEntry("x", { illustrations: { x: bad } })).toBeNull();
+    }
+    expect(illustrationForEntry("toString", { illustrations: {} })).toBeNull();
+    expect(illustrationForEntry("x", null)).toBeNull();
+  });
+
+  it("lays the page out as byline, summary, body, sources and the disclaimer last", () => {
+    const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
+    const order = [
+      "data-article-writer=",
+      '<span class="ai-badge" data-ai-badge>AI</span>',
+      "ed-tldr-list",
+      "<ArticleIllustration",
+      "<ArticleSources",
+      'class="ed-disclaim"',
+    ].map((marker) => page.indexOf(marker));
+    expect(order.every((index) => index > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The badge sits inside the byline, so a byline never shows without it.
+    expect(page).toMatch(/data-article-writer=\{feature\.writer\.id\}>\s*<span class="ai-badge" data-ai-badge>AI<\/span>/);
+    expect(page).toContain("aiWriterBylineJa(feature.writer)");
+    expect(page).toContain("By the AI newsroom");
+    // The disclosure says what the writer is and how to read the numbers.
+    expect(page).toContain("実在の人物ではありません");
+    // Analysis cards are for older records only: a feature shows none.
+    expect(page).toContain("showsBody && feature && !heroPhoto");
+  });
+
+  it("names the site, not the writer, as the author in structured data", () => {
+    const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
+    // The author of the JSON-LD is fixed in structured-data.ts (covered by
+    // tests/web-structured-data.test.ts); the page has no way to pass a writer.
+    const start = page.indexOf("buildArticleJsonLd({");
+    const call = page.slice(start, page.indexOf("});", start));
+    expect(start).toBeGreaterThan(0);
+    expect(call).not.toMatch(/feature|writer|author/i);
+    const structured = readFileSync("web/src/lib/structured-data.ts", "utf8");
+    expect(structured).not.toMatch(/ai-writers|深町|回路ミナ|待田/);
+  });
+
+  it("lists sources in Japanese with fact/commentary guidance and the caption on the illustration", () => {
+    const sources = readFileSync("web/src/components/ArticleSources.astro", "utf8");
+    expect(sources).toContain("data-article-sources");
+    expect(sources).toContain("番号のある文は、その出典に基づく事実の説明です。番号のない文は書き手の考察・感想です。");
+    expect(sources).toContain("id={sourceAnchorId(item.n)}");
+    const illustration = readFileSync("web/src/components/ArticleIllustration.astro", "utf8");
+    expect(illustration).toContain("ILLUSTRATION_CAPTION_JA");
+    expect(illustration).toContain("data-article-illustration");
+  });
+});
+
+describe("feature article: display kill switch", () => {
+  const source = {
+    id: "feature-entry",
+    title: entry.title,
+    contentSnippet: entry.contentSnippet,
+  };
+  const bodyEn = "## GLM-5.2 arrives\n\n" + FULL_TEXT;
+  const feature: BodyRecord = { bodyJa: BODY, bodyEn, writer: "kairo", sourceRelatedIds: ["past-1"] } as BodyRecord;
+  const legacy: BodyRecord = { bodyJa: withoutCitations(BODY), bodyEn } as BodyRecord;
+  const records = { "feature-entry": feature, "legacy-entry": legacy };
+  const legacySource = { ...source, id: "legacy-entry" };
+
+  it("shows everything by default and on an unknown value", () => {
+    expect(aiWritersDisplayPolicy({})).toEqual({ enabled: true, hiddenIds: new Set() });
+    for (const value of ["", "on", "1", "true", "offf", "disable"]) {
+      expect(aiWritersDisplayPolicy({ AI_WRITERS_DISPLAY: value }).enabled).toBe(true);
+    }
+  });
+
+  it("turns off on the documented words, whatever the case", () => {
+    for (const value of ["off", "OFF", " Off ", "0", "false", "no", "stop"]) {
+      expect(aiWritersDisplayPolicy({ AI_WRITERS_DISPLAY: value }).enabled).toBe(false);
+    }
+  });
+
+  it("reads the ids to hide", () => {
+    const policy = aiWritersDisplayPolicy({ AI_WRITERS_HIDE_IDS: " a1, b2\nc3 ,," });
+    expect(policy.enabled).toBe(true);
+    expect([...policy.hiddenIds]).toEqual(["a1", "b2", "c3"]);
+  });
+
+  it("the fixtures are bodies the site would render", () => {
+    expect(bodyForEntryIn(source, records)).toBe(feature);
+    expect(bodyForEntryIn(legacySource, records)).toBe(legacy);
+  });
+
+  it("hides every feature article when off, and never a legacy record", () => {
+    const off = aiWritersDisplayPolicy({ AI_WRITERS_DISPLAY: "off" });
+    expect(visibleBodyForEntryIn(source, records, off)).toBeNull();
+    expect(visibleBodyForEntryIn(legacySource, records, off)).toBe(legacy);
+    expect(isFeatureHidden("legacy-entry", legacy, off)).toBe(false);
+    const on = aiWritersDisplayPolicy({});
+    expect(visibleBodyForEntryIn(source, records, on)).toBe(feature);
+  });
+
+  it("hides one article by id and leaves the others", () => {
+    const policy = aiWritersDisplayPolicy({ AI_WRITERS_HIDE_IDS: "feature-entry,legacy-entry" });
+    expect(visibleBodyForEntryIn(source, records, policy)).toBeNull();
+    // An id in the list hides a feature article only.
+    expect(visibleBodyForEntryIn(legacySource, records, policy)).toBe(legacy);
+    const other = aiWritersDisplayPolicy({ AI_WRITERS_HIDE_IDS: "someone-else" });
+    expect(visibleBodyForEntryIn(source, records, other)).toBe(feature);
+  });
+});
+
+describe("feature article: index policy", () => {
+  const image = { id: "feature-entry", image: null } as unknown as Parameters<typeof editorialIndexShortfalls>[0];
+  const expanded = { summaryJa: POINTS.join(""), summaryEn: "An English summary. It has two sentences.", verifierModel: "claude-opus-5-5" };
+
+  it("asks a feature for a longer body instead of a separate analysis", () => {
+    const short = editorialIndexShortfalls(image, { ...expanded, writer: "kairo", bodyJa: "あ".repeat(1100) });
+    expect(short).toContain("short-body");
+    expect(short).not.toContain("no-analysis");
+    const long = editorialIndexShortfalls(image, { ...expanded, writer: "kairo", bodyJa: "あ".repeat(1300) });
+    expect(long).not.toContain("short-body");
+    expect(long).not.toContain("no-analysis");
+  });
+
+  it("still asks an older record for its analysis", () => {
+    const legacy = editorialIndexShortfalls(image, { ...expanded, bodyJa: "あ".repeat(1300) });
+    expect(legacy).toContain("no-analysis");
+    expect(legacy).not.toContain("short-body");
+  });
+});

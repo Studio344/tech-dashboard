@@ -34,7 +34,17 @@ import {
   type NormalizedEntry,
 } from "../../lib/data.ts";
 import { TOPIC_TAG_WINDOW_DAYS } from "../../lib/topic-tags.ts";
-import { articleBodyState, bodyForEntry } from "../../lib/bodies.ts";
+import { articleBodyState, bodyForEntry, isFeatureWithheld } from "../../lib/bodies.ts";
+import {
+  aiWriterBylineJa,
+  featureForRecord,
+  illustrationForEntry,
+  renderWithSourceLinks,
+  withoutSourceNumbers,
+} from "../../lib/ai-writers.ts";
+import illustrationManifest from "../../lib/ai-illustrations.json";
+import ArticleSources from "../../components/ArticleSources.astro";
+import ArticleIllustration from "../../components/ArticleIllustration.astro";
 import { validateArticleChat } from "../../lib/article-chat.ts";
 import ArticleChat from "../../components/ArticleChat.astro";
 import ArticleAnalysis from "../../components/ArticleAnalysis.astro";
@@ -146,8 +156,15 @@ const articleChat = body ? validateArticleChat(body.chat) : null;
 // cards, metadata and search.
 const articleAnalysis = analysisForRecord(body);
 const expandedSummary = expandedSummaryForRecord(body);
+// Feature format (ai-writers.ts): the Japanese body is one signed article by
+// an AI writer, with source numbers that link to a source list. Null for every
+// other record, and for a feature article the display switch keeps off the
+// site (bodyForEntry answers null for it, so the page shows no body at all).
+const feature = featureForRecord(body);
 const hasRealBody = body !== null;
-const bodyState = articleBodyState(entry, body, WORKER_HEALTH?.bodyMergePendingIds, {
+// A withheld feature article is not on its way: say "summary only", not
+// "queued" or "waiting".
+const bodyState = isFeatureWithheld(entry) ? "summary-only" : articleBodyState(entry, body, WORKER_HEALTH?.bodyMergePendingIds, {
   queueEnabled: WORKER_HEALTH?.bodyQueueMode === "enabled",
   // Listed live entries only: archived (warm) pages are never generated again.
   inLiveIndex: getEntryById(entry.id) !== undefined,
@@ -318,10 +335,13 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
     secs.push(sec);
     section.paragraphs.forEach((p, pi) => {
       paraNo += 1;
+      // Only the Japanese text of a feature article carries source numbers.
+      const cited = lang === "ja" ? feature : null;
+      const highlight = (text: string) => highlightTagsInText(text, entry.tags, tagHrefForEntry);
       paras.push({
         id: `p-${lang}-${paraNo}`,
-        label: lang === "ja" ? tocLabelJa(p) : tocLabelEn(p),
-        html: highlightTagsInText(p, entry.tags, tagHrefForEntry),
+        label: lang === "ja" ? tocLabelJa(cited ? withoutSourceNumbers(p) : p) : tocLabelEn(p),
+        html: cited ? renderWithSourceLinks(p, cited.sourceCount, highlight) : highlight(p),
         sec: si,
         secStart: pi === 0,
         tocKey: sec.tocKey,
@@ -439,8 +459,18 @@ const bodyBasisJa = expandedSummary
 const bodyBasisEn = expandedSummary
   ? "AI-generated summary and explainer (written from the original article's text and checked by a second model)"
   : "AI-generated summary and explainer (the latter based on the summaries and collected metadata)";
-const generationDisclosureJa = `${showsBody ? bodyBasisJa : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
-const generationDisclosureEn = `${showsBody ? bodyBasisEn : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
+// A feature article says more about itself: who the byline is (an AI writer,
+// not a person, with no experience of its own), how to tell report from
+// commentary, and that every sentence was checked. Still one note, still the
+// last block of the page.
+const featureDisclosureJa = showsBody && feature
+  ? `この記事は AI が生成した読み物です。署名の「${feature.writer.nameJa}」は当サイトの AI 編集担当で、実在の人物ではありません。経歴はなく、取材や実機での検証もしていません。出典番号のある文は元記事と当サイトの過去記事に基づく事実の説明、番号のない文は書き手の考察・感想で、事実の報告ではありません。全ての文を、書いたモデルとは別のモデルが元記事の本文と照合しています。元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`
+  : null;
+const featureDisclosureEn = showsBody && feature
+  ? `${bodyBasisEn}, not a copy or translation of the full source article. The Japanese edition is a long-form article signed "${feature.writer.nameEn}", an AI writer of this site: not a real person, with no career and no first-hand testing or reporting behind it. In that edition a sentence with a source number states a fact from the original article or this site's earlier articles, and a sentence without one is the writer's commentary.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`
+  : null;
+const generationDisclosureJa = featureDisclosureJa ?? `${showsBody ? bodyBasisJa : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
+const generationDisclosureEn = featureDisclosureEn ?? `${showsBody ? bodyBasisEn : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
 // A summary-pending page has nothing AI-generated on it yet, so the usual
 // "AI-generated summary" note would be false there. It still gets the one
 // disclosure every detail page carries, worded for what is actually shown: the
@@ -463,6 +493,11 @@ function fmtDate(iso: string): string {
 const halfLifeMeta = entry.halfLife ? halfLifeLabel[entry.halfLife] : null;
 // Hybrid hero: photo (B1 only) with a cover panel, or a full cover hero.
 const heroPhoto = hasUsablePhoto(entry);
+// The official image comes first: a generated illustration of an idea is shown
+// only in a feature article whose entry has no usable image of its own.
+const illustration = showsBody && feature && !heroPhoto
+  ? illustrationForEntry(entry.id, illustrationManifest)
+  : null;
 const heroPattern = coverPattern(entry.id);
 const heroInitial = entryIsArxiv ? "Ax" : (catMeta?.initial ?? entry.category.slice(0, 2));
 const heroHi = entryImportance === 3;
@@ -677,6 +712,7 @@ const jsonLd = buildArticleJsonLd({
         class="entry-detail"
         data-pagefind-body={searchBodyMarker}
         data-body-state={bodyState}
+        data-article-format={showsBody && feature ? "feature" : undefined}
         data-summary-state={summaryAbsent ? "pending" : "ready"}
         style={`--cat-color:${catColor}`}
       >
@@ -697,6 +733,22 @@ const jsonLd = buildArticleJsonLd({
         )}
         {/* TITLE: the h1 and category link live in the full-width hero above the layout. */}
         <header class="ed-head">
+          {/* Byline of a feature article. The AI badge is part of it and is
+              always shown: the name is an AI writer of this site, not a
+              person. The English view names the newsroom, because the English
+              text is not written in the writer's voice. */}
+          {showsBody && feature && (
+            <p class="ed-writer" data-article-writer={feature.writer.id}>
+              <span class="ai-badge" data-ai-badge>AI</span>
+              <span class="ed-writer-text i18n-ja">
+                <span class="ed-writer-name">{aiWriterBylineJa(feature.writer)}</span>
+              </span>
+              <span class="ed-writer-text i18n-en" lang="en">
+                <span class="ed-writer-name">By the AI newsroom</span>
+                <span class="ed-writer-note">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
+              </span>
+            </p>
+          )}
           <div class="ed-byline">
             <span class="ed-credit">
               {entryFavicon && (
@@ -816,6 +868,10 @@ const jsonLd = buildArticleJsonLd({
               )}
             </div>
           </section>
+        )}
+
+        {illustration && feature && (
+          <ArticleIllustration illustration={illustration} writer={feature.writer} />
         )}
 
         {/* Contents, folded, for widths where the right rail (and its TOC)
@@ -941,6 +997,13 @@ const jsonLd = buildArticleJsonLd({
             )}
             {renderedEn.length === 0 && renderedJa.length > 0 && (
               <p class="ed-body-note i18n-en" lang="en">※ See the summary above; the full article is at the original source.</p>
+            )}
+            {/* Where the source numbers of a feature article lead. */}
+            {feature && renderedJa.length > 0 && (
+              <ArticleSources
+                feature={feature}
+                original={{ title: entry.title, href: sourceUrl, label: srcDisplay }}
+              />
             )}
           </section>
         ) : bodyState === "queued" && !summaryAbsent ? (
@@ -2290,6 +2353,66 @@ const jsonLd = buildArticleJsonLd({
     border-color: color-mix(in srgb, var(--important) 45%, var(--border));
     color: var(--important);
   }
+  /* FEATURE ARTICLE (lib/ai-writers.ts): a signed long read of up to 4,500
+     characters. The article is what the page is about, so the changes are to
+     reading comfort only: a byline under the title block, more air between
+     sections and lines, and source numbers that stay out of the way. The
+     sizes keep the order title > section heading > summary > byline > meta
+     at every width. */
+  .ed-writer {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 6px 10px;
+    margin: 0 0 12px;
+    font-size: 13px; line-height: 1.5;
+    color: var(--text-2);
+  }
+  .ed-writer-text {
+    display: inline-flex; flex-wrap: wrap; align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+  }
+  .ed-writer-name { font-weight: 700; color: var(--text); }
+  .ed-writer-note { font-size: 12.5px; color: var(--muted); }
+  [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; }
+  [data-article-format="feature"] .ed-tldr--lead .ed-tldr-list { gap: 8px; }
+  [data-article-format="feature"] .ed-body-prose.i18n-ja { line-height: 1.95; }
+  [data-article-format="feature"] .ed-body-prose.i18n-ja p { margin-bottom: 1.45em; }
+  [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h {
+    margin: 52px 0 18px;
+    padding-bottom: 10px;
+    font-size: 22px;
+    line-height: 1.4;
+  }
+  [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h:first-child { margin-top: 4px; }
+  /* The three-dot ornament between paragraphs would cut a long read into
+     pieces the writer did not make. */
+  [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-divider { display: none; }
+  /* set:html markup does not receive Astro's scoped attribute. */
+  .ed-body-prose :global(.ed-cite) {
+    font-size: 0.68em;
+    line-height: 0;
+    margin-inline: 1px 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ed-body-prose :global(.ed-cite a) {
+    padding: 2px 1px;
+    border-radius: 4px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .ed-body-prose :global(.ed-cite a:hover),
+  .ed-body-prose :global(.ed-cite a:focus-visible) {
+    color: var(--text);
+    background: color-mix(in srgb, var(--cat-color) 22%, transparent);
+  }
+  @media (max-width: 820px) {
+    [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h {
+      margin: 40px 0 14px;
+      font-size: 19px;
+    }
+    [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h:first-child { margin-top: 4px; }
+  }
+
   .ed-disclaim {
     /* Last block of the main column; same 4px inset as the related
        articles above it. */

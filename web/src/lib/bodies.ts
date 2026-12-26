@@ -22,6 +22,11 @@ import {
   type SourceSnippetInput,
 } from "./source-snippet.ts";
 import { isRealBodyRecord } from "./body-quality.ts";
+import {
+  aiWritersDisplayPolicy,
+  isFeatureHidden,
+  type AiWritersDisplayPolicy,
+} from "./ai-writers.ts";
 
 export interface BodyRecord {
   bodyJa: string;
@@ -34,6 +39,9 @@ export interface BodyRecord {
   analysisJa?: unknown;
   analysisEn?: unknown;
   analysisRelatedIds?: unknown;
+  /** Feature format (signed article by an AI writer); read through ai-writers.ts only. */
+  writer?: unknown;
+  sourceRelatedIds?: unknown;
   model?: string;
   generatedAt?: string;
 }
@@ -112,8 +120,36 @@ export function bodyForEntryIn(
   return record;
 }
 
+/**
+ * The display kill switch of the feature format (ai-writers.ts), read once
+ * from the environment of the build. It is applied here, at the one door every
+ * consumer of a stored body goes through, so the article page, the cards, the
+ * robots meta and sitemap.xml all agree: a hidden feature article is, for the
+ * whole site, an entry without a body.
+ */
+const AI_WRITERS_DISPLAY_POLICY = aiWritersDisplayPolicy();
+
+/** bodyForEntryIn, minus a feature article the switch `policy` keeps off the site. */
+export function visibleBodyForEntryIn(
+  entry: BodySourceEntry,
+  records: Readonly<Record<string, BodyRecord>>,
+  policy: AiWritersDisplayPolicy,
+): BodyRecord | null {
+  const record = bodyForEntryIn(entry, records);
+  return record && isFeatureHidden(entry.id, record, policy) ? null : record;
+}
+
 export function bodyForEntry(entry: BodySourceEntry): BodyRecord | null {
-  return bodyForEntryIn(entry, BODIES);
+  return visibleBodyForEntryIn(entry, BODIES, AI_WRITERS_DISPLAY_POLICY);
+}
+
+/**
+ * True when the entry has a feature article that the switch keeps off the
+ * site. Its page must not say a body is "queued" or "waiting": none is coming
+ * while the switch is on.
+ */
+export function isFeatureWithheld(entry: BodySourceEntry): boolean {
+  return bodyForEntryIn(entry, BODIES) !== null && bodyForEntry(entry) === null;
 }
 
 /**

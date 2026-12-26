@@ -292,27 +292,47 @@ GitHub Actions「Diagnose Cloudflare」を手動実行すると、Step Summary �
 
 本文 Worker (`tech-dashboard-body`) も同じ仕組みで、Queue の配信 1 回ごとに 1 件の構造化ログ (`event: "body-usage.v1"`) を残します (実装: `worker-body/src/usage-log.ts`)。「Diagnose Cloudflare」の `Body generation usage (last Nh)` に、要約と同じ集計に加えて次の 2 つが出ます。
 
-- `by kind of call`: 呼び出しの種類ごとのトークン数。`body-ja` / `body-en` (現行形式の本文)、`chat` (記事対話)、`stage2-body-ja` / `stage2-body-en` / `stage2-analysis` (編集品質 段階 2 の本文・要約・考察)、`stage2-verify` (別モデルによる照合)
-- `editorial stage 2, deliveries by result`: 段階 2 を試した配信の結果。`applied` (考察つきで保存)、`no-analysis` (考察だけ外して保存)、`fallback` (現行形式で保存) と、その理由
+- `by kind of call`: 呼び出しの種類ごとのトークン数。`body-ja` / `body-en` (現行形式の本文)、`chat` (記事対話)、`feature-ja` (編集品質 段階 2 の読み物型記事と要点)、`stage2-body-en` (段階 2 の英語の本文・要約)、`stage2-verify` (別モデルによる照合)。古い記録には `stage2-body-ja` / `stage2-analysis` (2026-12-27 より前の段階 2) も出ます
+- `editorial stage 2, deliveries by result`: 段階 2 を試した配信の結果。`applied` (読み物型で保存)、`fallback` (現行形式で保存) と、その理由 (`verification-rejected`、`unusable-feature-ja:<理由>`、`feature-monthly-cap` など)。古い記録には `no-analysis` も出ます
 
-記録の形は要約と同じで、`calls[]` に `kind` が、記録に `stage2` (`status`、`reason`、全文の文字数、照合した文の数、不支持とされた文の数) が加わります。`outcome` は `stored` / `deferred` / `retry` の 3 つです。本文 Worker の実行 status は読んでいないため、記録が 0 件のときは「実行回数は不明」と出ます。
+記録の形は要約と同じで、`calls[]` に `kind` が、記録に `stage2` (`status`、`reason`、全文の文字数、書き手 `writer`、照合した文の数、不支持とされた文の数) が加わります。`outcome` は `stored` / `deferred` / `retry` の 3 つです。本文 Worker の実行 status は読んでいないため、記録が 0 件のときは「実行回数は不明」と出ます。
 
 ### 編集品質 段階 2 (重要度 3 のみ)
 
-重要度 3 の記事の**新しい本文**だけ、元記事の全文を材料にして、長い本文 (日本語 1,200〜2,000 字が上限の帯)、記事ページ用の長い要約 (200〜300 字)、本文とは別項目の考察 (`analysisJa` / `analysisEn`、300〜500 字) を作ります (実装: `worker/src/editorial-stage2.ts`、`worker-body/src/index.ts`。計画と費用: [docs/09-editorial-quality-plan.md](docs/09-editorial-quality-plan.md) 6.5)。
+重要度 3 の記事の**新しい本文**だけ、元記事の全文 (12,000 字まで) を材料にして、AI ライターの署名が付いた日本語の**読み物型記事** (3,500〜4,500 字が上限の帯。全文が短ければ短く)、要点 3 つ、英語の本文と要約を作ります (実装: `worker/src/feature-article.ts`、`worker/src/writers.ts`、`worker/src/editorial-stage2.ts`、`worker-body/src/index.ts`。計画と費用: [docs/09-editorial-quality-plan.md](docs/09-editorial-quality-plan.md) 6.5、6.6)。2026-12-27 より前の段階 2 にあった別項目の考察 (`analysisJa` など) は作らなくなり、考察・感想・背景・展望は本文の流れに入ります。考察つきで保存済みの記事は、そのままの表示で残ります。
 
-- 書いたモデルとは別のモデル (`BODY_VERIFY_MODEL`) が、書き手と共有しない呼び出しで、全文と照らして**全ての文**を確認します。要約か本文の文が 1 つでも不支持なら現行形式に戻し、考察の文が不支持なら考察だけ外して掲載します。照合の回答が読めないときも通過にはしません。
-- 考察の固有名詞と数値は、全文か、考察が挙げた過去記事 (このサイトの掲載済み記事、最大 3 件) に無ければ、照合の前に機械的に外します。
+- **書き手**は 3 名で、記事のタグ・配信形式・カテゴリから機械的に決まります (`assignWriter`。モデルは選びません)。深町レン (主筆。経緯の中に出来事を置く)、回路ミナ (技術解説。ツールとリリースの記事)、待田ソウ (検証。ベンチマーク・セキュリティ・法務・研究の記事)。書き手は文体と読み方の型だけで、経歴も体験もありません。「使ってみた」「取材した」のような表現がある回答は破棄します。実在の書き手や媒体の名前は、プロンプトにも署名にも出しません。
+- **事実と考察の見分け**: 事実を述べた文は文末に出典番号 (`[1]` が元記事、`[2]` 以降がこのサイトの過去記事。最大 3 件) を付け、考察の文は番号を付けずに「編集部としては」などの言い回しで書きます。記事ページは番号を出典一覧へのリンクにします。他の人の意見は、出典に書かれているものだけを番号つきで書きます。
+- **独立確認**: 書いたモデルとは別のモデル (`BODY_VERIFY_MODEL`) が、書き手と共有しない呼び出しで、全文と過去記事に照らして**全ての文** (要点、読み物型記事、英語の本文と要約) を確認します。不支持の文が 1 つでもあれば、その記事は現行形式 (段階 2 より前の本文と要約) で作ります。照合の回答が読めないときも通過にはしません。照合の前に、要点の数、長さ、見出しの数、箇条書き、出典番号の範囲と数、体験の表現、考察の言い回しの有無を機械的に確かめます。
 - 全文が取れない、または 1,200 字未満の記事は現行形式のままです。重要度 2 以下、既に本文がある記事、記事対話の修復 job は対象外で、作り直しません。
-- 段階 2 を試すのは投入 1 回につき 1 度だけです (Queue の再配信では試しません)。
+- 段階 2 を試すのは投入 1 回につき 1 度だけです (Queue の再配信では試しません)。呼び出しは 1 回の試行で最大 3 回 (読み物型記事、英語、照合) です。
+- **月の上限**: 試行の数を UTC の月ごとに KV (`body.feature-count.v1:YYYY-MM`) で数え、`BODY_FEATURE_MONTHLY_CAP` に達したら、その月の残りは現行形式で作ります。照合で戻った試行も数えます。数を読めない、または書けないときは試しません。同時に処理された job では上限を 1〜数件超えることがあります。
+- **英語版**は読み物型にしていません。英語の本文と要約 (照合済み) を表示し、署名の位置に「By the AI newsroom」と AI の印を出します。
+- **挿絵**: 元記事の画像があるときはそれを使います (従来どおり)。画像が無い読み物型記事には、`web/src/lib/ai-illustrations.json` に登録した挿絵を「画像: AI生成（イメージ）」の注記つきで出す枠があります。**画像を生成する処理はこのリポジトリにありません** (登録は 0 件で、枠は何も表示しません)。挿絵の画風 (深町=版画風、回路=等角図解風、待田=切り絵風) と禁止事項 (写真風、実在の人物・製品・ロゴ、画像内の文字) は `worker/src/writers.ts` に記録しています。
 
 | 変数 (`worker-body/wrangler.toml`) | 値 | 用途 |
 |---|---|---|
 | `BODY_EDITORIAL_STAGE2` | `1` | `1` 以外にすると段階 2 を止め、全ての job が現行形式になる |
 | `BODY_VERIFY_MODEL` | `claude-opus-5-5` | 照合するモデル。`BODY_MODEL` / `BODY_MODEL_FALLBACKS` と同じモデルを指定すると job を失敗させる |
 | `BODY_VERIFY_EFFORT` | `medium` | 照合の思考の深さ |
+| `BODY_FEATURE_MONTHLY_CAP` | `60` | 読み物型記事を試す回数の月の上限 (UTC)。`0` にすると 1 件も試さない。数字以外は job を失敗させる |
 
 現在の設定は本文 Worker の `/health` の `editorialStage2` で確認できます (止めているときは `null`)。
+
+#### 読み物型記事を止める (キルスイッチ)
+
+捏造が見つかったときは、まず表示を止めます。表示の停止は Cloudflare Pages の build 変数で、Worker の deploy は要りません。
+
+| 止めるもの | 方法 | 効果 |
+|---|---|---|
+| 全ての読み物型記事の表示 | Pages の build 変数 `AI_WRITERS_DISPLAY=off` を設定して再 deploy | 読み物型記事のページは、本文が無い記事と同じ表示 (index の要約と元記事へのリンク) になる。署名、本文、出典一覧、挿絵は出ない。カード、robots meta、sitemap も同じ判定を通る |
+| 特定の記事の表示 | Pages の build 変数 `AI_WRITERS_HIDE_IDS=<記事ID>,<記事ID>` を設定して再 deploy | その記事だけ上と同じ表示になる |
+| これからの生成 | `worker-body/wrangler.toml` の `BODY_EDITORIAL_STAGE2` を `1` 以外に、または `BODY_FEATURE_MONTHLY_CAP` を `0` にして本文 Worker を deploy | 以後の job は現行形式になる |
+
+- `AI_WRITERS_DISPLAY` は `off` / `0` / `false` / `no` / `stop` で止まります。それ以外の値と未設定は「表示する」です。
+- 止めてもデータは消しません。変数を外して再 deploy すると戻ります。止めている間、英語版のそのページも要約だけになります (同じレコードの本文を出さないため)。
+- 読み物型でない記事 (署名の無い従来の本文、考察つきの古い段階 2) は、どの変数でも変わりません。
+- 実装は `web/src/lib/ai-writers.ts` (`aiWritersDisplayPolicy`) と `web/src/lib/bodies.ts` (`bodyForEntry`) です。
 
 ## デプロイ & 自動更新 (GitHub Actions Publisher + Cloudflare Pages)
 

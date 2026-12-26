@@ -141,11 +141,23 @@ for (const viewport of VIEWPORTS) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.locator("main article.card:visible").first()).toBeVisible();
       const label = `${path} ${viewport.name}`;
+      // 2026-12-26 (picture-led phone list card, viewport <= 592px): the
+      // one-column phone card does not display a summary once it exists, so
+      // there the summary level is asserted to be absent instead of measured,
+      // and the level under the title is the card's time and source row.
+      const pictureLed = viewport.width <= 592;
+      if (pictureLed) {
+        const shown = await page.locator('main article.card[data-summary-state="ready"] .summary .s-text')
+          .evaluateAll((nodes) => nodes.filter((node) => node.getClientRects().length > 0).length);
+        expect(shown, `${label}: summarized phone cards show no summary`).toBe(0);
+      }
       await expectOrder(page, label, [
         ["page title", [".page-hero h1"]],
         ["section heading", ["main .section-header h2"]],
         ["article titles", ["main article.card h3.title"]],
-        ["summaries", ["main article.card .summary .s-text"]],
+        pictureLed
+          ? ["time and source", ["main article.card .meta time", "main article.card .meta .src-tag"]]
+          : ["summaries", ["main article.card .summary .s-text"]],
       ]);
       await expectNoSidewaysScroll(page, label);
     }

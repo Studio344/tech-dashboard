@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   THEME_CANDIDATE_RULES,
   findThemeCandidates,
+  independentVoicesOf,
   isThemeEligibleEntry,
   materialForTopic,
   publisherOf,
@@ -33,11 +34,11 @@ function entry(
   };
 }
 
-/** One event: the vendor, a partner and the press within two days. */
+/** One event: the vendor, an unaffiliated vendor and the press within two days. */
 function launch(): ThemeSourceEntry[] {
   return [
     entry("openai-news", "Introducing Zephyrine for long-running research", "2026-12-21T10:00:00Z", { importance: 3 }),
-    entry("microsoft-source", "Zephyrine joins Microsoft Foundry", "2026-12-21T18:00:00Z"),
+    entry("aws-news", "Zephyrine is available on Bedrock", "2026-12-21T18:00:00Z"),
     entry("techcrunch", "OpenAI wants partners for Zephyrine, an unreleased model", "2026-12-22T09:00:00Z"),
   ];
 }
@@ -74,10 +75,11 @@ describe("theme candidates", () => {
     const candidates = findThemeCandidates(launch(), { now: NOW, windowDays: 14 });
     expect(candidates).toHaveLength(1);
     expect(candidates[0]!.terms).toContain("zephyrine");
-    expect(candidates[0]!.publishers).toEqual(["microsoft", "openai", "techcrunch"]);
+    expect(candidates[0]!.publishers).toEqual(["amazon", "openai", "techcrunch"]);
     expect(candidates[0]!.thirdPartyPublishers).toEqual(["techcrunch"]);
     expect(candidates[0]!.maxImportance).toBe(3);
-    expect(candidates[0]!.entries.map((e) => e.source)).toEqual(["openai-news", "microsoft-source", "techcrunch"]);
+    expect(candidates[0]!.entries.map((e) => e.source)).toEqual(["openai-news", "aws-news", "techcrunch"]);
+    expect(candidates[0]!.independentVoices).toEqual(["amazon", "openai", "techcrunch"]);
   });
 
   it("rejects an event without a third-party report", () => {
@@ -96,6 +98,52 @@ describe("theme candidates", () => {
       entry("techcrunch", "OpenAI ships Zephyrine", "2026-12-22T09:00:00Z"),
     ];
     expect(findThemeCandidates(twoVoices, { now: NOW, windowDays: 14 })).toEqual([]);
+  });
+
+  it("counts Microsoft and OpenAI as one voice when both report an event", () => {
+    expect(independentVoicesOf(["microsoft", "openai", "techcrunch"])).toEqual(["microsoft+openai", "techcrunch"]);
+    // Each still counts on its own when the other is absent.
+    expect(independentVoicesOf(["amazon", "microsoft", "techcrunch"])).toEqual(["amazon", "microsoft", "techcrunch"]);
+    expect(independentVoicesOf(["amazon", "openai", "techcrunch"])).toEqual(["amazon", "openai", "techcrunch"]);
+    expect(independentVoicesOf([])).toEqual([]);
+
+    // The GPT-Ada shape on real data: the vendor, its partner's availability
+    // announcement and one press report are two voices, not three.
+    const partnerEcho = [
+      entry("openai-news", "Introducing Zephyrine for long-running research", "2026-12-21T10:00:00Z"),
+      entry("microsoft-foundry", "Zephyrine joins Microsoft Foundry", "2026-12-21T18:00:00Z"),
+      entry("techcrunch", "OpenAI wants partners for Zephyrine, an unreleased model", "2026-12-22T09:00:00Z"),
+    ];
+    expect(findThemeCandidates(partnerEcho, { now: NOW, windowDays: 14 })).toEqual([]);
+    const material = materialForTopic(partnerEcho, "zephyrine");
+    expect(material.publishers).toEqual(["microsoft", "openai", "techcrunch"]);
+    expect(material.independentVoices).toEqual(["microsoft+openai", "techcrunch"]);
+    expect(material.meetsEntryConditions).toBe(false);
+    expect(material.unmet).toEqual(["2 independent publishers, needs 3"]);
+
+    // GitHub is Microsoft, so it is not independent of OpenAI either.
+    const viaGithub = [
+      partnerEcho[0]!,
+      entry("github-blog-ai", "Zephyrine in GitHub Copilot", "2026-12-21T12:00:00Z"),
+      partnerEcho[2]!,
+    ];
+    expect(findThemeCandidates(viaGithub, { now: NOW, windowDays: 14 })).toEqual([]);
+
+    // Every Microsoft-owned feed is the same voice, with or without OpenAI.
+    const microsoftFeeds = [
+      entry("microsoft-source", "Zephyrine joins Microsoft Foundry", "2026-12-21T10:00:00Z"),
+      entry("github-blog-ai", "Zephyrine in GitHub Copilot", "2026-12-21T12:00:00Z"),
+      entry("vscode-blog", "Zephyrine in VS Code", "2026-12-21T14:00:00Z"),
+      entry("techcrunch", "Microsoft ships Zephyrine everywhere", "2026-12-22T09:00:00Z"),
+    ];
+    expect(findThemeCandidates(microsoftFeeds, { now: NOW, windowDays: 14 })).toEqual([]);
+    expect(materialForTopic(microsoftFeeds, "zephyrine").independentVoices).toEqual(["microsoft", "techcrunch"]);
+
+    // A third voice that is neither of them completes the count.
+    const withThird = [...partnerEcho, entry("the-verge", "Zephyrine runs for hours", "2026-12-22T12:00:00Z")];
+    const candidates = findThemeCandidates(withThird, { now: NOW, windowDays: 14 });
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]!.independentVoices).toEqual(["microsoft+openai", "techcrunch", "the-verge"]);
   });
 
   it("lists community posts as material without counting them as publishers", () => {
@@ -117,13 +165,13 @@ describe("theme candidates", () => {
     const candidates = findThemeCandidates(withCommunity, { now: NOW, windowDays: 14 });
     expect(candidates).toHaveLength(1);
     expect(candidates[0]!.entries).toHaveLength(4);
-    expect(candidates[0]!.publishers).toEqual(["microsoft", "openai", "techcrunch"]);
+    expect(candidates[0]!.publishers).toEqual(["amazon", "openai", "techcrunch"]);
   });
 
   it("counts a cross-posted article once", () => {
     const crossPost = [
       entry("openai-news", "Introducing Zephyrine", "2026-12-21T10:00:00Z"),
-      entry("microsoft-source", "Introducing Zephyrine", "2026-12-21T11:00:00Z"),
+      entry("aws-news", "Introducing Zephyrine", "2026-12-21T11:00:00Z"),
       entry("techcrunch", "OpenAI ships Zephyrine", "2026-12-22T09:00:00Z"),
     ];
     expect(findThemeCandidates(crossPost, { now: NOW, windowDays: 14 })).toEqual([]);
@@ -146,7 +194,7 @@ describe("theme candidates", () => {
   it("splits reports further apart than one event allows", () => {
     const spread = [
       entry("openai-news", "Introducing Zephyrine", "2026-12-10T10:00:00Z"),
-      entry("microsoft-source", "Zephyrine joins Microsoft Foundry", "2026-12-16T10:00:00Z"),
+      entry("aws-news", "Zephyrine is available on Bedrock", "2026-12-16T10:00:00Z"),
       entry("techcrunch", "OpenAI ships Zephyrine", "2026-12-22T09:00:00Z"),
     ];
     expect(findThemeCandidates(spread, { now: NOW, windowDays: 30 })).toEqual([]);
@@ -168,7 +216,7 @@ describe("theme candidates", () => {
   it("folds one event found under two terms into one candidate", () => {
     const twoNames = [
       entry("openai-news", "Introducing Zephyrine Quartzline", "2026-12-21T10:00:00Z"),
-      entry("microsoft-source", "Zephyrine Quartzline joins Microsoft Foundry", "2026-12-21T18:00:00Z"),
+      entry("aws-news", "Zephyrine Quartzline is available on Bedrock", "2026-12-21T18:00:00Z"),
       entry("techcrunch", "OpenAI ships Zephyrine Quartzline", "2026-12-22T09:00:00Z"),
     ];
     const candidates = findThemeCandidates(twoNames, { now: NOW, windowDays: 14 });

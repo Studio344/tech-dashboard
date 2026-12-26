@@ -9,7 +9,9 @@
  *
  * A candidate is one event (articles published within a short window that
  * share distinctive terms) that satisfies the plan's entry conditions:
- *   - at least three independent publishers, and
+ *   - at least three independent publishers (feeds of one organisation, and
+ *     organisations tied by a partnership such as OpenAI and Microsoft, are
+ *     one), and
  *   - at least one of them a third party (not the vendor announcing it).
  * The rules live in scripts/lib/theme-candidates.ts, which is unit-tested.
  *
@@ -75,8 +77,8 @@ if (topic) {
     console.log(JSON.stringify({ ref, topic, ...material }, null, 2));
   } else {
     console.log(`ref ${ref}, index generatedAt ${index.generatedAt}, topic "${topic}"`);
-    console.log(`articles: ${material.entries.length}, independent publishers: ${material.publishers.length}`
-      + ` (${material.publishers.join(", ") || "-"}), third-party: ${material.thirdPartyPublishers.join(", ") || "none"}`);
+    console.log(`articles: ${material.entries.length}, independent publishers: ${material.independentVoices.length}`
+      + ` (${material.independentVoices.join(", ") || "-"}), third-party: ${material.thirdPartyPublishers.join(", ") || "none"}`);
     console.log(`meets entry conditions: ${material.meetsEntryConditions ? "yes" : `no (${material.unmet.join("; ")})`}`);
     for (const entry of material.entries) console.log(materialLine(entry));
   }
@@ -90,7 +92,7 @@ if (topic) {
     console.log(`candidates: ${candidates.length}`);
     for (const candidate of candidates) {
       console.log(`\n* ${candidate.terms.join(" / ")}  — ${candidate.entries.length} articles,`
-        + ` ${candidate.publishers.length} publishers, third-party: ${candidate.thirdPartyPublishers.join(", ")},`
+        + ` ${candidate.independentVoices.length} independent publishers (${candidate.independentVoices.join(", ")}), third-party: ${candidate.thirdPartyPublishers.join(", ")},`
         + ` span ${candidate.spanHours}h, max importance ${candidate.maxImportance}`);
       for (const entry of candidate.entries) console.log(materialLine(entry));
     }

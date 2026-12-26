@@ -10,9 +10,13 @@
  *  - Version notes and papers are never part of an event (a release title
  *    resembles the next release title by construction).
  *  - Independence is counted per PUBLISHER, not per feed: two feeds of one
- *    organisation (OpenAI news + OpenAI blog) are one voice. Posts on a
- *    community platform (Zenn, Qiita) are listed as material but are not
- *    counted, and a cross-posted article is one article.
+ *    organisation (OpenAI news + OpenAI blog; Microsoft, GitHub and VS Code)
+ *    are one voice. Posts on a community platform (Zenn, Qiita) are listed as
+ *    material but are not counted, and a cross-posted article is one article.
+ *  - Publishers tied by a commercial partnership are one voice as well: a
+ *    partner announcing that it now offers the vendor's product repeats the
+ *    vendor's announcement. Microsoft is not an independent source for an
+ *    OpenAI event (AFFILIATED_PUBLISHERS).
  *  - A third party is a publisher that does not announce its own products:
  *    the press and independent commentators. Vendors and community platforms
  *    never satisfy the third-party condition.
@@ -65,6 +69,41 @@ const PUBLISHER_BY_PREFIX: ReadonlyArray<readonly [prefix: string, publisher: st
   ["qiita-", "qiita"],
   ["mcp-", "mcp"],
 ];
+
+/**
+ * Publishers that are not independent of each other although they are
+ * separate organisations: one distributes or co-announces the other's
+ * products. When both report one event they count as ONE independent voice;
+ * each still counts on its own when the other is absent. Affiliation chains:
+ * if A-B and B-C are listed, A, B and C together are one voice.
+ *
+ * Decided 2026-12-26: Microsoft (with GitHub and VS Code, which already map to
+ * "microsoft") is not counted as a source independent of OpenAI. Add a pair
+ * here only on a human decision; names are publishers as returned by
+ * publisherOf().
+ */
+export const AFFILIATED_PUBLISHERS: ReadonlyArray<readonly [string, string]> = [
+  ["microsoft", "openai"],
+];
+
+/**
+ * The independent voices among `publishers`: affiliated publishers are folded
+ * into one voice named "a+b" (sorted), every other publisher is its own voice.
+ */
+export function independentVoicesOf(publishers: readonly string[]): string[] {
+  const voiceOf = new Map<string, Set<string>>();
+  for (const publisher of publishers) voiceOf.set(publisher, new Set([publisher]));
+  for (const [a, b] of AFFILIATED_PUBLISHERS) {
+    const left = voiceOf.get(a);
+    const right = voiceOf.get(b);
+    if (!left || !right || left === right) continue;
+    for (const member of right) {
+      left.add(member);
+      voiceOf.set(member, left);
+    }
+  }
+  return [...new Set(voiceOf.values())].map((voice) => [...voice].sort().join("+")).sort();
+}
 
 /** Publishers that report on others rather than announce their own products. */
 export const THIRD_PARTY_PUBLISHERS: ReadonlySet<string> = new Set([
@@ -140,7 +179,10 @@ export interface ThemeCandidate {
   /** The distinctive title terms that tie the articles together. */
   terms: string[];
   entries: ThemeSourceEntry[];
+  /** Every organisation that reported the event (community platforms excluded). */
   publishers: string[];
+  /** `publishers` with affiliated ones folded into one voice; the entry condition counts these. */
+  independentVoices: string[];
   thirdPartyPublishers: string[];
   /** Hours between the first and the last report. */
   spanHours: number;
@@ -170,6 +212,7 @@ function describeGroup(terms: string[], entries: ThemeSourceEntry[]): ThemeCandi
     terms,
     entries: sorted,
     publishers,
+    independentVoices: independentVoicesOf(publishers),
     thirdPartyPublishers: publishers.filter((publisher) => THIRD_PARTY_PUBLISHERS.has(publisher)),
     spanHours: Math.round((last - first) / 3_600_000),
     maxImportance: sorted.reduce<1 | 2 | 3>((max, entry) => (entry.importance > max ? entry.importance : max), 1),
@@ -177,9 +220,9 @@ function describeGroup(terms: string[], entries: ThemeSourceEntry[]): ThemeCandi
 }
 
 export function meetsThemeEntryConditions(
-  candidate: Pick<ThemeCandidate, "publishers" | "thirdPartyPublishers">,
+  candidate: Pick<ThemeCandidate, "independentVoices" | "thirdPartyPublishers">,
 ): boolean {
-  return candidate.publishers.length >= THEME_CANDIDATE_RULES.minPublishers
+  return candidate.independentVoices.length >= THEME_CANDIDATE_RULES.minPublishers
     && candidate.thirdPartyPublishers.length >= THEME_CANDIDATE_RULES.minThirdPartyPublishers;
 }
 
@@ -273,6 +316,7 @@ export function findThemeCandidates(
 export interface ThemeTopicMaterial {
   entries: ThemeSourceEntry[];
   publishers: string[];
+  independentVoices: string[];
   thirdPartyPublishers: string[];
   meetsEntryConditions: boolean;
   /** Which entry condition is not met, in words; empty when both are. */
@@ -298,6 +342,7 @@ export function materialForTopic(
     return {
       entries: [],
       publishers: [],
+      independentVoices: [],
       thirdPartyPublishers: [],
       meetsEntryConditions: false,
       unmet: ["no article names this topic"],
@@ -305,8 +350,8 @@ export function materialForTopic(
   }
   const described = describeGroup([needle], matched);
   const unmet: string[] = [];
-  if (described.publishers.length < THEME_CANDIDATE_RULES.minPublishers) {
-    unmet.push(`${described.publishers.length} independent publishers, needs ${THEME_CANDIDATE_RULES.minPublishers}`);
+  if (described.independentVoices.length < THEME_CANDIDATE_RULES.minPublishers) {
+    unmet.push(`${described.independentVoices.length} independent publishers, needs ${THEME_CANDIDATE_RULES.minPublishers}`);
   }
   if (described.thirdPartyPublishers.length < THEME_CANDIDATE_RULES.minThirdPartyPublishers) {
     unmet.push("no third-party report");
@@ -314,6 +359,7 @@ export function materialForTopic(
   return {
     entries: described.entries,
     publishers: described.publishers,
+    independentVoices: described.independentVoices,
     thirdPartyPublishers: described.thirdPartyPublishers,
     meetsEntryConditions: unmet.length === 0,
     unmet,

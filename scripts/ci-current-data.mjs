@@ -192,9 +192,14 @@ export function prepareCurrentData(root, snapshotRoot, baseSha, now = Date.now()
   // branch based on main has not edited generated data just because its PR
   // differs from develop; inspect only changes since its shared main ancestor.
   const commonMain = assertSha(git(root, ["merge-base", headSha, mainSha]).trim(), "common main SHA");
-  const changedPaths = git(root, ["diff", "--name-only", commonMain, headSha, "--", "data"])
+  const diffPaths = (from) => git(root, ["diff", "--no-renames", "--name-only", from, headSha, "--", "data"])
     .split("\n").filter(Boolean);
-  assertNoGeneratedEdits(changedPaths);
+  // A backsync brings main's data commits into the integration branch without
+  // moving the merge base, so those paths differ from the ancestor while being
+  // byte-identical to the main snapshot that replaces them. Only a path that
+  // also differs from current main is an edit the snapshot would mask.
+  const differsFromMain = new Set(diffPaths(mainSha));
+  assertNoGeneratedEdits(diffPaths(commonMain).filter((path) => differsFromMain.has(path)));
   const dataPaths = listGitPaths(root, mainSha, ["data"])
     .filter((path) => path.startsWith("data/archive/") || /^data\/bodies-.*\.json$/.test(path));
   const paths = assertSnapshotPaths([

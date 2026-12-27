@@ -84,7 +84,7 @@ async function measureHero(page: Page) {
   });
 }
 
-test("article page title is 40px at most on desktop and the page-title step on phones", async ({ page }) => {
+test("article page title is 32px on desktop and the page-title step on phones", async ({ page }) => {
   test.setTimeout(90_000);
   const paths = await articlePaths(page);
   for (const path of paths) {
@@ -94,7 +94,8 @@ test("article page title is 40px at most on desktop and the page-title step on p
       await page.goto(url, { waitUntil: "domcontentloaded" });
       const desktop = await measureHero(page);
       const label = `${url} (${desktop.kind} hero)`;
-      expect(desktop.titleSize, `${label}: desktop h1 size`).toBe(40);
+      // 32px since 2026-12-27 (40px before): portal.css --type-article-title.
+      expect(desktop.titleSize, `${label}: desktop h1 size`).toBe(32);
       expect(desktop.titleLeading, `${label}: desktop h1 leading`).toBeGreaterThanOrEqual(1.25);
       expect(desktop.initialsOpacity, `${label}: initials stay a texture`).toBeLessThanOrEqual(0.16);
       await expectNoSidewaysScroll(page, `${label} 1440px`);
@@ -161,6 +162,8 @@ async function categoryTop(page: Page) {
       cardHasPicture: card.querySelector(".card-thumb.has-image") !== null,
       titleTop: title.top,
       titleBottom: title.bottom,
+      // Category line of the phone row (first text of the row since 2026-12-27).
+      categoryLineTop: card.querySelector<HTMLElement>(".card-kicker")!.getBoundingClientRect().top,
       foldBottom: tabbar && visible(tabbar) ? tabbar.getBoundingClientRect().top : window.innerHeight,
     };
   });
@@ -215,8 +218,13 @@ for (const path of [CATEGORY, `/en${CATEGORY}`]) {
     // so the bound is that inset alone (167.2px with the picture row before).
     expect(small.foldBottom - small.cardTop, "320px: the first article shows above the tab bar")
       .toBeGreaterThanOrEqual(64);
-    expect(small.titleTop - small.cardTop, "320px: the title is the first thing in the row")
+    // Premise restated on 2026-12-27 (category line): the row begins with a
+    // 16px category line, 16px under the row top, and the title follows 4px
+    // under it, so the title starts 36px under the row top (16px before).
+    expect(small.categoryLineTop - small.cardTop, "320px: the category line is the first thing in the row")
       .toBeLessThanOrEqual(16.5);
+    expect(small.titleTop - small.cardTop, "320px: the title follows the category line")
+      .toBeLessThanOrEqual(36.5);
     if (!small.cardHasPicture) {
       expect(small.titleTop, "320px: first title starts above the tab bar").toBeLessThan(small.foldBottom);
     }

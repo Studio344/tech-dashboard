@@ -98,6 +98,27 @@ async function measureCards(page: Page) {
         tileInitial: thumb.getAttribute("data-initial") ?? "",
         thumbRadius: getComputedStyle(thumb).borderTopLeftRadius,
         thumbHidden: thumb.getAttribute("aria-hidden"),
+        // Category line above the title (2026-12-27) and the pill it replaces.
+        kicker: box(node.querySelector(".card-kicker")),
+        kickerText: (node.querySelector(".card-kicker")?.textContent ?? "").trim(),
+        kickerColor: node.querySelector(".card-kicker") ? getComputedStyle(node.querySelector(".card-kicker")!).color : "",
+        kickerFont: node.querySelector(".card-kicker") ? getComputedStyle(node.querySelector(".card-kicker")!).fontSize : "",
+        kickerDot: (() => {
+          const line = node.querySelector(".card-kicker");
+          if (!line) return null;
+          const dot = getComputedStyle(line, "::before");
+          return { width: dot.width, height: dot.height, color: dot.backgroundColor };
+        })(),
+        categoryColor: (() => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--cat-color)";
+          node.append(probe);
+          const colour = getComputedStyle(probe).color;
+          probe.remove();
+          return colour;
+        })(),
+        categoryPill: box(node.querySelector(".meta > .badge.cat")),
+        categoryPillText: (node.querySelector(".meta > .badge.cat")?.textContent ?? "").trim(),
         title: box(title)!,
         titleLink: box(link)!,
         titleFont: `${titleStyle.fontWeight} ${titleStyle.fontSize}`,
@@ -216,13 +237,30 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
         }
         // The picture is decorative: the title is announced once.
         expect(card.thumbHidden, `${label} picture is hidden from assistive technology`).toBe("true");
-        // Title: beside the picture, never on it, in full.
-        expect(Math.abs(card.title.top - card.thumb!.top), `${label} title starts level with the picture`)
+        // Category line (2026-12-27): the first text of the row, level with the
+        // picture, an 8px dot and the label in the category colour, 12px / 16px.
+        // The pill of the meta row is not displayed, so the category is named once.
+        expect(card.kicker, `${label} category line is displayed`).not.toBeNull();
+        expect(Math.abs(card.kicker!.top - card.thumb!.top), `${label} category line starts level with the picture`)
+          .toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.kicker!.height - 16), `${label} category line height`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.kicker!.left - card.card.left), `${label} category line starts at the row edge`).toBeLessThanOrEqual(0.5);
+        expect(card.kicker!.right, `${label} category line ends before the picture`).toBeLessThanOrEqual(card.thumb!.left + 0.5);
+        expect(card.kickerFont, `${label} category lettering`).toBe("12px");
+        expect(card.kickerText, `${label} category line names the category of the pill`).toBe(card.categoryPillText);
+        expect(card.kickerText.length, `${label} category line has a label`).toBeGreaterThan(0);
+        expect(card.kickerColor, `${label} category lettering is the category colour`).toBe(card.categoryColor);
+        expect(card.kickerDot, `${label} category dot`).toEqual({ width: "8px", height: "8px", color: card.categoryColor });
+        expect(contrastRatio(card.kickerColor, card.surface), `${label} category lettering contrast (AA)`).toBeGreaterThanOrEqual(4.5);
+        expect(card.categoryPill, `${label} category pill of the meta row is not displayed`).toBeNull();
+        // Title: beside the picture, never on it, in full; 4px under the
+        // category line (16px + 4px = 20px under the top of the picture).
+        expect(Math.abs(card.title.top - card.thumb!.top - 20), `${label} title starts 4px under the category line`)
           .toBeLessThanOrEqual(0.5);
         expect(Math.abs(card.thumb!.left - card.title.right - PICTURE_GAP), `${label} 16px between the title and the picture`)
           .toBeLessThanOrEqual(0.5);
         expect(card.title.top, `${label} title is the first text row`).toBeLessThan(card.meta.top);
-        expect(card.titleFont, `${label} title face`).toBe("700 16px");
+        expect(card.titleFont, `${label} title face`).toBe("600 16px");
         expect(card.titleClipped, `${label} title is not clipped`).toBeLessThanOrEqual(1);
         expect(card.title.left, `${label} title inside the card`).toBeGreaterThanOrEqual(card.card.left);
         expect(card.title.right, `${label} title inside the card`).toBeLessThanOrEqual(card.card.right + 0.5);
@@ -473,7 +511,7 @@ for (const viewport of [
         const label = `${viewport.width}px ${name} ${card.id}`;
         expect(card.cardBorder, `${label} card border`).toBe(1);
         expect(card.cardPadding, `${label} card padding`).toBe(12);
-        expect(card.titleFont, `${label} title face`).toBe(wide ? "720 15.2px" : "720 14px");
+        expect(card.titleFont, `${label} title face`).toBe(wide ? "600 15.2px" : "600 14px");
         expect(card.title.top, `${label} title is under the meta row`).toBeGreaterThanOrEqual(card.meta.bottom);
         if (wide) {
           expect(card.columns, `${label} text and thumbnail columns`).toBe(2);

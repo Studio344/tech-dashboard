@@ -5,8 +5,10 @@ import { expect, test } from "./hermetic-test.ts";
 // other places too"): the category, tag and archive lists still showed the
 // text-only EntryCard on a phone. On the one-column phone width (viewport <=
 // 592px, where Home's card column reaches 560px) the EntryCard is now the same
-// kind of card: a full-bleed 16:9 picture, the title under it on the card
+// kind of card: a full-bleed picture, the title under it on the card
 // surface, no summary. From 593px the card is as before.
+// 2026-12-27: the picture row is 1.905:1 (16:9 before). The hermetic picture
+// is 1200x630, the shape of an og:image, so at 1.905:1 it shows whole.
 // The stylesheet half of the contract is in tests/mobile-list-card-picture-led.test.ts.
 //
 // Data premises, stated where they matter: which cards have a picture, which
@@ -23,8 +25,8 @@ type Box = { left: number; right: number; top: number; bottom: number; width: nu
 
 const spread = (values: number[]): number => (values.length === 0 ? 0 : Math.max(...values) - Math.min(...values));
 const clamp = (min: number, value: number, max: number): number => Math.min(max, Math.max(min, value));
-/** portal.css: picture row `clamp(160px, 56.25cqi, 300px)` of the card width. */
-const pictureRowFor = (cardWidth: number): number => clamp(160, cardWidth * 0.5625, 300);
+/** portal.css: picture row `clamp(144px, 52.5cqi, 300px)` of the card width (1.905:1; 16:9 until 2026-12-27). */
+const pictureRowFor = (cardWidth: number): number => clamp(144, cardWidth * 0.525, 300);
 
 function relativeLuminance(color: string): number {
   const [red, green, blue] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
@@ -155,7 +157,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
           // No picture: a category-colour line, not a block of decoration.
           expect(card.thumb!.height, `${label} colour line height`).toBeCloseTo(4, 1);
         } else {
-          expect(Math.abs(card.thumb!.height - pictureRowFor(card.card.width)), `${label} picture row is 16:9`)
+          expect(Math.abs(card.thumb!.height - pictureRowFor(card.card.width)), `${label} picture row is 1.905:1`)
             .toBeLessThanOrEqual(1);
           expect(card.picture, `${label} picture fills the row`).not.toBeNull();
           expect(Math.abs(card.picture!.width - card.thumb!.width), `${label} picture width`).toBeLessThanOrEqual(0.5);
@@ -166,7 +168,10 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
         expect(card.thumbHidden, `${label} picture is hidden from assistive technology`).toBe("true");
         // Title: under the picture, on the opaque card surface, in full.
         expect(card.title.top, `${label} title is under the picture`).toBeGreaterThanOrEqual(card.thumb!.bottom);
-        expect(card.title.top - card.thumb!.bottom, `${label} title follows the picture`).toBeLessThanOrEqual(16);
+        // The text inset is 16px since 2026-12-27 (11px before, under a 16px
+        // bound); the title starts exactly one inset under the picture.
+        expect(Math.abs(card.title.top - card.thumb!.bottom - 16), `${label} title follows the picture by the 16px inset`)
+          .toBeLessThanOrEqual(0.5);
         expect(card.title.top, `${label} title is the first text row`).toBeLessThan(card.meta.top);
         expect(card.titleFont, `${label} title face`).toBe("700 16px");
         expect(card.titleClipped, `${label} title is not clipped`).toBeLessThanOrEqual(1);
@@ -227,7 +232,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       expect(spread(cards.map((card) => card.title.top - card.thumb!.bottom)), `${name}: picture-to-title gaps`)
         .toBeLessThanOrEqual(0.5);
       expect(spread(cards.map((card) => card.cardGap)), `${name}: gaps under cards`).toBe(0);
-      expect(cards[0]!.cardGap, `${name}: gap under a card`).toBeGreaterThanOrEqual(16);
+      // 24px (20px until 2026-12-27), the same as the Home card.
+      expect(cards[0]!.cardGap, `${name}: gap under a card`).toBe(24);
       expect(spread(cards.filter((card) => card.share).map((card) => card.share!.height)), `${name}: share heights`)
         .toBeLessThanOrEqual(0.5);
       expect(spread(cards.map((card) => card.card.bottom - card.footer.bottom)), `${name}: bottom insets`)

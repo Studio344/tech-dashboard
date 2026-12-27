@@ -601,26 +601,42 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
  *
  * Picture-led phone card (2026-12-26, site-owner feedback from a phone: "the
  * top page reads as all text; the card summary may not be needed"):
- *   row 1  picture, 16:9 of the card width, nothing printed over it except
- *          the two kicker chips (a cover card has a short colour strip here)
+ *   row 1  picture, 1.905:1 of the card width (the shape of a 1200x630
+ *          og:image, so the publisher picture shows whole), nothing printed
+ *          over it except the two kicker chips at its top corners (a cover
+ *          card has a short colour strip here)
  *   row 2  title on the card surface, as tall as its lines
  *   foot   source + time + share
  * The summary is not displayed on the phone card (it stays in the markup, on
  * the article page, in search and in the feeds); a pending card keeps its
  * state badge. The title never sits on the picture, so lettering inside a
  * publisher picture cannot run behind it, and its contrast is that of the
- * text colour on the card surface whatever the picture is. */
+ * text colour on the card surface whatever the picture is.
+ *
+ * Refined on 2026-12-27 (comparison shots B "surface" + C "rhythm", then the
+ * two faults seen in them fixed). Every length below is on the 4px scale:
+ *   picture   52.5cqi (1.905:1; a 16:9 row cut 12.8px a side off a 1200x630
+ *             picture at a 358px card, which clipped lettering in Qiita and
+ *             Zenn cards). No gradient and no colour bar is drawn over the
+ *             picture: a 44px fade ran over the author line inside it.
+ *   chips     one at each top corner, 12px in, 11px pills on a darker plate.
+ *             Left-aligned chips sat on the publisher logo in the middle of
+ *             the picture; the corners are where those pictures are empty.
+ *   plate     16px radius, top highlight instead of a drawn outline
+ *   text      16px inset all round, title 16px / 24px (1.5), 12px to the
+ *             source row
+ *   between   24px under a card: more than the 16px inside it, less than
+ *             the 52px before the next day (inside < between < section) */
 @container hd-days (max-width: 560px) {
-  .hd-grid { --hd-cols: 1; --hd-media-h: clamp(160px, 56.25cqi, 300px); }
+  .hd-grid { --hd-cols: 1; --hd-media-h: clamp(144px, 52.5cqi, 300px); }
   .hd-card.hd-w2 { grid-column: auto; }
   /* A cover has no picture to show: a strip keeps the category colour, the
      chips and the initial without a 200px block of decoration. A photo that
      failed to load keeps the picture height, so the card does not jump. */
   .hd-card.hd-cover { --hd-media-h: clamp(84px, 26cqi, 120px); }
   /* 16px (was 17px): the size of the Top 3 title above it, below the 17px
-     section heading and the 21px banner. The leading opens from 1.32 to 1.45,
-     so the smaller title keeps its line distance (22.4px -> 23.2px). */
-  .hd-card { --hd-band-fs: 16px; --hd-band-lh: 1.45; --hd-band-pad-y: 11px; }
+     section heading and the 21px banner. Leading 1.5: a 24px line. */
+  .hd-card { --hd-band-fs: 16px; --hd-band-lh: 1.5; --hd-band-pad-y: 12px; --hd-band-pad-x: 16px; }
   /* Two media rows: the picture, then the title. The overlay box is dropped
      (`display: contents`) so the chips and the title are placed in the media
      grid themselves; the media is still not a containing block, so the
@@ -633,7 +649,26 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   }
   .hd-card .hd-over,
   .hd-photo:not(.is-img-failed) .hd-over { display: contents; }
-  .hd-card .hd-media .hd-kicker { grid-area: 1 / 1; align-self: start; z-index: 1; min-width: 0; }
+  .hd-card .hd-media .hd-kicker {
+    grid-area: 1 / 1;
+    align-self: start;
+    z-index: 1;
+    min-width: 0;
+    margin: 12px 12px 0;
+    font-size: 11px;
+    line-height: 16px;
+  }
+  /* 0.8 (was 0.66): over a white picture the plate alone is #3e3d3b, so the
+     chip lettering does not depend on the blur behind it for its contrast
+     (checked per category colour in tests/mobile-card-picture-led.test.ts). */
+  .hd-card .hd-kicker > span {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(14, 12, 10, 0.8);
+  }
+  /* The category colour is carried by the chip lettering; no bar is drawn
+     across the top of the picture. */
+  .hd-photo .hd-media::after { content: none; }
   .hd-card .hd-t,
   .hd-card.hd-w2 .hd-t {
     grid-area: 2 / 1;
@@ -647,6 +682,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     backdrop-filter: none;
     color: var(--text);
     text-shadow: none;
+    padding-top: 16px;
     font-size: var(--hd-band-fs);
     -webkit-line-clamp: none;
     overflow: visible;
@@ -657,30 +693,32 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
      goes on the text rows (not the card) so the picture keeps the full card
      width; the hairline is an inset shadow, not a border, for the same
      reason. */
-  /* Depth instead of a flat outlined box: a larger radius, a drop shadow
-     under the plate and more air between plates. The card keeps the full
-     column width (358px of 390px). */
+  /* Depth instead of a flat outlined box: a 16px radius, a light edge along
+     the top and a long soft shadow under the plate; no outline is drawn
+     round it. The card keeps the full column width (358px of 390px). */
   article.card.hd-card,
   article.card.hd-card:hover {
     background: var(--surface);
-    border-radius: 12px;
+    border-radius: 16px;
     box-shadow:
-      inset 0 0 0 1px var(--border),
-      0 14px 28px -16px rgba(0, 0, 0, 0.85),
-      0 2px 6px rgba(0, 0, 0, 0.28);
-    margin-bottom: 20px;
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 16px 32px -16px rgba(0, 0, 0, 0.9),
+      0 1px 2px rgba(0, 0, 0, 0.3);
+    margin-bottom: 24px;
   }
   .hd-card .hd-media,
-  .hd-card .hd-media.hd-cover-art { border-radius: 12px 12px 0 0; }
-  .hd-card .hd-text { padding: 10px 14px 0; }
-  .hd-card .hd-foot { align-items: center; padding: 6px 14px 10px; }
-  .hd-card:has(.hd-t a:focus-visible) { border-radius: 12px; }
+  .hd-card .hd-media.hd-cover-art { border-radius: 16px 16px 0 0; }
+  .hd-card .hd-text { padding: 8px 16px 0; }
+  .hd-card .hd-foot { align-items: center; gap: 8px; padding: 0 16px 16px; }
+  /* Source 600 (was 700): the title is the only bold line on the plate. */
+  .hd-card .hd-foot b { font-weight: 600; }
+  .hd-card:has(.hd-t a:focus-visible) { border-radius: 16px; }
   /* Pending cards have one badge in the text row, so badge and source line
      share the height of the share control instead of stacking a second
      44px-tall row under it. The share keeps its 44px hit area; it is pulled
      up beside the badge, and the badge row leaves room for it. */
-  .hd-card[data-summary-state="pending"] .hd-text { padding: 8px 96px 0 14px; }
-  .hd-card[data-summary-state="pending"] .hd-foot { padding-top: 4px; }
+  .hd-card[data-summary-state="pending"] .hd-text { padding: 8px 96px 0 16px; }
+  .hd-card[data-summary-state="pending"] .hd-foot { padding-top: 4px; padding-bottom: 12px; }
   .hd-card[data-summary-state="pending"] .hd-foot .article-share {
     margin-block: -30px -4px;
   }

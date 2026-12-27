@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T00:00:56.366Z",
+  "generatedAt": "2026-12-27T02:31:07.189Z",
   "count": 389,
   "bodies": {
     "4b2800987300e644": {
@@ -303,44 +303,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。健康データの露出は記事でも可能性として述べられているので、今後どこまで影響が及ぶかが見どころじゃな。",
           "en": "That’s right. The article presents health-data exposure as a possibility, so the key thing to watch is how far the impact ultimately extends."
-        }
-      ]
-    },
-    "f4316d3a93b36a9a": {
-      "bodyJa": "ローカルLLMの推論を高速化しつつ品質を保つ手法として注目される「QSpec」の論文について、その要点を整理した解説記事が公開された。QSpecは量子化と投機的デコーディング(speculative decoding)を組み合わせ、精度と速度のトレードオフに新たな解を示そうとする提案である。\n\n量子化はモデルの重みや活性化を低ビットで表現し、メモリ使用量と計算コストを削減する技術だ。ただし手法によって性質が異なる。重みのみを4ビット化するW4A16のような方式は品質劣化が小さい一方、活性化まで低ビット化するW4A4のような方式は高速だが精度が落ちやすいとされる。QSpecはこの相補的な特性に着目していると見られる。\n\n具体的には、高速だが精度の低い量子化構成でドラフトトークンを生成し、精度の高い構成で検証するという二段構えを取ると説明される。投機的デコーディングでは、軽量なドラフト側が先読みした複数トークンを本体側がまとめて検証することで生成を加速する。QSpecの特徴は、両者が同じ重みを共有するため、別途ドラフトモデルを用意したり追加学習を行ったりする必要が乏しい点にあるとされる。これによりメモリ負担を抑えつつ、出力品質を損なわずに高速化できる可能性がある。\n\n背景には、投機的デコーディングを巡る近年の研究の広がりがある。MedusaやEAGLEといった手法は、追加ヘッドや専用ネットワークでドラフト生成を効率化してきた。一方でQSpecは、量子化そのものの構成差を投機の枠組みに取り込む点で発想が異なるといえる。\n\n実用面では、llama.cppやvLLM、GPTQ・AWQといった量子化・推論基盤が普及し、限られたGPUメモリや消費者向けハードウェアでLLMを動かす需要が高まっている。QSpecのように既存の重みを使い回せる手法は、こうしたローカル運用と親和性が高いと考えられる。\n\n本記事は論文の主要ポイントを日本語で整理したもので、量子化運用に関心を持つ実践者にとって、設計思想と実装上の勘所を把握する足がかりとなりそうだ。ただし実際の効果はモデルやタスク、ハードウェア構成に依存するため、導入時には自環境での検証が望ましい。",
-      "bodyEn": "QSpec sits at the intersection of two techniques that have become central to running large language models efficiently: quantization and speculative decoding. For practitioners who deploy models locally, where GPU memory and compute are limited, the paper's core argument is significant because it suggests that aggressive quantization does not have to force a permanent trade-off between inference speed and output quality. Instead, the two can be reconciled by pairing complementary quantization schemes within a single system.\n\nTo understand why this matters, it helps to review the underlying pressures. Quantization reduces the numerical precision of a model's weights and, in some schemes, its activations, shrinking memory footprint and often accelerating computation. Weight-only quantization, commonly written as something like W4A16, compresses weights to four bits while keeping activations at higher precision. This preserves quality well but leaves activation-side compute largely unchanged. More aggressive weight-and-activation quantization, such as W4A4, quantizes both, which can substantially increase throughput on hardware with low-precision arithmetic units, but it tends to degrade accuracy, sometimes noticeably on reasoning-heavy tasks.\n\nSpeculative decoding is the second ingredient. In the standard formulation, a small, fast draft model proposes several tokens ahead, and a larger target model verifies them in parallel. Because verification can accept multiple tokens in one pass, the overall generation speeds up while the output distribution is guaranteed to match that of the target model. The usual drawback is operational: teams must maintain, align, and load a separate draft model, which adds memory overhead and engineering complexity.\n\nQSpec's key idea, as the paper presents it, is to replace the separate draft model with a lower-precision quantization of the same model. The fast, lossy W4A4 configuration acts as the drafter, generating candidate tokens quickly, while a higher-quality configuration such as W4A16 serves as the verifier. The design appears to hinge on the fact that both configurations share the same underlying quantized weights, differing mainly in how activations are handled. Because the weights are common to both, switching between drafting and verification requires no additional model to be stored in memory and no costly reloading, which is the central practical advantage over conventional draft-and-verify setups.\n\nThe reported outcome is a system that captures much of the speed benefit of low-bit activation quantization while recovering the accuracy that such quantization would otherwise sacrifice, since the verification step rejects low-quality proposals. The paper is likely to frame this as near-lossless acceleration relative to the high-quality baseline, with speedups that depend on acceptance rates and hardware support for low-precision matrix operations. As always with speculative methods, the realized gain scales with how often the fast drafter's proposals are accepted, so results probably vary by task, model size, and prompt characteristics. Readers should treat specific speedup figures as conditional on the evaluated settings rather than universal guarantees.\n\nFor context, QSpec belongs to a broader ecosystem of quantization and inference tooling that local-LLM users will recognize. Post-training quantization methods such as GPTQ and AWQ, along with runtime formats like GGUF used by llama.cpp, have made four-bit weight quantization a default expectation for consumer hardware. Serving frameworks including vLLM and TensorRT-LLM have popularized speculative decoding and paged attention as throughput optimizations. QSpec can be read as an attempt to unify these threads, using quantization not only as a compression tool but as the mechanism that produces the draft-verify hierarchy itself.\n\nSeveral prerequisites shape how transferable the approach is. Activation quantization to four bits generally benefits from hardware and kernels that natively support low-precision arithmetic, so gains on older GPUs or CPU-only setups may be more modest. The method also assumes that a shared-weight, dual-activation design is feasible for the target architecture and that the accuracy gap between the two schemes is bridgeable through verification. Anyone considering it in production would want to validate acceptance rates and end-to-end latency on their own workloads.\n\nOverall, the paper contributes a conceptually clean framing: quality and speed can coexist if a single set of weights is served through two complementary precision paths, one optimized for fast guessing and one for reliable checking. For those running quantized models locally, it offers a useful lens on how quantization strategy and decoding strategy can be co-designed rather than treated as separate optimization problems.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-20T23:58:43.447Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "量子化とSpeculative Decodingを組み合わせるって、つまりどういうこと？",
-          "en": "What does it mean to combine quantization with speculative decoding?"
-        },
-        {
-          "s": "b",
-          "ja": "一般に量子化は、数値を低い精度で扱うことじゃ。記事によれば、QSPECは高速なW4A4で下書きし、高精度なW4A16で検証するんじゃよ。",
-          "en": "Generally, quantization means handling numbers at lower precision. According to the article, QSPEC uses fast W4A4 for drafting and higher-precision W4A16 for verification."
-        },
-        {
-          "s": "a",
-          "ja": "下書きと確認を分けると、何がうれしいの？ローカルLLMでどう役立つのかな。",
-          "en": "What’s the benefit of separating drafting from checking? How does that help with local LLMs?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、記事は速度向けのドラフトと精度向けの検証を使い分ける設計として整理しておる。量子化運用を考える実践者の参考になるんじゃよ。",
-          "en": "Simply put, the article presents a design that uses one precision for faster drafting and another for careful verification. It can guide practitioners considering quantized local LLM deployment."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！速い低精度の下書きと、高精度の確認を役割分担させる設計なんだね。",
-          "en": "Got it! The design splits the work between fast, low-precision drafting and higher-precision verification."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。実際のローカルLLM運用に量子化仕様の設計思想をどう結びつけるかが、この記事の見どころじゃな。",
-          "en": "Exactly. The key takeaway is how the article connects quantization specification design with practical local LLM deployment."
         }
       ]
     },
@@ -1215,44 +1177,6 @@
           "s": "b",
           "ja": "その通りじゃ。各団体の取り組みが、アクセシビリティ向上にどうつながるかが今後の見どころじゃな。",
           "en": "Exactly. The key thing to watch is how each organization’s work may improve accessibility in practice."
-        }
-      ]
-    },
-    "459f971bf7a3804d": {
-      "bodyJa": "Anthropic のコマンドライン向けコーディング支援ツール Claude Code は、ターミナルから自然言語で開発作業を進められる点が特徴だ。その挙動を細かく制御するのが「/config」コマンドで提供される設定群であり、今回紹介する解説記事は v2.1.220 時点で利用できる全42項目を一つずつ取り上げ、それぞれの意味と推奨値を整理している。設定の全体像を把握しておくことは、日々のワークフローを自分の好みに最適化するうえで実用的な価値があると言える。\n\nそもそも Claude Code は、コードの読み書きやファイル操作、シェルコマンドの実行などをモデルに委ねられるエージェント型のツールとして位置づけられている。だからこそ、どこまで自動で実行させるか、どの操作に人間の確認を挟むかといった権限まわりの設定が重要になる。記事では、こうした挙動を左右するオプションが42項目に及ぶことを示し、各設定が具体的に何を変えるのかを噛み砕いて説明している。設定の一覧を体系的に俯瞰できる資料は、公式ドキュメントを補完する存在として役立つだろう。\n\n設定項目には、表示テーマや出力の詳細度といった見た目・体験に関わるものから、モデルの挙動やツール実行の許可範囲に関わるものまで幅広く含まれると見られる。特にコマンド実行やファイル書き込みの自動化に関する設定は、利便性とリスクのバランスに直結するため、環境や用途に応じた判断が求められる。記事が単なる項目の羅列にとどまらず「おすすめ設定」を提示している点は、初めて触れるユーザーが判断の基準を持ちやすくなるという意味で有用だ。\n\n類似の動きは他社ツールにも見られる。GitHub Copilot はエディタ統合型の補完から対話型のエージェント機能へと拡張を続けており、OpenAI 系のツールや各種のコーディングエージェントもターミナルやIDE上での自律的な操作を強化している。CLI ベースで開発フローに組み込める点は、既存のシェル環境やスクリプトと親和性が高く、開発者にとって設定の柔軟性がそのまま生産性に反映されやすい領域だ。\n\n一方で、Claude Code のようなツールはバージョン更新の頻度が高く、設定項目の名称や既定値が変わる可能性がある点には留意したい。今回の記事はあくまで v2.1.220 を前提としており、将来のバージョンでは挙動が異なる場合がある。とはいえ、各オプションの役割を理解しておけば、更新後も差分を把握しやすくなる。全体像を一度整理しておくことは、ツールを腰を据えて使いこなすための土台になると言えるだろう。",
-      "bodyEn": "Claude Code, Anthropic's command-line interface for agentic coding, exposes a surprisingly large surface of tunable behavior through its /config menu. For developers who use the tool daily, understanding these settings matters because they directly shape how the assistant reads files, executes commands, spends tokens, and interacts with a codebase. This guide walks through all 42 configuration options available in version 2.1.220, describing what each does and offering recommended values aimed at practical, everyday workflows.\n\nThe /config command opens an interactive settings interface directly inside the Claude Code session, letting users toggle options without editing files by hand. That said, most of what /config manages is ultimately persisted to JSON configuration files. Claude Code follows a layered model in which settings can live at the user level, typically under a home-directory path such as ~/.claude, and at the project level within a repository. Project-scoped settings generally override user defaults, and some environments also support enterprise-managed policies that take precedence over both. Knowing this hierarchy is a prerequisite for using /config effectively, because a value that appears not to take effect is often being overridden by a higher-priority layer.\n\nThe 42 options can be grouped loosely into several themes. A first cluster concerns model and generation behavior, including which model is selected, output verbosity, and how the assistant balances thoroughness against token consumption. A second cluster governs permissions and safety, which is arguably the most consequential area. Claude Code operates in an agentic mode where it can propose or run shell commands, edit files, and call tools, so settings that control auto-approval of edits, allowed and denied command patterns, and confirmation prompts have a direct impact on both productivity and risk. The general recommendation in the article is to keep destructive or network-touching actions gated behind explicit approval, while allowing routine read operations to proceed automatically.\n\nA third cluster covers editor and environment integration, such as the preferred diff or editor tool, terminal display preferences, and how the tool detects the working directory and project context. A fourth relates to tool and MCP configuration. The Model Context Protocol is an open standard, introduced by Anthropic, that lets AI clients connect to external servers exposing tools, data sources, and prompts. Several /config entries appear to control which MCP servers are enabled and how their tools are surfaced, which is increasingly relevant as teams wire Claude Code into internal systems, issue trackers, and documentation stores.\n\nAdditional options address telemetry, update behavior, theming, and session persistence. For each of these, the trade-offs tend to be modest, but the article notes sensible defaults, such as enabling automatic updates in individual developer setups while disabling them in controlled or reproducible build environments where version pinning is preferred. Privacy-conscious users can review whether usage data or diagnostic reporting is enabled and adjust accordingly.\n\nReading the settings one at a time is useful because several options interact. For example, verbosity and auto-approval together determine how much a session runs unattended, and permission rules interact with any MCP tools that can execute commands. The recommended configurations in the guide are presented as starting points rather than universal answers, and the author is careful to frame them as suggestions that depend on team norms, repository sensitivity, and whether work happens on a personal machine or shared infrastructure.\n\nIt is worth situating Claude Code within the broader landscape of AI coding assistants. Competing and adjacent tools include GitHub Copilot, Cursor, Aider, and OpenAI's Codex CLI, several of which have converged on similar agentic patterns and comparable permission controls. Because the field moves quickly, specific option names, defaults, and even the total count of settings are likely to change between releases, so a guide tied to a particular version such as 2.1.220 should be treated as a snapshot. Readers are advised to run /config in their own installation to confirm the current options, and to consult Anthropic's official documentation for authoritative descriptions, especially for permission and security-related settings where misconfiguration carries the most consequence.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-27T21:04:42.388Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「/config」に42個も設定があるの？ そもそもトグルって何？",
-          "en": "There are 42 settings under /config? What exactly is a toggle?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、トグルは機能を切り替えるスイッチじゃな。記事では、全42項目の挙動を1つずつ解説しておるぞ。",
-          "en": "Simply put, a toggle is a switch for changing a feature. According to the article, the guide explains how all 42 options behave."
-        },
-        {
-          "s": "a",
-          "ja": "ThemeとLanguage以外も分かると、何が嬉しいの？",
-          "en": "What’s the benefit of understanding settings beyond Theme and Language?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、Claude Codeの働き方を細かく調整し、開発ワークフローを自分向けにできるんじゃ。実用的な推奨値も載っておるよ。",
-          "en": "The article says they let you fine-tune how Claude Code works and tailor your development workflow. It also includes practical recommended values."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、既定値のままにせず、42項目の意味を知れば自分に合う設定を選べるんだね！",
-          "en": "So instead of leaving everything at the defaults, I can understand all 42 options and choose what fits me. Nice!"
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事はv2.1.220対応なので、推奨値を参考にしながら各設定の挙動を確かめるのがポイントじゃな。",
-          "en": "Exactly. The guide covers v2.1.220, so the key is to use its recommendations while checking what each setting does."
         }
       ]
     },
@@ -11364,44 +11288,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-09T19:08:38.518Z"
     },
-    "873633b69e9e737e": {
-      "bodyJa": "langchain-core 1.9.3 がリリースされた。1.9.2 からの変更として、ストリームが途中で終わった場合の扱いとモデルへの入力形式に関する機能追加、さらに2件の修正が含まれる。\n\n## 終了シグナルのない中断\n\nストリームが終了シグナルなしで終わった場合に、IncompleteStreamError を送出するようになった（#42321）。ストリームが最後まで届かなかったことを、例外として検知できる変更である。\n\nあわせて、終了シグナル関連の API が langchain-core 1.9.3 で追加されたものであることが、ドキュメント上で明記された（#42364）。\n\n## 単一メッセージの入力\n\nモデルへの入力として、単一のメッセージを受け付けるようになった（#42301）。メッセージ単体を、そのままモデル入力として渡せる。\n\n## detailとキャンセル\n\n修正は2件ある。1件目は convert_to_openai_image_block に関するもので、画像の detail が引き継がれるようになった（#42290）。\n\n2件目はキャンセルされた agenerate の実行に関するもので、実行を終了する際にキャンセルメッセージが保持されるようになった（#42312）。\n\nこのほか、バージョンを 1.9.3 とするリリース作業の変更も含まれている（#42369）。",
-      "bodyEn": "## langchain-core 1.9.3 changes\n\nlangchain-core 1.9.3 is a release that follows 1.9.2 and bundles two new features, two fixes, and a documentation update. For developers building on the library, the changes touch stream handling, model input, image conversion, and cancelled runs.\n\n## IncompleteStreamError on missing finish signal\n\nAccording to the release notes, the core package now raises IncompleteStreamError when a stream ends without a finish signal (#42321). Previously, a stream that stopped without such a signal is not described as raising this error; the new behavior makes that situation explicit. A related documentation change (#42364) marks the finish-signal APIs as added in langchain-core 1.9.3, so the version in which they became available is recorded.\n\n## A single message as model input\n\nA second feature, listed as #42301, lets the core accept a single message as model input. The release notes describe this only in those terms, and they give no further detail on how it is used or which model interfaces it applies to.\n\n## Fixes for images and cancelled runs\n\nTwo fixes are included. The first (#42290) forwards image detail in convert_to_openai_image_block, so the detail value is carried through when an image block is converted. The second (#42312) keeps the cancel message when ending cancelled agenerate runs, so that message is retained when such a run finishes.\n\nThe release itself is tagged 1.9.3 (#42369). The notes list these items by pull request number and offer no additional descriptions, so the summaries above reflect the titles of those entries.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-09T21:06:04.015Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ストリームが途中で切れたら IncompleteStreamError が出るようになったんだね。これって大きい変化なの？",
-          "en": "So a cut-off stream now raises IncompleteStreamError? Is that a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、終了シグナルなしでストリームが終わるとエラーを送出する機能が加わったよ。途切れを見逃しにくくなる方向の変更かもね。",
-          "en": "The article says an error is now raised when a stream ends without a finish signal. That could make interrupted streams harder to miss."
-        },
-        {
-          "s": "a",
-          "ja": "終了シグナルって、そもそも何？",
-          "en": "What exactly is a finish signal?"
-        },
-        {
-          "s": "b",
-          "ja": "ストリームの「ここで終わり」という合図、くらいの意味だよ。それが届かないまま終わると、途切れたと判断できるんだ。",
-          "en": "Roughly, it's a \"this is the end\" marker in the stream. If the stream ends without it, it can be treated as cut off."
-        },
-        {
-          "s": "a",
-          "ja": "メッセージ1つをそのままモデルに渡せるのは楽そう。画像の detail も引き継がれるんだよね？",
-          "en": "Passing just one message straight to the model sounds handy. And image detail now carries over too, right?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、単一メッセージ入力と convert_to_openai_image_block での detail 転送の修正が載っているよ。ただ詳しい使い方までは書かれていないね。",
-          "en": "Yes, single-message input and the detail forwarding fix in convert_to_openai_image_block are both listed. The article doesn't go into usage details, though."
-        }
-      ]
-    },
     "db217efe4ce540e4": {
       "bodyJa": "Dharma-AIのチームは、LenovoとNVIDIAが開催したハッカソンで、ThinkStation PGX 1台を使って2モデルの学習、2モデルの量子化、4モデルの同時提供、2モデルの夜間継続学習を行ったと報告している。デスクトップ級のローカルAIハードウェアで小規模チームがどこまで実現できるかを示す事例であり、小規模モデルの実践的な構成を知りたい開発者にとって参考になる内容だ。\n\n## ハッカソンの舞台\n\nDharma-AIは、LenovoとNVIDIAがハッカソンのために選んだスタートアップのひとつである。Dharmaのメンバー5人が、11月28日と29日の週末をLenovoの工場で過ごした。\n\n課題は、ThinkStation PGX上で何かを構築し、ハードウェアを可能な限り限界まで使い込むことだった。タイトルが示すとおり、小規模言語モデルを使って短期間でどこまで作れるかが中心テーマになっている。\n\n## GB10と128GBメモリ\n\nThinkStation PGXは、NVIDIA GB10 Grace Blackwellチップを搭載したLenovoのデスクトップマシンで、128GBのユニファイドメモリを備える。今回の取り組みは、学習、量子化、複数モデルの提供といった作業をすべてこの1台の上で行った点に特徴がある。\n\n## 4モデル同時提供と夜間学習\n\n実施内容は、2モデルの学習、2モデルの量子化、4モデルの同時提供である。さらに、そのうち2モデルは夜間も学習を続けた。学習から提供、継続的な更新までを1台のマシンに収めた構成といえる。\n\n筆者らは、アーキテクチャ、学習の実行内容、継続学習のループ、実測した数値、そして現時点で不足している点まで記事で説明するとしている。成果だけでなく限界にも触れる方針であり、実際の構成を検討する際の材料になりそうだ。",
       "bodyEn": "## One ThinkStation PGX, Four Models\n\nDharma-AI describes what a small team can build on a single desktop-class machine in a weekend. The startup was one of those selected by Lenovo and NVIDIA for a hackathon, and its write-up covers the work done on one Lenovo ThinkStation PGX.\n\nAccording to the post, the team trained two models, quantized two, served four at once, and let two of them keep learning overnight. All of it ran on that one machine. The authors say they will cover the architecture, the training runs, the continuous learning loop, the numbers they measured, and the places where the setup still falls short.\n\n## The Hackathon Brief\n\nThe event took place on November 28 and 29 at Lenovo's factory. Five people from Dharma attended and spent the weekend there. The hackathon was run by Lenovo and NVIDIA.\n\nThe brief, as the authors describe it, was to build something on the ThinkStation PGX and push the hardware as far as it would go. They characterize the PGX as Lenovo's desktop machine built on the NVIDIA GB10 Grace Blackwell chip, with 128 GB of unified memory.\n\n## Training, Quantizing, Serving\n\nThe workload was split across several activities that shared the same hardware. Two models were trained, two were quantized, and four were served concurrently. The post presents this as a way of exercising the machine across different stages of a model's life rather than doing one task in isolation.\n\nThe title frames the project around small language models and a 24-hour window, which sets the scale of what the team attempted.\n\n## Continuous Learning and Limits\n\nOne element the authors highlight is a continuous learning loop. Two of the models were left to keep learning overnight, so the system was still improving after the team stopped working on it directly. The post says it walks through this loop in detail.\n\nThe authors also say they report measured numbers and are open about where the approach still falls short. The key takeaway they offer is a practical picture of what a small team can achieve with desktop-class local AI hardware: a mix of training, quantization, multi-model serving, and ongoing learning on a single ThinkStation PGX with 128 GB of unified memory.",
@@ -14783,6 +14669,120 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T22:50:17.868Z"
+    },
+    "ff8548b4ae8b1ca0": {
+      "bodyJa": "Claude Code の生みの親である Boris Cherny さんが、2026年12月24日（日本時間）に X で「今の Claude Code の使い方」を12個のコツにまとめて公開しました。本人によると使い方は1年前から変わっており、1つずつ見張りながら使うスタイルから、大きく任せて Claude 自身に確認させるスタイルへ移ったことが大きな流れです。\n\n## 見張る使い方の限界\n\n以前は、同じリポジトリのチェックアウトをいくつも用意し、ターミナルのタブを巡回して、止まっている Claude を探していたそうです。この方法では注意が散り、タブの切り替えにも時間を取られてしまいます。12のコツは、こうした見張り中心の使い方からの転換を軸にしています。\n\n## 3つの方向性\n\nコツは大きく3つの方向にまとめられています。1つ目は「大きく任せる」で、Projects、クラウド、オートモードを組み合わせ、つきっきりで見張らない使い方です。\n\n2つ目は「コンテキストと確認する手段を渡す」で、MCP、原則の文書、「verify」スキルを用意します。3つ目は「自動化して、頼む大きさを上げていく」で、ルーティンやコードレビューを任せ、難しすぎると思うことも頼んでみる、というものです。\n\n## verify スキルの例\n\n4つ目のコツに出てくる「verify」スキルについて、紹介記事では Web アプリを想定したサンプルが載っています。これは記事の筆者が書いたもので、元の投稿にあるものではありません。\n\n配置先は .claude/skills/verify/SKILL.md で、description には「Web アプリの変更を、実際に起動して操作しながら確認する」用途が書かれています。手順は次の流れです。docker compose up -d でアプリを起動し、ブラウザで変更した画面を開いて操作を最初から最後まで試します。空の入力、長い文字列、二重クリックといったエッジケースも試し、実行したことと結果を報告します。起動に失敗した場合は、エラーをそのまま伝える内容です。",
+      "bodyEn": "## Twelve tips on \"how I use it now\"\n\nClaude Code creator Boris Cherny posted a set of 12 tips on X on December 24, 2026 (Japan time), describing how he uses the tool today. The piece here is a Japanese-language summary of that post. It matters for developers who want to rethink how much work they hand to Claude and how they check the results.\n\nAccording to Cherny, his usage has changed from a year ago. The overall shift is from watching Claude one step at a time to delegating large tasks and having Claude confirm its own work.\n\n## 大きく任せる: delegating big\n\nThe summary groups the tips into themes. The first is delegating on a large scale: combining Projects, the cloud, and auto mode so that the user does not need to hover over the work.\n\nCherny describes how he used to work. He kept several checkouts of the same repository and cycled through terminal tabs looking for a Claude instance that had stopped. The summary notes that this scattered his attention and cost time in tab switching.\n\n## コンテキストと確認する手段\n\nThe second theme is giving Claude context and a way to verify its work. The summary lists MCP, a document of principles, and a \"verify\" skill as the things to prepare.\n\nTo illustrate the fourth tip, the article includes a sample verify skill. The author stresses that it was written by the summarizer for a web app and is not taken from Cherny's original post. The sample is a SKILL.md file under .claude/skills/verify/ whose description says it checks web app changes by actually running the app and operating it, for use when screen or API behavior changes. Its steps are:\n\n1. Start the app with docker compose up -d.\n2. Open the changed screen in a browser and try the changed operation from start to finish.\n3. Try edge cases such as empty input, long strings, and double clicks.\n4. Report what was done and the results, passing along any startup error as it is.\n\n## 自動化して、頼む大きさを上げる\n\nThe third theme is automating and gradually raising the size of what is requested. The summary says this means handing off routines and code review, and also trying tasks that seem too difficult.\n\nTaken together, the three themes describe a move away from close supervision toward larger delegation backed by checks that Claude runs itself. The summary presents this as Cherny's current practice and not as a fixed method.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Claude Code を毎日使うとして、普段のやり方は何が変わるの？",
+          "en": "If I use Claude Code every day, what actually changes in how I work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、1つずつ見張る使い方から、大きく任せてClaude自身に確認させる使い方へ変わったとされています。つきっきりにならないのが軸ですね。",
+          "en": "The article says the shift is from watching each step to delegating big tasks and letting Claude check its own work. Not hovering is the core idea."
+        },
+        {
+          "s": "a",
+          "ja": "前はどうしてたの？見張るって、具体的には何をしてたんだろう？",
+          "en": "So what was it like before? What did watching over it actually involve?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、同じリポジトリのチェックアウトをいくつも用意して、ターミナルのタブを巡回し、止まっているClaudeを探していたそうです。注意が散って、切り替えにも時間がかかったと。",
+          "en": "Per the article, he kept several checkouts of one repo and cycled through terminal tabs hunting for a stalled Claude. That scattered attention and cost time switching."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、任せるだけじゃなく、確認する手段も一緒に渡すことなんだね。",
+          "en": "So the big takeaway is not just handing work off, but also giving Claude a way to check it, right?"
+        },
+        {
+          "s": "b",
+          "ja": "その見方で合っていると思います。4つ目のコツのverifyスキルが例で、起動して操作し、結果を報告させる流れです。ただ記事のサンプルは筆者が書いたもので、元の投稿のものではないので、そこは注意ですね。",
+          "en": "That fits the article. The verify skill in tip four is the example: run it, try it, report back. But that sample was written by the author, not taken from the original post."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:35:10.111Z"
+    },
+    "cec4285599cd1cbd": {
+      "bodyJa": "## sleep 30 のループ\n\nCI の完了や外部レビューのように数分かかる処理を待つあいだ、LLM に sleep させて「終わった？」と確認させる必要はない、というのが本記事の主張です。コマンドを実行できる CLI エージェントなら、待機を外部 CLI に任せて結果の stdout だけを受け取ることで、待機中のトークン消費を 0 にできるとされています。\n\nAI コーディングエージェントは、頼まなくてもこうした待機の手順を自分で組むことがあります。画面上は自律的に見守ってくれているように映り、LLM 自身もこのやり方をためらいなく提案してきます。\n\n## 8 分で 16 往復\n\nしかし裏側では無駄が生じています。sleep 30 で待っているのはシェルのつもりでも、ループが回るたびに LLM が目を覚まし、それまでの会話履歴ごと読み直して「まだ終わっていない」と推論し直しているからです。\n\nたとえば 8 分の待機を 30 秒間隔で確認するだけで、16 往復になります。プロンプトキャッシュが効く環境でも無料ではなく、利用枠やレートリミットをじわじわ削ると説明されています。履歴が膨らむぶん、圧縮（要約）が早まる点も問題です。\n\n## resources/subscribe の壁\n\n対策として最初に挙がるのは、MCP の resources/subscribe によるイベント購読です。ただ、通知を受けて起きられるのは実質 Claude Code だけではないか、という疑問が出てきます。たとえば OpenAI Codex では resources/subscribe は未実装のままで、対応を求める Issue が立っている状態です。\n\n## 待機を外部 CLI へ\n\n記事は、クライアント側の対応を待つ必要はないと指摘します。ローカルのコマンドをサブプロセスとして呼べる CLI エージェントなら、発想を 180 度ひっくり返せるという考え方です。待機そのものを外部 CLI に丸投げし、最終的な stdout だけをエージェントに返します。\n\nこの方法は resources/subscribe に非対応のエージェントでも動きます。待っているあいだ LLM が推論を繰り返さないため、CI や外部レビューの待ち時間にかかるコストを節約できます。",
+      "bodyEn": "## Sleeping LLM, wasted tokens\n\nThe article argues that making an LLM sleep and repeatedly check whether a job has finished is unnecessary. This matters because tasks such as CI completion or external review can take several minutes, and AI coding agents will often build this waiting routine on their own without being asked.\n\nAccording to the article, the behavior looks clever on screen, and the LLM proposes it without hesitation. Behind the scenes, though, something wasteful happens. A command like sleep 30 may feel like the shell is waiting, but each time the loop runs, the LLM wakes up, rereads the whole conversation history, and reasons again to conclude that the job is not yet finished.\n\n## 16 round trips for 8 minutes\n\nThe article gives a concrete example: checking an 8-minute wait every 30 seconds produces 16 round trips. Even in environments where prompt caching works, the article says this is not free. It gradually eats into usage quotas and rate limits, and because the history grows, compression (summarization) arrives sooner.\n\n## The resources/subscribe wall\n\nThe article notes that the first thing a search turns up is event subscription through MCP's resources/subscribe. The catch is client support. The author wonders whether only Claude Code can actually wake up on such notifications. As an example, the article says OpenAI Codex still does not implement resources/subscribe, and that an Issue requesting support has been filed.\n\n## Flip the approach\n\nThe article's conclusion is that there is no need to wait for client-side support. For a CLI agent that can run local commands as subprocesses, the idea can be turned around 180 degrees: hand the waiting entirely to an external CLI and return only the resulting stdout to the agent. While that CLI waits, the LLM is not invoked, so token consumption during the wait drops to zero.\n\nThe article states that this works even with agents that do not support MCP's resources/subscribe, as long as they can execute commands. The stated benefit is savings on the waiting time for things like CI runs and external reviews, along with relief for quotas and history growth. The material provided does not describe the specific external CLI or its implementation details.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "CIの完了待ちをAIエージェントに任せると、普段は何がもったいないことになってるの？",
+          "en": "When I let an AI agent wait for CI to finish, what's actually being wasted behind the scenes?"
+        },
+        {
+          "s": "b",
+          "ja": "sleepで待っているつもりでも、ループのたびにLLMが履歴ごと読み直して推論しています。8分を30秒間隔で確認すると16往復になる、と書かれています。",
+          "en": "It looks like a shell sleeping, but each loop wakes the LLM to reread the history and reason again. The article says checking an 8-minute wait every 30 seconds means 16 round trips."
+        },
+        {
+          "s": "a",
+          "ja": "前はMCPのresources/subscribeで解決できなかったの？",
+          "en": "Couldn't this already be solved with MCP's resources/subscribe before?"
+        },
+        {
+          "s": "b",
+          "ja": "イベント購読は真っ先に出てくる手ですが、未対応のエージェントでは壁になります。この記事ではOpenAI Codexが未実装で、要望のIssueが立っている状態だと触れています。",
+          "en": "Subscribing to events is the first option that comes up, but it hits a wall with unsupported agents. The article notes OpenAI Codex hasn't implemented it, with a feature request Issue open."
+        },
+        {
+          "s": "a",
+          "ja": "待つ作業を外部CLIに任せて、最後のstdoutだけ受け取れば、待ってる間のトークンが0になるんだね！",
+          "en": "So if an external CLI does the waiting and just hands back the final stdout, token use while waiting drops to zero!"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。コマンドをサブプロセスで呼べるCLIエージェントなら使えます。次は、ご自身の環境がその条件に当てはまるかを見ておくとよさそうです。",
+          "en": "Exactly. It works for CLI agents that can call commands as subprocesses. Next, it's worth checking whether your own setup meets that condition."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:35:36.022Z"
+    },
+    "ef02b116fe50aa87": {
+      "bodyJa": "国立情報学研究所（NII）の LLM-jp-4.2 8B を、メモリ 36GB の M3 Pro 搭載 Mac で動かした検証です。答える前に考える thinking 版を使い、生成は 20.83 tok/s、入力の読み込みは 272.90 tok/s という値が示されています。\n\n## 3回ずつ解かせた課題\n\n日本語、ツール呼び出し、コードの問いを、同じ設定で3回ずつ解かせています。ツール呼び出しは、関数名と主な引数が合っているかを同じ規則で数えたものです。書かせたメール本文の質は見ていません。\n\n比較相手は、同じ Mac で測った2つです。1つは loyal-6gb で、Qwen3.8-27B のほとんどの重みを -1・0・+1 の3値で表して小さくしたモデルです。表の値はモデルカードの設定での結果で、CSV の課題では考え続けて16,384トークンで打ち切りになったと説明されています。\n\nもう1つは Muse-Glimmer-1.5-30B-abliterated の INT4-Q4_K 版です。第三者が手を加えたモデルのため、元の Muse Glimmer の性能を表す数字ではないとされています。\n\n## llama-bench\n\n速さは llama-bench で3回ずつ測っています。生成（tg128）は 20.83 ± 0.27 tok/s、入力の読み込み（pp512）は 272.90 ± 6.59 tok/s です。\n\nコマンドは llama-bench -m <重み> -ngl 99 -fa on -ub 512 -r 3 が基本で、生成には -p 0 -n 128、読み込みには -p 512 -n 0 を付けています。\n\n## 所要時間と負荷\n\n日本語とツールの51回答にかかった時間は4〜148秒で、答える前に考える時間も含みます。CSV のコードは1本あたり6〜7分半でした。\n\nload average（1分）は、llama-bench の前後で 18.65〜21.66 でした。サーバーで17問を3回解かせた前後では、19.52 と 32.30 でした。",
+      "bodyEn": "## 36GB の Mac で動かした結果\n\nThis test asks whether LLM-jp-4.2 8B, a model from Japan's National Institute of Informatics (NII), is practical on a Mac with 36GB of memory. The author ran the thinking variant, which reasons before it answers, on an M3 Pro and measured both speed and behavior on real tasks.\n\nThe tasks covered Japanese questions, tool calling and code. Each question was solved three times with identical settings. For tool calling, the author counted whether the function name and main arguments were correct, applying the same rule throughout. The quality of any email body the model wrote was not evaluated.\n\n## 20.8 tok/s の速度測定\n\nSpeed was measured with llama-bench, three runs each. Generation (tg128) came in at 20.83 ± 0.27 tok/s, and prompt reading (pp512) at 272.90 ± 6.59 tok/s. The command used was llama-bench -m with the weights file, plus -ngl 99, -fa on, -ub 512 and -r 3. Generation added -p 0 -n 128, and prompt reading added -p 512 -n 0.\n\nThe author also recorded the one-minute load average around the runs. It was 18.65 to 21.66 before and after llama-bench. Around the server run of 17 questions solved three times, it was 19.52 and 32.30.\n\n## 3 回ずつ解かせた問い\n\nThe 51 answers on Japanese and tool-calling questions took between 4 and 148 seconds each, and that time includes the thinking phase before the answer. The CSV coding task took 6 to 7.5 minutes per solution. The results were merged into a table by question type.\n\n## 比べた 2 つのモデル\n\nThe comparison models were both measured on the same Mac. The first, loyal-6gb, is a shrunken version of Qwen3.8-27B in which most weights are expressed with just three values: -1, 0 and +1. Its table figures reflect the model card's settings. On the CSV task it kept reasoning until it was cut off at 16,384 tokens.\n\nThe second is a 30B modified model, an INT4-Q4_K build of Muse-Glimmer-1.5-30B-abliterated. Because a third party altered it, the author notes its numbers do not represent the performance of the original Muse Glimmer.\n\nThe headline title also cites roughly 10GB of memory use, but the details given here center on the speed figures, response times and the comparison against the two other models.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "生成が20.8 tok/sって、速いのかな？ 入力の272.9 tok/sとは何が違うの？",
+          "en": "Is 20.8 tok/s fast? And how is that different from the 272.9 tok/s number?"
+        },
+        {
+          "s": "b",
+          "ja": "20.83 tok/sは答えを書き出す生成の速さで、272.90 tok/sは入力を読み込む速さです。どちらも3回ずつ測っています。",
+          "en": "20.83 tok/s is how fast it writes an answer. 272.90 tok/s is how fast it reads your prompt. Each was measured three times."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ実際に日本語で聞くと、どれくらい待つことになるの？",
+          "en": "So when I actually ask in Japanese, how long would I be waiting?"
+        },
+        {
+          "s": "b",
+          "ja": "日本語とツールの51回答は4〜148秒で、考える時間も含みます。CSVのコードは1本6〜7分半かかっています。",
+          "en": "The 51 Japanese and tool answers took 4 to 148 seconds, thinking time included. One CSV coding task took 6 to 7.5 minutes."
+        },
+        {
+          "s": "a",
+          "ja": "国産モデルをMacで試したい人には、待ち時間の目安になるんだね。",
+          "en": "So for people wanting to try a domestic model on a Mac, it gives a feel for the waiting time."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、ツールは関数名と主な引数の一致を数えただけで、メール本文の質は見ていません。load averageも高めでした。",
+          "en": "Yes. But tool use only checked function names and main arguments, not email quality. The load average was also fairly high."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:36:34.725Z"
     }
   }
 }

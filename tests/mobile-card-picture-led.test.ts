@@ -86,7 +86,10 @@ describe("phone list row (Home timeline)", () => {
     for (const media of [".hd-card .hd-media", ".hd-card .hd-media.hd-cover-art"]) {
       const grid = declarations(phone, media);
       // Two columns: text, then the 96px picture; two rows: category line, title.
-      expect(grid).toMatch(/grid-template:\s*auto 1fr \/ minmax\(0, 1fr\) 96px/);
+      // The category row is `max-content`, never `auto`: the category line
+      // clips its overflow (automatic minimum height 0), and an `auto` row
+      // made a one- or two-line title's block 88px tall instead of 72px.
+      expect(grid).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
       expect(grid).toMatch(/column-gap:\s*16px/);
       expect(grid).toMatch(/height:\s*auto/);
     }

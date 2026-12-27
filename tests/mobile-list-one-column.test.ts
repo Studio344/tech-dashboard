@@ -110,7 +110,7 @@ describe("phone article lists stay in one column", () => {
     expect(row(320)).toBe(11);
     expect(row(390)).toBeGreaterThanOrEqual(15);
     // The Home row has the same picture width and gap, so the same title line.
-    expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/grid-template:\s*auto 1fr \/ minmax\(0, 1fr\) 96px/);
+    expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
     expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/column-gap:\s*16px/);
     // 592px is the widest viewport of the phone row (portal.css) and of the
     // Home phone container (560px + both gutters).

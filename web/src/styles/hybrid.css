@@ -653,10 +653,15 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
      96px picture. The overlay box is dropped (`display: contents`) so the
      category line and the title are placed in the media grid themselves; the
      media is still not a containing block, so the stretched title link keeps
-     covering the whole row. */
+     covering the whole row.
+     The first row is `max-content`, not `auto`: the category line clips its
+     overflow, so its automatic minimum height is 0, and an `auto` row would
+     start at 0 while the 72px picture (which spans both rows) is sized. The
+     title row then took all 72px and the category line's 16px came on top:
+     a one- or two-line title gave an 88px block instead of 72px. */
   .hd-card .hd-media,
   .hd-card .hd-media.hd-cover-art {
-    grid-template: auto 1fr / minmax(0, 1fr) 96px;
+    grid-template: max-content 1fr / minmax(0, 1fr) 96px;
     column-gap: 16px;
     height: auto;
     min-height: 0;

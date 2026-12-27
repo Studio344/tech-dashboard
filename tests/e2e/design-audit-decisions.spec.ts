@@ -205,12 +205,16 @@ for (const path of [CATEGORY, `/en${CATEGORY}`]) {
     // 320px) does not fit in the 80-90px between the card top and the tab bar
     // of a 568px screen. What is required now: the picture (or, without one,
     // the title) is what shows above the tab bar, and nothing but the picture
-    // row and the 11px inset stands between the card top and the title.
-    const pictureRow = Math.min(300, Math.max(160, small.cardWidth * 0.5625));
+    // row and the text inset stands between the card top and the title.
+    // Premise restated on 2026-12-27: the picture row is 1.905:1 (151.2px at
+    // a 288px card, 162px at 16:9 before) and the text inset is 16px (11px
+    // before), so the title starts 167.2px under the card top; the bound was
+    // 162 + 12 = 174px.
+    const pictureRow = Math.min(300, Math.max(144, small.cardWidth * 0.525));
     expect(small.foldBottom - small.cardTop, "320px: the first article shows above the tab bar")
       .toBeGreaterThanOrEqual(64);
     expect(small.titleTop - small.cardTop, "320px: the title is the first text under the picture row")
-      .toBeLessThanOrEqual(pictureRow + 12);
+      .toBeLessThanOrEqual(pictureRow + 16.5);
     if (!small.cardHasPicture) {
       expect(small.titleTop, "320px: first title starts above the tab bar").toBeLessThan(small.foldBottom);
     }

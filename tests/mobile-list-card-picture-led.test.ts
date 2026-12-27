@@ -9,7 +9,11 @@ import { describe, expect, it } from "vitest";
 // Contract of the one-column phone EntryCard (`@media (max-width: 592px)` in
 // portal.css, the viewport where Home's card column reaches its 560px
 // container threshold):
-//   - the picture is a full-bleed 16:9 row and the title sits under it
+//   - the picture is a full-bleed 1.905:1 row and the title sits under it
+//     (16:9 until 2026-12-27; a 1200x630 og:image shows whole at 1.905:1, the
+//     reasons are in tests/mobile-card-picture-led.test.ts)
+//   - 2026-12-27 refinement: nothing is drawn over a picture, the plate has
+//     no drawn outline, and every length of the card is on the 4px scale
 //   - the summary of a summarized card is not displayed; it stays in the
 //     markup (search index, article page and feeds read the data, not the card)
 //   - a pending card keeps its state badge
@@ -96,7 +100,7 @@ describe("picture-led phone list card (EntryCard)", () => {
 
   const phone = blocks[0]!;
 
-  it("gives the picture a full-bleed 16:9 row with the same height rule as the Home card", () => {
+  it("gives the picture a full-bleed 1.905:1 row with the same height rule as the Home card", () => {
     const plate = declarations(phone, ".card.has-thumb");
     expect(plate).toMatch(/container-type:\s*inline-size/);
     expect(plate).toMatch(/padding:\s*0/);
@@ -104,9 +108,42 @@ describe("picture-led phone list card (EntryCard)", () => {
     const picture = declarations(phone, ".card.has-thumb .card-thumb");
     expect(picture).toMatch(/display:\s*grid/);
     expect(picture).toMatch(/width:\s*100%/);
-    expect(picture).toMatch(/height:\s*clamp\(160px,\s*56\.25cqi,\s*300px\)/);
-    expect(hybrid).toMatch(/--hd-media-h:\s*clamp\(160px,\s*56\.25cqi,\s*300px\)/);
+    expect(picture).toMatch(/height:\s*clamp\(144px,\s*52\.5cqi,\s*300px\)/);
+    expect(hybrid).toMatch(/--hd-media-h:\s*clamp\(144px,\s*52\.5cqi,\s*300px\)/);
     expect(declarations(phone, ".card.has-thumb .card-thumb img")).toMatch(/object-fit:\s*cover/);
+    // Nothing is drawn over a picture (2026-12-27: the 4px colour bar is
+    // gone and no gradient is added; a 44px fade ran over the author line
+    // inside Qiita pictures in the comparison shots).
+    expect(phone).not.toMatch(/\.card-thumb\.has-image::after/);
+    expect(phone).not.toMatch(/gradient\(/);
+  });
+
+  it("keeps every length of the phone list card on the 4px scale, like the Home card", () => {
+    const lengths = [...phone.matchAll(/(?:^|[;{\s])(margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|gap|border-radius|inset-block|line-height)\s*:\s*([^;}]+)/g)]
+      .flatMap((match) => (match[2]!.match(/-?[0-9.]+px/g) ?? []).map((value) => ({ property: match[1]!, px: Math.abs(parseFloat(value)) })))
+      .filter(({ px }) => px !== 0);
+    expect(lengths.length).toBeGreaterThan(8);
+    expect(lengths.filter(({ px }) => px % 4 !== 0)).toEqual([
+      // Share target: 46px hit area around a 28px pill (see the share test
+      // below); the meta row's 6px row gap between wrapped badge lines.
+      { property: "gap", px: 6 },
+      { property: "margin-block", px: 9 },
+      { property: "inset-block", px: 9 },
+    ]);
+    const plate = declarations(phone, ".card.has-thumb");
+    expect(plate).toMatch(/border-radius:\s*16px/);
+    expect(plate).toMatch(/margin-bottom:\s*24px/);
+    expect(plate).not.toMatch(/inset 0 0 0 1px/);
+    // The same plate as the Home card.
+    const home = hybrid.match(/article\.card\.hd-card,\s*article\.card\.hd-card:hover\s*\{([^}]*)\}/)![1]!;
+    for (const property of ["border-radius", "margin-bottom"]) {
+      const value = (css: string): string => css.match(new RegExp(`${property}:\\s*([^;]+)`))![1]!.trim();
+      expect(value(plate), property).toBe(value(home));
+    }
+    expect(declarations(phone, ".card.has-thumb .card-body")).toMatch(/padding:\s*16px 16px 16px/);
+    // 11px is the smallest lettering on the card (badges 9.5-9.8px, tags 10px before).
+    expect(declarations(phone, ".card.has-thumb .badge")).toMatch(/font-size:\s*11px/);
+    expect(declarations(phone, ".card.has-thumb .tag-chip")).toMatch(/font-size:\s*11px/);
   });
 
   it("shows a category-colour line, not a decoration block, for a card without a picture", () => {
@@ -123,7 +160,8 @@ describe("picture-led phone list card (EntryCard)", () => {
     const title = declarations(phone, ".card.has-thumb .title");
     expect(title).toMatch(/order:\s*-1/);
     expect(title).toMatch(/font-size:\s*16px/);
-    expect(title).toMatch(/line-height:\s*1\.45/);
+    // 1.5 (1.45 until 2026-12-27): a 24px line, on the 4px scale.
+    expect(title).toMatch(/line-height:\s*1\.5;/);
     expect(declarations(phone, ".card.has-thumb")).toMatch(/background:\s*var\(--surface\)/);
     // The phone title is not clamped (the <=720px rule, unchanged).
     expect(portal).toMatch(/\.card \.title a\s*\{[^}]*-webkit-line-clamp:\s*unset/);

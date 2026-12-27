@@ -114,7 +114,9 @@ describe("headings take their size from the scale", () => {
   });
 
   it("timeline card titles are 16px on phones and at most the lead step when double-width", () => {
-    expect(hybrid).toMatch(/\.hd-card\s*\{[^}]*--hd-band-fs:\s*16px;[^}]*--hd-band-lh:\s*1\.45/);
+    // Leading 1.5 (1.45 until 2026-12-27): a 24px line, on the 4px scale. The
+    // size, which is what this file orders, is unchanged.
+    expect(hybrid).toMatch(/\.hd-card\s*\{[^}]*--hd-band-fs:\s*16px;[^}]*--hd-band-lh:\s*1\.5;/);
     expect(hybrid).not.toMatch(/--hd-band-fs:\s*17px/);
     const wide = hybrid.match(/\.hd-card\.hd-w2 \.hd-t\s*\{[^}]*font-size:\s*([0-9.]+)px/);
     expect(wide).not.toBeNull();

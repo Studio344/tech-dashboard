@@ -7,8 +7,15 @@ import { describe, expect, it } from "vitest";
 //
 // Contract of the one-column phone card (`@container hd-days (max-width:
 // 560px)` in hybrid.css):
-//   - the picture is a 16:9 row of its own and the title sits under it on the
-//     card surface, so nothing but the two kicker chips is printed on a picture
+//   - the picture is a 1.905:1 row of its own and the title sits under it on
+//     the card surface, so nothing but the two kicker chips is printed on a
+//     picture. (The row was 16:9 until 2026-12-27. A publisher picture is a
+//     1200x630 og:image; a 16:9 row cut 12.8px a side off it at a 358px card,
+//     which clipped lettering in Qiita and Zenn cards. At 1.905:1 it shows
+//     whole.)
+//   - 2026-12-27 refinement: the chips sit one at each top corner on a plate
+//     dark enough for their lettering, no bar or gradient is drawn over the
+//     picture, and every length of the card is on the 4px scale
 //   - the summary of a summarized card is not displayed; it stays in the
 //     markup (search index, article page and feeds read the data, not the card)
 //   - a pending card keeps its state badge
@@ -71,8 +78,12 @@ function contrast(foreground: string, background: string): number {
 describe("picture-led phone card", () => {
   const phone = phoneBlock();
 
-  it("gives the picture a 16:9 row of its own and puts the title in the row under it", () => {
-    expect(declarations(phone, ".hd-grid")).toMatch(/--hd-media-h:\s*clamp\(160px,\s*56\.25cqi,\s*300px\)/);
+  it("gives the picture a 1.905:1 row of its own and puts the title in the row under it", () => {
+    // 52.5cqi = 630 / 1200 of the card width. The 144px floor is under the
+    // 151.2px a 288px card (320px phone) needs, so the ratio holds there too.
+    expect(declarations(phone, ".hd-grid")).toMatch(/--hd-media-h:\s*clamp\(144px,\s*52\.5cqi,\s*300px\)/);
+    expect(630 / 1200).toBe(0.525);
+    expect(288 * 0.525).toBeGreaterThan(144);
     expect(declarations(phone, ".hd-card .hd-media")).toMatch(
       /grid-template:\s*var\(--hd-media-h\) auto \/ minmax\(0, 1fr\)/,
     );
@@ -101,6 +112,60 @@ describe("picture-led phone card", () => {
     expect(ratio).toBeGreaterThanOrEqual(7);
     const meta = contrast(rootToken("--muted-2"), rootToken("--surface"));
     expect(meta, "source line time on the card surface").toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the chips at the two top corners and draws nothing else over the picture", () => {
+    // 2026-12-27 comparison shots: left-aligned chips sat on the publisher
+    // logo in the middle of a Qiita picture, and a 44px fade at the foot of
+    // the picture ran over the author line inside it.
+    const kicker = declarations(phone, ".hd-card .hd-media .hd-kicker");
+    // `.hd-kicker` spreads its two chips to the ends; the phone block must not
+    // gather them on one side.
+    expect(hybrid).toMatch(/\.hd-kicker\s*\{[^}]*justify-content:\s*space-between/);
+    expect(phone).not.toMatch(/justify-content:\s*(?:flex-start|start|center)/);
+    expect(kicker).toMatch(/margin:\s*12px 12px 0/);
+    expect(kicker).toMatch(/font-size:\s*11px/);
+    // No bar across the top and no gradient: the photo's `::after` is off.
+    expect(declarations(phone, ".hd-photo .hd-media::after")).toMatch(/content:\s*none/);
+    expect(phone).not.toMatch(/gradient\(/);
+  });
+
+  it("gives the chip lettering 4.5:1 on its plate over a white picture, for every category colour", () => {
+    const alpha = Number(declarations(phone, ".hd-card .hd-kicker > span").match(/background:\s*rgba\(14, 12, 10, ([0-9.]+)\)/)![1]);
+    // Worst case behind the plate: a pure white picture (the blur cannot
+    // lighten it further). Plate = rgba(14, 12, 10, alpha) over #ffffff.
+    const over = (channel: number): number => Math.round(channel * alpha + 255 * (1 - alpha));
+    const hex = (channels: number[]): string => `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+    const plate = hex([over(14), over(12), over(10)]);
+    // Lettering: `color-mix(in srgb, var(--c) 45%, #fff)` (hybrid.css).
+    expect(hybrid).toMatch(/\.hd-card \.hd-media \.hd-kicker\s*\{[^}]*color:\s*color-mix\(in srgb, var\(--c, #8a847e\) 45%, #fff\)/);
+    const colours = [...read("web/src/lib/category-meta.ts").matchAll(/color: "(#[0-9a-fA-F]{6})"/g)].map((match) => match[1]!);
+    expect(colours.length).toBeGreaterThanOrEqual(13);
+    for (const colour of [...colours, "#8a847e"]) {
+      const tint = hex([1, 3, 5].map((offset) => Math.round(parseInt(colour.slice(offset, offset + 2), 16) * 0.45 + 255 * 0.55)));
+      expect(contrast(tint, plate), `${colour} chip lettering on ${plate}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps every length of the phone card on the 4px scale", () => {
+    // Spacing in multiples of 4px (the picture row and the cover strip are
+    // ratios of the card width and are not spacing). 1px is a hairline.
+    const lengths = [...phone.matchAll(/(?:^|[;{\s])(margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|gap|border-radius|--hd-band-pad-[xy]|line-height)\s*:\s*([^;}]+)/g)]
+      .flatMap((match) => (match[2]!.match(/-?[0-9.]+px/g) ?? []).map((value) => ({ property: match[1]!, px: Math.abs(parseFloat(value)) })))
+      .filter(({ px }) => px !== 0 && px !== 999);
+    expect(lengths.length).toBeGreaterThan(10);
+    expect(lengths.filter(({ px }) => px % 4 !== 0)).toEqual([
+      // Pending card: the share target is pulled up beside the badge by its
+      // own 44px geometry (unchanged, mobile-card-balance.spec.ts).
+      { property: "margin-block", px: 30 },
+    ]);
+    // Inside < between: 16px text inset, 24px under a card.
+    expect(declarations(phone, ".hd-card")).toMatch(/--hd-band-pad-x:\s*16px/);
+    expect(declarations(phone, ".hd-card")).toMatch(/--hd-band-lh:\s*1\.5\b/);
+    expect(declarations(phone, "article.card.hd-card")).toMatch(/margin-bottom:\s*24px/);
+    expect(declarations(phone, "article.card.hd-card")).toMatch(/border-radius:\s*16px/);
+    // No outline is drawn round the plate.
+    expect(declarations(phone, "article.card.hd-card")).not.toMatch(/inset 0 0 0 1px/);
   });
 
   it("does not display the summary of a summarized card and keeps the pending badge", () => {

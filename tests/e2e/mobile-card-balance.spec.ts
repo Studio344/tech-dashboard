@@ -263,12 +263,16 @@ test("mobile card title band is opaque enough and has no empty strip", async ({ 
     expect(card.bandHeight - card.textHeight - card.padding, `${card.id} empty strip`).toBeLessThan(10);
     if (card.kind === "photo") {
       // Picture-led: the media is at least 208px, and the picture row alone
-      // (16:9 of the card width, no title on it) is taller than the 131-154px
-      // the title band left visible of the 222px media before.
+      // (no title on it) is taller than the 131-154px the title band left
+      // visible of the 222px media before.
+      // 2026-12-27: the row is 1.905:1 of the card width (16:9 before), the
+      // shape of a 1200x630 og:image, so the publisher picture shows whole.
+      // At the 358px card of a 390px phone that is 187.95px (201.4px before),
+      // so the floor moves from 190px to 184px; it stays above the 154px.
       expect(card.mediaHeight, `${card.id} media height`).toBeGreaterThanOrEqual(208);
-      expect(Math.abs(card.pictureRow - card.cardWidth * 0.5625), `${card.id} picture row is 16:9`)
+      expect(Math.abs(card.pictureRow - card.cardWidth * 0.525), `${card.id} picture row is 1.905:1`)
         .toBeLessThanOrEqual(1);
-      expect(card.pictureRow, `${card.id} picture row height`).toBeGreaterThanOrEqual(190);
+      expect(card.pictureRow, `${card.id} picture row height`).toBeGreaterThanOrEqual(184);
     } else {
       // A cover has no picture: a colour strip (26% of the card width), not a
       // picture-sized block of decoration.
@@ -319,7 +323,8 @@ test("mobile pending card keeps a 44px share target beside a compact source row"
 // 2026-12-26 phone feedback (site owner, on a phone): "the top page reads as
 // all text; the card summary may not be needed, or put the title and summary
 // inside the picture". Adopted: the picture-led card. On the one-column phone
-// list the picture is a 16:9 row of its own, the title sits under it on the
+// list the picture is a row of its own (16:9 then, 1.905:1 since 2026-12-27,
+// the shape of a 1200x630 og:image), the title sits under it on the
 // card surface and the summary is not displayed. The stylesheet half of the
 // contract is in tests/mobile-card-picture-led.test.ts.
 //
@@ -370,6 +375,10 @@ async function measureCards(page: Page) {
         media: box(node.querySelector(".hd-media"))!,
         picture: box(picture),
         kicker: box(node.querySelector(".hd-kicker"))!,
+        chips: [...node.querySelectorAll(".hd-kicker > span")].map((chip) => box(chip)!),
+        chipFont: parseFloat(getComputedStyle(node.querySelector(".hd-kicker")!).fontSize),
+        overPicture: getComputedStyle(node.querySelector(".hd-media")!, "::after").content,
+        radius: getComputedStyle(node).borderTopLeftRadius,
         title: box(title)!,
         text: box(node.querySelector(".hd-text")),
         foot: box(node.querySelector(".hd-foot"))!,
@@ -392,8 +401,8 @@ async function measureCards(page: Page) {
 
 const spread = (values: number[]): number => (values.length === 0 ? 0 : Math.max(...values) - Math.min(...values));
 const clamp = (min: number, value: number, max: number): number => Math.min(max, Math.max(min, value));
-/** hybrid.css: picture row `clamp(160px, 56.25cqi, 300px)`, cover strip `clamp(84px, 26cqi, 120px)`. */
-const pictureRowFor = (cardWidth: number): number => clamp(160, cardWidth * 0.5625, 300);
+/** hybrid.css: picture row `clamp(144px, 52.5cqi, 300px)` (1.905:1; 16:9 until 2026-12-27), cover strip `clamp(84px, 26cqi, 120px)`. */
+const pictureRowFor = (cardWidth: number): number => clamp(144, cardWidth * 0.525, 300);
 const coverStripFor = (cardWidth: number): number => clamp(84, cardWidth * 0.26, 120);
 
 async function expectNoSidewaysScroll(page: Page): Promise<void> {
@@ -425,7 +434,7 @@ for (const { width, height, path } of [
         expect(card.picture, `${label} picture is rendered`).not.toBeNull();
         expect(Math.abs(card.picture!.top - card.media.top), `${label} picture starts the card`).toBeLessThanOrEqual(0.5);
         expect(Math.abs(card.picture!.width - card.card.width), `${label} picture spans the card`).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(card.picture!.height - pictureRowFor(card.card.width)), `${label} picture is 16:9`)
+        expect(Math.abs(card.picture!.height - pictureRowFor(card.card.width)), `${label} picture is 1.905:1`)
           .toBeLessThanOrEqual(1);
         expect(Math.abs(card.title.top - card.picture!.bottom), `${label} title starts under the picture`)
           .toBeLessThanOrEqual(0.5);
@@ -438,6 +447,21 @@ for (const { width, height, path } of [
       expect(card.kicker.bottom, `${label} chips end above the title`).toBeLessThanOrEqual(card.title.top);
       expect(card.kicker.left, `${label} chips inside the card`).toBeGreaterThanOrEqual(card.card.left);
       expect(card.kicker.right, `${label} chips inside the card`).toBeLessThanOrEqual(card.card.right + 0.5);
+      // 2026-12-27: one chip at each top corner, 12px in, so the middle of
+      // the picture row (where a publisher picture carries its logo) is left
+      // to the picture. In the comparison shots left-aligned chips sat on it.
+      expect(card.chips, `${label} two chips`).toHaveLength(2);
+      expect(Math.abs(card.chips[0]!.left - card.card.left - 12), `${label} first chip at the left corner`)
+        .toBeLessThanOrEqual(0.5);
+      expect(Math.abs(card.card.right - card.chips[1]!.right - 12), `${label} second chip at the right corner`)
+        .toBeLessThanOrEqual(0.5);
+      expect(Math.abs(card.chips[0]!.top - card.media.top - 12), `${label} chips 12px under the top edge`)
+        .toBeLessThanOrEqual(0.5);
+      expect(card.chips[1]!.left - card.chips[0]!.right, `${label} chips do not meet`).toBeGreaterThanOrEqual(8);
+      expect(card.chipFont, `${label} chip lettering`).toBe(11);
+      // Nothing else is drawn over a picture (no colour bar, no gradient).
+      if (card.kind === "photo") expect(card.overPicture, `${label} nothing drawn over the picture`).toBe("none");
+      expect(card.radius, `${label} plate radius`).toBe("16px");
       // The title is on the opaque card surface: its contrast is the same
       // whatever the picture is (AAA, 7:1; the tokens give about 13:1).
       expect(card.titleBackground, `${label} title surface is the card surface`).toBe(card.cardBackground);
@@ -479,7 +503,9 @@ for (const { width, height, path } of [
     ).toBeLessThanOrEqual(0.5);
     expect(spread(cards.map((card) => card.titleInset)), "title insets").toBe(0);
     expect(spread(cards.map((card) => card.cardGap)), "gaps under cards").toBe(0);
-    expect(cards[0]!.cardGap, "gap under a card").toBeGreaterThanOrEqual(16);
+    // 24px (20px until 2026-12-27): more than the 16px text inset inside a card.
+    expect(cards[0]!.cardGap, "gap under a card").toBe(24);
+    expect(cards[0]!.titleInset, "text inset").toBe(16);
     expect(spread(cards.filter((card) => card.share).map((card) => card.share!.height)), "share target heights")
       .toBeLessThanOrEqual(0.5);
     await expectNoSidewaysScroll(page);

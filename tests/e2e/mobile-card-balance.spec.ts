@@ -403,6 +403,13 @@ async function measureCards(page: Page) {
         kicker: box(node.querySelector(".hd-kicker"))!,
         chips: [...node.querySelectorAll(".hd-kicker > span")].map((chip) => box(chip)!),
         chipFont: parseFloat(getComputedStyle(node.querySelector(".hd-kicker")!).fontSize),
+        // The "·" between the two labels: a box hung left of the source type.
+        separator: (() => {
+          const second = node.querySelector(".hd-kicker > span + span");
+          const style = second ? getComputedStyle(second, "::before") : null;
+          return style ? { content: style.content, left: parseFloat(style.marginLeft), width: parseFloat(style.width) } : null;
+        })(),
+        kickerOverflow: getComputedStyle(node.querySelector(".hd-kicker")!).overflowX,
         overPicture: getComputedStyle(node.querySelector(".hd-media")!, "::after").content,
         radius: getComputedStyle(node).borderTopLeftRadius,
         title: box(title)!,
@@ -490,7 +497,31 @@ for (const { width, height, path } of [
       expect(Math.abs(card.kicker.left - card.card.left), `${label} category line starts at the row edge`).toBeLessThanOrEqual(0.5);
       expect(card.kicker.right, `${label} category line ends before the picture`).toBeLessThanOrEqual(pictureBox!.left + 0.5);
       expect(card.chips, `${label} category and source type`).toHaveLength(2);
-      expect(card.chips[1]!.left - card.chips[0]!.right, `${label} the two do not meet`).toBeGreaterThanOrEqual(7.5);
+      // The two labels and the "·" between them. On one line the "·" is in
+      // the 20px between the labels. A pair that is wider than the title
+      // column (a long English category at 320px: 176px) puts the source type
+      // on a second line, at the row edge; the "·" then hangs outside the
+      // category line's box, which clips it, so no line starts with a "·".
+      // Nothing else may wrap the pair, and neither label breaks inside.
+      const [category, sourceType] = [card.chips[0]!, card.chips[1]!];
+      const column = pictureBox!.left - PICTURE_GAP - card.card.left;
+      expect(card.separator, `${label} separator`).toEqual({ content: '"·"', left: -20, width: 20 });
+      expect(category.height, `${label} category is one line`).toBeLessThanOrEqual(16.5);
+      expect(sourceType.height, `${label} source type is one line`).toBeLessThanOrEqual(16.5);
+      if (sourceType.top < category.bottom - 0.5) {
+        expect(Math.abs(sourceType.top - category.top), `${label} the two are on one line`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(sourceType.left - category.right - 20), `${label} 20px between the two, for the "·"`)
+          .toBeLessThanOrEqual(0.5);
+      } else {
+        expect(category.width + 20 + sourceType.width, `${label} wraps only when the pair does not fit ${column}px`)
+          .toBeGreaterThan(column);
+        expect(Math.abs(sourceType.top - category.bottom), `${label} source type is the next line`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(sourceType.left - card.kicker.left), `${label} wrapped source type starts at the row edge`)
+          .toBeLessThanOrEqual(0.5);
+        expect(sourceType.left + card.separator!.left + card.separator!.width, `${label} the "·" is outside the wrapped line`)
+          .toBeLessThanOrEqual(card.kicker.left + 0.5);
+        expect(card.kickerOverflow, `${label} the "·" outside the line is clipped`).toBe("hidden");
+      }
       expect(card.chips[1]!.right, `${label} source type ends before the picture`).toBeLessThanOrEqual(pictureBox!.left + 0.5);
       expect(card.chipFont, `${label} category lettering`).toBe(12);
       expect(alphaOf(card.chipBackground), `${label} category lettering has no chip plate`).toBe(0);

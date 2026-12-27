@@ -131,6 +131,26 @@ describe("phone list row (EntryCard)", () => {
     expect(declarations(phone, ".card.has-thumb.important::before")).toMatch(/display:\s*none/);
   });
 
+  it("keeps touching rows still while they are revealed and marks the row opened from search", () => {
+    // Rows have no margin between them: the 6px reveal slide would put a row
+    // over the next one. The base rule outranks `.card.has-thumb`, so the
+    // phone rule repeats its selector.
+    expect(portal).toMatch(/html\.motion-ready \[data-reveal\]\s*\{[^}]*transform:\s*translateY\(6px\)/);
+    for (const selector of [
+      "html.motion-ready .card.has-thumb[data-reveal]",
+      "html.motion-ready .card.has-thumb[data-reveal].is-visible",
+    ]) {
+      expect(declarations(phone, selector), selector).toMatch(/transform:\s*none/);
+    }
+    // `box-shadow: none` of the row must not remove the mark of the archive
+    // search target: its rule comes after the row rule, with a shadow.
+    const target = ".card.has-thumb[data-archive-search-anchor]:target";
+    const mark = declarations(phone, target);
+    expect(mark).toMatch(/box-shadow:\s*0 0 0 8px color-mix\(/);
+    expect(mark).toMatch(/background:\s*color-mix\(/);
+    expect(phone.indexOf(target)).toBeGreaterThan(phone.indexOf(".card.has-thumb.important:hover"));
+  });
+
   it("puts the title at the left and a 96x72 picture at the right of the first row", () => {
     const row = declarations(phone, ".card.has-thumb");
     expect(row).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 96px/);

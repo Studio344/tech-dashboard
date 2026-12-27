@@ -6171,6 +6171,23 @@ html, body {
   /* Importance 3 keeps its HOT badge; the side bar would hang in the page
      gutter of a row without a box. */
   .card.has-thumb.important::before { display: none; }
+  /* Rows touch (no margin between them), so the 6px reveal slide of
+     `[data-reveal]` would push a row and its line over the next row while it
+     runs. `html.motion-ready [data-reveal]` outranks the `transform: none`
+     above, hence this selector. */
+  html.motion-ready .card.has-thumb[data-reveal],
+  html.motion-ready .card.has-thumb[data-reveal].is-visible {
+    transform: none;
+    transition: none;
+  }
+  /* A row opened from search (archive month anchor) is still marked: the
+     row has no box to ring, so it gets a tinted plate that reaches 8px into
+     the 16px page gutter. Listed after the row rule above, whose
+     `box-shadow: none` would otherwise remove the mark of `:target`. */
+  .card.has-thumb[data-archive-search-anchor]:target {
+    background: color-mix(in srgb, var(--important) 12%, transparent);
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--important) 12%, transparent);
+  }
   .card.has-thumb .card-body { display: contents; }
 
   .card.has-thumb .title {

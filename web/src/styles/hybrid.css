@@ -704,14 +704,18 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   /* Category line: plain lettering in the category colour, then the source
      type in the muted tone. No chips: nothing is printed over a picture. A
      pair too long for the line (a long English label at 320px) puts the
-     source type on a second line instead of breaking inside either label. */
+     source type on a second line instead of breaking inside either label.
+     The "·" between the two hangs in the 20px gap, left of the source type:
+     on one line it is centred between the labels, on a wrapped line it falls
+     outside the line box and is clipped, so no line starts with a "·". */
   .hd-card .hd-media .hd-kicker {
     grid-area: 1 / 1;
     flex-wrap: wrap;
     justify-content: flex-start;
-    gap: 0 8px;
+    gap: 0 20px;
     min-width: 0;
     margin: 0;
+    overflow: hidden;
     font-size: 12px;
     line-height: 16px;
   }
@@ -723,7 +727,15 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     backdrop-filter: none;
   }
   .hd-card .hd-kicker > span + span { color: var(--muted-2); }
-  .hd-card .hd-kicker > span + span::before { content: "·"; margin-right: 8px; }
+  /* Not positioned: the row must stay the containing block of the stretched
+     title link. A 20px box pulled 20px to the left takes no width. */
+  .hd-card .hd-kicker > span + span::before {
+    content: "·";
+    display: inline-block;
+    width: 20px;
+    margin-left: -20px;
+    text-align: center;
+  }
   /* 16px / 24px (the size of the Top 3 title above it, below the 17px
      section heading), on the page background, as tall as its lines. */
   .hd-card .hd-t,

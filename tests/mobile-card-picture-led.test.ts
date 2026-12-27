@@ -151,6 +151,16 @@ describe("phone list row (Home timeline)", () => {
     expect(contrast(rootToken("--text"), page)).toBeGreaterThanOrEqual(7);
     expect(contrast(rootToken("--muted-2"), page), "source type, time").toBeGreaterThanOrEqual(4.5);
     expect(declarations(phone, ".hd-card .hd-kicker > span + span")).toMatch(/color:\s*var\(--muted-2\)/);
+    // The "·" hangs in the 20px gap left of the source type and the line clips
+    // what is outside it, so a wrapped source type does not start with a "·".
+    const kicker = declarations(phone, ".hd-card .hd-media .hd-kicker");
+    expect(kicker).toMatch(/flex-wrap:\s*wrap/);
+    expect(kicker).toMatch(/gap:\s*0 20px/);
+    expect(kicker).toMatch(/overflow:\s*hidden/);
+    const separator = declarations(phone, ".hd-card .hd-kicker > span + span::before");
+    expect(separator).toMatch(/display:\s*inline-block/);
+    expect(separator).toMatch(/margin-left:\s*-20px/);
+    expect(separator).toMatch(/width:\s*20px/);
     // Category lettering: `color-mix(in srgb, var(--c) 45%, #fff)` (hybrid.css),
     // 4.5:1 on the page background for every category colour.
     expect(hybrid).toMatch(/\.hd-card \.hd-media \.hd-kicker\s*\{[^}]*color:\s*color-mix\(in srgb, var\(--c, #8a847e\) 45%, #fff\)/);

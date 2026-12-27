@@ -89,6 +89,16 @@ describe("category line of the phone list rows", () => {
     expect(listPhone).toMatch(/\.card\.has-thumb\s*\{\s*grid-template-rows:\s*max-content 1fr;/);
   });
 
+  it("Home row: no lettering under 12px", () => {
+    // The phone container block ends where the Top 3 rules start.
+    const end = homePhone.indexOf("\n.top-rank {");
+    expect(end).toBeGreaterThan(0);
+    const sizes = [...homePhone.slice(0, end).matchAll(/font-size:\s*([0-9.]+)px/g)].map((match) => Number(match[1]));
+    expect(sizes.length).toBeGreaterThan(3);
+    expect(Math.min(...sizes)).toBe(12);
+    expect(homePhone).toMatch(/\.hd-card \.hd-foot \.article-share\[data-share-variant="card"\]\s*\{\s*font-size:\s*12px;/);
+  });
+
   it("names the category once at every width", () => {
     // Phone: the line is shown and the pill of the meta row is not.
     expect(listPhone).toMatch(/\.card\.has-thumb \.meta > \.badge\.cat\s*\{\s*display:\s*none;/);

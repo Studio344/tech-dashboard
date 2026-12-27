@@ -113,7 +113,8 @@ for (const { width, height, path } of [
       const label = `card ${index + 1}`;
       // Title: same large size and colour as before, lighter face, open leading.
       expect(card.titleSize, `${label} title size`).toBe(16);
-      expect(card.titleWeight, `${label} title weight`).toBe(700);
+      // 600 since 2026-12-27 (700 before): the article-title weight, portal.css.
+      expect(card.titleWeight, `${label} title weight`).toBe(600);
       expect(card.titleFamily, `${label} title is not set in the single-weight W8 face`)
         .not.toContain("Hiragino Kaku Gothic StdN");
       expect(card.titleColor, `${label} title colour`).toBe("rgb(251, 248, 242)");
@@ -197,7 +198,9 @@ for (const { width, height, path } of [
 }
 
 // The roomier phone card must not reach the >=721px picture cards.
-test("Top 3 picture cards above the phone breakpoint keep their heavy title and 196px height", async ({ page }) => {
+// 2026-12-27: the title is the article-title weight (600) in the multi-weight
+// family at every width; it was 800 in the single-weight W8 face until then.
+test("Top 3 picture cards above the phone breakpoint keep their 17px title and 196px height", async ({ page }) => {
   for (const viewport of [{ width: 721, height: 1024 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
@@ -216,8 +219,9 @@ test("Top 3 picture cards above the phone breakpoint keep their heavy title and 
       const label = `${viewport.width}px card ${index + 1}`;
       expect(Math.abs(card.height - 196), `${label} height`).toBeLessThanOrEqual(0.5);
       expect(card.padding, `${label} block padding`).toBe("10px 11px");
-      expect(card.title, `${label} title font`).toBe("800 17px/23.46px");
-      expect(card.family, `${label} title face`).toContain("Hiragino Kaku Gothic StdN");
+      expect(card.title, `${label} title font`).toBe("600 17px/23.46px");
+      expect(card.family, `${label} title is not set in the single-weight W8 face`)
+        .not.toContain("Hiragino Kaku Gothic StdN");
     }
   }
 });

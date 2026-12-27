@@ -159,9 +159,13 @@ describe("phone list row (EntryCard)", () => {
     // The body box is dropped from the layout, so the title sits beside the
     // picture and the meta and footer rows run under both.
     expect(declarations(phone, ".card.has-thumb .card-body")).toMatch(/display:\s*contents/);
-    expect(declarations(phone, ".card.has-thumb .title")).toMatch(/grid-area:\s*1 \/ 1/);
+    // Since 2026-12-27 the category line is the first row of the text column
+    // and the title the second; the picture spans both, so the title is
+    // still beside it (tests/category-color-contrast.test.ts).
+    expect(declarations(phone, ".card.has-thumb .card-kicker")).toMatch(/grid-area:\s*1 \/ 1/);
+    expect(declarations(phone, ".card.has-thumb .title")).toMatch(/grid-area:\s*2 \/ 1/);
     const picture = declarations(phone, ".card.has-thumb .card-thumb");
-    expect(picture).toMatch(/grid-area:\s*1 \/ 2/);
+    expect(picture).toMatch(/grid-area:\s*1 \/ 2 \/ 3 \/ 3/);
     expect(picture).toMatch(/display:\s*grid/);
     expect(picture).toMatch(/(?:^|[;\s])width:\s*96px/);
     expect(picture).toMatch(/(?:^|[;\s])height:\s*72px/);
@@ -189,9 +193,12 @@ describe("phone list row (EntryCard)", () => {
       { property: "margin-block", px: 9 },
       { property: "inset-block", px: 9 },
     ]);
-    // 11px is the smallest lettering on the row (badges 9.5-9.8px, tags 10px before).
-    expect(declarations(phone, ".card.has-thumb .badge")).toMatch(/font-size:\s*11px/);
-    expect(declarations(phone, ".card.has-thumb .tag-chip")).toMatch(/font-size:\s*11px/);
+    // 12px is the smallest lettering on the row since 2026-12-27 (11px before;
+    // badges 9.5-9.8px and tags 10px before that), the share label included.
+    for (const selector of [".card.has-thumb .badge", ".card.has-thumb .tag-chip", '.card.has-thumb .article-share[data-share-variant="card"]']) {
+      expect(declarations(phone, selector), selector).toMatch(/font-size:\s*12px/);
+    }
+    expect(phone.match(/font-size:\s*([0-9.]+)px/g)!.map((size) => parseFloat(size.split(":")[1]!)).every((size) => size >= 12)).toBe(true);
   });
 
   it("shows a category tile of the picture's size for a card without a picture or with a failed one", () => {
@@ -218,7 +225,8 @@ describe("phone list row (EntryCard)", () => {
   it("sets the full title at 16px / 24px on the page background", () => {
     const title = declarations(phone, ".card.has-thumb .title");
     expect(title).toMatch(/font-size:\s*16px/);
-    expect(title).toMatch(/font-weight:\s*700/);
+    // Semibold since 2026-12-27 (700 before): --weight-title is 600 (tests/type-weight.test.ts).
+    expect(title).toMatch(/font-weight:\s*var\(--weight-title\)/);
     expect(title).toMatch(/line-height:\s*24px/);
     // The phone title is not clamped and wraps a long token (the <=720px rules, unchanged).
     expect(portal).toMatch(/\.card \.title a\s*\{[^}]*-webkit-line-clamp:\s*unset/);
@@ -248,6 +256,8 @@ describe("phone list row (EntryCard)", () => {
       ".card.has-thumb .card-thumb.fallback svg",
       ".card.has-thumb .card-thumb.has-image.failed svg",
       ".card.has-thumb .card-thumb.has-image::before",
+      // The category is named by the line above the title on the phone row.
+      ".card.has-thumb .meta > .badge.cat",
       ".card.has-thumb .meta > .spacer",
       ".card.has-thumb .meta > span:not([class])",
       ".card.has-thumb .source-excerpt",

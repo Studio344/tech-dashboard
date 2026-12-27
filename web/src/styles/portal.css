@@ -6131,93 +6131,89 @@ html, body {
   .search-results { left: 0; right: 0; width: 100%; max-height: 60vh; }
 }
 
-/* ---------- EntryCard on phones: picture-led, like the Home timeline card ----------
+/* ---------- EntryCard on phones: list row, like the Home timeline row ----------
  * Category, tag, archive, arXiv and digest lists (EntryCard, `.card.has-thumb`).
- * 2026-12-26, site-owner feedback from a phone ("the top page reads as all
- * text; the card summary may not be needed") and the follow-up "review the
- * other places too". Home's phone card (hybrid.css, hd-days container <=
- * 560px) became picture-led first; this is the same card for the lists that
- * were still text-only:
- *   row 1  picture, 1.905:1 of the card width (the shape of a 1200x630
- *          og:image), full bleed, nothing drawn over it (no picture: a 4px
- *          category-colour line, not a block of decoration)
- *   row 2  title on the card surface, full length
- *   row 3  badges, time, source
- *   row 4  tags + share
+ * 2026-12-27, site-owner decision "F: horizontal list" (hybrid.css has the
+ * reasons and the reference scales): one article = one row, no box.
+ *   row 1  left: the full title (16px / 24px); right: 96x72 picture, 12px
+ *          radius (no picture, or a picture that failed: a category tile of
+ *          the same size with the category initials)
+ *   row 2  badges, time, source (full row width)
+ *   row 3  tags + share (44px target)
+ *   rule   1px line under every row; 16px above the row content, 12px under
+ * `.card-body` is dropped from the layout (`display: contents`) so the title
+ * sits beside the picture while the meta and footer rows run under both.
  * Not displayed here (kept in the markup, on the article page, in search and
  * in the feeds): the summary, the reading-priority row, the source excerpt of
  * a pending card, the "+N" tag count and the "記事詳細 / 元記事" pill, which
  * repeats the title link. A pending card keeps its state badge.
- * Refined on 2026-12-27 with the Home card (hybrid.css has the reasons): 16px
- * radius, top highlight instead of an outline, 16px text inset, 12px between
- * text rows, title 16px / 24px, 24px under a card, badge and tag lettering
- * 11px. Every length is on the 4px scale.
+ * Badge and tag lettering is 11px; every length is on the 4px scale.
  * 592px is the viewport where Home's card column (viewport - 32px) reaches
- * 560px, so both cards change at the same width. From 593px this block does
+ * 560px, so both rows change at the same width. From 593px this block does
  * not apply and the card is as before. */
 @media (max-width: 592px) {
   .card.has-thumb,
-  .card.has-thumb:hover {
-    container-type: inline-size;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    border-radius: 16px;
-    background: var(--surface);
-    /* Same plate as the Home card: a light edge along the top (a border
-       would inset the picture) and a long soft shadow under the plate. */
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 16px 32px -16px rgba(0, 0, 0, 0.9),
-      0 1px 2px rgba(0, 0, 0, 0.3);
-    margin-bottom: 24px;
-    transform: none;
-  }
-  /* Importance 3: the top edge takes the category colour. The side bar is
-     dropped, it would run down the picture; the HOT badge still marks it. */
+  .card.has-thumb:hover,
   .card.has-thumb.important,
   .card.has-thumb.important:hover {
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--cat-color, var(--important)) 55%, transparent),
-      0 16px 32px -16px rgba(0, 0, 0, 0.9),
-      0 1px 2px rgba(0, 0, 0, 0.3);
-  }
-  .card.has-thumb.important::before { display: none; }
-
-  /* Picture row. The height is definite (1.905:1 of the card, the card being
-     the query container), so the picture only fills the row and never sizes
-     it. A picture that fails to load keeps the row with the category cover.
-     Nothing is drawn over a picture: the category colour is on the badge in
-     the meta row. */
-  .card.has-thumb .card-thumb {
-    display: grid;
-    width: 100%;
-    height: clamp(144px, 52.5cqi, 300px);
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 8px 16px;
+    align-items: start;
+    padding: 16px 0 12px;
     border: 0;
+    border-bottom: 1px solid var(--border);
     border-radius: 0;
-    background: var(--surface);
+    background: none;
+    box-shadow: none;
+    margin-bottom: 0;
+    transform: none;
+  }
+  /* Importance 3 keeps its HOT badge; the side bar would hang in the page
+     gutter of a row without a box. */
+  .card.has-thumb.important::before { display: none; }
+  .card.has-thumb .card-body { display: contents; }
+
+  .card.has-thumb .title {
+    grid-area: 1 / 1;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+  /* Picture: a definite 96x72 box, so the picture only fills it and never
+     sizes the row. Nothing is drawn over a picture. */
+  .card.has-thumb .card-thumb {
+    grid-area: 1 / 2;
+    display: grid;
+    width: 96px;
+    height: 72px;
+    border: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--cat-color, #8a847e) 17%, #1c1a17);
   }
   .card.has-thumb .card-thumb img { object-fit: cover; }
   .card.has-thumb .card-thumb.has-image::before { display: none; }
-  .card.has-thumb .card-thumb.fallback {
-    height: 4px;
-    background: var(--cat-color, var(--border-strong));
+  /* No picture, or a picture that failed to load: the category tile of the
+     Home row (same tint, same initials) instead of the desktop cover drawing,
+     whose 8.5px caption would be about 6px tall here. */
+  .card.has-thumb .card-thumb.fallback svg,
+  .card.has-thumb .card-thumb.has-image.failed svg {
+    display: none;
   }
-  .card.has-thumb .card-thumb.fallback svg { display: none; }
+  .card.has-thumb .card-thumb.fallback::after,
+  .card.has-thumb .card-thumb.has-image.failed::after {
+    content: attr(data-initial);
+    grid-area: 1 / 1;
+    place-self: center;
+    color: color-mix(in srgb, var(--cat-color, #8a847e) 60%, #1c1a17);
+    font: 900 40px/1 var(--hd-heavy, "Hiragino Sans", "Noto Sans JP", sans-serif);
+  }
 
-  /* Text rows: the padding is on the body, so the picture keeps the full
-     card width. The title is first under the picture (visual order only). */
-  .card.has-thumb .card-body {
-    padding: 16px 16px 16px;
-    gap: 12px;
+  .card.has-thumb .meta,
+  .card.has-thumb .pending-summary-stack,
+  .card.has-thumb .card-footer {
+    grid-column: 1 / -1;
   }
-  .card.has-thumb .title {
-    order: -1;
-    font-size: 16px;
-    font-weight: 700;
-    line-height: 1.5;
-  }
-  /* 11px is the smallest lettering on the phone card (badges were 9.5-9.8px,
+  /* 11px is the smallest lettering on the phone row (badges were 9.5-9.8px,
      tags 10px). */
   .card.has-thumb .badge,
   .card.has-thumb .tag-chip {
@@ -6227,7 +6223,7 @@ html, body {
      spacer and the "·" between time and source are dropped: with them a long
      source name wrapped alone under a right-aligned "9h ago ·". */
   .card.has-thumb .meta {
-    gap: 6px 8px;
+    gap: 4px 8px;
     font-size: 12px;
     color: var(--muted-2);
   }

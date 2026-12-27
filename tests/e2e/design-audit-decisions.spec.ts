@@ -210,11 +210,13 @@ for (const path of [CATEGORY, `/en${CATEGORY}`]) {
     // a 288px card, 162px at 16:9 before) and the text inset is 16px (11px
     // before), so the title starts 167.2px under the card top; the bound was
     // 162 + 12 = 174px.
-    const pictureRow = Math.min(300, Math.max(144, small.cardWidth * 0.525));
+    // Premise restated again on 2026-12-27 (list row "F"): the card begins
+    // with its title again, beside a 96x72 picture, 16px under the row top,
+    // so the bound is that inset alone (167.2px with the picture row before).
     expect(small.foldBottom - small.cardTop, "320px: the first article shows above the tab bar")
       .toBeGreaterThanOrEqual(64);
-    expect(small.titleTop - small.cardTop, "320px: the title is the first text under the picture row")
-      .toBeLessThanOrEqual(pictureRow + 16.5);
+    expect(small.titleTop - small.cardTop, "320px: the title is the first thing in the row")
+      .toBeLessThanOrEqual(16.5);
     if (!small.cardHasPicture) {
       expect(small.titleTop, "320px: first title starts above the tab bar").toBeLessThan(small.foldBottom);
     }

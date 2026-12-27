@@ -3013,17 +3013,25 @@ test.describe("TECH Dashboard smoke", () => {
         bottom: rect.bottom,
         footBottom: foot.bottom,
         background: getComputedStyle(node).backgroundColor,
+        rule: parseFloat(getComputedStyle(node).borderBottomWidth),
+        ruleColor: getComputedStyle(node).borderBottomColor,
         pageBackground: getComputedStyle(document.body).backgroundColor,
       };
     }));
     expect(surfaces).toHaveLength(2);
+    // 2026-12-27 (site-owner decision, list row "F"): a timeline article is a
+    // row without a plate, and what separates two articles is a 1px line in a
+    // colour that differs from the page (a filled card and 10px of page
+    // background before).
     for (const [index, surface] of surfaces.entries()) {
-      expect(surface.background, `timeline card ${index + 1} is a filled surface`).not.toBe("rgba(0, 0, 0, 0)");
-      expect(surface.background, `timeline card ${index + 1} differs from the page`).not.toBe(surface.pageBackground);
-      expect(surface.footBottom, `timeline card ${index + 1} source/share row sits on the card`)
+      expect(surface.background, `timeline row ${index + 1} has no plate`).toBe("rgba(0, 0, 0, 0)");
+      expect(surface.rule, `timeline row ${index + 1} ends with a 1px line`).toBe(1);
+      expect(surface.ruleColor, `timeline row ${index + 1} line is drawn`).not.toBe("rgba(0, 0, 0, 0)");
+      expect(surface.ruleColor, `timeline row ${index + 1} line differs from the page`).not.toBe(surface.pageBackground);
+      expect(surface.footBottom, `timeline row ${index + 1} source/share row sits inside the row`)
         .toBeLessThanOrEqual(surface.bottom + 0.5);
     }
-    expect(surfaces[1]!.top - surfaces[0]!.bottom, "page background separates two articles").toBeGreaterThanOrEqual(10);
+    expect(surfaces[1]!.top - surfaces[0]!.bottom, "the next article starts under the line, not over it").toBeGreaterThanOrEqual(0);
   });
 
   test("featured hero and top-3 are not low-signal release builds", async ({ page }) => {
@@ -9958,7 +9966,8 @@ test.describe("TECH Dashboard smoke", () => {
     // Exclude default-muted (hidden) category lanes: spacing is only
     // measurable on cards the reader can actually see.
     // Hybrid home timeline (HybridCard): one column on a phone, each card is
-    // media (picture row + title) / text / foot. Gaps come from the card margin.
+    // media (category line + title beside the picture) / text / foot. Rows
+    // are separated by their own insets and a 1px line.
     // 2026-12-26 (picture-led phone card): the text row holds the pending
     // badge only; a summarized card has no text row on a phone. Which of the
     // two the first card is depends on the day's data, so both are stated.
@@ -9987,7 +9996,10 @@ test.describe("TECH Dashboard smoke", () => {
     expect(firstCard!.media, "mobile card media has a box").not.toBeNull();
     expect(firstCard!.media!.width, "mobile card media spans the card").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
     expect(firstCard!.title, "mobile card title has a box").not.toBeNull();
-    expect(firstCard!.title!.width, "mobile card title keeps the full card width").toBeGreaterThanOrEqual(firstCard!.panel!.width - 1);
+    // 2026-12-27 (list row "F"): the title has the row beside the 96px
+    // picture and its 16px gap, no less (the full card width before).
+    expect(firstCard!.title!.width, "mobile card title keeps the whole row beside the picture")
+      .toBeGreaterThanOrEqual(firstCard!.panel!.width - 96 - 16 - 1);
     for (const [index, card] of [firstCard!, secondCard!].entries()) {
       if (card.state === "ready") {
         expect(card.text, `mobile card ${index + 1} is summarized and shows no summary row`).toBeNull();

@@ -594,131 +594,171 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   .hd-day-num { font-size: 48px; }
   .hd-day-label, .hd-day-h .day-count { margin-top: 0; }
 }
-/* Phones: one column, as in the sample (≤600px viewport). A 360px threshold
- * left 390px phones on two ~170px columns with clamped titles. In one column
- * no card shares a row, so titles show in full (the mobile no-clip contract
- * in smoke.spec.ts).
+/* Phones: one column (≤592px viewport, where the card column reaches 560px).
+ * A 360px threshold left 390px phones on two ~170px columns with clamped
+ * titles. In one column no card shares a row, so titles show in full (the
+ * mobile no-clip contract in smoke.spec.ts).
  *
- * Picture-led phone card (2026-12-26, site-owner feedback from a phone: "the
- * top page reads as all text; the card summary may not be needed"):
- *   row 1  picture, 1.905:1 of the card width (the shape of a 1200x630
- *          og:image, so the publisher picture shows whole), nothing printed
- *          over it except the two kicker chips at its top corners (a cover
- *          card has a short colour strip here)
- *   row 2  title on the card surface, as tall as its lines
- *   foot   source + time + share
- * The summary is not displayed on the phone card (it stays in the markup, on
- * the article page, in search and in the feeds); a pending card keeps its
- * state badge. The title never sits on the picture, so lettering inside a
- * publisher picture cannot run behind it, and its contrast is that of the
- * text colour on the card surface whatever the picture is.
+ * List row (2026-12-27, site-owner decision "F: horizontal list" after the
+ * comparison shots; the picture-led card of 2026-12-26 put about two and a
+ * half cards on a phone screen, so the list read as posters, not as a list).
+ * One article = one row, no box:
+ *   left   category line (12px / 16px), then the full title (16px / 24px)
+ *   right  96x72 picture, 12px radius. 4:3 and not a square: a square shows
+ *          52% of a 1200x630 picture's width, 4:3 shows 70%. A card without
+ *          a picture, or whose picture failed, shows a category tile of the
+ *          same size with the category initials, so the title column has
+ *          one width down the whole list.
+ *   under  source, time, share (44px target)
+ *   rule   1px line under every row; 16px above the row content, 12px under
+ * A three-line title gives a row of about 157px. The summary is still not
+ * displayed on the phone row (it stays in the markup, on the article page,
+ * in search and in the feeds); a pending card keeps its state badge.
  *
- * Refined on 2026-12-27 (comparison shots B "surface" + C "rhythm", then the
- * two faults seen in them fixed). Every length below is on the 4px scale:
- *   picture   52.5cqi (1.905:1; a 16:9 row cut 12.8px a side off a 1200x630
- *             picture at a 358px card, which clipped lettering in Qiita and
- *             Zenn cards). No gradient and no colour bar is drawn over the
- *             picture: a 44px fade ran over the author line inside it.
- *   chips     one at each top corner, 12px in, 11px pills on a darker plate.
- *             Left-aligned chips sat on the publisher logo in the middle of
- *             the picture; the corners are where those pictures are empty.
- *   plate     16px radius, top highlight instead of a drawn outline
- *   text      16px inset all round, title 16px / 24px (1.5), 12px to the
- *             source row
- *   between   24px under a card: more than the 16px inside it, less than
- *             the 52px before the next day (inside < between < section) */
+ * Reference scales the numbers were checked against (all on a 4px grid):
+ *   title 16px / 24px     Material 3 body-large and title-medium (16/24),
+ *                         Carbon body-02 (16/24), Ant Design large text
+ *                         (16/24); Apple HIG callout is 16pt, Fluent 2
+ *                         subtitle-2 16/22
+ *   category 12px / 16px  Material 3 label-medium, Carbon label-01,
+ *                         Fluent 2 caption-1, Atlassian small text
+ *   16px beside the picture and above the row
+ *                         Material 3 list item (16dp), Carbon spacing-05,
+ *                         Atlassian space.200, Ant Design padding (16)
+ *   12px under the row, 8px between text rows
+ *                         Material 3 three-line list item (12dp),
+ *                         Atlassian space.150 / space.100, Carbon
+ *                         spacing-04 / spacing-03
+ *   12px picture radius   Material 3 shape medium (12dp)
+ *   1px rule              Material 3 divider (1dp), HIG separator,
+ *                         Fluent 2 stroke width thin
+ *   44px share target     HIG 44pt minimum; WCAG 2.5.5 (AAA) 44px
+ * The title colour on the page background is about 15:1 (AAA is 7:1). */
 @container hd-days (max-width: 560px) {
-  .hd-grid { --hd-cols: 1; --hd-media-h: clamp(144px, 52.5cqi, 300px); }
+  .hd-grid { --hd-cols: 1; }
   .hd-card.hd-w2 { grid-column: auto; }
-  /* A cover has no picture to show: a strip keeps the category colour, the
-     chips and the initial without a 200px block of decoration. A photo that
-     failed to load keeps the picture height, so the card does not jump. */
-  .hd-card.hd-cover { --hd-media-h: clamp(84px, 26cqi, 120px); }
-  /* 16px (was 17px): the size of the Top 3 title above it, below the 17px
-     section heading and the 21px banner. Leading 1.5: a 24px line. */
-  .hd-card { --hd-band-fs: 16px; --hd-band-lh: 1.5; --hd-band-pad-y: 12px; --hd-band-pad-x: 16px; }
-  /* Two media rows: the picture, then the title. The overlay box is dropped
-     (`display: contents`) so the chips and the title are placed in the media
-     grid themselves; the media is still not a containing block, so the
-     stretched title link keeps covering the whole card. */
+  /* One row = one article: no plate, no shadow, a hairline under it. */
+  article.card.hd-card,
+  article.card.hd-card:hover {
+    padding: 16px 0 12px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    margin-bottom: 0;
+  }
+  .hd-card:has(.hd-t a:focus-visible) { border-radius: 12px; }
+  /* Two columns in the media grid: text (category line, then title) and the
+     96px picture. The overlay box is dropped (`display: contents`) so the
+     category line and the title are placed in the media grid themselves; the
+     media is still not a containing block, so the stretched title link keeps
+     covering the whole row. */
   .hd-card .hd-media,
   .hd-card .hd-media.hd-cover-art {
-    grid-template: var(--hd-media-h) auto / minmax(0, 1fr);
+    grid-template: auto 1fr / minmax(0, 1fr) 96px;
+    column-gap: 16px;
     height: auto;
     min-height: 0;
+    overflow: visible;
+    border-radius: 0;
+    background: none;
   }
+  /* No cover pattern and no colour bar: the row has no decoration layer. */
+  .hd-card .hd-media.hd-cover-art::before,
+  .hd-card .hd-fallback.hd-cover-art::before,
+  .hd-photo .hd-media::after { content: none; }
   .hd-card .hd-over,
   .hd-photo:not(.is-img-failed) .hd-over { display: contents; }
+  /* The picture, its failed-load fill, or the category tile of a cover card:
+     one box, top right, beside the text. */
+  .hd-card.hd-photo .hd-media img,
+  .hd-card .hd-media > .hd-fallback,
+  .hd-card .hd-media > .hd-init {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: start;
+    justify-self: end;
+    width: 96px;
+    height: 72px;
+    margin: 0;
+    border-radius: 12px;
+  }
+  .hd-card .hd-media > .hd-fallback {
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--c, #8a847e) 17%, #1c1a17);
+  }
+  .hd-card .hd-media > .hd-init,
+  .hd-card .hd-fallback .hd-init {
+    position: static;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--c, #8a847e) 17%, #1c1a17);
+    color: color-mix(in srgb, var(--c, #8a847e) 60%, #1c1a17);
+    opacity: 1;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+  /* Category line: plain lettering in the category colour, then the source
+     type in the muted tone. No chips: nothing is printed over a picture. A
+     pair too long for the line (a long English label at 320px) puts the
+     source type on a second line instead of breaking inside either label. */
   .hd-card .hd-media .hd-kicker {
     grid-area: 1 / 1;
-    align-self: start;
-    z-index: 1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0 8px;
     min-width: 0;
-    margin: 12px 12px 0;
-    font-size: 11px;
+    margin: 0;
+    font-size: 12px;
     line-height: 16px;
   }
-  /* 0.8 (was 0.66): over a white picture the plate alone is #3e3d3b, so the
-     chip lettering does not depend on the blur behind it for its contrast
-     (checked per category colour in tests/mobile-card-picture-led.test.ts). */
   .hd-card .hd-kicker > span {
-    padding: 4px 8px;
-    border-radius: 999px;
-    background: rgba(14, 12, 10, 0.8);
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  /* The category colour is carried by the chip lettering; no bar is drawn
-     across the top of the picture. */
-  .hd-photo .hd-media::after { content: none; }
+  .hd-card .hd-kicker > span + span { color: var(--muted-2); }
+  .hd-card .hd-kicker > span + span::before { content: "·"; margin-right: 8px; }
+  /* 16px / 24px (the size of the Top 3 title above it, below the 17px
+     section heading), on the page background, as tall as its lines. */
   .hd-card .hd-t,
   .hd-card.hd-w2 .hd-t {
     grid-area: 2 / 1;
-    z-index: 1;
+    align-self: start;
     min-width: 0;
     display: block;
     height: auto;
     min-height: 0;
-    background: var(--surface);
+    padding: 4px 0 0;
+    border-bottom: 0;
+    background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     color: var(--text);
     text-shadow: none;
-    padding-top: 16px;
-    font-size: var(--hd-band-fs);
+    font-size: 16px;
+    line-height: 24px;
     -webkit-line-clamp: none;
     overflow: visible;
   }
+  /* No underline under the row title, on a pointer device either (a narrow
+     desktop window): the whole row is the target. */
+  .hd-card .hd-t a:hover { text-decoration: none; }
   .hd-card[data-summary-state="ready"] .hd-text { display: none; }
-  /* One article = one surface: picture, title and source/share row sit on a
-     single plate, and the space between plates separates articles. Padding
-     goes on the text rows (not the card) so the picture keeps the full card
-     width; the hairline is an inset shadow, not a border, for the same
-     reason. */
-  /* Depth instead of a flat outlined box: a 16px radius, a light edge along
-     the top and a long soft shadow under the plate; no outline is drawn
-     round it. The card keeps the full column width (358px of 390px). */
-  article.card.hd-card,
-  article.card.hd-card:hover {
-    background: var(--surface);
-    border-radius: 16px;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.06),
-      0 16px 32px -16px rgba(0, 0, 0, 0.9),
-      0 1px 2px rgba(0, 0, 0, 0.3);
-    margin-bottom: 24px;
-  }
-  .hd-card .hd-media,
-  .hd-card .hd-media.hd-cover-art { border-radius: 16px 16px 0 0; }
-  .hd-card .hd-text { padding: 8px 16px 0; }
-  .hd-card .hd-foot { align-items: center; gap: 8px; padding: 0 16px 16px; }
-  /* Source 600 (was 700): the title is the only bold line on the plate. */
+  .hd-card .hd-foot { align-items: center; gap: 8px; padding: 8px 0 0; }
+  /* Source 600 (was 700): the title is the only bold line of the row. */
   .hd-card .hd-foot b { font-weight: 600; }
-  .hd-card:has(.hd-t a:focus-visible) { border-radius: 16px; }
   /* Pending cards have one badge in the text row, so badge and source line
      share the height of the share control instead of stacking a second
      44px-tall row under it. The share keeps its 44px hit area; it is pulled
      up beside the badge, and the badge row leaves room for it. */
-  .hd-card[data-summary-state="pending"] .hd-text { padding: 8px 96px 0 16px; }
-  .hd-card[data-summary-state="pending"] .hd-foot { padding-top: 4px; padding-bottom: 12px; }
+  .hd-card[data-summary-state="pending"] .hd-text { padding: 8px 96px 0 0; }
+  .hd-card[data-summary-state="pending"] .hd-foot { padding-top: 4px; }
   .hd-card[data-summary-state="pending"] .hd-foot .article-share {
     margin-block: -30px -4px;
   }

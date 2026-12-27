@@ -9,6 +9,12 @@ import { expect, test } from "./hermetic-test.ts";
 // surface, no summary. From 593px the card is as before.
 // 2026-12-27: the picture row is 1.905:1 (16:9 before). The hermetic picture
 // is 1200x630, the shape of an og:image, so at 1.905:1 it shows whole.
+// Later on 2026-12-27 the site owner chose the list row "F" from the
+// comparison shots. On the same phone width the EntryCard is now a row
+// without a box: the full title at the left, a 96x72 picture at the right
+// (a category tile when there is no picture or it failed), badges/time/source
+// and tags/share under both, and a 1px line under the row. What the card does
+// not display, its keyboard stops and its touch targets are as before.
 // The stylesheet half of the contract is in tests/mobile-list-card-picture-led.test.ts.
 //
 // Data premises, stated where they matter: which cards have a picture, which
@@ -24,9 +30,14 @@ const CATEGORY = "/c/claude/";
 type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 
 const spread = (values: number[]): number => (values.length === 0 ? 0 : Math.max(...values) - Math.min(...values));
-const clamp = (min: number, value: number, max: number): number => Math.min(max, Math.max(min, value));
-/** portal.css: picture row `clamp(144px, 52.5cqi, 300px)` of the card width (1.905:1; 16:9 until 2026-12-27). */
-const pictureRowFor = (cardWidth: number): number => clamp(144, cardWidth * 0.525, 300);
+/** portal.css, phone row: the picture box, the gap beside it and the row's own insets. */
+const PICTURE = { width: 96, height: 72 };
+const PICTURE_GAP = 16;
+const ROW_INSET = { top: 16, bottom: 12, rule: 1 };
+const alphaOf = (color: string): number => {
+  const parts = color.match(/[\d.]+/g)?.map(Number) ?? [];
+  return parts.length === 4 ? parts[3]! : 1;
+};
 
 function relativeLuminance(color: string): number {
   const [red, green, blue] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number];
@@ -63,6 +74,17 @@ async function measureCards(page: Page) {
       const failed = thumb.classList.contains("failed");
       const stops = [...node.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")]
         .filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && !element.closest("[inert]"));
+      // What is painted behind the card's text: the first opaque background
+      // from the card outwards (the phone row has none of its own).
+      let surface = "rgba(0, 0, 0, 0)";
+      for (let element: Element | null = node; element; element = element.parentElement) {
+        const background = getComputedStyle(element).backgroundColor;
+        const parts = background.match(/[\d.]+/g)?.map(Number) ?? [];
+        if (parts.length < 4 || parts[3] === 1) {
+          surface = background;
+          break;
+        }
+      }
       return {
         id: node.getAttribute("data-entry-id"),
         state: node.getAttribute("data-summary-state"),
@@ -71,6 +93,10 @@ async function measureCards(page: Page) {
         thumb: box(thumb),
         picture: box(failed ? thumb.querySelector("svg") : image),
         pictureFit: image ? getComputedStyle(image).objectFit : null,
+        // The category tile's lettering (`::after`), "none" when no tile is drawn.
+        tile: getComputedStyle(thumb, "::after").content,
+        tileInitial: thumb.getAttribute("data-initial") ?? "",
+        thumbRadius: getComputedStyle(thumb).borderTopLeftRadius,
         thumbHidden: thumb.getAttribute("aria-hidden"),
         title: box(title)!,
         titleLink: box(link)!,
@@ -91,7 +117,14 @@ async function measureCards(page: Page) {
         tags: [...node.querySelectorAll(".tag-chip[href]")].map((chip) => box(chip)).filter(Boolean) as Box[],
         share: box(node.querySelector(".card-footer .article-share")),
         cardBackground: style.backgroundColor,
+        surface,
+        cardShadow: style.boxShadow,
+        cardRadius: style.borderTopLeftRadius,
         cardBorder: parseFloat(style.borderTopWidth),
+        cardRule: parseFloat(style.borderBottomWidth),
+        cardRuleColor: style.borderBottomColor,
+        cardPaddingTop: parseFloat(style.paddingTop),
+        cardPaddingBottom: parseFloat(style.paddingBottom),
         cardPadding: parseFloat(style.paddingLeft),
         cardGap: parseFloat(style.marginBottom),
         columns: style.gridTemplateColumns.split(" ").length,
@@ -132,7 +165,7 @@ async function listPaths(page: Page): Promise<{ name: string; path: string }[]> 
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 592, height: 900 }]) {
-  test(`phone list card is picture-led with the title under the picture at ${viewport.width}px`, async ({ page }) => {
+  test(`phone list card is a row with the title beside a 96x72 picture at ${viewport.width}px`, async ({ page }) => {
     test.setTimeout(120_000);
     const paths = await listPaths(page);
     // Premise: the category page links a tag page and the archive index links a
@@ -149,37 +182,53 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
 
       for (const card of cards) {
         const label = `${name} ${path} ${card.id} (${card.kind}, ${card.state})`;
-        expect(card.columns, `${label} one column`).toBe(1);
-        expect(card.thumb, `${label} picture row is rendered`).not.toBeNull();
-        expect(Math.abs(card.thumb!.top - card.card.top), `${label} picture row starts the card`).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(card.thumb!.width - card.card.width), `${label} picture row spans the card`).toBeLessThanOrEqual(0.5);
-        if (card.kind === "none") {
-          // No picture: a category-colour line, not a block of decoration.
-          expect(card.thumb!.height, `${label} colour line height`).toBeCloseTo(4, 1);
-        } else {
-          expect(Math.abs(card.thumb!.height - pictureRowFor(card.card.width)), `${label} picture row is 1.905:1`)
-            .toBeLessThanOrEqual(1);
-          expect(card.picture, `${label} picture fills the row`).not.toBeNull();
+        // A row, not a box: no plate, no shadow, no radius, a 1px line under it.
+        expect(alphaOf(card.cardBackground), `${label} row has no plate`).toBe(0);
+        expect(card.cardShadow, `${label} row has no shadow`).toBe("none");
+        expect(card.cardRadius, `${label} row has no radius`).toBe("0px");
+        expect(card.cardBorder, `${label} no line above the row`).toBe(0);
+        expect(card.cardRule, `${label} 1px line under the row`).toBe(1);
+        expect(alphaOf(card.cardRuleColor), `${label} the line under the row is drawn`).toBe(1);
+        expect(card.cardRuleColor, `${label} the line differs from the page`).not.toBe(card.surface);
+        expect(card.cardPadding, `${label} row has no side inset`).toBe(0);
+        expect(card.cardPaddingTop, `${label} space above the row content`).toBe(ROW_INSET.top);
+        expect(card.cardPaddingBottom, `${label} space under the row content`).toBe(ROW_INSET.bottom);
+        // Two tracks: the text and the picture.
+        expect(card.columns, `${label} text and picture tracks`).toBe(2);
+        expect(card.thumb, `${label} picture box is rendered`).not.toBeNull();
+        expect(Math.abs(card.thumb!.width - PICTURE.width), `${label} picture box width`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.thumb!.height - PICTURE.height), `${label} picture box height`).toBeLessThanOrEqual(0.5);
+        expect(card.thumbRadius, `${label} picture box radius`).toBe("12px");
+        expect(Math.abs(card.thumb!.top - card.card.top - ROW_INSET.top), `${label} picture box starts the row content`)
+          .toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.card.right - card.thumb!.right), `${label} picture box is at the right edge`)
+          .toBeLessThanOrEqual(0.5);
+        if (card.kind === "photo") {
+          expect(card.picture, `${label} picture fills its box`).not.toBeNull();
           expect(Math.abs(card.picture!.width - card.thumb!.width), `${label} picture width`).toBeLessThanOrEqual(0.5);
           expect(Math.abs(card.picture!.height - card.thumb!.height), `${label} picture height`).toBeLessThanOrEqual(0.5);
-          if (card.kind === "photo") expect(card.pictureFit, `${label} picture is full bleed`).toBe("cover");
+          expect(card.pictureFit, `${label} picture fills the box without bands`).toBe("cover");
+          expect(card.tile, `${label} nothing is drawn over a picture`).toBe("none");
+        } else {
+          // No picture, or one that failed: the category tile, not an empty box.
+          expect(card.tileInitial.length, `${label} tile has the category initials`).toBeGreaterThan(0);
+          expect(card.tile, `${label} tile lettering is drawn`).not.toBe("none");
         }
         // The picture is decorative: the title is announced once.
         expect(card.thumbHidden, `${label} picture is hidden from assistive technology`).toBe("true");
-        // Title: under the picture, on the opaque card surface, in full.
-        expect(card.title.top, `${label} title is under the picture`).toBeGreaterThanOrEqual(card.thumb!.bottom);
-        // The text inset is 16px since 2026-12-27 (11px before, under a 16px
-        // bound); the title starts exactly one inset under the picture.
-        expect(Math.abs(card.title.top - card.thumb!.bottom - 16), `${label} title follows the picture by the 16px inset`)
+        // Title: beside the picture, never on it, in full.
+        expect(Math.abs(card.title.top - card.thumb!.top), `${label} title starts level with the picture`)
+          .toBeLessThanOrEqual(0.5);
+        expect(Math.abs(card.thumb!.left - card.title.right - PICTURE_GAP), `${label} 16px between the title and the picture`)
           .toBeLessThanOrEqual(0.5);
         expect(card.title.top, `${label} title is the first text row`).toBeLessThan(card.meta.top);
         expect(card.titleFont, `${label} title face`).toBe("700 16px");
         expect(card.titleClipped, `${label} title is not clipped`).toBeLessThanOrEqual(1);
         expect(card.title.left, `${label} title inside the card`).toBeGreaterThanOrEqual(card.card.left);
         expect(card.title.right, `${label} title inside the card`).toBeLessThanOrEqual(card.card.right + 0.5);
-        expect(card.cardBackground.includes("rgba") ? Number(card.cardBackground.split(",")[3]?.replace(")", "")) : 1,
-          `${label} card surface is opaque`).toBe(1);
-        expect(contrastRatio(card.titleColor, card.cardBackground), `${label} title contrast (AAA)`).toBeGreaterThanOrEqual(7);
+        // The title is on the page background: opaque, whatever the picture is.
+        expect(alphaOf(card.surface), `${label} the surface behind the title is opaque`).toBe(1);
+        expect(contrastRatio(card.titleColor, card.surface), `${label} title contrast (AAA)`).toBeGreaterThanOrEqual(7);
         // The 44px title target of the phone card is kept.
         expect(card.titleLink.height, `${label} title link target`).toBeGreaterThanOrEqual(44);
         // Summary: not displayed once it exists, still in the markup.
@@ -200,6 +249,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
         expect(card.nestedLinks, `${label} nested links`).toBe(0);
         // Rows stay on the card, in order, inside its width.
         expect(card.meta.top, `${label} meta row is under the title`).toBeGreaterThanOrEqual(card.title.bottom - 0.5);
+        expect(card.meta.top, `${label} meta row is under the picture`).toBeGreaterThanOrEqual(card.thumb!.bottom - 0.5);
         expect(card.footer.top, `${label} footer is under the meta row`).toBeGreaterThanOrEqual(card.meta.bottom - 0.5);
         expect(card.footer.bottom, `${label} footer is on the card`).toBeLessThanOrEqual(card.card.bottom + 0.5);
         for (const row of [card.meta, card.footer]) {
@@ -225,15 +275,21 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
       }
 
       // Repeated parts have one size.
-      const withPicture = cards.filter((card) => card.kind !== "none");
       expect(spread(cards.map((card) => card.card.width)), `${name}: card widths`).toBeLessThanOrEqual(0.5);
-      expect(spread(withPicture.map((card) => card.thumb!.height)), `${name}: picture heights`).toBeLessThanOrEqual(0.5);
+      expect(spread(cards.map((card) => card.thumb!.height)), `${name}: picture heights`).toBeLessThanOrEqual(0.5);
       expect(spread(cards.map((card) => card.title.left - card.card.left)), `${name}: title insets`).toBeLessThanOrEqual(0.5);
-      expect(spread(cards.map((card) => card.title.top - card.thumb!.bottom)), `${name}: picture-to-title gaps`)
+      // One title column down the list, with or without a picture.
+      expect(spread(cards.map((card) => card.title.width)), `${name}: title column widths`).toBeLessThanOrEqual(0.5);
+      expect(spread(cards.map((card) => card.thumb!.left - card.title.right)), `${name}: title-to-picture gaps`)
         .toBeLessThanOrEqual(0.5);
       expect(spread(cards.map((card) => card.cardGap)), `${name}: gaps under cards`).toBe(0);
-      // 24px (20px until 2026-12-27), the same as the Home card.
-      expect(cards[0]!.cardGap, `${name}: gap under a card`).toBe(24);
+      // Rows touch: the 1px line separates them (24px between boxed cards before).
+      expect(cards[0]!.cardGap, `${name}: no space under a row`).toBe(0);
+      // A row is no taller than its content plus its insets and the line.
+      for (const card of cards) {
+        expect(Math.abs(card.card.bottom - card.footer.bottom - ROW_INSET.bottom - ROW_INSET.rule),
+          `${name} ${card.id}: 12px and the line under the footer`).toBeLessThanOrEqual(0.5);
+      }
       expect(spread(cards.filter((card) => card.share).map((card) => card.share!.height)), `${name}: share heights`)
         .toBeLessThanOrEqual(0.5);
       expect(spread(cards.map((card) => card.card.bottom - card.footer.bottom)), `${name}: bottom insets`)
@@ -360,12 +416,14 @@ test("phone list card holds picture lettering, a very long title and a failed pi
   const after = await measureCards(page);
   const lettered = after.find((card) => card.id === ids[0])!;
   const letteredBefore = before.find((card) => card.id === ids[0])!;
-  // The title never shares a pixel row with the picture, so lettering inside
-  // the picture cannot run behind it; its contrast is that of the card surface.
-  expect(lettered.title.top, "title starts under the lettered picture").toBeGreaterThanOrEqual(lettered.thumb!.bottom);
+  // The title is beside the picture, never on it, so lettering inside the
+  // picture cannot run behind it; its contrast is that of the page background.
+  expect(lettered.title.right, "title ends before the lettered picture").toBeLessThanOrEqual(lettered.thumb!.left + 0.5);
   expect(lettered.meta.top, "meta row is under the lettered picture").toBeGreaterThanOrEqual(lettered.thumb!.bottom);
   expect(Math.abs(lettered.card.height - letteredBefore.card.height), "the picture does not size the card").toBeLessThanOrEqual(0.5);
-  expect(contrastRatio(lettered.titleColor, lettered.cardBackground), "title contrast beside a white picture")
+  expect(Math.abs(lettered.thumb!.width - PICTURE.width), "lettered picture keeps the box width").toBeLessThanOrEqual(0.5);
+  expect(Math.abs(lettered.thumb!.height - PICTURE.height), "lettered picture keeps the box height").toBeLessThanOrEqual(0.5);
+  expect(contrastRatio(lettered.titleColor, lettered.surface), "title contrast beside a white picture")
     .toBeGreaterThanOrEqual(7);
   // What is painted where the title is: the card surface, not the picture.
   const underTitle = await photos.first().evaluate((node) => {
@@ -377,19 +435,22 @@ test("phone list card holds picture lettering, a very long title and a failed pi
   const broken = after.find((card) => card.id === ids[1])!;
   const brokenBefore = before.find((card) => card.id === ids[1])!;
   expect(broken.kind).toBe("failed");
-  expect(Math.abs(broken.thumb!.height - brokenBefore.thumb!.height), "picture row keeps its height when the picture fails")
+  expect(Math.abs(broken.thumb!.height - brokenBefore.thumb!.height), "picture box keeps its height when the picture fails")
     .toBeLessThanOrEqual(0.5);
-  expect(broken.picture, "the category cover takes the picture row").not.toBeNull();
+  expect(Math.abs(broken.thumb!.width - brokenBefore.thumb!.width), "picture box keeps its width when the picture fails")
+    .toBeLessThanOrEqual(0.5);
+  expect(broken.tile, "the category tile takes the picture box").not.toBe("none");
   expect(broken.title.height, "title grows with its lines").toBeGreaterThan(brokenBefore.title.height + 60);
   expect(broken.titleClipped, "long title is not clipped").toBeLessThanOrEqual(1);
   expect(broken.title.right, "long title stays inside the card").toBeLessThanOrEqual(broken.card.right + 0.5);
-  expect(broken.title.top, "long title starts under the picture row").toBeGreaterThanOrEqual(broken.thumb!.bottom);
+  expect(broken.title.right, "long title does not run under the picture box").toBeLessThanOrEqual(broken.thumb!.left + 0.5);
+  expect(Math.abs(broken.title.width - brokenBefore.title.width), "long title keeps the title column").toBeLessThanOrEqual(0.5);
   expect(broken.meta.top, "meta row stays under the long title").toBeGreaterThanOrEqual(broken.title.bottom - 0.5);
   expect(broken.footer.bottom, "footer stays on the card").toBeLessThanOrEqual(broken.card.bottom + 0.5);
   await expectNoSidewaysScroll(page, "forced long title");
 });
 
-// The picture-led layout is the one-column phone card only. From 593px the
+// The row layout is the one-column phone card only. From 593px the
 // EntryCard is unchanged: text-first without a picture up to 720px, and a
 // 118px thumbnail beside the text from 721px. The numbers are the card as it
 // was measured on 2026-12-26 before this change.

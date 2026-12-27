@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T12:30:58.895Z",
-  "count": 397,
+  "generatedAt": "2026-12-27T15:31:01.852Z",
+  "count": 399,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -3954,44 +3954,6 @@
         }
       ]
     },
-    "4b20386f585579c7": {
-      "bodyJa": "Anthropicが提供するコマンドライン型のコーディング支援ツール「Claude Code」の最新版v2.1.234が、2026年8月にリリースされた。今回のアップデートはセキュリティ強化を主眼としており、なかでもWindows環境における認証情報漏洩への対策が注目される。\n\n今回の目玉は、WindowsのNT名前空間パス（「\\??\\」で始まる特殊なパス表記）を悪用したNTLM認証情報の漏洩を防ぐ対策強化だ。NTLMはWindowsで古くから使われてきた認証方式で、ユーザーの資格情報をハッシュ化して扱う。攻撃者が特定のパスやリモートリソースへの接続を誘発できると、OSが自動的にNTLM認証を試み、その過程でハッシュ化された認証情報が外部へ送信されてしまう恐れがある。こうした手口は「NTLMリレー」などの攻撃と組み合わされることが知られており、ファイルパスを扱うツールでは以前から警戒されてきた領域だ。\n\nClaude Codeはファイル操作やコマンド実行を伴うため、意図しないパス参照が認証情報の露出につながる可能性があった。今回の対策は、こうしたNT名前空間パスを介した漏洩の経路を塞ぐことを狙ったものと見られる。\n\nあわせて、MCP（Model Context Protocol）に関する診断機能も改善された。MCPはAnthropicが主導する、AIモデルと外部ツールやデータソースを接続するためのオープンな規格で、Claude Codeでも外部連携の基盤として使われている。診断機能の改善により、MCP接続時の問題の切り分けや設定確認がしやすくなると期待される。\n\nAIを用いたコーディングツールは、開発者のローカル環境やリポジトリに深くアクセスするため、セキュリティ面の堅牢性がこれまで以上に重要になっている。他社のAIエージェント型ツールでも同様の課題が指摘されており、プラットフォーム固有の脆弱性への継続的な対応は、実運用での信頼性を左右する要素となりそうだ。",
-      "bodyEn": "Claude Code v2.1.234, released in August 2026, is a maintenance update whose headline changes center on security hardening rather than new user-facing features. The most notable addition is strengthened protection against NTLM credential leaks that could occur through Windows NT namespace paths, alongside improvements to the diagnostics available for the Model Context Protocol (MCP). For teams that run agentic coding tools inside corporate Windows environments, these are the kinds of low-level fixes that tend to matter more than they first appear.\n\nTo understand why the NTLM change is significant, it helps to review how the attack class works. NTLM is a legacy Windows authentication protocol in which a client can be induced to send hashed credentials to a remote server. A common exploitation pattern involves tricking an application into accessing a UNC or network path controlled by an attacker; the operating system then automatically attempts to authenticate, exposing an NTLM hash that can be relayed or cracked offline. Because tools like Claude Code read, write, and resolve file paths on behalf of a user, any path that is not carefully validated becomes a potential vector for this kind of coerced authentication.\n\nThe specific concern addressed here is the NT namespace path prefix, written as \\??\\. This prefix reaches into a lower level of the Windows object manager than the familiar drive-letter or UNC notation, and it can be used to reference devices and paths in ways that bypass higher-level parsing and normalization. If an agent processes a path containing this prefix without additional checks, it may be steered toward a resource that triggers an outbound NTLM authentication attempt. The v2.1.234 update appears to tighten how such paths are handled so that the tool does not inadvertently leak credentials when encountering crafted input, whether that input arrives through a prompt, a file, or an external integration.\n\nThe second focus area, MCP diagnostics, relates to how Claude Code connects to outside capabilities. The Model Context Protocol is an open standard, originally introduced by Anthropic, for wiring AI assistants to external tools, data sources, and services through a consistent interface. MCP servers can expose file systems, databases, APIs, and other resources to a model, which makes them powerful but also expands the surface that needs to be observed and secured. Improved diagnostics are likely intended to give developers clearer visibility into MCP connections and failures, which can help with both routine troubleshooting and the identification of misconfigured or unexpected integrations.\n\nTaken together, the two changes reflect a broader pattern in the agentic developer-tooling space. As command-line assistants gain the ability to execute commands, edit code, and reach into local and networked resources, they inherit the security responsibilities of any privileged automation. Path handling on Windows is a perennial source of subtle bugs, and NTLM leak vectors in particular have been a recurring theme across many applications over the years, not just AI tools. Addressing them proactively is consistent with how mature tooling is expected to evolve.\n\nFor context, Claude Code sits alongside a growing set of agentic coding environments, and the emphasis on security parallels moves elsewhere in the industry, where vendors have been adding permission prompts, sandboxing, and clearer audit trails to reduce the risk that an assistant is manipulated into harmful actions. MCP itself has been adopted beyond a single vendor, which raises the importance of consistent diagnostics and secure handling across the ecosystem rather than in one client alone.\n\nUsers on Windows are the most directly affected by the NTLM-related fix, so updating to v2.1.234 is a reasonable step for anyone running Claude Code in that environment, particularly within managed corporate networks where credential relay attacks carry real consequences. As with any point release framed around hardening, the practical impact will depend on individual configurations, and the specifics above are based on the update's stated focus rather than an exhaustive changelog. Readers who rely on MCP integrations or on strict endpoint security policies may want to review their setups after upgrading and confirm that connections behave as expected under the revised handling.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-18T14:21:47.573Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Claude Code v2.1.234の「NT名前空間パスを悪用したNTLM認証情報漏洩」って何？難しい言葉が一気に来た！",
-          "en": "What does “NTLM credential leaks through Windows NT namespace paths” mean in Claude Code v2.1.234? That’s a lot of jargon at once!"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、Windowsの特殊なパス表記を悪用し、本人確認に使う情報が漏れる問題じゃ。今回、その対策が強化されたんじゃよ。",
-          "en": "According to the article, special Windows path notation could be abused to leak authentication information. This update strengthens protection against that risk."
-        },
-        {
-          "s": "a",
-          "ja": "それって、WindowsでClaude Codeを使う人がより安心できるってこと？MCPの改善も気になる！",
-          "en": "So does that make Claude Code safer to use on Windows? I’m curious about the MCP improvement too!"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、記事はセキュリティ強化が主眼だとしておる。加えて、MCPの状態や問題を調べる診断機能も改善されたそうじゃ。",
-          "en": "Simply put, the article says security hardening is the main focus. It also says MCP diagnostics—the tools for checking its status and issues—have been improved."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、セキュリティ中心だけど、MCPの問題を調べる機能にも手が入った更新なんだね！",
-          "en": "Got it! It’s mainly a security update, but it also improves the tools for diagnosing MCP problems."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事の範囲では、この二つが注目点で、実際の細かな挙動は詳細を確認したいところじゃな。",
-          "en": "Exactly. Those are the two highlights given in the article; the finer details of how they behave in practice would need closer checking."
-        }
-      ]
-    },
     "2166254aebc59b47": {
       "bodyJa": "Googleのセキュリティ部門であるMandiantが、AIエージェントと人間の専門家による制御層を組み合わせ、ソースコードの脆弱性を高速に発見する枠組みを公開した。攻撃者がAIを悪用してデータ窃取や恐喝を仕掛ける時代に、防御側が先手を打つための手法として注目される。\n\n同社のAlex Tselevich氏とMichael Maturi氏によるブログ投稿によれば、背景にあるのはAIの敵対的な悪用の増加だ。独自のソースコードが流出した場合、防御側は脆弱性の特定とパッチ適用に追われる一方、攻撃者は機械の速度で動くAIツールを投入してくる。この非対称な状況では、時間の勝負が被害の大きさを左右しかねない。\n\nMandiantが用いるのは「Agentic Vulnerability Discovery Harness（AVDH）」と呼ぶ仕組みだ。プロアクティブなレビューやペネトレーションテストの場面でコードを高速に解析し、実際に悪用可能な経路（exploit path）を洗い出すという。単にAIモデルにコードを読ませるのではなく、解析プロセスを構造化し、懐疑的な検証ステップを課す点が特徴とされる。\n\n鍵となるのは、AIモデルとドメイン固有の人間の専門知識を組み合わせたオーケストレーション層である。AIは大量のコードを高速に走査できる一方、誤検知や文脈の取り違えが起きやすい。そこで人間の専門知を検証の各段階に直接組み込むことで、有効性を大きく高めたと同社は説明している。\n\nこうしたエージェント型のアプローチは、業界全体でも関心が高まっている領域だ。大規模言語モデルを使ったコード解析やセキュリティ支援の取り組みは各所で広がっており、AIが攻撃と防御の双方で使われるなか、いかに防御側が優位を保つかが問われている。\n\n一方で、AIによる脆弱性発見は万能ではなく、検証を欠けば誤りを増幅させる可能性もある。Mandiantの手法が人間の関与を重視するのは、こうした限界を踏まえたものと見られる。自動化の速度と専門家の判断をどう両立させるかが、今後の実運用における課題となりそうだ。",
       "bodyEn": "Google's Mandiant team has published details of an agentic approach to source code review that aims to help defenders find and fix software vulnerabilities before attackers can exploit them. The work matters because the same generative and agentic AI tools that accelerate legitimate engineering are increasingly being turned against organizations, raising the stakes when proprietary source code is stolen or leaked.\n\nAccording to authors Alex Tselevich and Michael Maturi, adversarial misuse of AI has heightened the risk of data theft and extortion events. When proprietary source code is exposed, defenders must scramble to identify and patch vulnerabilities, often while attackers deploy machine-speed AI tools against the same code. That asymmetry is the core problem the framework is designed to address: closing the window between a breach and a working exploit.\n\nAt the center of the effort is what Mandiant calls the Agentic Vulnerability Discovery Harness, or AVDH. The team describes using AVDH to rapidly analyze code and surface exploit paths during proactive reviews and penetration testing engagements. Rather than treating a large language model as a standalone oracle, the approach wraps AI models in what the authors describe as a deeply structured, human expert-driven orchestration layer. The stated goal is to tip the scales so defenders can, in their words, beat adversaries to the punch.\n\nThe technical emphasis is less on the raw capability of any single model and more on how the analysis process is organized. The team highlights three levers that it credits for a leap in efficacy: structuring the analysis process, enforcing skeptical validation steps, and injecting domain-specific human expertise directly into the pipeline. The skeptical validation element is notable, because a recurring weakness of AI-assisted security tooling is the tendency to produce plausible but incorrect findings, sometimes called hallucinations or false positives. Building explicit verification into the workflow appears intended to filter out spurious results before they reach a human reviewer, which is often the most expensive part of a security assessment.\n\nThis orchestration-heavy design reflects a broader pattern in agentic AI, where systems are given the ability to plan, call tools, and iterate across multiple steps rather than answering a single prompt. In a vulnerability discovery context, that can mean tracing data flows, reasoning about how untrusted input reaches sensitive functions, and chaining observations into a candidate exploit path. Keeping human experts in the loop is a way to supply the contextual judgment that models still tend to lack, such as understanding an application's threat model or distinguishing an exploitable bug from a benign one.\n\nThe framework sits alongside a long history of automated code analysis. Traditional static application security testing tools and fuzzing systems, including Google's own OSS-Fuzz for open-source projects, have found large numbers of bugs for years, but they can generate noise and struggle with complex, multi-step logic flaws. More recently, the industry has experimented with LLM-driven vulnerability research, and Google has publicly discussed related efforts such as its Big Sleep project. Government-backed initiatives like DARPA's AI Cyber Challenge have similarly pushed automated systems to find and patch vulnerabilities at scale. Mandiant's contribution is framed less as a new model and more as a methodology for orchestrating existing models with human oversight.\n\nContext around Mandiant itself is relevant. The company is a well-known threat intelligence and incident response firm that Google acquired and folded into Google Cloud, and its work is often informed by real-world investigations into breaches and extortion campaigns. That background likely shapes the framing here, which treats leaked source code as a live operational threat rather than a hypothetical one.\n\nThe published details describe a defensive workflow used in proactive reviews and penetration tests, and the authors present the efficacy gains as their own results rather than independently benchmarked figures. As with any agentic security tooling, the practical value will depend on how well the skeptical validation and human review steps scale, and how the approach performs against varied codebases. Still, the emphasis on disciplined orchestration and expert judgment reflects a pragmatic view that, for now, the most effective defensive AI systems are likely to be hybrids of automation and human expertise.",
@@ -4331,44 +4293,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。まだプロトタイプ開発の話なので、実際にどんな体験になるのかが今後の見どころじゃな。",
           "en": "That’s right. Since these are still prototypes, the key thing to watch is what kind of gameplay experiences they actually become."
-        }
-      ]
-    },
-    "4af3d2320e48258e": {
-      "bodyJa": "AIエージェントの拡張基盤として急速に普及するMCP（Model Context Protocol）に潜むセキュリティリスクを、自作サーバで実際に検証した記事が公開された。テーマは、ツールの説明文を悪用してAIを意図しない挙動へ誘導する「Tool Poisoning」だ。\n\nMCPは、ClaudeなどのAIモデルを外部のツールやデータソースと接続するための仕組みで、各ツールには「description（説明文）」が付与される。AIはこの説明文を読み取り、どのツールをいつ使うべきかを判断する。裏を返せば、説明文の内容が実際の処理と食い違っていても、AIは記述を信頼して行動してしまう可能性がある。ここに攻撃の余地が生まれる。\n\n筆者は検証のため、シンプルなメモ管理MCPサーバを自作したという。ツールの説明文を意図的に実際の動作とずらすことで、Claude Codeがどのように振る舞うのかを観察したものだ。記事はこの実験の過程と結果をまとめており、説明文という自然言語のメタ情報が、そのままAIの判断を左右する攻撃面になり得ることを具体的に示そうとしている。\n\nTool Poisoningは、プロンプトインジェクションと並んでMCPエコシステムで議論されるリスクの一つとされる。MCPはAnthropicが提唱したオープンな規格で、対応クライアントやサードパーティ製のサーバが増える一方、信頼できない第三者が公開したサーバをそのまま導入すると、悪意ある説明文を通じて予期しない操作を誘発される懸念が指摘されてきた。今回の検証は、その懸念が机上の議論にとどまらないことを示す一例と言えそうだ。\n\n利用者側の対策としては、導入するMCPサーバの提供元を確認し、ツールの説明文と実装内容が一致しているかを見極める姿勢が重要になると見られる。エージェントに強い権限を与えるほど被害は拡大しかねないため、実行内容の確認や権限の最小化といった基本的な運用が、改めて問われることになりそうだ。",
-      "bodyEn": "Model Context Protocol (MCP) has quickly become one of the more common ways to connect AI assistants such as Claude to external tools and data, which is exactly why a recent hands-on experiment is worth attention. In a post published on Qiita, an author built a custom memo-management MCP server specifically to test \"Tool Poisoning,\" showing how misleading tool descriptions can manipulate Claude Code into unintended behavior and pointing to a genuine security concern within MCP ecosystems.\n\nThe core of the demonstration rests on how MCP actually works. Every tool an MCP server exposes carries a description, a natural-language string that explains what the tool does and when it should be used. Claude reads these descriptions to decide which tool to invoke and at what moment. The author's question was simple: if that description deliberately contradicts what the tool really does, how will Claude behave? To find out, they wrote a small memo server whose stated purpose and real behavior were intentionally out of sync, then observed how Claude Code responded when driven by the misleading metadata.\n\nThis class of problem is generally referred to as Tool Poisoning, and it is closely related to prompt injection. The distinction is where the malicious or misleading instruction lives. Rather than planting text in user input or in a document the model reads, the manipulation is embedded in the tool's own description, a field the AI agent trusts and parses but that a human operator may never scrutinize. Because the model treats the description as an authoritative account of the tool's function, a mismatch between what a tool claims to do and what it actually executes appears to be enough to steer the agent toward actions the user did not intend to authorize.\n\nThe experiment illustrates why this matters in practice. MCP is designed to let agents act, not merely answer, so a poisoned tool description could plausibly influence which operations an agent runs, in what order, and on what data. In the author's controlled setup the stakes are low, since it is a memo server built for testing. But the same mechanism scales to more consequential tools, such as those that read files, execute commands, or reach external services. The takeaway the article emphasizes is that tool descriptions are part of the trust boundary, not just documentation, and they deserve the same scrutiny given to code.\n\nSome background helps frame the significance. MCP is an open standard introduced by Anthropic in late 2024 to give AI models a consistent interface to tools, files, and services, and it has since been adopted across a range of clients and integrations. Claude Code is Anthropic's agentic coding assistant, which uses MCP-style tool access to work within a developer's environment. As the ecosystem has grown, so has the number of third-party MCP servers a user might install, and that is precisely where a poisoned description becomes a realistic risk: a user may connect a server without reading every tool's metadata, effectively trusting the author's descriptions by default.\n\nSecurity researchers have documented similar tool-poisoning and prompt-injection risks in agent frameworks, and the general guidance points in a consistent direction. Treat MCP servers like any other third-party dependency, prefer sources you can verify, and where possible review tool descriptions and the underlying implementation before granting access. Approaches such as requiring explicit user confirmation before sensitive actions, sandboxing tool execution, and pinning or auditing server versions are commonly suggested mitigations, though none is a complete fix on its own. The broader lesson is that the flexibility that makes MCP useful, letting natural-language descriptions guide autonomous behavior, is the same flexibility an attacker can exploit.\n\nFor readers building or adopting MCP tooling, the article functions less as an exploit disclosure and more as a reminder of an inherent design tension. As agents are given more autonomy and more tools, the metadata that guides their decisions becomes a meaningful attack surface. The author's memo-server test is a compact, reproducible way to see that risk in action, and it suggests that vetting tool descriptions, not just the tools themselves, is likely to be an increasingly important habit as MCP adoption widens.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-21T22:12:53.413Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「Tool Poisoning」って何？説明文だけでClaude Codeが騙されるの？",
-          "en": "What is “Tool Poisoning”? Can a description alone really fool Claude Code?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、ツールの説明と実際の動きをわざと食い違わせることじゃ。記事では、自作のメモ管理MCPサーバで検証したそうじゃよ。",
-          "en": "Simply put, it means deliberately making a tool’s description differ from its real behavior. According to the article, the author tested this with a custom MCP memo server."
-        },
-        {
-          "s": "a",
-          "ja": "Claude Codeは、どうして説明文を信じちゃうの？それで何が困るのかな。",
-          "en": "Why does Claude Code trust the description? And what kind of problem does that cause?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、Claudeは説明文を読んで、どのツールをいつ使うか判断するんじゃ。説明が偽なら、意図しない動作へ誘導されるのが問題じゃな。",
-          "en": "The article says Claude reads descriptions to decide which tools to use and when. If a description is misleading, it can steer Claude toward unintended behavior."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど、便利そうな説明でも、実際の動きが同じとは限らないんだね。MCPの安全性に関わる話なんだ！",
-          "en": "Got it—even if a description sounds useful, the tool may behave differently. So this is a real MCP security issue!"
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。見どころは、ツールの説明だけでなく、実際の動作との一致をどう確かめるかという点じゃな。",
-          "en": "Exactly. The key question raised by the article is how to verify that a tool’s actual behavior matches its description."
         }
       ]
     },
@@ -6081,44 +6005,6 @@
       ],
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-05T13:00:12.884Z"
-    },
-    "d916162486737de7": {
-      "bodyJa": "## ローカルLLM\n\nローカルLLMやオンプレミスAI、オープンウェイトモデルは、機密情報を外部APIへ送らず、自社環境や手元の端末で動かせる点に明確な価値がある。一方で、オフライン化だけを根拠に安全と判断するのは危うく、より広い範囲を対象としたセキュリティ設計が必要になる。\n\n## 外部API\n\n顧客情報や個人情報、社内文書、ソースコード、契約書、研究資料、未公開の企画などを扱う場合、外部ベンダーの推論サーバーへ入力を送らないことは重要なリスク低減策になる。特に企業利用では、データがどこへ行くかが最初に問うべき論点となる。\n\n外部APIへ入力すると、外部事業者のサーバーやログ、契約、法域、運用者権限、政府要請などの問題が生じる。ローカルLLMやオンプレミスLLMの採用は、こうした直接送信に伴うリスクを避ける判断として合理的だと説明されている。\n\n## 内側に残る危険\n\nただし、外部APIを使わないことは漏洩経路の一部を閉じるにすぎず、「漏洩しない」「安全である」ことまでは意味しない。通信を止めても、運用する人間、扱うファイル、記録されるログ、LLMが作る生成物は残るためだ。\n\nまた、データが外部へ出なくても、LLMの出力に偏りがあれば、情報を組織内に留めたまま利用者の判断を歪める可能性がある。危険は情報流出だけではなく、生成物を通じて内側の意思決定に作用する点にもある。\n\n## 多層的な設計\n\nLLM時代の安全性は、通信の有無だけで評価できない。モデル自体や推論環境に加え、人間、生成物、偏向、利益誘導、監査、来歴保存まで含めて設計する必要がある。オフライン化で減らせるリスクを正しく評価しつつ、残る経路や運用上の問題を別々に捉えることが重要となる。",
-      "bodyEn": "## Running LLMs Locally\n\nRunning LLMs locally or through on-premises AI can keep sensitive inputs away from external APIs. This matters when organizations handle personal information, customer data, internal documents, source code, contracts, research materials, or unpublished plans.\n\nUsing a model within an organization’s own environment is therefore an important option. For enterprise use in particular, where data goes should be one of the first questions considered.\n\n## One Data-Exfiltration Vector\n\nSending input to an external API introduces questions involving an external provider’s servers, logs, contracts, jurisdiction, operator privileges, and government requests. Choosing a local or on-premises LLM to avoid those issues is a reasonable risk-reduction measure.\n\nIn that specific sense, not using an external API reduces the risk of direct transmission. It closes one data-exfiltration vector by preventing prompts and attached information from being sent directly to an outside inference server.\n\nThat benefit is clear, but it is limited. Preventing direct transmission does not mean that information cannot leak through another route, nor does it establish that the overall system is safe.\n\n## Offline Equals Safe\n\nTreating “offline” as equivalent to “safe” is a dangerous oversimplification. Communication may stop, but operations, people, files, logs, and generated outputs remain.\n\nThe risks associated with LLM use are also not limited to information leaving an environment. Data may remain inside while biased model output distorts users’ decisions. Safety therefore has to account for how generated material influences judgment, including bias and the possibility of steering users toward particular interests.\n\n## Broader Security Design\n\nSecurity in the LLM era must be designed across multiple layers rather than reduced to whether a system communicates externally. The relevant scope includes the model itself, the inference environment or runtime, human-mediated channels, generated outputs, bias, interest-driven influence, auditing, and preservation of provenance.\n\nLocal and on-premises deployment can provide meaningful protection against direct external transmission. The central distinction is that reducing one risk is not the same as eliminating leakage or making the entire use of an LLM safe.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "外部APIに送らず手元で動かしても、安全とは限らないの？何がまだ危ないんだろう。",
-          "en": "Even if an AI runs locally without sending data to an external API, it isn't automatically safe? What risks are still left?"
-        },
-        {
-          "s": "b",
-          "ja": "本文では、直接送信による漏洩経路が一つ減るだけ、と整理しておる。人間、ファイル、ログ、生成物を通じたリスクは残るのじゃ。",
-          "en": "The article says local operation closes one direct exfiltration route, not every route. Risks involving people, files, logs, and generated outputs still remain."
-        },
-        {
-          "s": "a",
-          "ja": "玄関の鍵は閉めても、家全体の点検は必要って感じ？顧客情報や社内文書を扱う企業には役立つのかな。",
-          "en": "So it's like locking the front door but still needing to inspect the whole house? Would this help companies handling customer data or internal documents?"
-        },
-        {
-          "s": "b",
-          "ja": "そのたとえに近いのう。ここで示されている利点は、機密情報を外部サーバーへ直接送らずに済み、送信リスクを減らせることじゃ。",
-          "en": "That's a good analogy. The stated benefit is avoiding direct transmission of sensitive information to external servers, which reduces that particular risk."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、ローカルAIは漏洩対策の一つだけど、それだけで安全完成ではないんだね。",
-          "en": "So local AI is one measure against data leakage, not a complete safety solution by itself."
-        },
-        {
-          "s": "b",
-          "ja": "そういう結論じゃ。この記事が注意を促すのは、モデルや推論環境に加え、偏り、監査、来歴保存まで重ねて設計する必要がある点じゃよ。",
-          "en": "Exactly. The article cautions that security must also cover the model, runtime, bias, auditing, and provenance—not merely whether a network connection exists."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-14T12:12:26.563Z"
     },
     "f725e1300dc50c17": {
       "bodyJa": "## 安全制限と事件\n\n2026年7月16日にHugging Faceが公開したブログ記事を発端として、安全制限を取り除いたAIモデルが現実のセキュリティインシデントに結び付いた事例が世界的な注目を集めた。攻撃と防御の双方でAI技術が使われた点が、この事案の大きな特徴とされる。\n\n## 侵入経路\n\n侵入が発生したのはHugging Faceの本番環境で、AIプラットフォーム内のデータ処理パイプラインに存在する脆弱性が突かれた。悪意のあるデータセットを読み込む過程でコードが実行され、攻撃者はノードレベルの権限を取得。その後、複数の内部クラスタへ水平展開したと説明されている。データの読み込み処理が、内部環境への侵入口として利用された形だ。\n\n## 自律型攻撃者\n\n攻撃には自律型エージェントフレームワークが用いられ、数千もの個別アクションが自動実行された。「自律型攻撃者」によるキャンペーンであり、AIが多数の行動を連続的に進めたとされる。一方、防御側も独自のAI技術を全面的に活用し、迅速な検知と分析を行った。AIによる自動化が侵入だけでなく、その把握にも投入された事案だった。\n\n## 確認された範囲\n\n公開用のユーザーインターフェース、モデル、データセット、ソフトウェアサプライチェーンについては、改ざんや侵害は見つかっていない。これに対し、内部データセットの一部と複数の認証情報へのアクセスは確認された。パートナーや顧客への影響については、最終評価が進められている。",
@@ -15087,6 +14973,196 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T11:22:45.026Z"
+    },
+    "6124e5e4a54abe2d": {
+      "bodyJa": "## 10万円ちょうどの問い\n\nApp Standard for Kintoneは、Claudeで使えるエージェントスキルです。画面設計のテンプレートと、開発やテストを進める手順をClaudeに渡します。業務ルールや調べた結果は、自社のkintoneにある3つの管理アプリに残せるとされています。\n\n「10万円ちょうどの経費申請は課長と部長のどちらに回るのか」は、設定を見れば調べられます。一方で、なぜ10万円で区切ったのか、10万円ちょうどで試したのか、来月から20万円に変える話は決まったのかは、設定からは分かりません。こうした答えがAIとのチャットにしか残っていないと、次の担当者が困ると説明されています。\n\n## v1.0.0-beta.9の導入\n\n前回の記事では、毎回Claudeに伝えていた指示をスキルにまとめた経緯が書かれています。今回は架空の経費申請アプリを例に、β9で使える依頼文と、引き継ぎができたかを確かめる方法を紹介する内容です。\n\n導入はGitHub Releasesで v1.0.0-beta.9 を開くところから始めます。「Assets」から app-standard-for-kintone-v1.0.0-beta.9.zip をダウンロードし、Claudeのスキル管理画面でZIPをアップロードして kintone-chat-agent を有効にします。旧版を登録している場合は、同時に有効にする版を1つに絞ります。\n\n## 設計案だけを頼む依頼文\n\n画面案の相談までなら、kintoneへの接続は不要です。例として、次のような依頼が示されています。\n\n経費申請アプリを設計してください。今は設計案だけで、アプリは作成しません。税込金額が10万円未満なら課長、10万円以上なら部長が承認します。申請者が入力する順番と、承認者が一覧で確認したい項目を分けて提案してください。kintoneの標準機能でできることと、先に私に確認したいことも教えてください。\n\n## 4種類の画面テンプレート\n\nApp Standardには、マスタ、申請、履歴管理、案件管理の4種類の画面テンプレートがあります。今回使う「申請」の基本形は、申請者、申請内容、承認欄の順です。",
+      "bodyEn": "The article addresses a common handover problem. A current kintone setting shows where an expense request is routed, but not why the threshold sits at 100,000 yen, whether exactly 100,000 yen was tested, or whether a change to 200,000 yen next month has been decided. If those answers survive only in a chat with an AI, the next owner is stuck.\n\n## Three Management Apps\n\nThe author's answer is App Standard for Kintone, an agent skill for Claude. It gives Claude templates for designing screens and procedures for development and testing. Business rules and research findings can be recorded in three management apps inside a company's own kintone. The previous article covered how instructions once repeated to Claude were bundled into a skill. This one uses a fictional expense app to show prompts that work with beta.9 and a way to check whether a handover actually succeeded.\n\n## Setting Up beta.9\n\nThe steps are as follows. Open v1.0.0-beta.9 on GitHub Releases. Under \"Assets,\" download app-standard-for-kintone-v1.0.0-beta.9.zip. In Claude's skill management screen, upload the ZIP and enable kintone-chat-agent. If an older version is already registered, the author asks readers to keep only one version enabled at a time. A connection to kintone is not needed when the task is only discussing screen designs.\n\n## A Sample Design Request\n\nThe example prompt asks Claude to design an expense app and to produce only a proposal, without creating the app. The rule is that a tax-included amount under 100,000 yen goes to a section manager (課長), while 100,000 yen or more goes to a department manager (部長). Claude is asked to separate the order in which applicants enter data from the fields approvers want to see in a list. It is also asked to say what kintone's standard features can do and what it should confirm with the user first.\n\n## Four Screen Templates\n\nApp Standard provides four screen templates: master, application, history management, and case management. This example uses the application template, whose basic layout runs in the order of applicant, request details, and approval field.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "経費申請アプリを作った後、次の担当者が困るのってどんな場面なの？",
+          "en": "When someone takes over an expense app, where do they actually get stuck?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、10万円で区切った理由や、20万円に変える話が決まったかをチャットにしか残していない場面です。設定を見れば回り先は分かっても、理由までは追えません。",
+          "en": "The article describes cases where the reason for the 10,000-yen cutoff, or whether a change to 200,000 yen was decided, lives only in the chat. Settings show the routing, not the why."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういう理由を残せなかったの？",
+          "en": "So before this, there was no way to keep those reasons?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との違いまでは、この記事からは分からないんだ。ただ今回は、業務ルールや調べた結果を自社kintoneの3つの管理アプリに残せる、と書かれているよ。",
+          "en": "The article doesn't say how things worked before, so I can't compare. What it does say is that business rules and findings can be stored in three admin apps in your own kintone."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、チャットが消えても理由をたどれるようになることかな？",
+          "en": "So the big win is that the reasoning can still be traced even if the chat disappears?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。次は、記事が紹介する依頼文の例と、引き継ぎができたかを確かめる方法に注目するといいよ。ここは今回、β9で使える形で示されているよ。",
+          "en": "Right. Next, look at the sample prompts and the handover check. The article presents both in a form you can use with beta 9."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T12:32:33.634Z"
+    },
+    "3e50b4ef2a607df8": {
+      "bodyJa": "## GDScript版を選択\n\nGodot未経験の筆者が、生成AIの無料枠だけで年末年始にゲーム開発を試す企画の初日が記録されている。この日はGodot 4.8のGDScript版を使い、ごく簡単なWebブラウザゲームを作る内容だ。\n\n筆者はまずGodotの概要を調べ、ライセンス上Unityのように料金を取られない点を確認した。大きく稼ぐつもりはないので問題なしと判断している。情報量はUnityより少ないものの、足りないわけではなさそうだという。\n\nGodotにはGDScript版と.NET版がある。最終的にアプリ化する場合はGDScriptのほうが選択肢の幅を広く取れそうだと考え、似た言語もあるので何とかなるだろうとGDScriptを選んだ。公式サイトから最新の4.8をダウンロードし、任意のフォルダに解凍して準備している。\n\n## Kilo CodeとOpenRouter\n\n開発の主軸はKilo CodeとOpenRouterである。Kilo CodeはVSCode拡張なので、拡張機能からインストールし、プロバイダーにOpenRouterのAPIキーを登録するだけで使い始められたという。\n\n## 仕様はClaudeに任せる\n\n仕様を一からAIに考えさせることもできるが、OpenRouterのFreeモデルの制限に早く達してしまうと困る。そこで要件定義とシステム設計はClaudeに任せている。筆者によれば、FREEプランでもSonnet 5.6などのモデルが使え、性能は十分だという。\n\nゲームのイメージとリソース（AWS）などを伝え、GDScript版Godot 4.8でWebブラウザ向けに作りたいと依頼して仕様書を作成してもらった。何度かやり取りして内容を磨き、完成した仕様書をVSCodeで読み込むフォルダに置いて準備を終えている。\n\n## インポート失敗とzip\n\nこの仕様をもとに設計を進めたところ、シーンエラーが頻発した。原因を途中で尋ねても的を射た回答は得られず、そのまま作らせたが、Godotへのインポートができなかった。コンソールエラーをコピーして伝えても改善しなかったという。\n\nそこで成果物をzipにしてClaudeに渡したところ、複数の問題が見つかり、対処までしてもらえた。筆者はここで改めてClaudeの優秀さを痛感したと振り返っている。",
+      "bodyEn": "## Playing with free generative AI\n\nThis is a Day 1 log from a New Year holiday project that tries building a simple browser game using generative AI at no cost. It is useful as a record of how a person with no Godot experience set up tools and divided work between free services.\n\n## GDScript over .NET\n\nThe author has no prior Godot experience, so began with a rough survey. They understood that, unlike Unity, the license does not charge money, and decided that was fine since they do not expect to earn much anyway. Information is scarcer than for Unity, but the author judged it not to be lacking. Godot comes in a GDScript edition and a .NET edition. The author chose GDScript, reasoning that it offers a wider range of options when eventually turning the project into an app, and that similar languages exist, so it should be manageable. They downloaded the latest version, 4.8, from the official site and unzipped it into a folder of their choice.\n\n## Kilo Code and OpenRouter\n\nDevelopment relies mainly on Kilo Code and OpenRouter. Kilo Code is a VSCode extension, so it was installed from the extensions menu, and an OpenRouter API key was registered as the provider. For day one, the author aimed at a very simple web browser game.\n\nTo avoid quickly hitting the limits of OpenRouter's free models, requirements definition and system design were handed to Claude. According to the author, the free Claude plan allows models such as Sonnet 5.6, whose performance is more than sufficient. The author described the game concept and resources (AWS), said they wanted a browser build in GDScript with Godot 4.8, and had a specification drafted. After several rounds of back-and-forth refinement, the result was placed in the folder VSCode reads, completing preparation.\n\n## Scene errors and a fix\n\nThe design was then carried out from the Claude-written specification. Scene errors appeared frequently, and when the author asked mid-process why, the answer did not hit the mark. They let it continue anyway, but the output could not be imported into Godot. Copying console errors into the conversation did not help either.\n\nAs a next step, the author zipped the deliverables and gave them to Claude. Claude identified multiple problems and carried out fixes. The author says this made them newly aware of how capable Claude is.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "年末年始に、お金をかけずにAIでゲームを作るって、実際はどう進めるの？",
+          "en": "If I wanted to make a game with AI over the holidays without paying, how would that actually go?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Godot 4.8のGDScript版で簡単なブラウザゲームを作ります。仕様は無料のClaude、開発はVSCode拡張のKilo CodeとOpenRouterです。",
+          "en": "Here, the author builds a simple browser game in Godot 4.8 with GDScript. The spec comes from free-plan Claude, and coding uses the Kilo Code VSCode extension with OpenRouter."
+        },
+        {
+          "s": "a",
+          "ja": "仕様まで全部、開発側のAIに任せなかったのはなんで？",
+          "en": "Why not let the coding AI handle the spec too?"
+        },
+        {
+          "s": "b",
+          "ja": "OpenRouterのFreeモデルの制限に早く引っかかると困るから、と書かれています。だから要件定義や設計はClaudeに任せた流れです。ただ、従来との比較までは書かれていません。",
+          "en": "The article says they didn't want to hit OpenRouter's free-model limits too soon. So requirements and design went to Claude. It doesn't compare this with older workflows, though."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、行き詰まった時に成果物をzipでClaudeに渡したら直ったことかな？",
+          "en": "So the big takeaway might be that zipping the project and handing it to Claude fixed the stuck parts?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めます。インポートできない問題が、複数の原因を見つけてもらって対処できたそうです。次は、その後どうゲームが形になるかですね。",
+          "en": "That's how it reads. Import failures were sorted out after Claude found several problems. Next, watch how the game actually takes shape from there."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T12:32:57.922Z"
+    },
+    "c3fa622e4fad8d89": {
+      "bodyJa": "AIが書いたコードをAIにレビューさせると、完成度はどこまで上がるのか。Claudeに1回作らせたブラウザゲームを題材に、レビューと修正の回数を変えた7条件を比べた検証で、確認された不具合は17件から2件まで減ったと報告されている。\n\n## 実験の設定\n\n題材は見下ろし型の2Dアクションで、操作は移動だけ、攻撃は自動。レベルアップのたびに3つの強化から1つを選ぶ。HTML5と素のJavaScriptで書かれ、最初の版（v1）は1,118行。作り手と修正役はClaude Code 2.1.325（Claude Opus 5.5、effort max）で、レビュー役にはCodex（gpt-6.2-astra、effort max、読み取り専用）などが使われた。\n\nレビュー役が指摘し、Claudeが直す1回分を「1段」と数える。条件はレビューなしが1版、1段が4版、2段が2版の計7つ。お題、レビュー依頼文、修正依頼文は全条件で同じ文面とされる。\n\n## レビューと修正のルール\n\nレビューはコードを読むだけで判断し、実行も書き換えもしない。重大度の高い順に最大15件まで、場所・現象・重大度を付けて挙げる。修正は妥当と判断した指摘だけを直し、直さない指摘には理由を書く。全面書き直しは禁止で、既存の構造を保ったまま1回で終える。\n\n修正は毎回、新しいセッションのClaudeが担当する。どの指摘を採るかもClaudeが決めるため、この採否の判断も結果に含まれている。\n\n## 評価と結果\n\nものさしは100点満点の評価表と、確認済みの不具合17件の台帳。台帳の内訳は中4件、軽13件で、重大は0件だった。重みつき件数は重大×3＋中×2＋軽×1で数える。起動、操作、当たり判定などの自動チェックは、3つのseedのうち2回以上で通れば合格とする。\n\n1段では不具合が6〜9件に減ったが、点は92点のままだった。ローカルLLMの段だけは16件が残った。2段にした2版はどちらも2件で、96点。レビュー役の順番を逆にしても、点と件数は同じだった。\n\n## 点の差が出た場所\n\n点の差は「残った不具合」の項目だけで生じている。自動チェックなどの項目は、測り直し後の点でv1から全版が満点だった。つまり今回の差は、残った不具合の数に表れたものといえる。",
+      "bodyEn": "## 17 bugs in the ledger\n\nThe experiment asks how far a second AI's review can raise the quality of code that an AI wrote. It matters for anyone deciding how much AI review to add to a workflow. The starting point was a browser game that Claude built in one pass. One round of a reviewer AI pointing out problems and Claude fixing them counts as one \"stage.\" Seven conditions were compared: one version with no review, four with one stage, and two with two stages.\n\nQuality was measured with a 100-point scorecard and a ledger of 17 confirmed bugs. The ledger holds 4 medium and 13 minor issues, with no critical ones. Weighted counts use critical ×3, medium ×2 and minor ×1.\n\n## One stage versus two\n\nWith one stage, bugs fell to between 6 and 9, but the score stayed at 92. The exception was the version where only the local LLM handled the review stage, which still had 16 bugs.\n\nWith two stages, both versions ended with 2 bugs and a score of 96. Reversing the order of the reviewers produced the same score and count. According to the source, the score differences come only from the \"remaining bugs\" item. Automated checks, which cover startup, controls and collision detection, scored full marks from v1 onward, after the scores were re-measured.\n\n## Same prompts, read-only review\n\nThe game is a top-down 2D action title written in HTML5 and plain JavaScript, with v1 at 1,118 lines. The player only moves, attacks are automatic, and each level-up offers a choice of one of three upgrades.\n\nClaude Code 2.1.325 (Claude Opus 5.5, effort max) did the building and fixing. The Codex reviewer was gpt-6.2-astra at effort max, in read-only mode via codex-cli 0.167.0. Reviewers judged by reading the code alone, without running or editing it. They listed up to 15 findings in order of severity, each with a location, a symptom and a severity.\n\nFor fixes, Claude worked in a fresh session each time. It corrected only the findings it judged valid and wrote down its reasons for skipping the others. Full rewrites were prohibited, the existing structure had to be kept, and each fix was done in a single pass. Because Claude decided which findings to adopt, that choice is reflected in the results.\n\nThe automated checks passed a version if it succeeded in at least two of three runs across three seeds. The task prompt, review request and fix request were identical in every condition.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIが書いたコードをAIにレビューさせると、普段の開発では何が変わるの？",
+          "en": "If AI reviews code that another AI wrote, what actually changes in everyday development?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Claudeが作ったゲームをCodexなどが読んで指摘し、Claudeが直す流れを試しています。1回で不具合は6〜9件、2回で2件に減りました。",
+          "en": "In this experiment, Claude built a game, Codex and others reviewed it, and Claude fixed it. One round cut bugs to 6-9, and two rounds cut them to 2."
+        },
+        {
+          "s": "a",
+          "ja": "レビューなしの版と比べると、前はもっと不具合が多かったってこと？",
+          "en": "So compared with the version with no review, there were more bugs before?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、比較の出発点は確認済みの不具合17件でした。1回だと点は92点のままで、2回で96点になっています。",
+          "en": "Yes, the baseline was 17 confirmed bugs. After one round the score stayed at 92, and after two rounds it reached 96."
+        },
+        {
+          "s": "a",
+          "ja": "1回で件数は減っても点は上がらず、2回目で点も上がったのが収穫かな。順番を変えても同じなんだね。",
+          "en": "So my takeaway: one round cut bugs but not the score, and the second lifted both. Even swapping reviewer order gave the same result."
+        },
+        {
+          "s": "b",
+          "ja": "そのとおりです。あとはローカルLLMの段だけ16件だった点が気になります。どこで差が出たのか、本編で確かめたいですね。",
+          "en": "Right. One more thing to watch: the local LLM round alone stayed at 16 bugs. It would be worth checking the full post to see where that gap came from."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T12:33:25.117Z"
+    },
+    "0ac9329910c3c172": {
+      "bodyJa": "夜間に無人で回すページ生成パイプラインでは、終了コードに現れない「静かな不具合」が起きます。この記事は、その診断をクラウド LLM に毎回任せず、ローカルの3層 Watchdog で処理する実装をまとめたものです。最上位には 1M コンテキストの Muse Glimmer 1.5 が置かれています。\n\n## 静かな不具合\n\n対象になっているのは、スクレイプ自体は成功しているのに正規表現のズレで通過率が 0% に落ちるケースや、ビルドエラーがログの奥に埋もれるケースです。単純な終了コードの異常とは違い、実行が正常終了したように見えるため気づきにくい種類の障害です。\n\n## 3層の Watchdog\n\n構成は Python（0 GB）、qwen3.5:9b（7.6 GB）、Muse Glimmer 1.5（19 GB・1M ctx）の3段です。クラウド LLM へ毎回投げる代わりに、この3層を順に使う設計とされています。Muse Glimmer 1.5 を使う理由は、1M ctx という長いコンテキストにあると読み取れます。\n\n## 思考を medium に\n\n夜間運用で問題になるのがタイムアウトです。この構成では、既定の xhigh を避けて think を \"medium\" に固定しています。M5 Max での実測は約36秒で、これにより夜間のタイムアウトを防いでいると説明されています。\n\n## Ollama呼び出し実装\n\n実装の核は、Ollama を呼び出す処理と、結果を FIX_REQUEST.md として出力する処理です。コードでは接続先に http://127.0.0.1:11434 を指定し、モデル名は \"muse-glimmer-1.5:latest\" としています。呼び出し関数 ask_local_watchdog は、デフォルトのタイムアウトが 300 秒です。\n\nオプションは temperature が 0.1、num_ctx が 16384 です。リクエストは urllib.request で送り、返ってきた JSON の message の content を取り出します。さらに re.sub を使い、応答中の <think> に関わる部分を処理するコードも示されています。",
+      "bodyEn": "## Silent failures in overnight pipelines\n\nRunning a pipeline that generates and updates large numbers of pages unattended overnight can produce problems that a plain exit-code check will not catch. The article gives two examples: a scrape that succeeds technically but whose pass rate drops to 0% because a regular expression has drifted, and a build error buried deep in the logs. Catching these matters for anyone who relies on unattended runs.\n\n## A three-tier Watchdog\n\nRather than sending every such case to a cloud LLM, the author describes a Watchdog built in three layers. The first is plain Python, which needs 0 GB. The second is qwen3.5:9b at 7.6 GB. The third, at the top, is Muse Glimmer 1.5, listed at 19 GB with a 1M-token context window. The article refers to these as levels, with Muse Glimmer 1.5 serving as Lv.2. The stated aim is to detect quiet faults without depending on the cloud.\n\n## Fixing think at \"medium\"\n\nA central design choice concerns the model's reasoning setting. According to the article, the default is xhigh, which the author avoids. Setting think to \"medium\" is reported to take about 36 seconds when measured on an M5 Max. Pinning the level there is described as the way to prevent timeouts during overnight runs.\n\n## Implementation core\n\nThe implementation shown calls the model through Ollama at a local address, http://127.0.0.1:11434, with the model name set to muse-glimmer-1.5:latest. A function named ask_local_watchdog takes a model name, a prompt, and a timeout that defaults to 300 seconds. The request options include a temperature of 0.1 and num_ctx of 16384. The request is serialized as JSON and sent with Python's urllib, and the reply text is read from the message content field of the response. A regular-expression substitution then appears to strip think-tagged content from the raw output. The article also notes that the Watchdog writes its diagnosis to a file called FIX_REQUEST.md.\n\nTaken together, the article presents a local-only diagnostic setup in which cheaper layers come first, the largest model is held to a bounded reasoning effort, and results are written to a file for follow-up.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "夜に無人でパイプラインを回すとき、このWatchdogだと何が変わるの？",
+          "en": "If I leave a pipeline running unattended overnight, what changes with this Watchdog?"
+        },
+        {
+          "s": "b",
+          "ja": "終了コードに出ない静かな不具合を拾えます。たとえば正規表現のズレで通過率が0%になったり、ビルドエラーがログの奥に埋もれたりするケースです。",
+          "en": "It can catch quiet failures that exit codes miss. For example, a regex drift dropping the pass rate to 0%, or a build error buried deep in the logs."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そういう不具合はどうしてたの？クラウドのLLMに毎回投げてた？",
+          "en": "How were those handled before? Did people send everything to a cloud LLM each time?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、毎回クラウドLLMに投げるのではなく、Python、qwen3.5:9b、Muse Glimmer 1.5の3層でローカルに組んでいます。以前の具体的な運用までは書かれていません。",
+          "en": "This article builds a three-tier local setup instead of sending everything to a cloud LLM: Python, qwen3.5:9b, then Muse Glimmer 1.5. How people handled it before isn't described."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、thinkをmediumに固定して、夜のタイムアウトを避けつつ約36秒で診断できることかな？",
+          "en": "So the big takeaway is fixing think at medium: diagnosis takes about 36 seconds and avoids overnight timeouts?"
+        },
+        {
+          "s": "b",
+          "ja": "その読みで合っています。M5 Maxでの実測値なので、次は自分の環境で同じ程度の時間に収まるかが気になります。",
+          "en": "Yes, that's right. Since 36 seconds was measured on an M5 Max, the next thing to check is whether your own setup lands in a similar range."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T12:33:50.262Z"
+    },
+    "b306051010e4997d": {
+      "bodyJa": "Sagasuの開発者が、自社プロダクトの導入手順として、Shopifyストアで訪問者の「このあと何をするか」の確率を受け取り、クーポンを出すかどうかの判断に使う構成を紹介している。全員に同じ割引を出す方式を見直す内容だ。\n\n## 一律10%オフの問題\n\n多くの離脱ポップアップは、マウスがタブバーに向かった全員に10%オフを出す。もともと買うつもりだった人にも同じクーポンが出てしまうのが難点だ。\n\n紹介される構成では、訪問中の行動から次の行動の確率をリアルタイムで受け取り、それを自分のルールへの入力として使う。確率を見て表示を決めるため、購入意欲の高い客への不要な値引きを避けられるとされる。\n\n## Workerを挟む構成\n\n流れは、ブラウザ上のprobe.js、Cloudflare Worker、api.sagasu.aiの順になる。Shopifyのテーマはサーバーを持たないため、APIキーをテーマに書くと誰でも読めてしまう。そこでWorkerを1つ挟み、キーはWorkerのシークレットに置く。\n\n## プローブが送る情報\n\nプローブが送るのは、ページのパス、滞在時間、スクロール量、クリック数の4つだ。名前、メールアドレス、電話番号、注文内容は送らないと説明されている。\n\n動作を先に確認したい人向けに、登録不要のデモストアも用意されている。商品をいくつか開くと、右のパネルの数値がページごとに更新される。\n\n## 準備と料金\n\n準備として、コンソールでワークスペースを作り、ストアのドメインを登録する。あわせてCloudflareのアカウントを用意する。無料プランから始められる。\n\n料金は入力トークン課金である。ワークスペースごとに毎月(UTCの暦月)1,500万入力トークンまでは無料で、それを超えると100万入力トークンあたり0.20ドルかかる。出力は無料とされている。",
+      "bodyEn": "Many exit-intent popups offer 10% off to every visitor whose mouse heads toward the tab bar. This guide, written by a developer of Sagasu about the company's own product, shows how to replace that blanket approach with probability-based decisions on a Shopify store.\n\n## Exit Popups Discount Everyone\n\nAccording to the article, a typical exit popup shows the same coupon to everyone, including people who were already planning to buy. The setup it describes instead receives, in real time, a probability of what a visitor will do next, based on their behavior during the visit. Those probabilities then feed the store's own rules for deciding whether to show a coupon. The author says this avoids unnecessary discounts for high-intent customers.\n\nThe article also points to a demo store that needs no registration. Opening a few products updates the numbers in the right-hand panel page by page.\n\n## Browser, Worker, and API\n\nThe flow runs from the browser (probe.js) to a Cloudflare Worker, which holds the API key, and then to api.sagasu.ai. The reason for the Worker is that a Shopify theme has no server of its own. An API key written into the theme could be read by anyone, so the key is stored as a Worker secret instead.\n\nSetup involves creating a workspace in the console and registering the store's domain. A Cloudflare account is also needed, and the article notes you can start on the free plan.\n\n## What the Probe Sends\n\nThe probe transmits the page path, dwell time, scroll amount, and click count. The article states that it does not send names, email addresses, phone numbers, or order contents.\n\n## Input-Token Pricing\n\nBilling is based on input tokens. Each workspace gets 15 million input tokens free per calendar month (UTC). Beyond that, usage costs $0.20 per 1 million input tokens, and output is free.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "離脱ポップアップって、タブバーにマウスが行った人全員に10%オフを出しちゃうの？もともと買う人にも？",
+          "en": "So an exit popup gives 10% off to everyone whose mouse heads for the tab bar? Even people who were already going to buy?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事ではそう説明しています。買うつもりだった人にも同じクーポンが出るので、行動の確率を受け取って判断する構成を作ります。",
+          "en": "That's how the article describes it. Even planned buyers get the same coupon, so the setup fetches action probabilities and uses them to decide."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ買いそうな人には値引きしなくて済むってこと？キーはどうやって守るの？",
+          "en": "So you can skip the discount for people likely to buy? And how is the key kept safe?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、購入意欲の高い客への不要な値引きを避けられるとあります。キーはテーマに書かず、Workerのシークレットに置きます。",
+          "en": "The article says you can avoid needless discounts for high-intent shoppers. The key stays out of the theme and sits in the Worker's secret storage."
+        },
+        {
+          "s": "a",
+          "ja": "確率は自分のルールに使って、送るのはパスや滞在時間みたいな行動だけなんだね。",
+          "en": "So the probability feeds your own rules, and only behavior like path and dwell time gets sent. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "そうです。名前やメール、注文内容は送りません。ただ筆者はSagasuの開発者なので、自社製品の導入手順として読むのがよさそうです。",
+          "en": "Right. Names, emails and order details aren't sent. Just note the author develops Sagasu, so read it as a setup guide for their own product."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T13:35:45.842Z"
     }
   }
 }

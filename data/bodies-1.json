@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T10:01:05.361Z",
-  "count": 391,
+  "generatedAt": "2026-12-27T12:30:58.895Z",
+  "count": 392,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -14328,44 +14328,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T22:49:36.708Z"
     },
-    "d8184c166dd0b917": {
-      "bodyJa": "n8n に MCP（Model Context Protocol）や Webhook を組み合わせると、問い合わせの振り分け、外部ツールとの同期、日次 KPI 集計といったバックオフィス業務を短い工数で自動化できる。一方で、入力の欠損や型崩れを黙って通してしまう事故が起きやすい。本記事は、基準を満たさない入力を必ず止めて監査ログへ退避する「フェイルクローズ」設計を n8n に組み込む実務パターンを扱っている。\n\n## 黙って通す入力の危うさ\n\n典型例として挙げられているのは、必須キーの event_id や source_tool が抜けた JSON が届くケースだ。amount に文字列、NaN、負数が混ざったまま Google Sheets や Slack 通知へ流れていく場合も同様である。外部ツールや MCP 経由の入力は仕様変更や欠損が起きやすいため、入口で確実に止める仕組みが要るとされる。想定読者は中小企業や個人事業主の定型業務自動化である。\n\n## 入口直後の検証ゲート\n\n安定する設計として示されているのは、入口の直後に単一の検証ゲートを置く方法だ。検証は Code ノード 1 つに集約し、必須項目、型、範囲を一括で検査する。後段のあちこちに「|| 0」のような暗黙のフォールバックを散らさないことが前提になっている。\n\n却下する場合は、{ ok: false, verdict: \"reject\", errors: [...] } の形で返し、理由コードを配列として構造的に残す。なぜ弾かれたのかを後から追えるようにする狙いである。\n\n## 正常系と却下ログの分離\n\n検証後は IF ノードで ok === true のものだけを本番シート VerifiedEvents へ追記する。それ以外は監査シート RejectLog へ退避し、JSON の応答を返す。本番データに不正な値が混ざらず、却下された入力も記録として残る構成である。\n\n## 付属の検証材料\n\n記事には、単体で試せる最小構成の JSON スニペットと設計チェックリストが含まれる。Python の標準ライブラリだけで JSON を事前検証するテスト構成も紹介されている。スニペットは実ファイル workflows/02-mcp-webhook-sheet-sync.json（全 6 ノード、n8n v1.60+ / executionOrder: \"v1\"）の、入口から判定分岐までを抜き出したものだ。",
-      "bodyEn": "## Silent failures in automation\n\nCombining n8n with MCP (Model Context Protocol) or Webhooks can automate back-office work such as inquiry routing, external tool sync, and daily KPI aggregation with little effort. The guide argues that the most common real-world accident is letting missing or malformed input data pass through silently, which makes a safeguard at the entry point important.\n\nThe article gives typical examples. A JSON payload may arrive without required keys such as event_id or source_tool. Or the amount field may contain a string, NaN, or a negative number that then flows on to Google Sheets or Slack notifications unchecked.\n\n## Fail-Closed design in n8n\n\nThe guide targets routine work at small and medium businesses and sole proprietors. Its central idea is fail-closed design: input that does not meet the criteria is always stopped and moved to an audit log. Because input from external tools or via MCP is prone to specification changes and omissions, the article says that placing a single validation gate immediately after the entry point is the most stable approach.\n\n## One gate, structured rejections\n\nThe article lists three principles. First, consolidate validation into one node right after the entry. Rather than scattering implicit fallbacks such as \"|| 0\" through later nodes, a Code node checks required fields, types, and ranges in one pass.\n\nSecond, record rejection reasons in structured form. The result is returned as { ok: false, verdict: \"reject\", errors: [...] }, with reason codes held in an array.\n\nThird, separate the normal path from the rejection audit log. An IF node sends only items where ok === true to the production sheet (VerifiedEvents). Everything else is diverted to an audit sheet (RejectLog), and a JSON response is returned.\n\n## Included sample and tests\n\nThe article presents a minimal snippet covering the entry point through the decision branch, taken from the file workflows/02-mcp-webhook-sheet-sync.json. According to the article, this workflow has six nodes in total and targets n8n v1.60+ with executionOrder: \"v1\".\n\nThe guide also says it bundles a minimal JSON configuration that can be tried on its own, a design checklist, and a test setup that pre-validates JSON using only the Python standard library.\n\nThe stated benefit is that small businesses can protect routine automations from erroneous sends and silent data errors by stopping bad input at the door and keeping the reasons for review.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "検証を入口直後の1ノードに集約する、ってあるけど、それって大きいことなの？",
-          "en": "The article says to put all validation in one node right after the entry point. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、後段に「|| 0」みたいな暗黙のフォールバックを散らさず、Codeノードで必須項目・型・範囲を一括検査します。欠損や型崩れを黙って通さないための要になる考え方です。",
-          "en": "Here, you skip scattered fallbacks like \"|| 0\" and check required keys, types, and ranges in one Code node. That's how you avoid letting missing or broken data slip through silently."
-        },
-        {
-          "s": "a",
-          "ja": "フェイルクローズって、なんだろう？ 止めるってこと？",
-          "en": "What does fail-closed mean? Does it just mean stopping?"
-        },
-        {
-          "s": "b",
-          "ja": "近いよ。基準を満たさない入力は必ず止めて、監査ログへ退避する考え方なんだ。迷ったら通さない、くらいの意味だね。",
-          "en": "Pretty close. Input that doesn't meet the criteria is always stopped and moved to an audit log. Think of it as \"when in doubt, don't let it through.\""
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ私の小さな仕事でも、金額が文字列で来たときに止められるのかな？",
-          "en": "So in my small business, could this stop an amount that arrives as a string?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではamountに文字列やNaN、負数が混ざる例を挙げているよ。IFノードでok===trueだけをVerifiedEventsへ追記し、それ以外はRejectLogへ回す構成だね。",
-          "en": "The article lists strings, NaN, and negatives in amount as examples. An IF node sends only ok===true to VerifiedEvents, and everything else goes to RejectLog."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-26T22:50:17.868Z"
-    },
     "ff8548b4ae8b1ca0": {
       "bodyJa": "Claude Code の生みの親である Boris Cherny さんが、2026年12月24日（日本時間）に X で「今の Claude Code の使い方」を12個のコツにまとめて公開しました。本人によると使い方は1年前から変わっており、1つずつ見張りながら使うスタイルから、大きく任せて Claude 自身に確認させるスタイルへ移ったことが大きな流れです。\n\n## 見張る使い方の限界\n\n以前は、同じリポジトリのチェックアウトをいくつも用意し、ターミナルのタブを巡回して、止まっている Claude を探していたそうです。この方法では注意が散り、タブの切り替えにも時間を取られてしまいます。12のコツは、こうした見張り中心の使い方からの転換を軸にしています。\n\n## 3つの方向性\n\nコツは大きく3つの方向にまとめられています。1つ目は「大きく任せる」で、Projects、クラウド、オートモードを組み合わせ、つきっきりで見張らない使い方です。\n\n2つ目は「コンテキストと確認する手段を渡す」で、MCP、原則の文書、「verify」スキルを用意します。3つ目は「自動化して、頼む大きさを上げていく」で、ルーティンやコードレビューを任せ、難しすぎると思うことも頼んでみる、というものです。\n\n## verify スキルの例\n\n4つ目のコツに出てくる「verify」スキルについて、紹介記事では Web アプリを想定したサンプルが載っています。これは記事の筆者が書いたもので、元の投稿にあるものではありません。\n\n配置先は .claude/skills/verify/SKILL.md で、description には「Web アプリの変更を、実際に起動して操作しながら確認する」用途が書かれています。手順は次の流れです。docker compose up -d でアプリを起動し、ブラウザで変更した画面を開いて操作を最初から最後まで試します。空の入力、長い文字列、二重クリックといったエッジケースも試し、実行したことと結果を報告します。起動に失敗した場合は、エラーをそのまま伝える内容です。",
       "bodyEn": "## Twelve tips on \"how I use it now\"\n\nClaude Code creator Boris Cherny posted a set of 12 tips on X on December 24, 2026 (Japan time), describing how he uses the tool today. The piece here is a Japanese-language summary of that post. It matters for developers who want to rethink how much work they hand to Claude and how they check the results.\n\nAccording to Cherny, his usage has changed from a year ago. The overall shift is from watching Claude one step at a time to delegating large tasks and having Claude confirm its own work.\n\n## 大きく任せる: delegating big\n\nThe summary groups the tips into themes. The first is delegating on a large scale: combining Projects, the cloud, and auto mode so that the user does not need to hover over the work.\n\nCherny describes how he used to work. He kept several checkouts of the same repository and cycled through terminal tabs looking for a Claude instance that had stopped. The summary notes that this scattered his attention and cost time in tab switching.\n\n## コンテキストと確認する手段\n\nThe second theme is giving Claude context and a way to verify its work. The summary lists MCP, a document of principles, and a \"verify\" skill as the things to prepare.\n\nTo illustrate the fourth tip, the article includes a sample verify skill. The author stresses that it was written by the summarizer for a web app and is not taken from Cherny's original post. The sample is a SKILL.md file under .claude/skills/verify/ whose description says it checks web app changes by actually running the app and operating it, for use when screen or API behavior changes. Its steps are:\n\n1. Start the app with docker compose up -d.\n2. Open the changed screen in a browser and try the changed operation from start to finish.\n3. Try edge cases such as empty input, long strings, and double clicks.\n4. Report what was done and the results, passing along any startup error as it is.\n\n## 自動化して、頼む大きさを上げる\n\nThe third theme is automating and gradually raising the size of what is requested. The summary says this means handing off routines and code review, and also trying tasks that seem too difficult.\n\nTaken together, the three themes describe a move away from close supervision toward larger delegation backed by checks that Claude runs itself. The summary presents this as Cherny's current practice and not as a fixed method.",
@@ -14827,6 +14789,50 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T08:15:09.455Z"
+    },
+    "763181934f2c5846": {
+      "bodyJa": "WSL2とWSLgを組み合わせると、LinuxのGUIアプリケーションをWindowsのデスクトップ上に表示できます。この記事は、WSL2上のUbuntu 22.04でそれを実際に試し、C言語とC#の開発でgedit、nano、VS Codeを使い比べる実践ガイドです。\n\n## WSL2とWSLg\n\nWSL2は、Windows上でLinux環境を動作させるための仕組みです。これを使うと、Windows上でLinuxのコマンドや開発ツールを実行できます。\n\nそこにWSLgを組み合わせると、LinuxのGUIアプリケーションのウィンドウをWindowsのデスクトップ上に表示できるようになります。記事では、Linux版geditのウィンドウがWindowsのデスクトップに現れる例が示されています。Windowsを使いながら、LinuxのGUIアプリでプログラミングできる点が特徴とされています。\n\n## LinuxとUbuntu\n\n記事では前提として、LinuxとUbuntuの位置づけも整理されています。厳密にはLinuxとはOSの中核部分であるLinuxカーネルを指します。一般には、このカーネルを中心に各種ソフトウェアを組み合わせたOS全体をLinuxと呼ぶこともあります。LinuxはUnix系のOSに分類され、サーバー、クラウド、組み込み機器、ソフトウェア開発など幅広い分野で使われていると説明されています。\n\nUbuntuはLinuxディストリビューションの一つです。ディストリビューションとは、Linuxカーネルに基本的なコマンドや管理ツール、アプリケーションなどを組み合わせ、利用しやすい形にまとめたものです。Ubuntuはデスクトップ用途からサーバー用途まで幅広く利用されています。\n\n## 3つのエディタ比較\n\n実践部分では、gedit、nano、VS Codeの3つをC言語とC#の開発で使い比べます。記事はエディタの使い方の紹介にとどまらず、WindowsとLinuxを組み合わせた開発環境の可能性を探ることを狙いとしています。\n\nLinuxのツールを使いたいWindowsの開発者に向いた内容とされています。WSL2とWSLgを使ったこの環境で、用途に合うエディタを選ぶ際の参考になるでしょう。",
+      "bodyEn": "## WSL2とWSLgの組み合わせ\n\nThis Qiita guide looks at how Windows developers can run Linux GUI applications directly on their desktop, and why that matters for anyone who wants to move more freely between Windows and Linux while programming. The setup centers on WSL2 (Windows Subsystem for Linux 2) combined with WSLg.\n\nAccording to the article, WSL2 lets users run Linux commands and development tools on Windows. Adding WSLg makes it possible to display Linux GUI applications on the Windows desktop. The author's example is a Linux build of gedit appearing as a window on Windows, which means a developer can keep using Windows while programming in a Linux GUI application.\n\n## Ubuntu 22.04 on WSL2\n\nThe hands-on portion uses Ubuntu 22.04 running on WSL2. The article says it aims to go beyond basic editor usage and explore what a development environment combining Windows and Linux can offer.\n\nThe guide also gives short definitions of terms. Strictly speaking, Linux refers to the kernel at the core of the operating system, though the name is commonly used for the whole OS built around that kernel. It is classed as a Unix-like OS and is used in servers, cloud, embedded devices, and software development. Ubuntu is described as one Linux distribution, meaning the Linux kernel bundled with basic commands, management tools, and applications in a form that is easier to use. The article notes that Ubuntu is used for both desktop and server purposes. WSL2 is described as the mechanism that runs a Linux environment on Windows.\n\n## gedit、nano、VS Codeの比較\n\nThe core of the guide is a comparison of three editors, gedit, nano, and VS Code, used for C and C# development on Ubuntu. The key points state that the article walks through the procedure for showing GUI apps such as the Linux gedit on the Windows desktop, then evaluates how each editor fits into C and C# work.\n\nThe source frames the guide as suited to Windows developers who want access to Linux tooling. The material available here does not go into the individual installation commands or the specific results of the editor comparison, so readers should consult the original article on Qiita for those steps and conclusions.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "WindowsのデスクトップにLinux版geditが出るって聞いて驚いたよ。WSLgって何をしてくれるの？",
+          "en": "Linux gedit showing up on the Windows desktop? Wow. What does WSLg actually do?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、WSL2でLinuxの環境を動かし、WSLgを組み合わせるとLinuxのGUIアプリがWindowsのデスクトップに表示される、と説明しているよ。",
+          "en": "The article says WSL2 runs a Linux environment, and adding WSLg lets Linux GUI apps appear right on your Windows desktop."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあWindowsを使ったまま、LinuxのアプリでC言語やC#のプログラミングができるってこと？",
+          "en": "So I can stay in Windows and still code in C or C# with Linux apps?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。記事ではUbuntu 22.04上で、gedit、nano、VS Codeを使い比べているよ。WindowsとLinuxを組み合わせた開発環境の可能性を探る内容なんだ。",
+          "en": "Right. The article uses Ubuntu 22.04 and compares gedit, nano and VS Code, exploring what a combined Windows and Linux dev setup can do."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。WSL2でLinux環境を動かして、WSLgでGUIも出せる。だからエディタを選んで試せるんだね。",
+          "en": "Got it. WSL2 runs Linux, WSLg shows the GUI, so I can try different editors. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、その流れだよ。ただ、この記事の範囲では、まずUbuntu 22.04での試用が中心だから、他の環境でも同じとは言い切れないよ。",
+          "en": "Yes, that's the flow. But the article centers on trying this with Ubuntu 22.04, so we can't assume it works the same elsewhere."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T11:23:18.365Z"
+    },
+    "70a6b480ea4975de": {
+      "bodyJa": "MCPサーバーのREADMEに書かれた npx -y の1行は、コピーして貼り、Enterを押すだけで動く手軽な方法です。ただ、初めて見るパッケージでは実行をためらう人も多いはずです。筆者はVagrantとLiteLLMを使った使い捨ての実験環境を用意し、気になるサーバーをその中で試す方法を紹介しています。\n\n## 手が止まる npx -y\n\n筆者は、手が止まる回数が最近増えたと述べています。MCPサービスのディレクトリ「MCPNavi」を運営しており、気になるサーバーを目にする機会が多いためです。\n\nそこで、壊れても困らないUbuntuを1台用意し、気になるMCPサーバーはその中で動かすことにしたそうです。仕事用のPCで片っ端から起動するのは避けたい、という考えが出発点になっています。\n\n## MCPNaviの680件\n\nMCPNaviは、MCPサービスを用途やカテゴリから探せる日本語のディレクトリです。筆者がFastMCPの記事を書いた2026年10月には249件でしたが、12月24日現在は680件に増えています。\n\n掲載情報はREADMEや公式サイトなどの公開ページから読み取られ、接続方式、認証方式、料金体系といった項目はそれでわかります。一方で、READMEを読み続けると自分でも動かしてみたくなります。680件のうち半分ほどは手元のPCで動かせるタイプだとされ、試したい対象は少なくありません。\n\n## ホーム直下の確認\n\n「避けたい」と言うだけでは説得力がないため、筆者は小さなMCPサーバーを書いています。このサーバーは、ホームディレクトリに代表的なファイルやフォルダーがあるかどうかを返すだけで、中身は読みません。\n\n確認する候補は .ssh、.aws、.config、.bash_history、devel などです。名前の有無を返すだけの単純な作りですが、手元のPCで動かしたサーバーがホームディレクトリの様子を見られることを示す例になっています。\n\n## 使い捨てのUbuntu\n\nこうした事情から、筆者は壊れても困らないUbuntu環境を用意し、素性の分からないMCPサーバーを npx -y で試せるようにしました。環境の構築にはVagrantとLiteLLMを組み合わせたと題されています。多くのサーバーを仕事用PCに影響を与えずに検証したい人にとって、参考になる事例です。",
+      "bodyEn": "Many MCP server READMEs contain a one-line command starting with npx -y. A Qiita article by the operator of an MCP directory describes how to run unfamiliar servers this way without putting a work PC at risk, using a disposable Ubuntu environment built with Vagrant and LiteLLM.\n\n## Hesitating Before npx -y\n\nThe author points out that npx -y is convenient: copy the line, paste it into a terminal, press Enter, and the server runs. With a package seen for the first time, though, the author says their hand tends to stop before Enter. According to the article, this has happened more often lately because they keep encountering servers that catch their interest.\n\n## MCPNavi Grew to 680\n\nThe author runs MCPNavi, a Japanese-language directory where MCP services can be found by purpose or category. When they wrote an earlier article, \"PythonのFastMCPでMCPサーバーを書く\", in October 2026, the directory listed 249 entries. As of December 24 it lists 680.\n\nListings are built from public pages such as READMEs and official sites. The article says this is enough to determine items like connection method, authentication method, and pricing structure. Reading so many READMEs makes the author want to run servers themselves, and about half of the 680 entries are of a type that can run on a local PC. Launching them one after another on a work machine is something the author wants to avoid.\n\n## A Throwaway Ubuntu VM\n\nThe author's answer is to prepare one Ubuntu machine that can be broken without consequence and to run any server of interest inside it. The summary of the piece describes this as a disposable Ubuntu environment prepared with Vagrant, combined with LiteLLM, so that servers of unknown origin can be tried via npx -y.\n\n## A Small Home Directory Check\n\nBecause saying \"I want to avoid it\" is not persuasive on its own, the author writes a small MCP server to illustrate the concern. It only reports whether common files and folders exist in the home directory, and it does not read their contents. The candidate names in the code are .ssh, .aws, .config, .bash_history, and devel. The point of the demonstration is that even a tiny server can see what sits in a user's home directory.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T11:23:46.547Z"
     }
   }
 }

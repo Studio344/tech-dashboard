@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T15:31:01.852Z",
-  "count": 399,
+  "generatedAt": "2026-12-27T18:00:54.985Z",
+  "count": 402,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -2431,44 +2431,6 @@
           "s": "b",
           "ja": "その通りじゃ。便利さだけでなく、3つの役割が明確なままかを意識するのが見どころじゃよ。",
           "en": "Exactly. The key is not just convenience, but whether the three roles remain clearly separated."
-        }
-      ]
-    },
-    "ba5fec9d72ba8e86": {
-      "bodyJa": "生成AIを業務に取り入れると、送信ボタンを押す直前に手が止まる瞬間がある。「この内容、クラウドに送ってよいのだったか」——顧客名や未公開の情報が混じっているかもしれないが、急いでもいる。こうした判断を毎回人間の頭の中で行うやり方は、真面目な人ほど疲弊し、慌ただしい日ほど破綻しやすい。この負担を自動化しようとするのがLLMルーティングだ。\n\nLLMルーティングは、入力の内容に応じて処理の行き先——手元で動くローカルLLMか、外部のクラウドAIか——を自動で仕分ける仕組みである。その内部処理は、大きく「評価 → 判定 → 送信先の決定」という流れで捉えられる。\n\nまず「評価」の段階では、入力されたテキストの中身が調べられる。個人情報や社外秘に当たりそうな語句が含まれていないか、どの程度センシティブかといった観点で内容が分析される。続く「判定」では、その評価結果をもとに、どこで処理すべきかの基準に照らして振り分けの可否が決められる。最後に、判定に従って送信先が確定し、機微な内容は手元のローカル環境へ、そうでないものは高性能なクラウドAIへと流れていく、という発想だ。\n\n背景には、生成AIの業務利用が広がる一方で、入力データの外部送信に対する懸念が強まっている事情がある。近年はローカルで動作するLLMの選択肢も増え、機密性の高い処理を手元で完結させたいというニーズに応えやすくなってきた。ローカルとクラウドを役割分担させる構成は、両者の長所を組み合わせる現実的な折衷案と位置づけられる。\n\nもっとも、こうした自動仕分けが有効に機能するかは、評価と判定の精度に左右される。機微な情報を見落としてクラウドへ送ってしまう誤分類のリスクや、逆に安全な入力まで過剰にローカルへ寄せて利便性を損なう可能性も残ると見られる。それでも、人間の注意力だけに頼らず、仕組みとしてプライバシー保護を担保しようとする点に、このアプローチの意義があると言えるだろう。",
-      "bodyEn": "Anyone who uses generative AI at work knows the small hesitation that arrives just before pressing send: is this content safe to put in the cloud? A message might contain a customer's name, or information that has not been published yet, and yet the deadline is now. Making that judgment manually every single time is tiring for careful people and tends to break down precisely on the busiest days. LLM routing is the pattern that addresses this problem by automatically deciding where a request should go—a local model running on your own hardware, or a cloud AI service—based on the content of the input itself. A recent Zenn blog post walks through what such routing does internally, framed as a pipeline of evaluation, judgment, and dispatch.\n\nThe core idea is to replace a human's mental sorting with an explicit, repeatable process. Rather than trusting each user to remember the rules under pressure, the system inspects every prompt before it leaves the machine and chooses a destination. The article breaks this into stages. First the input is evaluated, meaning the text is examined for signals that matter—whether it appears to contain sensitive material, how complex the task is, and what kind of capability the request needs. Then a judgment is made against a policy, producing a decision. Finally the request is dispatched to the chosen backend. Separating these steps is useful because each can be reasoned about and tuned independently.\n\nEvaluation is where most of the design effort tends to concentrate. Detecting sensitive content can be done with straightforward methods such as keyword and pattern matching, regular expressions for things like personal identifiers, or entity recognition that flags names, organizations, and contact details. It can also be done with a model, where a smaller classifier or the local LLM itself scores how private or risky the text is likely to be. These approaches trade off differently: rule-based checks are fast and predictable but brittle, while model-based checks are more flexible but can be harder to audit and may themselves consume resources. Many practical systems combine both, and the routing layer can also weigh non-privacy factors, such as sending simple or high-volume queries to a local model to save cost and latency while reserving a frontier cloud model for harder reasoning.\n\nThe judgment stage turns those signals into a route according to a policy the operator defines. A conservative default keeps anything that looks sensitive on the local model and only escalates clearly benign requests to the cloud, which fits the privacy-first motivation described in the post. Because the decision is explicit, it can be logged, reviewed, and adjusted, and in stricter setups a borderline case can be surfaced to the user rather than routed silently. This is where routing becomes a governance tool as much as an engineering one.\n\nContext helps explain why this pattern is gaining attention. Running capable models locally has become far more practical thanks to tooling such as Ollama, llama.cpp, and LM Studio, along with openly available model families that can run on a single workstation. That makes a genuine local-versus-cloud choice possible in the first place. At the same time, organizations face real pressure around data handling, from internal confidentiality rules to regulations like the GDPR, which raises the stakes of accidentally pasting regulated data into a third-party service. LLM routing sits alongside adjacent ideas such as gateways and proxies that sit in front of multiple providers, retrieval systems that keep proprietary documents in-house, and data-loss-prevention tooling that scans outbound traffic.\n\nIt is worth being clear about the limits. Automated classification is not perfect; a router can misjudge a prompt, either leaking something it should have kept local or needlessly downgrading a task that a cloud model would have handled better. Local models are also generally less capable than the largest hosted systems, so routing everything sensitive to a local backend may mean accepting weaker output for those cases. The value of the approach, as the article presents it, is not that it removes judgment entirely but that it makes that judgment consistent, inspectable, and enforced by default rather than left to a tired human in a hurry.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-03T17:49:33.757Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "LLMルーティングって何？入力を見て、AIの行き先を自動で決めるの？",
-          "en": "What is LLM routing? Does it look at what I type and automatically decide which AI should handle it?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな。記事によれば、入力を評価・判定し、手元のローカルLLMかクラウドAIへ自動で振り分ける仕組みじゃよ。",
-          "en": "Simply put, yes. According to the article, it evaluates and classifies the input, then routes it to either a local LLM or a cloud AI."
-        },
-        {
-          "s": "a",
-          "ja": "それって何が嬉しいの？クラウドに送っていい内容か、毎回自分で悩まなくて済むってこと？",
-          "en": "What’s the benefit? Does it mean I don’t have to decide every time whether something is safe to send to the cloud?"
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。顧客名や未公開情報が混じる場面で、人が毎回仕分ける負担を減らすのが狙いと記事は説明しておる。",
-          "en": "Exactly. The article says the goal is to reduce manual decisions when inputs may contain customer names or unreleased information."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！入力をまず評価して、内容に応じてローカルかクラウドかを選ぶ仕組みなんだね。",
-          "en": "Got it! It first evaluates the input, then chooses local or cloud processing based on the content."
-        },
-        {
-          "s": "b",
-          "ja": "そうじゃな。記事の見どころは、その「評価→判定→送信先決定」の内部動作を順に理解できる点じゃよ。",
-          "en": "That’s right. The key focus is understanding the internal flow: evaluation, classification, and finally choosing the destination."
         }
       ]
     },
@@ -15163,6 +15125,126 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T13:35:45.842Z"
+    },
+    "efcadadb39c30b7e": {
+      "bodyJa": "Cognitionが、AIコーディングエージェント「Devin」をiPhoneとiPad向けに提供開始しました。スマートフォンだけでコーディング作業を始め、PRのマージまで進められる点が、今回の発表の核です。\n\n## スマホで完結する流れ\n\nCognitionは、評価額が780億ドルに達しているとされるAI応用研究の企業です。モバイル版では、開発者は手元の端末からコーディングセッションを開始できます。Devinが開発者の注意を必要とする場面では、通知が届きます。\n\nその後はプルリクエスト(PR)の内容を確認し、マージするところまで行えます。この一連の作業にパソコンを開く必要はない、と説明されています。\n\n## iOS版とAndroid版\n\niOS版は9月28日からウェイトリスト制のベータとして提供されてきました。今回、App Storeでの公開にゴーサインが出た形です。\n\nAndroid版は、iOS版のリリースと並行してGoogle Playでオープンテスト中です。Cognitionによると、このAndroidアプリはDevinのボットの一つが構築したものだといいます。\n\n## 人の監督のもとでの自動化\n\n今回の提供は、AIコーディングエージェントがソフトウェア開発のあり方を変えつつある例の一つとして位置づけられています。コーディングそのものの多くが自動化され、人間は監督する立場に回る、という流れです。\n\nモバイル版で用意されているのは、通知への対応、PRの確認、マージといった、人が担う部分の操作です。Devinに作業を任せつつ、判断が必要な場面だけ開発者が端末で応じる使い方が想定されています。",
+      "bodyEn": "## Devin on iPhone and iPad\n\nCognition, the applied AI lab now valued at $78 billion, is bringing its AI coding assistant Devin to the iPhone and iPad. The launch matters because it moves a task that usually requires a computer, supervising an AI coding agent, onto a phone.\n\n## Start, Get Pinged, Merge\n\nAccording to the announcement, developers can start a coding session from their phone and get pinged when Devin needs their attention. They can then review and merge the pull request (PR) without ever getting on their computer. In practice, this means a developer can keep work moving while away from a desk, handling the session from kickoff through to the merge on a mobile device.\n\nThe source frames the launch as another example of how AI coding agents are changing the nature of software development, with much of the coding itself being automated under human oversight. The mobile app fits that pattern: the human role it supports is responding to alerts and reviewing and approving the resulting PR.\n\n## Android and App Store Status\n\nCognition noted that one of Devin's bots built the company's Android app. That app is currently in open testing on Google Play, running alongside the iOS release.\n\nThe iOS version had been in a waitlisted beta since September 28. It has now been given the green light to launch on the App Store, so it is no longer limited to waitlist access.\n\n## What the Source Confirms\n\nThe material describes the iOS release for iPhone and iPad as available through the App Store, with the Android app still in open testing on Google Play. It does not give pricing, regional availability, or a timeline for a wider Android release, so those points remain unspecified. What is stated is the core workflow: begin a session on a phone, respond when Devin requests attention, and review and merge the PR from the same device.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T15:32:27.837Z"
+    },
+    "263ffdd21a1100d5": {
+      "bodyJa": "AIエージェントとworktreeで並列開発をしても、人間が同時に考えられるのは3〜5個が限界だったといいます。著者はこの壁に対し、仕事の取りまとめをエージェントに任せる個人用リポジトリ「worklog」を作り、約1か月半運用しました。その工夫と効果を紹介する記事です。\n\n## 並列は3〜5個が限界\n\n著者は何度か並列開発を試しましたが、並列で考えられるのは3〜5個が限界で、脳が溶けるかと思ったそうです。エージェントは終わったかどうかをそれぞれ教えてくれます。ただ、1個ずつ確認して次の指示を出すことになり、マイクロマネジメントになってしまうと説明されています。\n\n## 家のAI秘書との違い\n\n一方、家で動かしているAI秘書には、何個でも並列で指示できているとのことです。「これ良い感じにしといて」と頼めば、あとは忘れてよく、秘書が間に入って全部取りまとめ、終わったら報告してくれます。著者は、この仕組みがあるから秘書にはいくらでも頼めるのではないかと考えました。仕事でも間に入る秘書のような存在がいれば、もう少し並列でいけるのではないか、という発想です。\n\n## worklogの作り方\n\nこの考えから、11月2日にworklogという自分専用のリポジトリを作り、AIエージェントに仕事の取りまとめを任せ始めました。置き場所は自分のノートPCの中だけです。やったこと、考えたこと、レビューしたPR、だれの返事待ちかといった仕事の中身がそのまま入るため、リモートにはpushしていません。\n\n書き方や運用のルールはAGENTS.mdにまとめ、エージェントにはそれを読んでから作業してもらいます。Claude Code Projectsを知っている人なら、近いものを自作したと思うかもしれません。著者によると、日付ごとに分けて日記をつけたり、待ちを分類して見える化したりと、自分用のルールを細かく書ける点が特徴です。記事では、作成から1か月半ほどの間に工夫したことと、それでよかったことがセットで紹介されています。",
+      "bodyEn": "## Parallel agents hit a limit\n\nThe article asks why running several AI agents in parallel with worktrees feels hard at work, even though it can be done. The author says they tried it several times and could only keep three to five tasks in mind at once, describing it as nearly melting their brain.\n\nThe contrast is with an AI secretary running at home, which the author can instruct on any number of tasks in parallel. Working out why led to the central idea of the piece: the difference lies in who coordinates the work.\n\n## Micro-management versus a secretary\n\nAccording to the author, when you run many AI agents yourself, each one does report when it is finished. But you still have to check them one by one and give the next instruction, which turns into micro-management.\n\nWith a secretary, the author says, you can hand over a request such as \"make this turn out well,\" then forget about it. The secretary sits in between, pulls everything together, and reports when the work is done. That is why you can keep asking for more. The author reasoned that a secretary-like presence at work might allow more parallel tasks.\n\n## The worklog repository\n\nActing on that idea, the author began on November 2 to let an AI agent handle work coordination in a personal repository called worklog. About a month and a half has passed since it was created, and the article pairs the techniques used in the repository with the benefits they brought.\n\nThe repository lives only on the author's laptop. Because it holds the actual substance of the work, including what was done, what was considered, which pull requests were reviewed, and whom the author is waiting on for a reply, it is never pushed to a remote.\n\nRules for writing and operating the repository are collected in AGENTS.md, and the agent is asked to read that file before starting work. The author notes that readers who know Claude Code Projects might think this resembles it, as if the author had built something similar by hand. The setup allows detailed personal rules, such as keeping a diary split by date and sorting waiting items into categories to make them visible.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "3〜5個が限界だったのに、秘書役のAIだと何個でも並列で頼めるって書いてあるね。これって大きい違いなの？",
+          "en": "The author hit a limit at 3–5 parallel tasks, but says the AI secretary handles any number. Is that a big difference?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり大きい差だと思うよ。この記事では、自分で1個ずつ見て指示するとマイクロマネジメントになるのに対し、秘書が取りまとめてくれるからだと考えているんだ。",
+          "en": "Sounds big. The author's idea is that checking each agent yourself becomes micromanagement, while a secretary coordinates everything and reports back when done."
+        },
+        {
+          "s": "a",
+          "ja": "AGENTS.md って何？ルールを書くって言ってたけど、どう使うのかな。",
+          "en": "What's AGENTS.md? It says rules go in there, but how does it get used?"
+        },
+        {
+          "s": "b",
+          "ja": "書き方や運用のルールをまとめておくファイルだよ。記事だと、エージェントにそれを読んでから作業してもらう形なんだ。",
+          "en": "It's a file where you write down how things should be done. In this piece, the agent reads it first and then starts working."
+        },
+        {
+          "s": "a",
+          "ja": "私なら「これ良い感じにしといて！」って頼んで、あとは忘れちゃいたいな。そんな使い方でいいのかな？",
+          "en": "I'd love to say \"make this nice!\" and then forget about it. Would that be okay?"
+        },
+        {
+          "s": "b",
+          "ja": "記事でもそれに近い頼み方だよ。ただ、これは自分専用のリポジトリで、ノートPCの中だけで使っている運用なんだ。仕事の中身が入るから、リモートにはpushしていないよ。",
+          "en": "That's close to what the author does. But it's a personal repository kept only on a laptop, and since it holds work details, it isn't pushed to a remote."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T15:32:52.336Z"
+    },
+    "b661229ed96252a8": {
+      "bodyJa": "インドの非営利団体Together We Fight Societyが、同国の競争当局であるインド競争委員会(CCI)に対し、MetaのAIアシスタント「Muse」のWhatsApp上での提供を差し止めるよう求めた。Metaが他社製AIボットへのアクセスを回復しない場合の措置として要請されており、TechCrunchがこの動きを把握したと伝えている。\n\n## 求めている措置\n\n申立ての中心は、WhatsApp上で第三者のAIアシスタントやエージェントが使えるよう、CCIがMetaに指示することだ。団体はまず、このアクセスの回復を命じるよう求めている。\n\nCCIがその指示を出さない場合には、インドでのWhatsApp上のMuse提供を制限するよう求めている。Museの差し止めは単独の要求ではなく、他社AIの締め出しが続くことを前提にした条件付きの要請という構図になる。\n\n## 505ページの申立書\n\nこの申立書は先週CCIに提出された。分量は505ページに及び、TechCrunchがその内容を確認したうえで上記の請求を報じている。\n\n## 5億人超のユーザー基盤\n\n申立ては、MetaがインドでAIサービスの拡大を図るなかで出された。インドはWhatsAppにとってユーザー数で最大の市場で、利用者は5億人を超えるとされる。\n\n整理すると、争点は二つに分けられる。一つはWhatsAppでの他社AIアシスタントとエージェントへのアクセス回復、もう一つはそれが実現しない場合にMuseの提供をどう扱うかである。",
+      "bodyEn": "## Complaint to the Competition Commission\n\nAn Indian nonprofit has asked the country's antitrust watchdog to block Meta's AI assistant Muse on WhatsApp in India unless rival AI bots are allowed back on the platform. The request matters because it ties the availability of Meta's own assistant to whether third-party AI services can reach users on the same messaging service.\n\nAccording to TechCrunch, which reviewed the filing, the nonprofit Together We Fight Society submitted the complaint to the Competition Commission of India (CCI) last week. The document runs to 505 pages.\n\n## Restoring Access for Rivals\n\nThe core demand is that the CCI direct Meta to restore access to WhatsApp for third-party AI assistants and agents. The complaint frames the restriction on Muse as a fallback: the nonprofit seeks those limits only if the regulator declines to order that access be restored. In other words, the primary remedy sought is renewed access for rival AI bots, and blocking Muse is the alternative if that does not happen.\n\nThe wording of the request implies that third-party AI assistants and agents previously had access to WhatsApp and that this access has since been withdrawn. The report describes the ask as restoring access, though the material available here does not detail how or when it was removed.\n\n## Why India Is Central\n\nThe complaint arrives as Meta looks to expand its AI offerings in India. According to the report, WhatsApp has more than 500 million users in the country, which makes India the messaging platform's largest market by user count.\n\nThat scale is the context for the filing. Any restriction on Muse in India, or any order to reopen WhatsApp to outside AI assistants, would apply in the platform's biggest market. The key points of the report also suggest the case could influence how competition rules are applied to AI services, although that outcome depends on what the CCI decides.\n\n## What Remains Open\n\nThe report describes the complaint as filed and under review by the regulator, and it does not say whether the CCI has responded. No ruling, timeline, or statement from Meta is included in the material provided. For now, the filing sets out a specific choice for the regulator: direct Meta to let rival AI assistants and agents back onto WhatsApp, or consider restrictions on Muse in India.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "505ページの申立書って、すごい量だね。インドのWhatsAppは5億人以上が使っているみたいだけど、これって大きいこと？",
+          "en": "A 505-page complaint? Wow. And WhatsApp has over 500 million users in India. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、インドはWhatsAppにとって利用者数で最大の市場なんだ。そこでの判断は、Metaにとって無視しにくい話かもね。",
+          "en": "The article says India is WhatsApp's largest market by users. So a ruling there could be hard for Meta to ignore."
+        },
+        {
+          "s": "a",
+          "ja": "そもそもCCIって何なの？ 競争当局って、何をするところ？",
+          "en": "What's the CCI, anyway? What does a competition regulator actually do?"
+        },
+        {
+          "s": "b",
+          "ja": "記事ではインドの独占禁止を見張る機関として出てくるよ。一般的には、公正な競争が守られているかを見る役所、くらいの意味だね。",
+          "en": "The article calls it India's antitrust watchdog. Generally, that means an agency checking that competition stays fair."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分が使うなら、WhatsApp上でMuse以外のAIも選べたら便利そうだね。そうなるのかな？",
+          "en": "If I used WhatsApp, I'd love to pick AIs besides Muse. Would that happen?"
+        },
+        {
+          "s": "b",
+          "ja": "まだ決まっていないよ。団体は、他社AIの利用再開を命じないなら、Museの制限を求めている。この記事では、その判断はこれからだね。",
+          "en": "Not decided yet. The group wants Muse restricted if the regulator won't order rival AI access restored. The ruling is still ahead."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T15:33:34.633Z"
+    },
+    "3eb5b9fb5e58f467": {
+      "bodyJa": "## 未経験1年目のAI開発\n\n未経験からエンジニアになって1年目の書き手が、普段の開発でClaudeを使うなかで得た教訓を、自身の失敗1つと陥りやすい失敗2つ、それぞれの対策とともに紹介している。AIを使い始めたばかりの人が同じ失敗を避けるための参考になる内容だ。\n\n使い始めたきっかけは、AI推進派の上司から「頭の中の“もしこうだったら”という話を、AIはコードという実物にしてくれる」と教わったことだという。最初の印象は「こりゃ仕事なくなりそう」だったと振り返っている。\n\n## 存在しないメソッド\n\nAIが書いたコードには、ライブラリに存在しないメソッドや、古いバージョンでしか使えない書き方が混ざることがあるとされる。エラーの原因が分からず、長く悩む結果になりやすい。\n\nAIの文章は自信たっぷりでそれらしく見えるため、経験が浅いうちは「AIが書いたなら合っているだろう」と公式ドキュメントを確認せずに使いがちだという。対策の一つとして、AIに「このメソッドはどのバージョンから使えますか？」と聞き返す方法が挙げられている。\n\n## 座標の羅列のアイコン\n\n書き手自身の失敗は、画面にアイコンを出す処理をAIに書かせた場面で起きた。アイコンは画像やアイコン用の部品ではなく、細かい座標の数字の羅列で描かれていた。表示は問題なくできていたため、そのまま提出したという。\n\n## レビューで答えられず\n\nコードレビューで「これ何？」と聞かれたが、説明できたのは基本的な機能の部分だけで、座標の箇所には何も答えられなかった。上司は「アイコンの色を変えられるように、AIがSVGにしたのかな」と推測し、書き手はその推測に沿って修正した。\n\n原因について書き手は、見た目どおりに動いたことで安心し、「AIがなぜこの書き方を選んだのか」を確かめなかった点を挙げている。動くかどうかだけを見て、中身を理解しないまま出してしまったというわけだ。対策としては、見慣れない書き方に出会ったら「なぜこの書き方にしたの？ ほかの方法は？」と問いかけることが示されている。",
+      "bodyEn": "## Claudeを使う1年目の視点\n\nThis article comes from a first-year engineer who entered the field with no prior experience and uses Claude in everyday development. It matters because the author describes concrete mistakes that people new to AI-assisted coding can make, and pairs them with countermeasures. The goal, as stated, is to help others avoid falling into the same holes.\n\nThe author says a supervisor who favored AI adoption encouraged the trial, explaining that AI turns the \"what if\" ideas in one's head into actual code. The author's first impression was that their own job might disappear. The piece presents one failure the author actually committed and two that beginners tend to make.\n\n## 存在しないメソッドと古い書き方\n\nThe first pitfall is that AI-written code can include methods that do not exist in the library, or syntax that only works in older versions. According to the author, this can leave you struggling for a long time because the cause of the error is unclear.\n\nThe author notes that AI prose sounds confident and plausible. Early in a career, it is easy to assume that something the AI wrote must be correct and to use it without checking the official documentation. One countermeasure given is to ask the AI in return, for example, \"From which version is this method available?\"\n\n## 座標の数字で描かれたアイコン\n\nThe second story is the author's own mistake. They asked the AI to write code that shows an icon on screen. The icon was drawn not with an image or an icon component but as a long run of fine coordinate numbers. Because it displayed correctly, the author submitted it as is.\n\nIn a code review where authors explain their own code, a reviewer asked what that part was. The author could explain only the basic functionality and had no answer about the coordinates. The supervisor guessed that the AI may have used SVG so the icon's color could be changed, and the author fixed the code along those lines. The author recalls being impressed that the supervisor could infer this.\n\n## 動くだけで安心した原因\n\nThe author traces the problem to relief that it worked as it looked. They did not check why the AI chose that approach, and they submitted code without understanding its contents, looking only at whether it ran. The suggested habit begins with asking the AI, when you see an unfamiliar way of writing something, why it was written that way and what other methods exist.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "アイコンが座標の数字だらけだったって、どういうことなの？ ちゃんと表示はされていたんだよね？",
+          "en": "The icon was just a pile of coordinate numbers? But it displayed fine, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうなんです。画像や部品ではなく数字の羅列で描かれていて、表示できたのでそのまま提出。レビューで「これ何？」と聞かれて答えられませんでした。",
+          "en": "Right. It was drawn from raw numbers, not an image or icon component, and it displayed, so it got submitted. In review, the author couldn't answer when asked what it was."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、AIを使い始めたばかりの人が、動いても中身を確かめる習慣をつけるための話なのかな？",
+          "en": "So is this for people new to AI, to build a habit of checking the code even when it works?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めます。存在しないメソッドや古い書き方の例もあって、公式ドキュメントでの確認とコード理解を習慣にする助けになる内容です。",
+          "en": "That's how it reads. With examples like nonexistent methods and outdated syntax, it helps newcomers build habits of checking official docs and understanding the code."
+        },
+        {
+          "s": "a",
+          "ja": "動いたから安心、じゃなくて、なぜその書き方なのかを自分で確かめるんだね。",
+          "en": "So it's not \"it works, so I'm done,\" but checking why the code was written that way."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、上司の「SVGにしたのかな」も推測でした。だから見慣れない書き方は、AIに理由や別の方法を聞いて確かめる、という流れですね。",
+          "en": "Yes. But the boss's \"maybe SVG?\" was also a guess. So for unfamiliar code, you ask the AI why it chose that approach and what the alternatives are."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T15:53:28.854Z"
     }
   }
 }

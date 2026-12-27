@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T20:00:59.222Z",
-  "count": 381,
+  "generatedAt": "2026-12-27T22:30:52.855Z",
+  "count": 384,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -8134,44 +8134,6 @@
         }
       ]
     },
-    "92248fb31d2fb5b9": {
-      "bodyJa": "Google Workspace のリモート MCP サーバーが承認を求めてきたとき、手元の agent が新しい形式に対応していないと確認が通らないことがあります。この問題に対し、ローカルの stdio リレーで承認要求を従来の確認ダイアログへ橋渡しする方法が紹介されています。\n\n## GA とアクセス経路\n\n2026 年 11 月 24 日、Google Workspace のリモート MCP サーバーが GA になりました。Gmail、Drive、Docs、Sheets、Calendar などが、製品ごとに https://&lt;product&gt;mcp.googleapis.com/mcp/v1 の形で提供されています。\n\nまた 2027 年 2 月 1 日以降、AI エージェントは REST API を直接呼ぶのではなく、この MCP サーバーか Workspace CLI を経由することが求められます。\n\n## 承認の新形式\n\n問題になるのが承認です。Google 側は一部のツール呼び出しをすぐには実行せず、結果として input_required を返します。これは「ユーザーに確認を取ってから再送してほしい」という要求です。\n\nこの形式は MCP 2026-07-28 のステートレスな方式（Multi Round-Trip Requests）にあたります。従来のように、サーバーからクライアントへ elicitation/create を送る方式とは別物です。\n\n手元の agent は、従来の elicitation/create による確認ダイアログには対応していても、input_required 形式をまだ扱えない場合があります。\n\n## stdio リレーの役割\n\n記事が示すのは、Google の MCP サーバーと agent の間にローカルの stdio リレーを挟む構成です。リレーは上流から返る input_required を下流の elicitation/create に変換して中継します。agent から見れば従来どおりの確認ダイアログが出るため、新方式に未対応の agent でも承認つきのツールを使えるようになります。\n\nあわせて、このリレーを実装する際の 60 秒タイムアウトに関する落とし穴も取り上げられています。\n\n## 検証環境と spike\n\n検証は Claude Code（2.1.332）と @modelcontextprotocol/sdk 1.32.2 で行われました。\n\n記事中のコードは検証用の spike で、本番利用を想定したエラー処理やトークン管理は含まれていません。実運用に取り入れる場合は、その部分を別途用意する必要があります。",
-      "bodyEn": "Google Workspace's remote MCP servers reached general availability, and they now ask for user approval in a format some agents cannot yet handle. This explainer covers an article that bridges that gap with a small local relay, so an agent that lacks the new flow can still show its usual confirmation dialog.\n\n## Remote MCP Servers Reach GA\n\nAccording to the article, Google Workspace's remote MCP servers became generally available on November 24, 2026. Gmail, Drive, Docs, Sheets, Calendar and others are each served at their own endpoint, in the form https://<product>mcp.googleapis.com/mcp/v1. The article also states that from February 1, 2027, AI agents are expected to go through either this MCP server or the Workspace CLI, rather than calling the REST API directly.\n\n## The input_required Approval Problem\n\nThe sticking point is approval. For some tool calls, Google does not execute the request immediately. It returns input_required, asking the client to confirm with the user and then resend the request.\n\nThe article explains that this belongs to the stateless format of MCP 2026-07-28, called Multi Round-Trip Requests. It differs from the older method, in which the server sends elicitation/create to the client. Many agents already support elicitation/create, which drives a confirmation dialog, but may not yet handle input_required.\n\n## A Local stdio Relay\n\nThe approach is to place a local stdio relay between Google's MCP server and the agent. The relay takes the upstream input_required response and converts it into a downstream elicitation/create request, which the agent can show as its normal confirmation dialog. The summary says this makes the approach usable even with agents that do not support the new flow. The article also covers a 60-second timeout pitfall, which its title highlights.\n\n## Spike Code, Not Production\n\nThe author verified the approach with Claude Code 2.1.332 and @modelcontextprotocol/sdk 1.32.2. The article stresses that the code is a verification spike. It does not include production-grade error handling or token management, so it should be read as a demonstration of the relay idea rather than a finished implementation.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Googleのサービスをエージェントに触らせるとき、普段の使い方で何が変わるの？",
-          "en": "When I let an agent touch Google services, what actually changes in everyday use?"
-        },
-        {
-          "s": "b",
-          "ja": "一部の操作で、Google側がすぐ実行せず input_required を返して「ユーザーに確認して再送して」と求めてきます。この記事は、その承認を手元の確認ダイアログにつなぐ方法です。",
-          "en": "For some actions, Google won't just run them. It returns input_required, asking for user confirmation first. This article shows how to connect that to your agent's usual confirmation dialog."
-        },
-        {
-          "s": "a",
-          "ja": "前は、そういう確認ってできなかったの？",
-          "en": "So before, confirmations like that weren't possible?"
-        },
-        {
-          "s": "b",
-          "ja": "従来は、サーバーからelicitation/createを送る方式でした。今回のinput_requiredは別の形式で、手元のagentが未対応のことがあります。以前のGoogle側の挙動までは、この記事では分かりません。",
-          "en": "Before, the server sent elicitation/create. input_required is a different format, and some agents can't handle it yet. How Google behaved earlier isn't covered in this article."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、間にリレーを挟んで新しい形を古いダイアログに翻訳するのが一番の収穫だね。",
-          "en": "So the big takeaway is a relay in the middle that translates the new format into the old dialog?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、コードは検証用で、エラー処理やトークン管理は本番向けではありません。タイトルにある60秒タイムアウトの落とし穴も、注目したい点です。",
-          "en": "Right. But the code is just a spike, without production-grade error handling or token management. The 60-second timeout pitfall in the title is also worth a close look."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-27T19:22:35.234Z"
-    },
     "e8e2c91188516b96": {
       "bodyJa": "AIコーディングエディタ「Cursor」が、複数のAI会話を並行して扱いやすくする「サイドチャット」と、過去のやり取りを探し出す「会話検索」機能を追加した。長時間の開発でチャット履歴が積み重なりがちな環境において、文脈を見失わずに作業を続けるための地味だが実用的な改善と位置づけられる。\n\nサイドチャットは、メインの編集画面や既存のチャットとは別に、副次的な対話パネルを開ける仕組みと見られる。たとえば、あるファイルの実装をAIと進めながら、別の疑問点やエラー調査を独立したスレッドで並行して尋ねる、といった使い方が想定される。従来は一つの会話に質問を混在させると文脈が絡み合い、AIの応答精度や見通しに影響しやすかった。会話を目的ごとに分離できれば、それぞれのスレッドが持つコンテキストを保ちやすくなり、後から特定のトピックだけを追いやすくなる利点がある。\n\n会話検索は、蓄積された過去のチャットをキーワードなどで横断的に探せる機能とされる。エディタ上でのAIとの対話は、コード生成の指示や設計判断の経緯、エラーの解決手順といった有用な情報を含むことが多い。しかし件数が増えると「以前どう解決したか」を思い出せなくなりがちで、検索によって過去の知見を再利用しやすくする狙いがあると考えられる。\n\nこうした会話管理やUIの改善は、Cursor固有の動きにとどまらない。GitHub Copilotをはじめとする競合や、ChatGPT、Claudeといったチャット型AIツールでも、会話の分岐・整理・検索といった機能は継続的に強化されてきた。対話が開発ワークフローの中心に組み込まれるほど、生成の質そのものだけでなく、履歴をいかに整理し再活用できるかという「情報管理」の側面が重要度を増している。今回の追加も、その流れに沿ったものといえる。\n\nCursorは頻繁なアップデートを重ねているエディタであり、機能の挙動や名称は今後変更される可能性がある。実際の使い勝手や検索の対象範囲などは、公式のchangelogやエディタ内の説明で確認することが推奨される。並行作業が多いユーザーほど、会話の分離と検索によって作業効率が高まる余地があると見られる。",
       "bodyEn": "Cursor has added two features aimed at making its AI assistant easier to work with over long sessions: side chats, which let developers open a secondary conversation alongside the main one, and conversation search, which allows users to locate past exchanges across their history. For anyone who relies on the editor's AI throughout the day, these changes address a practical pain point, namely that a single linear chat thread becomes hard to manage once it accumulates many unrelated questions, code edits, and debugging attempts.\n\nCursor is an AI-first code editor built as a fork of Visual Studio Code, and its chat interface is one of the primary ways users interact with large language models to write, refactor, and explain code. Until now, the workflow generally centered on one active conversation tied to the current context. That model works well for a focused task, but it can force awkward tradeoffs when a developer wants to ask a quick, tangential question without disrupting an ongoing session, or when they need to compare two approaches side by side. The side chat feature appears designed to reduce that friction by letting a second thread run in parallel, so a short lookup or an isolated experiment does not pollute the main thread's context.\n\nKeeping conversations separate has a technical dimension beyond mere tidiness. Language models operate within a finite context window, and every message, file reference, and prior response consumes part of that budget. When a single thread grows too long or mixes several distinct problems, the relevant signal can be diluted, which may degrade the quality of the model's answers. Splitting work into distinct chats is a reasonable way to keep each conversation's context tighter and more on-topic, which is likely part of the motivation behind offering side chats rather than expecting users to cram everything into one thread.\n\nConversation search complements this by tackling the opposite problem: retrieval. As users accumulate dozens or hundreds of past chats, remembering where a particular fix, snippet, or explanation lived becomes difficult. A search feature that spans conversation history lets developers treat their accumulated AI interactions as a reference resource rather than an ephemeral log. This mirrors a broader trend across AI chat products. ChatGPT, Claude, and similar assistants have all moved toward persistent history and search, reflecting a growing recognition that conversations with an AI often contain reusable knowledge worth preserving and finding again.\n\nThe additions also fit Cursor's ongoing effort to make its interface feel less like a single chatbot bolted onto an editor and more like a workspace for managing AI-assisted development. Features such as multiple tabs, background agents, and inline edits have gradually pushed the product in that direction. Side chats extend the metaphor of parallel work that developers already know from editor tabs and terminal panes, applying it to AI conversations. Whether the implementation supports fully independent context per side chat, or whether the panels share some state with the main session, will matter to power users, though the changelog framing emphasizes parallel management and easier reference rather than detailing the underlying context handling.\n\nFor context, these capabilities land in a competitive market. GitHub Copilot, Windsurf, and other AI coding tools are iterating rapidly on how developers organize and revisit their interactions with models, and conversation management has become a meaningful axis of differentiation alongside raw model quality. Improvements to how history is stored and searched are, in that sense, as much about workflow ergonomics as about the AI itself.\n\nPractically, users who adopt these features may want to consider how they organize work. Using a side chat for exploratory or throwaway questions can help preserve a clean primary thread, while search becomes more valuable the more deliberately conversations are kept distinct and coherent. As with most changelog entries, the real test will be how the features behave under sustained daily use, including how well search surfaces relevant results and how side chats interact with Cursor's context and indexing systems. The update is available in current builds, and its long-term impact will depend on how tightly these tools integrate with the rest of the editor's AI workflow.",
@@ -8437,44 +8399,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-27T23:41:01.175Z"
-    },
-    "3afd307d15f302ce": {
-      "bodyJa": "Ollama v0.40.19 がリリースされました。今回の変更として示されているのは inkling2 に関するもので、短い履歴の高速化、ドラフト提案、会話スナップショットの三点です。\n\n## inkling2 の変更点\n\nリリースに記載されているのは、プルリクエスト #19881 一件です。タイトルは「inkling2: faster short histories, draft proposals and conv snapshots」で、投稿者は @dhiltgen です。公開日時は 2026年11月27日 21:04(UTC)とされています。\n\n変更の対象は inkling2 であり、一つのプルリクエストに三つの項目がまとめて含まれています。\n\n## 三つの項目\n\n一つ目は「faster short histories」です。名称からは、履歴が短い場合の処理を速くする改良と読み取れます。\n\n二つ目は「draft proposals」で、日本語では「ドラフト提案」にあたります。\n\n三つ目は「conv snapshots」で、会話のスナップショットを指す項目です。\n\nいずれも inkling2 に対する改良として並べられています。\n\n## 変更履歴の範囲\n\nリリースページには「Full Changelog」として v0.40.18...v0.40.19-rc0 の比較が示されています。v0.40.18 からの差分として、上記のプルリクエストが載っている形です。\n\nまた、このコミットは GitHub.com 上で作成され、GitHub の検証済み署名が付いていると表示されています。\n\n## 利用者にとっての意味\n\nローカルで LLM を動かす利用者にとっては、応答性の向上につながる更新だとされています。特に短い履歴での処理が速くなる点が、この更新の中心的な内容です。",
-      "bodyEn": "Ollama v0.40.19 has been published, and its listed change centers on inkling2. The release is relevant to people running language models locally, since the change is described as targeting responsiveness.\n\n## inkling2: faster short histories\n\nThe release entry describes a single change, titled \"inkling2: faster short histories, draft proposals and conv snapshots.\" It is credited to @dhiltgen and tracked as pull request #19881. The first item in that title is faster handling of short histories. Going by the wording, this applies to conversations whose history is still short, though the entry does not say how the speedup is achieved or how large it is.\n\n## Draft proposals and conv snapshots\n\nThe same change adds two further items: draft proposals and conversation snapshots. The title names them without elaboration. No mechanism, configuration option, or usage instructions are given for either one, so how they work internally or how a user would turn them on is not something the release entry establishes.\n\nThe accompanying summary says the combined effect is that local LLM users can expect snappier responses. That is a summary of intent rather than a measured result, and no benchmarks or timing figures accompany it.\n\n## Full Changelog: v0.40.18 to v0.40.19\n\nThe changelog link compares v0.40.18 with v0.40.19-rc0, so the comparison ends at a release-candidate tag rather than a final one. The entry was created on GitHub.com and signed with GitHub's verified signature. The release was published on November 27, 2026.\n\nBeyond the inkling2 work, the entry lists no other changes. It mentions no new models, platform support changes, pricing, or regional availability. Readers who want to know exactly what changed in the code can follow pull request #19881 and the full changelog comparison between the two versions.\n\nIn short, v0.40.19 is a focused update. It improves inkling2 in three named ways: faster short histories, draft proposals, and conversation snapshots. Further specifics are available only through the linked pull request.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-28T00:37:31.727Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "inkling2 の短い履歴が速くなるって、大きい変化なのかな？変更は一つのPRだけなんだね。",
-          "en": "Faster short histories in inkling2 — is that a big deal? It looks like it's just one PR."
-        },
-        {
-          "s": "b",
-          "ja": "この記事では速さの数値までは出ていないよ。ただ、短いやりとりの処理が軽くなって、ローカルで使う人の応答が良くなる方向の改良、という位置づけだね。",
-          "en": "The post doesn't give speed numbers. But it frames this as lighter handling of short exchanges, which should make responses feel snappier for people running models locally."
-        },
-        {
-          "s": "a",
-          "ja": "会話スナップショットって、なに？写真みたいなもの？",
-          "en": "What's a conversation snapshot? Like a photo of the chat?"
-        },
-        {
-          "s": "b",
-          "ja": "スナップショットは、ある時点の状態をそのまま保存したもの、くらいの意味だよ。何を保存するのかは、この記事だと詳しく書かれてないんだ。",
-          "en": "Roughly, a snapshot saves the state of something at one moment. What exactly gets saved here isn't spelled out in the post."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、短い質問を何度も投げる使い方なら、速さを感じやすいのかも？自分のPCで試してみたいな。",
-          "en": "So if I fire off lots of short questions, maybe I'd notice the speedup? I'd like to try it on my own PC."
-        },
-        {
-          "s": "b",
-          "ja": "そうかもね。ただ記事にあるのは inkling2 の改良までで、効果の大きさや対応環境は不明だよ。比較リンクも v0.40.19-rc0 表記だから、実際の挙動は確かめてね。",
-          "en": "Maybe! But the post only covers the inkling2 improvements, with no word on how big the effect is or what setups it supports. The changelog link also says v0.40.19-rc0, so check it yourself."
-        }
-      ]
     },
     "f4f9b282db67ac6e": {
       "bodyJa": "MCP Servers の v2.6.0 は、セキュリティ修正を中心としたリリースである。3つのサーバーで8件の脆弱性が修正され、v2.5.0 で未完了だった2件の修正も今回で完了したと説明されている。\n\n## 8件の脆弱性を修正\n\n今回の修正は3つのサーバーにまたがり、合計8件の脆弱性が対象となっている。v2.5.0 で対応が不完全のまま残っていた2件についても、この版で修正が完結したとされる。該当するパッケージを利用している場合は、早めの更新が求められる。\n\n## 更新対象と修正版\n\n更新が必要なのは次のパッケージである。mcp-server-git は 2026.11.18 までが影響を受け、修正版は 2026.11.27。@modelcontextprotocol/server-memory は 1.0.0 から 2.2.1 までが対象で、2.2.2 に更新する。mcp-server-fetch は 2026.10.10 から 2026.11.18 までが対象で、修正版は 2026.11.27 となる。\n\nWindows 環境では、@modelcontextprotocol/server-filesystem も更新の対象である。2.4.0 までが影響を受け、修正版は 2.4.1。この filesystem の項目は Windows で利用する場合に限った指定である。\n\n## Git LFS の挙動変更\n\nmcp-server-git 2026.11.27 では、Git LFS がリポジトリの設定で指定されたプログラムを実行しなくなった。Git LFS がインストールされている環境では、サーバーがユーザー自身の設定にある LFS フィルターを保持していたと説明されている。公式 Docker イメージは Git LFS をシステム全体にインストールしているため、この環境も対象に含まれる。",
@@ -14327,6 +14251,132 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T19:03:24.673Z"
+    },
+    "add8d5886653ee47": {
+      "bodyJa": "## 最大2倍になる上限\n\nClaudeが年末年始の期間限定で、利用上限を最大2倍に引き上げている。期間は2027年1月3日までで、有料プランの利用者が対象となる。\n\nClaudeには、短時間に集中して使うと一時的に止まる上限がある。長い文章を何本も生成させたり、大きな資料を続けて読み込ませたりすると「しばらく待ってください」と表示される、あの仕組みだ。今回はこの上限が広がるため、同じ使い方でも止まりにくくなる。ただし、料金が安くなるわけではない。\n\n## 対象と条件\n\n対象はProやMaxなどの有料プランの利用者だ。アプリやブラウザでふだんどおり使えばよく、特別な申し込みは要らない。無料プランは今回の2倍の対象外である。その代わり、無料プランの標準モデル自体が新しいものに切り替わっていると説明されている。\n\nなお「2倍」はあくまで「最大で」であり、プランや状況によって増え方は変わるとされる。期間を過ぎると通常の上限に戻る。\n\n## リセット券の期限\n\n既存の利用者には、上限のリセット1回分が配られている場合がある。上限に達して止まったとき、自分のタイミングで枠を戻せる券のようなものだ。\n\nこちらの期限は2026年12月25日16:59（日本時間）までと短い。通知や設定画面で見かけた人は、早めに確認しておきたい。対象かどうかは人によって異なるため、公式の案内もあわせて見るよう勧められている。\n\n## 増えた分の使い道\n\n上限が広がる期間は、ふだん重くて後回しにしていた作業に向いている。特に向くのは、何回もやり直しが効く作業だ。上限を気にせず試せるので、1回で決めずに2案・3案を出させて比べる使い方ができる。年末の作業が残っている人は、この期間にまとめて片付けるのも一つの手だろう。",
+      "bodyEn": "## Usage limits doubled until January 3\n\nClaude is temporarily raising its usage limits to up to double the usual amount over the year-end and New Year period. The promotion runs through January 3, 2027, and applies to paid plans, so it matters to anyone who regularly runs into the \"please wait\" message during heavy use.\n\nThe article explains that Claude has a cap that stops use temporarily when someone does a lot in a short time, such as generating several long texts or feeding in large documents back to back. During the campaign that cap rises by up to 2x, so the same usage pattern is less likely to hit a stop. The article stresses that prices do not go down, and that \"up to\" matters: the size of the increase varies by plan and circumstances. After January 3, limits return to normal.\n\n## Who qualifies and how to check\n\nEligible users are those on paid plans such as Pro and Max. Free-plan users are not covered by the doubling, although the article notes that the free plan's standard model has been switched to a newer one. No application is needed. Opening Claude in the app or browser and using it as usual is enough.\n\n## Limit reset ticket expires soon\n\nSeparately, some existing users may have been given a one-time \"limit reset.\" The article compares it to a ticket that lets you restore your allowance at a moment of your choosing after hitting the cap. Its deadline is much shorter: 16:59 Japan time on December 25, 2026. The article suggests checking notifications or the settings screen if you saw anything about it, and notes that eligibility differs by person, so the official guidance is worth consulting as well.\n\n## Using the extra capacity\n\nThe article recommends spending the larger allowance on work that is usually heavy and tends to be postponed. It highlights tasks that can be redone many times. Because the cap is less of a concern during this window, the author suggests asking for two or three alternatives and comparing them rather than trying to settle on one attempt. For anyone with year-end work still pending, the article recommends finishing it in bulk during this period.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "上限が「最大2倍」って、具体的には何が変わるの？",
+          "en": "What actually changes when the limit goes up to 2x?"
+        },
+        {
+          "s": "b",
+          "ja": "短時間に使いすぎると「しばらく待って」と止まる、その上限が広がるんだ。同じ使い方でも止まりにくくなるけど、料金は変わらないよ。",
+          "en": "That \"please wait\" cutoff you hit when you use it a lot in a short time gets higher. Same usage stops less often, but the price stays the same."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、重くて後回しにしてた作業を何回も試すのに向いてるってこと？",
+          "en": "So it's good for those heavy tasks I kept putting off, where I can try again and again?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。有料プランなら申し込み不要で、2案・3案出させて比べる使い方が勧められているよ。無料プランは今回は対象外なんだ。",
+          "en": "Right. Paid plans need no signup, and the article suggests asking for two or three options to compare. Free plans aren't included in this 2x boost."
+        },
+        {
+          "s": "a",
+          "ja": "2027年1月3日までに、有料プランでたっぷり試せばいいんだね。",
+          "en": "So on a paid plan, I should try plenty of things before January 3, 2027."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ「最大で」2倍だから増え方は人それぞれだよ。リセット券も12月25日16:59（日本時間）までなので、対象かは公式の案内で確認してね。",
+          "en": "Yes. But it's \"up to\" 2x, so the boost can vary. The reset ticket ends December 25 at 16:59 JST, so check the official notice to see if you have one."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T20:03:30.540Z"
+    },
+    "3f7c1ee1196f7852": {
+      "bodyJa": "## PostgreSQL 13.14の更新先\n\n脆弱性スキャナーが「該当あり」と報告した本番のPostgreSQL 13.14を、どの版に上げるべきか。この問いに答えるOSS「PatchCompass」が公開された。スキャナーは危険な箇所を示すが、更新先ごとに何が消えて何が残るかまでは示さない、という点を補うツールだと説明されている。\n\n例では更新先の候補が3つ挙げられており、そのうち1つが同じ13系の最新版である13.23だ。互換性の心配が最も少なく、マイナー更新なので作業も検証も軽く済むため、多くの現場ではまずこれが選ばれるとされる。\n\n## 40件が残り、59件は判定不能\n\nところが2026年12月20日時点のデータでは、13系の最新版に上げても40件の脆弱性が残る。13系はすでにサポートが終わっており、その後に見つかった脆弱性は修正されないためだ。\n\nさらに59件は「判定不能」とされる。サポート終了後に公開された脆弱性について、発行元が13系への影響を評価していないからで、「影響あり」とも「影響なし」とも言えない状態になる。このため、この例では同じ系列の最新版へ上げる選択は、作業をしても問題がほとんど解決しないものだと述べられている。\n\n## 調べて比べる作業を自動化\n\nスキャナーを回すとCVEの一覧が得られるが、大変なのはその先だという。答えはNVD、ベンダーの告知、OSのセキュリティ情報、サポート期限の一覧に散らばっている。製品が1つなら手作業でも調べられるが、10個あると調べるだけで1日が終わる、と説明されている。\n\nPatchCompassは、この「調べて比べる」作業を根拠を残したまま自動にするものだ。\n\n## 対象とライセンス\n\n対象はLinuxサーバーのミドルウェアで、nginx、PostgreSQL、Tomcatなどが例に挙がっている。セルフホスト型のダッシュボードとして提供され、ライセンスはApache License 2.0である。ソースコードはGitHubのリポジトリ(patchcompassmaintainer-bit/patchcompass)で公開されている。",
+      "bodyEn": "## 最新版に上げても残る脆弱性\n\nChoosing which version to upgrade to after a vulnerability scan is harder than it looks, and a new open-source tool called PatchCompass aims to answer that question. The author's example shows that a seemingly safe minor update can leave most of the problem in place.\n\nThe scenario is a production PostgreSQL server running 13.14, which a vulnerability scanner has flagged. Three upgrade targets are possible, and one is 13.23, the latest release in the same 13 series, which carries the least compatibility concern. The author expects many teams to pick that option first, since a minor update means lighter work and testing.\n\n## 40件が残り、59件は判定不能\n\nUsing data as of December 20, 2026, the author counts how many vulnerabilities remain after each upgrade. Upgrading to the latest 13 release still leaves 40. According to the article, the 13 series has reached end of support, so vulnerabilities found afterward are not fixed.\n\nA further 59 are classed as undetermined. For vulnerabilities published after support ended, the publisher has not assessed whether the 13 series is affected, so they can be described neither as affected nor as unaffected. The author concludes that in this example, moving to the latest version of the same series is a choice that takes effort yet resolves little.\n\n## 「どの版に上げるか」に答える\n\nThe author's point is that scanners report what is dangerous but do not say which version removes what and what stays. PatchCompass is built to fill that gap, and the source code is published on GitHub.\n\nThe article describes the manual burden. Once a scan produces a list of CVEs, the answers are scattered across NVD, vendor announcements, operating system security information, and support-end-date listings. One product can be researched by hand, but with ten, the research alone can take a day.\n\nPatchCompass automates this research and comparison while keeping the supporting evidence. It is a self-hosted dashboard aimed at Linux server middleware, with nginx, PostgreSQL, and Tomcat given as examples. It is released under the Apache License 2.0.\n\nIn summary, the tool shows, for each upgrade target, how many vulnerabilities are resolved and how many remain, so teams can compare options before committing to one.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T20:03:42.112Z"
+    },
+    "e07e668855a7e364": {
+      "bodyJa": "48GB VRAMのRTX A6000なら、70B級モデルを4bit量子化（約40GiB）にして全レイヤーをGPUに載せ、実用的な速度で動かせることがllama.cppの実測で示された。量子化の段階ごとにどこまで収まるかを確かめた検証である。\n\n## 70B Q4の実測速度\n\nLlama-3.3-70B-Instruct Q4_K_M では、生成が15.75 tok/s、4Kプロンプトの処理が574.56 tok/sだった。量子化を1段下げたQ3_K_Mでは、VRAM使用量が7.5GiB減り、生成速度は18.6%向上した。一方、プロンプト処理の速度はほとんど変わらなかったという。\n\n## 重みサイズと速度\n\n生成速度は重みサイズにほぼ反比例した。8Bが122.13 tok/s、32Bが32.66 tok/s、70B（Q4）が15.75 tok/s、72B（Q4）が13.84 tok/sである。\n\n実測のtok/sに重みサイズを掛けて求めた実効メモリ帯域は約610〜670GB/sで、公称768GB/sの8〜9割にあたる。\n\n## 72B Q4の境界線\n\n48GiBの境界に当たるのが Qwen2.5-72B Q4_K_M（44.2GiB）だ。4Kコンテキストなら完走するが、最大VRAM使用量は47,066MiBに達し、余裕は約2.0GiBしかない。\n\n## 計測条件\n\nGPUはNVIDIA RTX A6000（49140 MiB、300.00 W）、CPUはi7-13700KF、RAMは63.8GBで、OSはWindows 11 Pro。計測はWindowsネイティブで行われた。llama.cppはversion 1.2.0-dev（build 13642、commit b580dc116）を使用している。\n\nプロンプトは512と4096トークン、生成は128トークン、繰り返しは3回で、オプションは -ngl 99、-fa on、threads=8 とされている。",
+      "bodyEn": "## 48GB VRAMで70B級を動かす\n\nAn RTX A6000 with 48GB of VRAM can hold a 70B-class model at 4-bit quantization (about 40GiB) with every layer on the GPU and still run at a practical speed, according to the article. It matters for anyone who wants to host a model of this size on their own hardware and needs a realistic guide to what fits.\n\nThe headline result is Llama-3.3-70B-Instruct at Q4_K_M: 15.75 tok/s for generation and 574.56 tok/s for processing a 4K prompt.\n\n## 生成速度は重みサイズに反比例\n\nThe author reports that generation speed scaled almost inversely with weight size. The measured figures were 122.13 tok/s for 8B, 32.66 tok/s for 32B, 15.75 tok/s for 70B (Q4) and 13.84 tok/s for 72B (Q4).\n\nMultiplying measured tok/s by weight size gives an effective memory bandwidth of roughly 610 to 670GB/s. That is 80 to 90 percent of the card's nominal 768GB/s.\n\n## 48GiBの境界\n\nThe limit of the 48GiB budget is Qwen2.5-72B Q4_K_M, which is 44.2GiB. With a 4K context it runs to completion, but peak VRAM use was 47,066MiB, leaving only about 2.0GiB of headroom.\n\nDropping one quantization step to Q3_K_M frees 7.5GiB of VRAM and raises generation speed by 18.6 percent. Prompt processing speed hardly changes.\n\n## 計測条件\n\nThe test machine used an NVIDIA RTX A6000 (reported with a 300.00 W power figure and 49,140MiB of memory), a 13th Gen Intel Core i7-13700KF and 63.8GB of RAM. The software was llama.cpp version 1.2.0-dev (build 13642, commit b580dc116).\n\nSettings were prompts of 512 and 4,096 tokens, 128 generated tokens, three repetitions, -ngl 99, flash attention on (-fa on) and 8 threads. Measurements were taken on Windows 11 Pro running natively.\n\nThe tested models were 8B, 32B, 70B Q4_K_M, 70B Q3_K_M and Qwen2.5-72B Q4_K_M. Together the numbers give a rough guide to speed and VRAM margin for planning a local 70B-class setup on this card.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "70BモデルのQ4_K_Mで生成15.75 tok/sって出てるけど、これって大きいことなの？",
+          "en": "Llama-3.3-70B Q4_K_M hits 15.75 tok/s here. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、約40GiBの70B級を全レイヤーGPUに載せて実用的な速度で動かせた、というのがポイントだよ。48GB VRAMの1枚で収まったのが大きいね。",
+          "en": "The article's point is that a roughly 40GiB 70B-class model fit fully on the GPU and ran at a practical speed. Doing that on one 48GB card is the big part."
+        },
+        {
+          "s": "a",
+          "ja": "「実効メモリ帯域」って言葉が出てきたけど、これはどういう意味？",
+          "en": "There's a term, \"effective memory bandwidth.\" What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "生成のとき、モデルの重みをメモリから読み出す速さのことだよ。この記事では実測tok/sに重みサイズを掛けて、約610〜670GB/sと求めているよ。",
+          "en": "It's roughly how fast the model's weights get read from memory during generation. Here they multiplied measured tok/s by weight size and got about 610 to 670GB/s."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分で70Bを動かすなら、Qwen2.5-72Bも試してみたいな。ちゃんと動くかな？",
+          "en": "If I ran a 70B model myself, I'd like to try Qwen2.5-72B too. Would it actually run?"
+        },
+        {
+          "s": "b",
+          "ja": "4Kコンテキストなら完走したよ。ただ最大VRAM使用は47,066MiBで、余裕は約2.0GiBだけ。Q3_K_Mに下げると7.5GiB減って生成は+18.6%だったよ。",
+          "en": "At 4K context it finished, but peak VRAM was 47,066MiB, leaving only about 2.0GiB. Dropping to Q3_K_M freed 7.5GiB and sped up generation by 18.6%."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T20:03:54.847Z"
+    },
+    "39409ce3bd400d74": {
+      "bodyJa": "ポートフォリオサイトにファーストビュー（FV）がなく寂しい見た目だったため、FigmaとClaudeで制作した記録です。ページごとに見た目がばらつかないよう、先に共通の決まりを作った点が特徴です。\n\n## FigmaをClaudeから操作\n\nFVとは、Webページを開いたときにスクロールせずに見える範囲のことです。ClaudeからFigmaを操作するために、Figmaが公式に提供しているMCPサーバーが使われました。AIのツールからFigmaのファイルへ直接デザインを作成したり、変更したりできる仕組みと説明されています。\n\n## FV専用の小さな決まり\n\n色や部品とその使い方のルールをひとまとめにしたものはデザインシステムと呼ばれます。今回作られたのは、FVだけを対象にした小さな決まりです。\n\n内容は三つです。主役はページの名前で、添える一文は小さく薄い文字にします。図案の数は、スマートフォンで3つずつ並ぶように3つか6つにします。色は、サイトで使っている紺・白・紫と、一文の灰色だけに絞ります。\n\n## 素材集を使わない図案\n\n素材集は使われていません。著作権については、文化庁の資料で、ありふれた表現が共通しているだけでは類似性があるとは判断されない、と説明されています。これを踏まえ、広く使われている記号を単純な形で描く方針が取られました。\n\n実装は画像ファイルではなく、SVGの図形とHTMLの文字です。図案が表示されない場合でも、ページの名前、一文、線は残ります。\n\n## 6ページと役割分担\n\nFVは6つのページに追加されました。方針と、どの案にするかは筆者が決め、それ以外の作業はほぼClaudeが行ったとされています。筆者の担当は、主に色やフォントの選択と、出来上がったものの検品、そして直す箇所を伝えることでした。\n\n以前ロゴやスライドを手作業で作っていた頃と比べ、Figmaは想像以上に進化していた、と筆者は振り返っています。",
+      "bodyEn": "## FVがなかったサイトに追加\n\nThe author's portfolio site had no first view (FV), which left it looking bare, so they built one in Figma. FV is short for \"first view\": the part of a web page visible without scrolling. The article reports the steps and what the author handled themselves. It matters as a record of how design work was divided between a person and an AI tool.\n\nTo operate Figma from Claude, the author used the MCP server that Figma officially provides. The article describes it as a mechanism that lets AI tools create and modify designs directly in Figma files. In the end, FVs were added to six pages. Claude did most of the work. The author decided the overall direction and chose which option to adopt, then checked the results and said which parts to fix.\n\n## 共通の決まりを先に作る\n\nTo keep pages from looking inconsistent, a set of shared rules was made first. The article notes that a collection of colors, components and rules for using them is called a design system, but what was built here is a small set of rules covering only the FV.\n\nThe rules are specific. The page name is the main element, and a supporting sentence is set in small, light text. The number of icon motifs is three or six, so they line up three per row on a smartphone. Colors are limited to the site's navy, white and purple, plus gray for the sentence.\n\n## 素材集を使わない方針\n\nNo stock asset collections were used. The author cites a Agency for Cultural Affairs document, \"AIと著作権Ⅱ\", which explains that merely sharing common, ordinary expressions is not judged to create similarity. Based on that, the author chose to draw widely used symbols in simple shapes.\n\n## SVGとHTMLでの実装\n\nThe FV is implemented not as an image file but as SVG shapes with HTML text. According to the article, if the motifs fail to display, the page name, the sentence and the line still remain.\n\nLooking back, the author says Figma had evolved more than expected compared with the days of making logos and slides by hand. Their own contribution was mainly choosing colors and fonts and inspecting the output.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ファーストビューを作るとき、普段の作業は何が変わるの？Claudeにまかせられるのかな。",
+          "en": "When you make a first view, what changes in the day-to-day work? Can Claude just handle it?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Figma公式のMCPサーバー経由で、ClaudeがFigmaのファイルに直接デザインを作っています。方針と最終案は本人が決め、残りはほぼClaudeです。",
+          "en": "In this piece, Claude builds designs straight into a Figma file through Figma's official MCP server. The author chose the direction and final option; Claude did nearly everything else."
+        },
+        {
+          "s": "a",
+          "ja": "前は手で作るしかなかったの？Figmaも変わったのかな。",
+          "en": "Before this, was doing it by hand the only way? Has Figma itself changed too?"
+        },
+        {
+          "s": "b",
+          "ja": "筆者は、ロゴやスライドを手作業で作っていた頃より、Figmaは想像以上に進化していたと書いています。AI単体での前後比較は、記事からは分かりません。",
+          "en": "The author says Figma had evolved more than expected compared with making logos and slides by hand. A before-and-after for AI alone isn't something the article tells us."
+        },
+        {
+          "s": "a",
+          "ja": "先に「色は紺・白・紫、図案は3つか6つ」と決めたから、AIに任せやすかったのかな。",
+          "en": "Maybe setting rules first, like navy, white, purple, and icons in threes or sixes, made it easier to hand off to AI?"
+        },
+        {
+          "s": "b",
+          "ja": "そうかもね。6ページにFVを追加できたとあるので、先に決めた規則と、直す箇所の伝え方が分担のポイントになりそうです。",
+          "en": "Could be. Since FVs landed on six pages, the upfront rules and how the author pointed out fixes look like the key to splitting the work."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T20:25:12.349Z"
+    },
+    "7b013a00c78721c2": {
+      "bodyJa": "## 繰り返し変換で起きること\n\nAIに説明を平易にさせ、長ければ短く、堅苦しければ親しみやすい口調に直させる。この変換を重ねたとき、最初に与えた情報はどれくらい残るのか。小規模な比較実験で観察されたのは、情報が少しずつ失われる現象だけではなかった。AIが自分で付け足した内容が、変換のたびに、より確かな事実であるかのように表現されていったという。\n\n## 「謎の呪文」とは\n\n実験のきっかけは、人間が持ち込んだ次のプロンプトである。「ASD-STE100の基本原則を参考に、上記の内容を日本語で改めて説明してください」という指示に続き、AIが長期的に記憶しているユーザーの知識の蓄積や理解力を踏まえ、正確性を犠牲にせず、最小限の認知コストで問題を理解できるようにするよう求めている。本記事では、これを人間が呼んでいたとおり「謎の呪文」と呼ぶ。\n\nASD-STE100（Simplified Technical English）は、技術文書を明確で理解しやすい英語で記述するための国際規格である。航空機の整備文書などを背景に発展し、語彙や文章の構造を制御することで、読み手の誤解を減らすことを目指している。ただし今回のプロンプトは規格そのものではない。日本語による説明、ユーザーの長期記憶の活用、個人の理解力に合わせた比喩、インタラクティブな図解など、生成AI向けの指示が加えられている。\n\n## 個人に合わせる指示の意味\n\nこのプロンプトで興味深いのは、難しい言葉を簡単な言葉に置き換えるだけでなく、ユーザーがすでに持っている知識を利用するよう指示している点である。ここから実験は二つの問いを立てている。AIがユーザーの職歴や知識、興味を把握している場合、説明は理解しやすくなるだけなのか。それとも、ユーザーが理解しやすい世界観に合わせて、情報そのものまで変形されるのか。\n\n## 付け足しが事実らしくなる\n\n観察された中心的な現象は、AIが自分で追加した情報が、変換を繰り返すうちに、より確かな事実であるかのように言い切られていくことである。最初の情報が薄れるだけであれば、欠落として気づける場合もある。しかし、追加された内容が断定的な表現に変わっていくと、元の情報にあったものと見分けにくくなる。\n\n生成AIで文章を平易にしたり、短くしたり、口調を変えたりする人にとって、この結果は誤情報の混入に注意を向けるきっかけになるとされる。なお、実験は小規模な比較にとどまる。",
+      "bodyEn": "## 長ければ短く、堅ければ親しみやすく\n\nThis article reports a small comparison experiment on what happens to information when an AI explanation is rewritten again and again. It matters because people routinely ask AI to shorten text or soften its tone, and the author asks how much of the original content survives that process.\n\nThe questions are twofold. First, after repeated conversions such as shortening a long text or turning a stiff tone into a friendly one, how much of the first information is preserved? Second, if the AI knows a user's work history, knowledge, and interests, does the explanation only become easier to follow, or is the information itself reshaped to fit a worldview the user finds easy to grasp?\n\n## ASD-STE100 and the \"謎の呪文\"\n\nThe experiment started from a prompt a human brought in, which draws on the basic principles of ASD-STE100. According to the article, ASD-STE100 (Simplified Technical English) is an international standard for writing technical documents in clear, understandable English. It developed against a background that includes aircraft maintenance documentation, and it aims to reduce reader misunderstanding by controlling vocabulary and sentence structure.\n\nThe article stresses that the prompt is not ASD-STE100 itself. It adds instructions aimed at generative AI: explanation in Japanese, use of the user's long-term memory, analogies suited to the individual's understanding, and interactive diagrams. The author calls it the \"謎の呪文\" (mysterious spell), as the human did. The prompt asks the AI to use what it remembers about the user, their accumulated knowledge, and their comprehension, so the user can truly understand the problem at minimal cognitive cost without sacrificing accuracy. The author finds it notable that it does not merely swap difficult words for simple ones but tells the AI to draw on knowledge the user already has.\n\n## 付け足された情報が事実になる\n\nThe article says the observations went beyond information gradually being lost. Content the AI had added on its own came to be expressed, over repeated conversions, as if it were more certain fact.\n\nIn other words, the risk described is not only fading detail but also the hardening of invented material. The summary frames this as a caution for anyone using generative AI to make text plainer: watch for inaccurate or invented content slipping in during simplification.\n\nThe article presents this as a small-scale comparison, so it should be read as an observation from a limited experiment.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T21:31:49.157Z"
     }
   }
 }

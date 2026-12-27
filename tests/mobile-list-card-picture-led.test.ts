@@ -1,19 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Picture-led phone card for the category, tag and archive lists (EntryCard),
-// the follow-up to the Home card of tests/mobile-card-picture-led.test.ts
-// (site-owner feedback on 2026-12-26: "the top page reads as all text; the
-// card summary may not be needed", then "review the other places too").
+// Phone list row for the category, tag, archive and arXiv lists (EntryCard),
+// the same row as the Home timeline (tests/mobile-card-picture-led.test.ts).
+// The file keeps the name of the layout it first guarded (the picture-led
+// card of 2026-12-26).
 //
-// Contract of the one-column phone EntryCard (`@media (max-width: 592px)` in
-// portal.css, the viewport where Home's card column reaches its 560px
-// container threshold):
-//   - the picture is a full-bleed 1.905:1 row and the title sits under it
-//     (16:9 until 2026-12-27; a 1200x630 og:image shows whole at 1.905:1, the
-//     reasons are in tests/mobile-card-picture-led.test.ts)
-//   - 2026-12-27 refinement: nothing is drawn over a picture, the plate has
-//     no drawn outline, and every length of the card is on the 4px scale
+// 2026-12-27, site-owner decision after the comparison shots: "F, the
+// horizontal list". Contract of the one-column phone EntryCard (`@media
+// (max-width: 592px)` in portal.css, the viewport where Home's card column
+// reaches its 560px container threshold):
+//   - one article = one row without a box, a 1px line under each row
+//   - row 1: the full title (16px / 24px) at the left, a 96x72 picture (4:3,
+//     12px radius) at the right; without a picture, or when it failed, a
+//     category tile of the same size
+//   - row 2: badges, time, source; row 3: tags and share (44px target)
+//   - 16px above the row content, 12px under it; every length on the 4px scale
 //   - the summary of a summarized card is not displayed; it stays in the
 //     markup (search index, article page and feeds read the data, not the card)
 //   - a pending card keeps its state badge
@@ -87,10 +89,17 @@ function contrast(foreground: string, background: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe("picture-led phone list card (EntryCard)", () => {
+const ROW_STATES = [
+  ".card.has-thumb",
+  ".card.has-thumb:hover",
+  ".card.has-thumb.important",
+  ".card.has-thumb.important:hover",
+];
+
+describe("phone list row (EntryCard)", () => {
   const blocks = phoneBlocks();
 
-  it("has one phone block, and it changes at the width where the Home card does", () => {
+  it("has one phone block, and it changes at the width where the Home row does", () => {
     expect(blocks).toHaveLength(1);
     // Home: `@container hd-days (max-width: 560px)`; the card column is the
     // viewport minus the 16px page padding on each side.
@@ -100,80 +109,130 @@ describe("picture-led phone list card (EntryCard)", () => {
 
   const phone = blocks[0]!;
 
-  it("gives the picture a full-bleed 1.905:1 row with the same height rule as the Home card", () => {
-    const plate = declarations(phone, ".card.has-thumb");
-    expect(plate).toMatch(/container-type:\s*inline-size/);
-    expect(plate).toMatch(/padding:\s*0/);
-    expect(plate).toMatch(/border:\s*0/);
+  it("draws a row, not a box: a 1px line under it, no plate, no shadow, no space between rows", () => {
+    for (const selector of ROW_STATES) {
+      const row = declarations(phone, selector);
+      expect(row, selector).toMatch(/padding:\s*16px 0 12px/);
+      expect(row, selector).toMatch(/border:\s*0;/);
+      expect(row, selector).toMatch(/border-bottom:\s*1px solid var\(--border\)/);
+      expect(row, selector).toMatch(/border-radius:\s*0\b/);
+      expect(row, selector).toMatch(/background:\s*none/);
+      expect(row, selector).toMatch(/box-shadow:\s*none/);
+      expect(row, selector).toMatch(/margin-bottom:\s*0\b/);
+    }
+    // The same row as the Home timeline.
+    const home = hybrid.match(/article\.card\.hd-card,\s*article\.card\.hd-card:hover\s*\{([^}]*)\}/)![1]!;
+    const row = declarations(phone, ".card.has-thumb");
+    for (const property of ["padding", "border-bottom", "border-radius", "margin-bottom", "background", "box-shadow"]) {
+      const value = (css: string): string => css.match(new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+)`))![1]!.trim();
+      expect(value(row), property).toBe(value(home));
+    }
+    // The importance side bar would hang in the page gutter of a row without a box.
+    expect(declarations(phone, ".card.has-thumb.important::before")).toMatch(/display:\s*none/);
+  });
+
+  it("keeps touching rows still while they are revealed and marks the row opened from search", () => {
+    // Rows have no margin between them: the 6px reveal slide would put a row
+    // over the next one. The base rule outranks `.card.has-thumb`, so the
+    // phone rule repeats its selector.
+    expect(portal).toMatch(/html\.motion-ready \[data-reveal\]\s*\{[^}]*transform:\s*translateY\(6px\)/);
+    for (const selector of [
+      "html.motion-ready .card.has-thumb[data-reveal]",
+      "html.motion-ready .card.has-thumb[data-reveal].is-visible",
+    ]) {
+      expect(declarations(phone, selector), selector).toMatch(/transform:\s*none/);
+    }
+    // `box-shadow: none` of the row must not remove the mark of the archive
+    // search target: its rule comes after the row rule, with a shadow.
+    const target = ".card.has-thumb[data-archive-search-anchor]:target";
+    const mark = declarations(phone, target);
+    expect(mark).toMatch(/box-shadow:\s*0 0 0 8px color-mix\(/);
+    expect(mark).toMatch(/background:\s*color-mix\(/);
+    expect(phone.indexOf(target)).toBeGreaterThan(phone.indexOf(".card.has-thumb.important:hover"));
+  });
+
+  it("puts the title at the left and a 96x72 picture at the right of the first row", () => {
+    const row = declarations(phone, ".card.has-thumb");
+    expect(row).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 96px/);
+    expect(row).toMatch(/(?:^|[;\s])gap:\s*8px 16px/);
+    expect(row).toMatch(/align-items:\s*start/);
+    // The body box is dropped from the layout, so the title sits beside the
+    // picture and the meta and footer rows run under both.
+    expect(declarations(phone, ".card.has-thumb .card-body")).toMatch(/display:\s*contents/);
+    expect(declarations(phone, ".card.has-thumb .title")).toMatch(/grid-area:\s*1 \/ 1/);
     const picture = declarations(phone, ".card.has-thumb .card-thumb");
+    expect(picture).toMatch(/grid-area:\s*1 \/ 2/);
     expect(picture).toMatch(/display:\s*grid/);
-    expect(picture).toMatch(/width:\s*100%/);
-    expect(picture).toMatch(/height:\s*clamp\(144px,\s*52\.5cqi,\s*300px\)/);
-    expect(hybrid).toMatch(/--hd-media-h:\s*clamp\(144px,\s*52\.5cqi,\s*300px\)/);
+    expect(picture).toMatch(/(?:^|[;\s])width:\s*96px/);
+    expect(picture).toMatch(/(?:^|[;\s])height:\s*72px/);
+    expect(picture).toMatch(/border-radius:\s*12px/);
+    expect(picture).toMatch(/border:\s*0;/);
     expect(declarations(phone, ".card.has-thumb .card-thumb img")).toMatch(/object-fit:\s*cover/);
-    // Nothing is drawn over a picture (2026-12-27: the 4px colour bar is
-    // gone and no gradient is added; a 44px fade ran over the author line
-    // inside Qiita pictures in the comparison shots).
+    for (const selector of [".card.has-thumb .meta", ".card.has-thumb .pending-summary-stack", ".card.has-thumb .card-footer"]) {
+      expect(declarations(phone, selector), selector).toMatch(/grid-column:\s*1 \/ -1/);
+    }
+    // The picture box of the Home row is the same size.
+    expect(hybrid).toMatch(/\.hd-card \.hd-media > \.hd-init\s*\{[^}]*width:\s*96px;[^}]*height:\s*72px;[^}]*border-radius:\s*12px/);
+    // Nothing is drawn over a picture.
+    expect(declarations(phone, ".card.has-thumb .card-thumb.has-image::before")).toMatch(/display:\s*none/);
     expect(phone).not.toMatch(/\.card-thumb\.has-image::after/);
     expect(phone).not.toMatch(/gradient\(/);
   });
 
-  it("keeps every length of the phone list card on the 4px scale, like the Home card", () => {
-    const lengths = [...phone.matchAll(/(?:^|[;{\s])(margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|gap|border-radius|inset-block|line-height)\s*:\s*([^;}]+)/g)]
+  it("keeps every length of the phone list row on the 4px scale, like the Home row", () => {
+    const lengths = [...phone.matchAll(/(?:^|[;{\s])(margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|gap|border-radius|inset-block|line-height|width|height)\s*:\s*([^;}]+)/g)]
       .flatMap((match) => (match[2]!.match(/-?[0-9.]+px/g) ?? []).map((value) => ({ property: match[1]!, px: Math.abs(parseFloat(value)) })))
       .filter(({ px }) => px !== 0);
     expect(lengths.length).toBeGreaterThan(8);
     expect(lengths.filter(({ px }) => px % 4 !== 0)).toEqual([
-      // Share target: 46px hit area around a 28px pill (see the share test
-      // below); the meta row's 6px row gap between wrapped badge lines.
-      { property: "gap", px: 6 },
+      // Share target: 46px hit area around a 28px pill (see the share test below).
       { property: "margin-block", px: 9 },
       { property: "inset-block", px: 9 },
     ]);
-    const plate = declarations(phone, ".card.has-thumb");
-    expect(plate).toMatch(/border-radius:\s*16px/);
-    expect(plate).toMatch(/margin-bottom:\s*24px/);
-    expect(plate).not.toMatch(/inset 0 0 0 1px/);
-    // The same plate as the Home card.
-    const home = hybrid.match(/article\.card\.hd-card,\s*article\.card\.hd-card:hover\s*\{([^}]*)\}/)![1]!;
-    for (const property of ["border-radius", "margin-bottom"]) {
-      const value = (css: string): string => css.match(new RegExp(`${property}:\\s*([^;]+)`))![1]!.trim();
-      expect(value(plate), property).toBe(value(home));
-    }
-    expect(declarations(phone, ".card.has-thumb .card-body")).toMatch(/padding:\s*16px 16px 16px/);
-    // 11px is the smallest lettering on the card (badges 9.5-9.8px, tags 10px before).
+    // 11px is the smallest lettering on the row (badges 9.5-9.8px, tags 10px before).
     expect(declarations(phone, ".card.has-thumb .badge")).toMatch(/font-size:\s*11px/);
     expect(declarations(phone, ".card.has-thumb .tag-chip")).toMatch(/font-size:\s*11px/);
   });
 
-  it("shows a category-colour line, not a decoration block, for a card without a picture", () => {
-    const line = declarations(phone, ".card.has-thumb .card-thumb.fallback");
-    expect(line).toMatch(/height:\s*4px/);
-    expect(line).toMatch(/background:\s*var\(--cat-color/);
-    expect(declarations(phone, ".card.has-thumb .card-thumb.fallback svg")).toMatch(/display:\s*none/);
-    // A picture that failed to load keeps the picture row: nothing in the
-    // phone block resizes or hides `.failed`.
-    expect(phone).not.toMatch(/\.failed/);
+  it("shows a category tile of the picture's size for a card without a picture or with a failed one", () => {
+    // The tile is the picture box itself (same 96x72, same tint as the Home
+    // tile) with the category initials from `data-initial`; the desktop cover
+    // drawing is not shown at this size.
+    expect(declarations(phone, ".card.has-thumb .card-thumb"))
+      .toMatch(/background:\s*color-mix\(in srgb, var\(--cat-color, #8a847e\) 17%, #1c1a17\)/);
+    for (const state of [".card.has-thumb .card-thumb.fallback", ".card.has-thumb .card-thumb.has-image.failed"]) {
+      expect(declarations(phone, `${state} svg`), state).toMatch(/display:\s*none/);
+      const initials = declarations(phone, `${state}::after`);
+      expect(initials, state).toMatch(/content:\s*attr\(data-initial\)/);
+      expect(initials, state).toMatch(/place-self:\s*center/);
+      expect(initials, state).toMatch(/font:\s*900 40px\/1 /);
+    }
+    // Nothing in the phone block resizes or hides the box of a failed picture.
+    expect(phone).not.toMatch(/\.failed\s*\{/);
+    expect(card).toContain("data-initial={catInitial}");
+    expect(card).toContain("const catInitial = catMeta?.initial ?? entry.category.slice(0, 2);");
+    // The failed picture itself is hidden by the base rule (unchanged).
+    expect(portal).toMatch(/\.card-thumb\.has-image\.failed img,[^{]*\{\s*display:\s*none/);
   });
 
-  it("puts the full title first under the picture on the opaque card surface", () => {
+  it("sets the full title at 16px / 24px on the page background", () => {
     const title = declarations(phone, ".card.has-thumb .title");
-    expect(title).toMatch(/order:\s*-1/);
     expect(title).toMatch(/font-size:\s*16px/);
-    // 1.5 (1.45 until 2026-12-27): a 24px line, on the 4px scale.
-    expect(title).toMatch(/line-height:\s*1\.5;/);
-    expect(declarations(phone, ".card.has-thumb")).toMatch(/background:\s*var\(--surface\)/);
-    // The phone title is not clamped (the <=720px rule, unchanged).
+    expect(title).toMatch(/font-weight:\s*700/);
+    expect(title).toMatch(/line-height:\s*24px/);
+    // The phone title is not clamped and wraps a long token (the <=720px rules, unchanged).
     expect(portal).toMatch(/\.card \.title a\s*\{[^}]*-webkit-line-clamp:\s*unset/);
+    expect(portal).toMatch(/\.card \.title\s*\{[^}]*overflow-wrap:\s*anywhere/);
     expect(phone).not.toMatch(/line-clamp/);
   });
 
-  it("keeps the title at AAA contrast on the card surface (colour tokens)", () => {
-    // `.card .title a` is var(--text); the phone plate is var(--surface).
+  it("keeps the title at AAA contrast on the page background (colour tokens)", () => {
+    // `.card .title a` is var(--text); the row has no plate, so it is on var(--bg).
     expect(portal).toMatch(/\.card \.title a\s*\{[^}]*color:\s*var\(--text\)/);
-    expect(contrast(rootToken("--text"), rootToken("--surface"))).toBeGreaterThanOrEqual(7);
-    expect(contrast(rootToken("--muted-2"), rootToken("--surface")), "meta row on the card surface")
+    expect(contrast(rootToken("--text"), rootToken("--bg"))).toBeGreaterThanOrEqual(7);
+    expect(contrast(rootToken("--muted-2"), rootToken("--bg")), "meta row on the page background")
       .toBeGreaterThanOrEqual(4.5);
+    expect(contrast(rootToken("--border"), rootToken("--bg")), "the rule under a row is visible").toBeGreaterThanOrEqual(1.5);
   });
 
   it("does not display the summary, the priority row, the excerpt or the repeated destination link", () => {
@@ -187,6 +246,7 @@ describe("picture-led phone list card (EntryCard)", () => {
       ".card.has-thumb .card-footer .url",
       ".card.has-thumb .card-insight",
       ".card.has-thumb .card-thumb.fallback svg",
+      ".card.has-thumb .card-thumb.has-image.failed svg",
       ".card.has-thumb .card-thumb.has-image::before",
       ".card.has-thumb .meta > .spacer",
       ".card.has-thumb .meta > span:not([class])",
@@ -229,6 +289,8 @@ describe("picture-led phone list card (EntryCard)", () => {
     expect(px(target, "min-inline-size")).toBeGreaterThanOrEqual(45);
     expect(px(target, "min-block-size") - inset * 2).toBe(28);
     expect(px(target, "margin-block")).toBe(-inset);
+    // The 9px overhang under the footer row stays inside the row's 12px bottom padding.
+    expect(inset).toBeLessThanOrEqual(12);
     // Outside the phone block the timeline share control is as it was.
     const base = portal.replace(phone, "")
       .match(/\.article-share\[data-share-variant="card"\]\s*\{([^}]*)\}/)![1]!;
@@ -245,5 +307,10 @@ describe("picture-led phone list card (EntryCard)", () => {
     expect(outside).not.toMatch(/\.summary-stack\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.card-insight\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.card \.url\s*\{[^}]*display:\s*none/);
+    expect(outside).not.toMatch(/\.card-body\s*\{[^}]*display:\s*contents/);
+    // The picture box gets its initials in the phone block only (the sidebar
+    // brand tile is the one other user of `data-initial`).
+    expect(outside).not.toMatch(/\.card-thumb[^{}]*::after/);
+    expect(outside.match(/attr\(data-initial\)/g) ?? []).toHaveLength(1);
   });
 });

@@ -28,6 +28,14 @@ import { expect, test } from "./hermetic-test.ts";
 // about 593px (299px card at 640px = 17.4 chars, 339px at 720px = 19.9), which
 // is outside the phone range and not changed here.
 //
+// Later on 2026-12-27 the site owner chose the list row "F" from the
+// comparison shots: still one article per row, with the title at the left of
+// a 96x72 picture. The picture and its 16px gap take 112px of the row, so the
+// title line is the list column minus 112px: 246px = 15.4 characters at 390px
+// and 176px = 11.0 at 320px (330px and 260px before). The 16-character floor
+// of the picture-led card is replaced by that exact width and an 11-character
+// floor; titles are still shown in full, on more lines.
+//
 // This file guards the decision on every list that uses the phone card: Home
 // and /page/N/ (HybridCard), category, tag, archive and arXiv (EntryCard). The
 // per-card rules are in mobile-list-card.spec.ts and mobile-card-balance.spec.ts;
@@ -36,8 +44,10 @@ import { expect, test } from "./hermetic-test.ts";
 // to measure here.
 
 const CARD = "main article.card.has-thumb, main article.card.hd-card";
-/** A title line holds at least this many full-width characters. */
-const MIN_TITLE_CHARS_PER_LINE = 16;
+/** A title line holds at least this many full-width characters (176px / 16px at 320px). */
+const MIN_TITLE_CHARS_PER_LINE = 11;
+/** The row's picture (96px) and the gap between it and the title (16px). */
+const PICTURE_AND_GAP = 96 + 16;
 /** Page gutter on each side of the list column at phone widths. */
 const PAGE_GUTTER = 16;
 
@@ -130,6 +140,9 @@ for (const viewport of [
         // The title is read at its phone size, on a line long enough to read,
         // and in full.
         expect(card.fontSize, `${label} title size`).toBe(16);
+        // The title has the whole row beside the picture, no less.
+        expect(Math.abs(card.titleLine - (column - PICTURE_AND_GAP)), `${label} title line is the row minus the picture`)
+          .toBeLessThanOrEqual(0.5);
         expect(card.titleLine / card.fontSize, `${label} characters per title line`)
           .toBeGreaterThanOrEqual(MIN_TITLE_CHARS_PER_LINE);
         expect(card.clippedPx, `${label} title is not clipped`).toBeLessThanOrEqual(1);

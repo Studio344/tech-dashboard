@@ -77,6 +77,9 @@ const catColor = catMeta?.color ?? "#8a847e";
 const catName = catMeta?.name ?? entry.category;
 const catShortLabel = catMeta?.shortLabel ?? catName;
 const catEmoji = catMeta?.emoji ?? "\u{1F4C4}";
+// Phone row (portal.css, <=592px): lettering of the category tile that stands
+// in for a missing or failed picture, the same initials as the Home row.
+const catInitial = catMeta?.initial ?? entry.category.slice(0, 2);
 const authority = sourceAuthority(entry.source, entry.sourceType);
 const authorityBadgeClass = ["badge", "authority", authority.kind].join(" ");
 const sourceUrl = canonicalSourceUrl(entry.url);
@@ -353,10 +356,11 @@ const hiddenTagCount = Math.max(0, entry.tags.length - visibleTags.length);
   {/*
     Decorative: the picture stands next to the title link and its alt repeats
     the title, so the thumb is hidden from assistive technology and the title
-    is announced once. On phones (portal.css, <=592px) this is the card's
-    full-width 16:9 picture row.
+    is announced once. On phones (portal.css, <=592px) this is the 96x72
+    picture at the right of the row; without a picture it is a category tile
+    that shows `data-initial`.
   */}
-  <div aria-hidden="true" class:list={["card-thumb", { fallback: !hasUsableImage, "has-image": hasUsableImage }]} style={`--cat-color:${catColor}${hasUsableImage ? `;--thumb-src:url("${img!.src.replace(/"/g, "%22")}")` : ""}`} data-image-source={thumbSource || undefined}>
+  <div aria-hidden="true" class:list={["card-thumb", { fallback: !hasUsableImage, "has-image": hasUsableImage }]} data-initial={catInitial} style={`--cat-color:${catColor}${hasUsableImage ? `;--thumb-src:url("${img!.src.replace(/"/g, "%22")}")` : ""}`} data-image-source={thumbSource || undefined}>
     {hasUsableImage && (
       <img
         src={img!.src}

@@ -9,6 +9,15 @@ import { describe, expect, it } from "vitest";
 // is 139px and 8.5 characters (median 5-6 lines, 92-97% cut). The one-column
 // card of that day held 20.6 and 16.3 characters at 16px and cut no title;
 // with the 16px text inset of 2026-12-27 (14px before) it holds 20.4 and 16.0.
+//
+// Later on 2026-12-27 the site owner chose the list row "F" from the
+// comparison shots: one article per row, the title at the left of a 96x72
+// picture. The lists are still one column of articles. The picture and its
+// 16px gap take 112px of the row, so a title line holds 15.4 characters at
+// 390px and 11.0 at 320px (20.4 and 16.0 before); the 16-character floor of
+// the picture-led card is replaced by these two numbers. No title is cut: it
+// wraps to more lines. Two columns stay well under the row at every phone
+// width (7.0 characters at 320px, 9.2 at 390px).
 // The rendered lists are checked in tests/e2e/mobile-list-one-column.spec.ts;
 // this file checks the stylesheets that decide the column count.
 
@@ -52,9 +61,11 @@ function px(css: string, property: string): number[] {
   return values;
 }
 
-/** Characters (em) a title line must hold; the 320px one-column card has 16 (256px / 16px). */
-const MIN_TITLE_CHARS_PER_LINE = 16;
+/** Characters (em) a title line must hold; the 320px row has 11 (176px / 16px). */
+const MIN_TITLE_CHARS_PER_LINE = 11;
 const PAGE_GUTTER = 16;
+/** Text inset of a card that carries its picture on top (the two-column proposal). */
+const BOXED_CARD_INSET = 16;
 
 describe("phone article lists stay in one column", () => {
   const homePhone = block(hybrid, "@container hd-days (max-width: 560px)");
@@ -68,31 +79,46 @@ describe("phone article lists stay in one column", () => {
     expect(homePhone.match(/--hd-cols:/g) ?? []).toHaveLength(1);
   });
 
-  it("adds no column layout for the list card in the phone block", () => {
-    // The list card is a block in the page flow: nothing in the phone block
-    // lays cards side by side.
-    expect(listPhone).not.toMatch(/grid-template-columns/);
-    expect(listPhone).not.toMatch(/column-count|columns:/);
+  it("lays no list cards side by side in the phone block", () => {
+    // The list card is a block in the page flow. The only column template in
+    // the phone block is the row's own: the title and its 96px picture.
+    expect(listPhone.match(/grid-template-columns:[^;]+/g) ?? [])
+      .toEqual(["grid-template-columns: minmax(0, 1fr) 96px"]);
+    expect(declarations(listPhone, ".card.has-thumb")).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) 96px/);
+    expect(listPhone).not.toMatch(/column-count|(?:^|[;{\s])columns:/);
     expect(listPhone).not.toMatch(/float:/);
-    // The card itself keeps its single track (the <=720px rule, unchanged).
+    // The rows are not turned into inline or flex items of a shared line.
+    expect(declarations(listPhone, ".card.has-thumb")).not.toMatch(/(?:^|[;\s])display:/);
+    // From 593px to 720px the card keeps its single track (unchanged).
     expect(portal).toMatch(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.card\.has-thumb\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
   });
 
-  it("gives a one-column title line 16 characters at 320px, which two columns cannot reach in the phone range", () => {
+  it("gives a row title line 11 characters at 320px and 15 at 390px, more than two columns at any phone width", () => {
     const fontSize = px(declarations(listPhone, ".card.has-thumb .title"), "font-size")[0]!;
-    const [, inline] = px(declarations(listPhone, ".card.has-thumb .card-body"), "padding") as [number, number, number];
-    const titleChars = (cardWidth: number): number => (cardWidth - inline * 2) / fontSize;
-    const oneColumn = (viewport: number): number => titleChars(viewport - PAGE_GUTTER * 2);
-    // Two columns at their most generous: no gap between the cards.
-    const twoColumns = (viewport: number): number => titleChars((viewport - PAGE_GUTTER * 2) / 2);
+    const [, columnGap] = px(declarations(listPhone, ".card.has-thumb"), "gap") as [number, number];
+    const picture = px(declarations(listPhone, ".card.has-thumb .card-thumb"), "width")[0]!;
+    const [, inline] = px(declarations(listPhone, ".card.has-thumb"), "padding") as [number, number, number];
+    // Row: the list column minus the picture and its gap; the row has no side inset.
+    const row = (viewport: number): number => (viewport - PAGE_GUTTER * 2 - inline * 2 - picture - columnGap) / fontSize;
+    // Two columns at their most generous: no gap between the cards, the
+    // picture on top, the 16px text inset of a boxed card.
+    const twoColumns = (viewport: number): number => ((viewport - PAGE_GUTTER * 2) / 2 - BOXED_CARD_INSET * 2) / fontSize;
 
     expect(fontSize).toBe(16);
-    expect(oneColumn(320)).toBeGreaterThanOrEqual(MIN_TITLE_CHARS_PER_LINE);
-    expect(oneColumn(390)).toBeGreaterThanOrEqual(20);
-    // 592px is the widest viewport of the phone card (portal.css) and of the
+    expect([picture, columnGap, inline]).toEqual([96, 16, 0]);
+    expect(row(320)).toBeGreaterThanOrEqual(MIN_TITLE_CHARS_PER_LINE);
+    expect(row(320)).toBe(11);
+    expect(row(390)).toBeGreaterThanOrEqual(15);
+    // The Home row has the same picture width and gap, so the same title line.
+    expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
+    expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/column-gap:\s*16px/);
+    // 592px is the widest viewport of the phone row (portal.css) and of the
     // Home phone container (560px + both gutters).
     expect(560 + PAGE_GUTTER * 2).toBe(592);
-    expect(twoColumns(592)).toBeLessThan(MIN_TITLE_CHARS_PER_LINE);
+    for (const viewport of [320, 360, 390, 430, 592]) {
+      expect(row(viewport), `${viewport}px: the row holds more of a title line than two columns`)
+        .toBeGreaterThan(twoColumns(viewport) * 1.5);
+    }
     expect(twoColumns(390)).toBeLessThan(10);
     expect(twoColumns(320)).toBeLessThan(8);
   });

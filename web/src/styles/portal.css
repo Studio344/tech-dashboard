@@ -6138,7 +6138,8 @@ html, body {
  * other places too". Home's phone card (hybrid.css, hd-days container <=
  * 560px) became picture-led first; this is the same card for the lists that
  * were still text-only:
- *   row 1  picture, 16:9 of the card width, full bleed (no picture: a 4px
+ *   row 1  picture, 1.905:1 of the card width (the shape of a 1200x630
+ *          og:image), full bleed, nothing drawn over it (no picture: a 4px
  *          category-colour line, not a block of decoration)
  *   row 2  title on the card surface, full length
  *   row 3  badges, time, source
@@ -6147,6 +6148,10 @@ html, body {
  * in the feeds): the summary, the reading-priority row, the source excerpt of
  * a pending card, the "+N" tag count and the "記事詳細 / 元記事" pill, which
  * repeats the title link. A pending card keeps its state badge.
+ * Refined on 2026-12-27 with the Home card (hybrid.css has the reasons): 16px
+ * radius, top highlight instead of an outline, 16px text inset, 12px between
+ * text rows, title 16px / 24px, 24px under a card, badge and tag lettering
+ * 11px. Every length is on the 4px scale.
  * 592px is the viewport where Home's card column (viewport - 32px) reaches
  * 560px, so both cards change at the same width. From 593px this block does
  * not apply and the card is as before. */
@@ -6157,49 +6162,43 @@ html, body {
     overflow: hidden;
     padding: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 16px;
     background: var(--surface);
-    /* Same plate as the Home card: an inset hairline (a border would inset
-       the picture) and a drop shadow under the plate. */
+    /* Same plate as the Home card: a light edge along the top (a border
+       would inset the picture) and a long soft shadow under the plate. */
     box-shadow:
-      inset 0 0 0 1px var(--border),
-      0 14px 28px -16px rgba(0, 0, 0, 0.85),
-      0 2px 6px rgba(0, 0, 0, 0.28);
-    margin-bottom: 20px;
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 16px 32px -16px rgba(0, 0, 0, 0.9),
+      0 1px 2px rgba(0, 0, 0, 0.3);
+    margin-bottom: 24px;
     transform: none;
   }
-  /* Importance 3: the hairline takes the category colour. The side bar is
+  /* Importance 3: the top edge takes the category colour. The side bar is
      dropped, it would run down the picture; the HOT badge still marks it. */
   .card.has-thumb.important,
   .card.has-thumb.important:hover {
     box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--cat-color, var(--important)) 45%, var(--border)),
-      0 14px 28px -16px rgba(0, 0, 0, 0.85),
-      0 2px 6px rgba(0, 0, 0, 0.28);
+      inset 0 1px 0 color-mix(in srgb, var(--cat-color, var(--important)) 55%, transparent),
+      0 16px 32px -16px rgba(0, 0, 0, 0.9),
+      0 1px 2px rgba(0, 0, 0, 0.3);
   }
   .card.has-thumb.important::before { display: none; }
 
-  /* Picture row. The height is definite (16:9 of the card, the card being
+  /* Picture row. The height is definite (1.905:1 of the card, the card being
      the query container), so the picture only fills the row and never sizes
-     it. A picture that fails to load keeps the row with the category cover. */
+     it. A picture that fails to load keeps the row with the category cover.
+     Nothing is drawn over a picture: the category colour is on the badge in
+     the meta row. */
   .card.has-thumb .card-thumb {
     display: grid;
     width: 100%;
-    height: clamp(160px, 56.25cqi, 300px);
+    height: clamp(144px, 52.5cqi, 300px);
     border: 0;
     border-radius: 0;
     background: var(--surface);
   }
   .card.has-thumb .card-thumb img { object-fit: cover; }
   .card.has-thumb .card-thumb.has-image::before { display: none; }
-  .card.has-thumb .card-thumb.has-image::after {
-    content: "";
-    grid-area: 1 / 1;
-    z-index: 2;
-    align-self: start;
-    height: 4px;
-    background: var(--cat-color, var(--border-strong));
-  }
   .card.has-thumb .card-thumb.fallback {
     height: 4px;
     background: var(--cat-color, var(--border-strong));
@@ -6209,14 +6208,20 @@ html, body {
   /* Text rows: the padding is on the body, so the picture keeps the full
      card width. The title is first under the picture (visual order only). */
   .card.has-thumb .card-body {
-    padding: 11px 14px 10px;
-    gap: 8px;
+    padding: 16px 16px 16px;
+    gap: 12px;
   }
   .card.has-thumb .title {
     order: -1;
     font-size: 16px;
     font-weight: 700;
-    line-height: 1.45;
+    line-height: 1.5;
+  }
+  /* 11px is the smallest lettering on the phone card (badges were 9.5-9.8px,
+     tags 10px). */
+  .card.has-thumb .badge,
+  .card.has-thumb .tag-chip {
+    font-size: 11px;
   }
   /* Badges, time and source run from the left and wrap as whole items. The
      spacer and the "·" between time and source are dropped: with them a long

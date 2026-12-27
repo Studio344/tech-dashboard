@@ -479,6 +479,8 @@ describe("feature article: display", () => {
     expect(lib).not.toMatch(/roleJa|roleEn|AI編集部・|担当/);
     // The badge is first in the markup and CSS shows it after the name.
     expect(page).toMatch(/\.ed-writer-link \{\s*order: 0;/);
+    // The avatar is 40px; the profile link is a 44px touch target (2026-12-27 review).
+    expect(page).toMatch(/\.ed-writer-link \{[^}]*min-height: 44px;/);
     expect(page).toContain(".ed-writer .ai-badge { order: 1; }");
   });
 

@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 // Measured with the proposal injected into that day's build: at 390px a
 // two-column card is 174px wide and its 14px title line holds 11 characters
 // (median 4-5 lines, 80-88% of titles cut by a three-line clamp); at 320px it
-// is 139px and 8.5 characters (median 5-6 lines, 92-97% cut). The shipped
-// one-column card holds 20.6 and 16.3 characters at 16px and cuts no title.
+// is 139px and 8.5 characters (median 5-6 lines, 92-97% cut). The one-column
+// card of that day held 20.6 and 16.3 characters at 16px and cut no title;
+// with the 16px text inset of 2026-12-27 (14px before) it holds 20.4 and 16.0.
 // The rendered lists are checked in tests/e2e/mobile-list-one-column.spec.ts;
 // this file checks the stylesheets that decide the column count.
 
@@ -51,7 +52,7 @@ function px(css: string, property: string): number[] {
   return values;
 }
 
-/** Characters (em) a title line must hold; the 320px one-column card has 16.25. */
+/** Characters (em) a title line must hold; the 320px one-column card has 16 (256px / 16px). */
 const MIN_TITLE_CHARS_PER_LINE = 16;
 const PAGE_GUTTER = 16;
 

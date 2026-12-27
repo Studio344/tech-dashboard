@@ -72,13 +72,16 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font: 700 12px/1.2 var(--hd-heavy);
+  font: 700 12px/1.2 var(--font-title);
   color: color-mix(in srgb, var(--c, #8a847e) 80%, var(--text));
 }
 .hd-cover-art.hd-hi .hd-kicker { color: var(--hd-ink-on-color); }
+/* Article title of a card or row: 600 in the multi-weight family (was 800 in
+   --hd-heavy, whose first face is a single W8 that ignores font-weight, so
+   every title in the list was poster weight). Weight steps: portal.css. */
 .hd-t {
-  font-family: var(--hd-heavy);
-  font-weight: 800;
+  font-family: var(--font-title);
+  font-weight: var(--weight-title);
   letter-spacing: -0.01em;
   line-height: 1.32;
   font-feature-settings: "palt" 1;
@@ -120,7 +123,7 @@ article.featured.hd-lead .featured-label {
   color: inherit;
 }
 article.featured.hd-lead .featured-label::before { display: none; }
-article.featured.hd-lead .featured-title { font-family: var(--hd-heavy); font-weight: 800; overflow-wrap: anywhere; }
+article.featured.hd-lead .featured-title { font-family: var(--font-title); font-weight: var(--weight-heading); overflow-wrap: anywhere; }
 /* The lead title is never underlined, in any link state and at any width
  * (reader feedback 2026-12-26: the underline stayed on phones, where :hover
  * sticks to the last tapped element). Hover is shown on the lead itself
@@ -329,10 +332,15 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
   top: 92px;
   align-self: start;
 }
+/* Day numeral: 48px / 700 (was 72px / 900 in the W8 face), 32px on phones
+   (was 48px). 32 and 48 are the headline-large and display steps the
+   reference scales share (Material 3 headline-large 32/40, Carbon heading-05
+   32 and heading-06 42-48, Fluent 2 title-1 32). It dates the group; it is
+   not the loudest thing on the page. */
 .hd-day-num {
   display: block;
-  font: 900 72px/0.9 var(--hd-heavy);
-  letter-spacing: -0.05em;
+  font: 700 48px/1 var(--font-title);
+  letter-spacing: -0.03em;
   color: var(--text);
 }
 .hd-day-label {
@@ -591,7 +599,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 @container hd-days (max-width: 760px) {
   .hd-day { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .hd-day-h { position: static; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
-  .hd-day-num { font-size: 48px; }
+  .hd-day-num { font-size: 32px; }
   .hd-day-label, .hd-day-h .day-count { margin-top: 0; }
 }
 /* Phones: one column (≤592px viewport, where the card column reaches 560px).
@@ -730,6 +738,22 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* Category label: the category colour itself (was the 45% tint of the
+     desktop chip, which is nearer white than the colour), led by an 8px dot
+     of the same colour -- the dot + label pair of the category filter chips.
+     Every category colour is 4.5:1 or better on the page background
+     (tests/category-color-contrast.test.ts). Still plain lettering: no chip,
+     no bar, and the title line keeps its full width. */
+  .hd-card .hd-kicker > span:first-child { color: var(--c, #8a847e); }
+  .hd-card .hd-kicker > span:first-child::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: currentColor;
   }
   .hd-card .hd-kicker > span + span { color: var(--muted-2); }
   /* Not positioned: the row must stay the containing block of the stretched
@@ -906,7 +930,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   color: color-mix(in srgb, var(--cat-color) 74%, white 26%);
   font-family: ui-monospace, "SF Mono", monospace;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0.06em;
   text-align: left;
@@ -948,7 +972,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   grid-row: 1;
   align-self: end;
   padding: 0;
-  font: 800 17px/1.38 var(--hd-heavy);
+  font: var(--weight-title) 17px/1.38 var(--font-title);
   font-feature-settings: "palt" 1;
   color: #fbf8f2;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
@@ -1088,14 +1112,12 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   }
   .top-rank .top-rank-item .rank-content-link { row-gap: 6px; }
   .top-rank .top-rank-item .rank-summary { line-height: 18px; }
-  /* --hd-heavy starts with a single-weight W8 face, which ignores
-     font-weight. On a phone the title is the whole card, so it uses the
-     multi-weight family at 700: still the heaviest text on the card (summary
-     400, source 600), no longer poster weight. */
+  /* The article-title weight (600, portal.css) in the multi-weight family,
+     as at every width since 2026-12-27 (700 here and W8 on desktop before).
+     The title is still the strongest text on the card: 16px against a
+     12.5px summary and an 11.5px source line. */
   .top-rank .top-rank-item .rank-title {
-    font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
     font-size: 16px;
-    font-weight: 700;
     line-height: 1.5;
     -webkit-line-clamp: 3;
   }

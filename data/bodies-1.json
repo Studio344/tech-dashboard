@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T07:00:52.281Z",
-  "count": 387,
+  "generatedAt": "2026-12-27T10:01:05.361Z",
+  "count": 391,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -13188,120 +13188,6 @@
         }
       ]
     },
-    "06985355ee3b2e16": {
-      "bodyJa": "Claude Code のトークンを減らすとき、まず気になるのは使用量の多さです。しかし記録を API の定価で計算し直すと、1時間以上空けて再開した215回が、回数ではおよそ1%なのに料金の15%を占めていました。\n\n## 13会話・2万回の集計\n\n分析の対象は、~/.claude/projects/ に JSONL で残るやり取りの記録のうち、大きい順に選んだ13会話です。モデルへの問い合わせは21,267回、トークンは約55億にのぼります。モデルは Opus 5.5 が大半で、Opus 5.6 と Fable が混ざっています。サブエージェントの分は含まれていません。\n\n料金はモデルごとの API 定価を掛けて計算され、2026年12月24日に確認した価格が使われています。筆者はサブスクリプションで利用しているため、実際の支払額ではなく、プランの上限の減り方とも一致するかは分からないとされています。あくまで重い箇所を比べるための数字です。\n\n## 書き込みの単価が効く\n\n筆者はもともと、トークンの大半はキャッシュの読み直しなので会話を短くすればよいと考えていました。ところが料金の重みで見ると、書き込みは回数では2%に届かないのに、料金では4割近くを占めます。単価が違うためです。\n\nふだんの書き込みは前の回から増えた分だけなので小さく済みます。そこで、1回で5万トークン以上を書き込んだ回を抜き出し、直前に何があったかで分類しています。\n\n## 1時間でキャッシュが切れる\n\nサブスクリプションの範囲で使う場合、メインの会話のキャッシュは1時間で切れるとされています。切れたあとに話しかけると、それまでの会話をすべて書き込み直します。「さっきの続きだけど」と一言送るだけでも、平均で19.6万トークンの書き込みになっていました。\n\nOpus 5.6 の定価で計算すると、この書き込みは約1.6ドルです。キャッシュが残っていれば約0.04ドルで済みます。\n\n## 圧縮と重なった54回\n\n会話の圧縮と1時間以上の空きが重なった54回は、「会話が圧縮された」の区分に入れています。この54回の書き込みは平均で約6.6万トークンで、圧縮なしで再開した回のおよそ3分の1でした。\n\nトークンの総量だけでなく、どの回がどの単価で書き込まれたかを見ると、節約の着眼点が変わるという分析です。",
-      "bodyEn": "Counting tokens is the usual first step when trying to cut Claude Code usage. The author of this analysis did that and concluded that most tokens were cache re-reads, so shorter conversations should help. Re-weighting the same records by cost changed that picture.\n\n## Re-pricing by cost weight\n\nClaude Code stores its exchanges as JSONL under ~/.claude/projects/. The author selected the 13 largest conversations, covering 21,267 model calls and roughly 5.5 billion tokens. The models were mostly Opus 5.5, with some Opus 5.6 and Fable mixed in. Subagent activity was not included.\n\nCosts were calculated by applying each model's API list price, checked on December 24, 2026. The author uses a subscription, so the figures are not what was actually paid, and it is unclear whether they match how plan limits are consumed. They are meant only for comparing which parts are heavy.\n\nOn this basis, cache writes account for under 2% of calls but nearly 40% of cost, because their unit price is higher. Ordinary writes stay small since they cover only what was added since the previous call. The author then isolated calls that wrote 50,000 or more tokens at once and grouped them by what happened immediately before.\n\n## Cache expiry after one hour\n\nThe author says that on a subscription, the main conversation's cache expires after one hour. Speaking after that point forces the whole conversation to be written again. Even a short follow-up such as \"continuing from before\" averaged a 196,000-token write. At Opus 5.6 list price that is about $1.6, versus about $0.04 if the cache were still alive.\n\nResuming after a gap of an hour or more happened 215 times. That is about 1% of calls but 15% of the calculated cost.\n\n## Compaction and the gap\n\nFifty-four calls combined conversation compaction with a gap of over an hour, and the author classified them as \"compacted.\" Their writes averaged about 66,000 tokens, roughly one third of the writes for resumes that involved no compaction.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Claude Codeを普段使うとき、時間を空けて戻ることって何か関係あるのかな？",
-          "en": "When I use Claude Code day to day, does coming back after a break actually matter?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、1時間以上空けて再開した回が、回数は約1%なのに料金換算で15%を占めていました。キャッシュが切れて、会話を全部書き込み直すためです。",
-          "en": "In this piece, resuming after over an hour was about 1% of calls but 15% of cost. The cache had expired, so the whole conversation had to be rewritten."
-        },
-        {
-          "s": "a",
-          "ja": "前は、トークンの数を見ていれば十分だと思われていたの？",
-          "en": "So before this, was looking at token counts considered enough?"
-        },
-        {
-          "s": "b",
-          "ja": "筆者は最初、数を見て「キャッシュの読み直しが大半だから会話を短く」と考えていたそうです。料金の重みで計算し直すと、書き込みの重さが見えたんです。",
-          "en": "The author first looked at counts and thought, \"mostly cache reads, so shorten chats.\" Recalculating by price weight revealed how heavy the writes were."
-        },
-        {
-          "s": "a",
-          "ja": "収穫は、少ない回数が大きな料金になることかな。「続きだけど」の一言でも定価で約1.6ドル、残っていれば約0.04ドルなんだね。",
-          "en": "My takeaway: a few calls can cost a lot. Even a quick \"continuing from before\" is about $1.6 at list price, versus about $0.04 if the cache is still there."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ実際に払った額ではなく、プランの上限の減り方と同じかも分からないと筆者は書いています。比較のための数字として読むのがよさそうです。",
-          "en": "Right. The author notes these aren't actual payments, and it's unclear if plan limits drain the same way. Best to read them as numbers for comparing where cost is heavy."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-24T07:41:47.012Z"
-    },
-    "9400aaf54f1aad9f": {
-      "bodyJa": "AIにコードを書かせる場面で、同じ処理が既に存在するのに別のやり方で実装されてしまう問題を扱った記事です。筆者は、自分が無意識に行ってきた「既存に合っているか」の確認を言語化し、AIへの指示に落とし込む方法を、実際に試した結果とあわせて紹介しています。\n\n## 既存と違う実装が出てくる\n\nモデルが賢くなり、明示しなくても適切に動いてくれる場面は大きく増えたと筆者は述べています。それでも、既存の処理とは異なる方法で実装される例は珍しくないそうです。\n\n以前は実装の大半が筆者の頭の中にあったため、既存と違うコードは見た時点で引っかかりを覚えました。今はそうとは限らず、既存と違っていること自体に気づけない場合があるとされています。一方で、他の人やチームが決めたことに合わせる必要がある点は、以前と変わりません。\n\n## CSV書き出しの例\n\n記事では具体例として、一覧画面に「表示中のデータをCSVで書き出すボタン」を追加する依頼が挙げられています。AIはボタンを押すと同期処理でCSVを作って返す実装を出しました。コードは読みやすく、テストも通っています。\n\nところが同じプロダクトの管理画面には全件エクスポートがすでにあり、件数が多いときは非同期処理にして完了を通知する作りになっていました。レビュー側は「件数が多いときは、全件エクスポートと同じようにしてください」と、先行事例を名指しして指摘することになります。\n\n同様のことは実装に限りません。設計を書かせると既存と異なる方針が出てきたり、他チームにレビューを依頼するとそのチームの規則に合わない点を指摘されたりするといいます。\n\n## 人の記憶に頼るリスク\n\nこうした違いに気づけるかどうかは、先行事例を覚えている人がレビューするかどうかに左右されます。細かな部分まで把握しきれなくなっている現在は、人の記憶に頼ることのリスクが以前より上がっていると筆者は捉えています。\n\n## 指示に落とし込む\n\nそこで筆者は、既存に合っているかを自分がどう確かめてきたのかを整理し、AIへの指示として書き表すことで、既存からの逸脱に気づきやすくする方法を提示しています。記事の要点としては、これがレビューの手戻りやレビュー負担の軽減に役立つとされています。\n\nなお記事内では、kawasimaさんの「Decision Quality と設計判断失敗パターン」も紹介されています。意思決定の質を扱うDecision Qualityを土台に、設計判断の失敗パターンを整理した内容だと説明されています。",
-      "bodyEn": "## Code that works but doesn't fit\n\nThe article addresses a recurring problem when AI writes code: even when the output is readable and passes its tests, it may implement something differently from how the product already does it. Because the author works with other people and teams, matching decisions they have already made still matters.\n\nAccording to the author, models have become smart enough that many things no longer need to be spelled out. Even so, it is not unusual for AI to implement a process in a new way when a similar one already exists.\n\n## The CSV export example\n\nThe article gives a concrete case. The AI is asked to add a button to a list screen that exports the displayed data as CSV. It builds a version that creates the CSV synchronously when the button is pressed. The code is easy to read and the tests pass.\n\nHowever, the admin screen of the same product already has a full-data export. For large record counts, that existing feature runs asynchronously and notifies the user on completion. A reviewer would then have to point to the precedent by name, asking that large counts be handled the way the full export is handled.\n\nThe author notes this is not limited to implementation. An AI asked to write a design may propose a policy that differs from the existing one, and a review requested from another team may turn up points that violate that team's rules.\n\n## Relying on reviewers' memory\n\nWhether such differences get noticed depends on whether the reviewer remembers the earlier cases. The author says that in the past most of the implementation was in their own head, so a deviation from existing code would catch their attention immediately. That is no longer reliably true, and sometimes they cannot even tell that something differs from what exists. With details harder to keep track of, the author says, the risk of depending on human memory has grown.\n\nThe article also refers to kawasima's \"Decision Quality と設計判断失敗パターン\", which organizes failure patterns in design decisions on the basis of Decision Quality, a concept concerned with the quality of decisions.\n\n## The proposed approach\n\nThe author sets out to put into words the checks they have unconsciously used to judge whether something fits the existing code, and to turn those into instructions for the AI. The goal is to make deviations from existing practice easier to notice. The article presents this together with the results of actually trying it, and the summary says it can help reduce the burden of review.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "CSV書き出しのボタンをAIに頼んだら、何がずれちゃったの？コードは読みやすくて、テストも通ってたんだよね？",
-          "en": "When the author asked AI for a CSV export button, what went wrong? The code was readable and the tests passed, right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうなんです。AIは同期処理で作りましたが、管理画面の全件エクスポートは件数が多いと非同期にして完了を通知していました。既存のやり方とずれていたんです。",
-          "en": "Right. The AI built it synchronously, but the existing full export in the admin screen goes async for large counts and notifies on completion. It didn't match."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、この方法は、レビューする人が毎回「前のと同じにして」って言わなくて済むようになるってこと？",
-          "en": "So this helps reviewers avoid saying \"make it like the existing one\" every single time?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではそこがねらいです。筆者が無意識にやっていた確認手順を言葉にしてAIへの指示にすることで、既存からの逸脱に気づきやすくします。",
-          "en": "That's the aim here. The author puts the checks they did unconsciously into words as AI instructions, so deviations from existing patterns are easier to spot."
-        },
-        {
-          "s": "a",
-          "ja": "人の記憶だけに頼ると、先行事例を知らない人だと見逃しちゃうから、手順にして共有するんだね。",
-          "en": "If we rely on memory alone, someone who doesn't know the earlier case might miss it. So we turn it into a shared procedure."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ、効果は筆者が試した結果の範囲で読むのがよさそうです。自分のチームでも同じかは、確かめたいところですね。",
-          "en": "Yes. But the effect is best read within the author's own test results. Whether it holds for your team is worth checking yourself."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-24T07:41:57.027Z"
-    },
-    "d6262c6eb7119cb1": {
-      "bodyJa": "保育士バンク！は2026年、プロダクトの知識をClaudeから引ける「保育士バンク！MCP」を作った。仕様や業務ルール、過去の設計判断、リリース履歴、事業の数字までを1つの窓口から引けるようにしたことで、施策の進め方が変わったという。\n\n## 1つの窓口から引く\n\nMCPは、AIから社内の情報やツールを使うための仕組みである。保育士バンク！MCPはプロダクトの知識を引くために作られたもので、ClaudeとClaude Codeのコネクタとして使われている。\n\nClaudeから使えるため、エンジニアだけでなく、PdMやデザイナー、ビジネス側のメンバーも、普通の言葉で聞くだけで答えを得られると説明されている。\n\n## 1回の質問で組み合わさる\n\n最も大きな変化として挙げられているのが、別々の場所にあった情報が1回の質問の中で組み合わさるようになった点だ。たとえば、仕様と過去の判断を並べて確認する、リリース日とフォームの完了率を重ねて見る、といった使い方である。以前は人が複数のツールを開いて手作業でやっていたことが、1回の質問で済むようになった。\n\n## 順番は同じ、集め方が違う\n\n施策は「要件定義 → デザイン・実装 → リリース → 効果計測」の順で進めており、この流れは今も変わっていない。変わったのは、各工程で情報をどこから集めるかだ。\n\n以前はどの工程も「知っている人」と「手作業」に頼っていた。現在は、要件定義・デザイン・効果計測のいずれの工程も、まず保育士バンク！MCPに聞くところから始まるという。PdMが使いやすいように、MCP側にも工夫を入れているとされる。\n\n## 効果計測の手作業\n\n従来の効果計測は、施策ごとの手作りだった。計測したい操作にタグを埋め込み、流入元を見分けたいリンクにはutm_contentを付け、GA4で自分でレポートを組む。リリース時期と数字を重ねて見る作業も手作業で、人の経験と手間に依存していた。\n\n元の記事は、要件定義から効果計測までの各工程で何がどう変わったかを振り返る構成になっている。末尾では、リリース後に起きたことを調べる場面にも触れている。",
-      "bodyEn": "## Product knowledge from Claude\n\nIn 2026, Hoikushi Bank built \"Hoikushi Bank! MCP,\" a connector that lets people pull product knowledge from Claude. The team says it changed how initiatives are run, and the article looks back at the process from requirements definition through impact measurement.\n\nAccording to the article, MCP is a mechanism for using internal information and tools from AI. This one was built specifically to retrieve product knowledge and is used as a connector for Claude and Claude Code. It gives access to specifications, business rules, past design decisions, release history and business figures through a single entry point.\n\n## One question, combined sources\n\nThe article calls the biggest change the fact that information stored in separate places can now be combined within a single question. Examples given are placing a specification next to past decisions, or overlaying a release date on a form completion rate. Previously, a person would open several tools and do this by hand.\n\nBecause it works through Claude, the article says that not only engineers but also PdMs, designers and business-side members can ask in ordinary language and get answers.\n\n## From requirements to measurement\n\nInitiatives still proceed in the same order: requirements definition, design and implementation, release, then impact measurement. The article stresses that this sequence has not changed. What changed is where information is gathered at each stage.\n\nBefore, every stage depended on \"people who know\" and on manual work. For impact measurement, the article describes work done by hand for each initiative: embedding tags in the operations to be measured, adding utm_content to links whose traffic source needed to be distinguished, and building reports in GA4 personally. Lining up release timing with the numbers was also manual.\n\nNow, the article says, requirements definition, design and impact measurement each begin by asking Hoikushi Bank! MCP first.\n\n## Built with PdMs in mind\n\nThe article notes that adjustments were also made on the MCP side so that it is easier for PdMs to use. It also says it briefly touches on investigating what happened after a release, though the material here does not go into detail on that part.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "このMCPがあると、毎日の仕事の何が変わるの？PdMやデザイナーさんも使えるって書いてあったよね。",
-          "en": "So what actually changes in the daily work with this MCP? It said PdMs and designers can use it too, right?"
-        },
-        {
-          "s": "b",
-          "ja": "Claudeに普通の言葉で聞くだけで、仕様や過去の判断、リリース履歴、事業の数字が答えとして返ってきます。エンジニア以外も同じ窓口を使えるのが特徴です。",
-          "en": "You just ask Claude in plain words, and specs, past decisions, release history and business numbers come back. Non-engineers use the same entry point."
-        },
-        {
-          "s": "a",
-          "ja": "前は、そういう情報を集められなかったの？それとも手間がかかってたのかな。",
-          "en": "Couldn't they gather that info before? Or was it just a lot of hassle?"
-        },
-        {
-          "s": "b",
-          "ja": "できてはいましたが、「知っている人」と手作業頼りでした。たとえば効果計測では、タグの埋め込みやGA4のレポート作りを自分でやっていたそうです。",
-          "en": "They could, but it relied on people who knew things and manual work. For impact measurement, they embedded tags and built GA4 reports by hand."
-        },
-        {
-          "s": "a",
-          "ja": "工程は同じで、情報の集め方が変わったんだね。別々の場所の情報が1回の質問で組み合わさるのが一番の収穫かな？",
-          "en": "The steps stayed the same; how they gather info changed. So the big win is combining scattered info in one question?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。リリース日とフォームの完了率を重ねる例もありました。次は、リリース後に起きたことを調べる場面の話が気になります。",
-          "en": "Right. The article gave an example of overlaying release dates with form completion rates. Next, I'd look at the part about investigating what happened after a release."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-24T08:32:05.638Z"
-    },
     "cedf3d64a1e88fc3": {
       "bodyJa": "## 「連邦政府の関与」を求める声\n\nOpenAIの共同創業者でCEOのサム・アルトマン氏が、AIによる被害から市民を守りつつ、人々がAIの恩恵を受けられるようにする役割を担う新たな米連邦機関の設立を、米政府に求めた。AIの安全性をめぐる議論に、政府の関与を明確に求める提案として注目される。\n\n## 「質的な転換」という認識\n\nアルトマン氏はXへの投稿で、現在を「AIにとって切迫した時期」と位置づけた。投稿では「モデルは重要な面で人間より賢くなっており、これは質的な転換であり、連邦政府の注意を必要とする」と述べている。\n\n提案の根拠として示されているのは、AIモデルが一部の領域で人間を上回ったという同氏の認識である。機関に求められる役割は、被害からの保護と恩恵の確保という二つの面で語られている。\n\n## 「減速の必要性」をめぐる各社トップの立場\n\n記事によると、アルトマン氏と同業のトップたちは、AIの進歩のペースを落とす必要があるという点で意見が一致しているという。名前が挙がっているのは、AnthropicのCEOであるダリオ・アモデイ氏と、SpaceXAIのCEOとされるイーロン・マスク氏である。\n\nただし、アモデイ氏のエッセイ「pacing the frontier」によれば、減速を実現するには最先端のAI開発を担うラボ同士の調整に加え、世界各国の政府の連携も必要になると説明されている。アルトマン氏の提案は連邦機関の設立を求める内容だが、アモデイ氏のエッセイは、国内の枠組みだけでなく国際的な協調が前提になるとの見方を示している。\n\n## 提案の位置づけ\n\n現時点で、機関の具体的な権限や組織の形、設立に向けた手続きなどは示されていない。提案は、AI規制をめぐる今後の議論に影響を与える可能性があるとみられる。",
       "bodyEn": "## A new federal agency\n\nOpenAI co-founder and CEO Sam Altman has called on the U.S. government to create a new federal agency focused on AI. The proposal matters because it comes from the head of a leading AI company and asks for direct government involvement in how the technology is overseen.\n\nAccording to the source, the agency would be tasked with protecting the public from AI harms while also ensuring that people benefit from the technology. In other words, the proposed mandate covers both risk protection and the broad distribution of benefits, rather than safety alone.\n\n## \"An urgent moment for AI\"\n\nAltman made his case in a post on X. \"This is an urgent moment for AI,\" he wrote. \"Models are now smarter than people in some important ways, and this is a qualitative shift that requires the attention of the federal government.\"\n\nThe argument rests on his claim that AI models have surpassed humans in certain respects. He describes this as a qualitative shift, not merely incremental progress, and presents it as the reason federal attention is needed. This is Altman's own assessment, and the source does not offer independent evidence for it.\n\n## Slowing the pace of advancement\n\nThe source places Altman's proposal alongside views held by other AI leaders. It says Altman and his peers, including Anthropic CEO Dario Amodei and SpaceXAI CEO Elon Musk, have agreed that it is necessary to slow the pace of AI advancement.\n\nIt then points to Amodei's \"pacing the frontier\" essay. According to that essay, slowing the pace would require coordination among frontier labs and global governments. This suggests that, in Amodei's framing, the task extends beyond any single company or country.\n\n## What the source establishes\n\nThe material available is limited to Altman's call for a dedicated federal agency, his stated reasoning, and the reference to the shared view among several AI chief executives. It does not describe how the agency would be structured, what powers it would have, or how it would be created. Those questions remain open based on what has been reported so far.",
@@ -14707,6 +14593,240 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T06:03:42.822Z"
+    },
+    "129954e70b2a8672": {
+      "bodyJa": "LLMの長い返答の各要素に、H C F A P Q T の7種類のIDを付けさせる運用手法です。場所の指定のしにくさと、事実と推測の見分けにくさという2つの悩みに対処する方法として紹介されています。\n\n## 場所指定と確度の問題\n\n長い返答に対して「2つ目のコードブロックの3行目」「さっきの案の後半」と言葉で場所を指定するのは面倒で、LLMが別の箇所と取り違えることもよくあるといいます。もう一つの厄介事は、ログや検索で確認した事実とモデルの推測が同じトーンで混ざることです。\n\n日本語は述語が文末に来るため、断定なのか推量なのかが最後まで読まないと分かりません。「…ことです」と「…ことかもしれません」では意味合いが違うのに、流し読みしていると推測を事実として読んでしまいがちだと指摘されています。英語なら The cause is probably... のように、文の前半で確度が見えます。\n\n## IDの付け方\n\nIDは、種別を表すアルファベット1字と通し番号の組み合わせです。要素の先頭に F1: P2: のように付けます。半角2〜3字なのでスマートフォンからでも打ちやすく、番号は返答ごとにリセットせず、セッションを通してインクリメントします。外部に公開する文章の本文を除き、返答内の要素は例外なくどれかに分類させます。\n\n行頭に F1: A1: と付いていれば、本文を読む前に事実か推測かが分かります。LLM側も、書き出す前に「これは根拠があるか」を判断せざるを得なくなります。返信するときも「Q1: ok」や「F2: 詳しく説明して」のように、IDで指し示せば済みます。\n\n## FとAの線引き\n\nいちばん大事なのは F と A の線引きです。通常の説明文も、根拠があれば F、なければ A とします。\n\nF を「モデルが正しいと思っていること」にしてしまうと、ハルシネーションまで F で出てきます。そのため F は「この会話の中で根拠を示せるもの」だけに絞ります。対象は、ユーザーが伝えた内容、渡した資料やログ、ツール実行や検索の結果です。公式ドキュメントなど出典を挙げられる仕様も F に含めますが、その場合は必ず出典を併記させます。",
+      "bodyEn": "## 長い返答の「場所指定」\n\nWhen an LLM gives a long answer, pointing to a spot with phrases like \"the third line of the second code block\" or \"the second half of that proposal\" is tedious, and the model often mixes up which part is meant. The article describes a technique that makes long responses easier to review and discuss by having the model label every element with an ID.\n\nA second problem the article raises is that facts confirmed through logs or searches end up in the same tone as the model's guesses. Japanese puts the predicate at the end of the sentence, so a reader cannot tell whether a statement is assertive or tentative until the end. The article contrasts \"...ことです\" with \"...ことかもしれません,\" which clearly differ in meaning. In English, a phrase like \"The cause is probably...\" shows confidence early in the sentence, but in Japanese, skimming a long reply makes it easy to read a guess as fact.\n\n## H C F A P Q T の7種のID\n\nThe method asks the LLM to assign one of seven ID types, H, C, F, A, P, Q and T, to every element of its reply. Each ID is a single letter for the type plus a running number, placed at the start of the element, as in F1: or P2:. The article notes that these are two or three half-width characters, so they are easy to type even on a smartphone. Numbers are not reset for each reply but keep incrementing through the whole session.\n\nApart from the body text of anything meant for external publication, every element in a reply must be classified into one of these types. An ordinary explanatory sentence becomes F if it has grounds and A if it does not. According to the article, seeing F1: or A1: lets the reader know whether something is fact or guess before reading the text, and it forces the model to judge whether it has grounds before writing.\n\n## F と A の線引き\n\nThe article calls the boundary between F and A the most important point. If F were defined as \"what the model believes is correct,\" hallucinations would also appear as F. F is therefore limited to what can be backed by evidence within the conversation: what the user said, materials or logs provided, and results of tool execution or searches. Specifications that can cite a source, such as official documentation, also count as F, but the source must always be attached.\n\n## 返信での指し示し\n\nThe IDs also help when replying. Instead of describing a location in words, the user can refer to an element directly, such as \"Q1: ok\" or \"F2: 詳しく説明して\" (explain F2 in more detail).",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "返答の各要素に、H C F A P Q T の7種のIDを付けるんだね。F1 とか A1 って、どう使うの？",
+          "en": "So every part of the reply gets one of seven IDs, H, C, F, A, P, Q or T? How do F1 and A1 work?"
+        },
+        {
+          "s": "b",
+          "ja": "行頭に種別の字と番号を置く形です。F1 や A1 と付いていれば、本文を読む前に事実か推測かが分かります。",
+          "en": "You put the type letter and a number at the start of each element. Seeing F1 or A1 tells you, before reading, whether it's a fact or a guess."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ長い返答を読む人が、流し読みしても推測を事実と間違えにくくなるってこと？",
+          "en": "So if someone skims a long answer, they're less likely to mistake a guess for a fact?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。日本語は述語が文末に来るので、断定か推量かが最後まで分からない、と書かれています。返信でも「Q1: ok」と指せます。",
+          "en": "Right. The article says Japanese puts the predicate last, so certainty only shows at the end. You can also reply with just \"Q1: ok.\""
+        },
+        {
+          "s": "a",
+          "ja": "Fは「根拠を示せるもの」だけ、Aは根拠がないもの。だからモデルも書く前に考えるんだね。",
+          "en": "So F is only for things with evidence, A is for the rest. That makes the model stop and think before writing, right?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。Fは「モデルが正しいと思うこと」にすると、ハルシネーションまでFで出てしまうので、線引きが大事なんです。",
+          "en": "Yes. If F meant \"what the model thinks is right,\" even hallucinations would come out as F. So that line matters most."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T07:01:41.960Z"
+    },
+    "891f8d9435339820": {
+      "bodyJa": "運用ドキュメントから、再利用できるエンティティ・属性・値(EAV)のレコードを取り出す手法を検証した研究である。人手で注釈した商用クラウドサービスの技術文書を使い、エンコーダーベースのパイプラインが完全一致F1で約64に達したと報告されている。\n\n## 抽出に必要な三つの作業\n\n論文は、運用文書からEAVレコードを得るには三つの作業が要るとする。関連するテキストの位置を特定すること、各フィールドを正しく対応づけること、そして何も主張していない文章からは抽出しないことである。単に文字列を拾うだけでなく、どの属性にどの値が属するかを整理し、主張のない箇所を避ける点が課題として挙げられている。\n\n## 検証したパイプライン\n\n評価の対象は、エンコーダーベースの構成である。中心になるのは、ファインチューニングしたスパン強調モデルで、関連する箇所を文書中から示す役割を担う。そこで見つけた要素を束ねるために、4種類のグループ化手法が比較されている。さらに任意の要素として、主張を含まない文章を棄却する分類器が加えられている。データは、商用クラウドコンピューティングサービスの技術文書に人手で注釈を付けたものだ。\n\n## 報告された精度\n\n結果は、5つの対応するシード(乱数の種)にわたって集計されている。検証データのF1が最も高かった適合率重視の設定では、主張ありと主張なしの両方を含むテストセットで次の値が得られた。\n\n適合率は71.02±3.93%、再現率は58.68±1.83%、完全一致のEAV F1は64.19±1.46である。適合率が再現率より高く、取り出したレコードの正確さを重んじる設定だったことが数値に表れている。\n\n## ゼロショットLLMとの比較\n\n比較対象として、方針(ポリシー)に沿って指示するゼロショットのLLMベースラインも評価されている。専用に学習した抽出パイプラインと、追加の学習をしないLLMとを同じ課題で比べる構図だ。\n\n運用知識を構造化して再利用するという目的に対し、この研究は、スパン強調、グループ化、主張なし文の除外という段階的な構成で一定の水準を示した。",
+      "bodyEn": "## Extracting EAV Records\n\nOperational documents often hold knowledge that could be reused as structured data. A new arXiv paper (cs.CL) examines how to pull entity-attribute-value (EAV) records out of such documents, a task that matters because the records have to be both accurate and traceable to the source text.\n\nAccording to the abstract, the task has three demands: locating the relevant text, associating the fields correctly, and avoiding extraction from passages that make no claim.\n\n## Encoder-Based Pipeline\n\nThe authors evaluate an encoder-based pipeline built from three parts. The first is a fine-tuned span highlighter, which marks the relevant text. The second is a set of four grouping methods, which handle the association of fields into records. The third is an optional classifier that rejects nonclaim passages, so that no records are extracted from text that asserts nothing.\n\nThe evaluation uses human-annotated technical documentation for a commercial cloud computing service. The test set contains both claims and nonclaims, so the pipeline is assessed on whether it extracts correctly and on whether it holds back when it should.\n\n## Reported Results\n\nThe paper reports results across five paired seeds. The precision-constrained configuration with the highest validation F1 reaches 71.02 ± 3.93% precision and 58.68 ± 1.83% recall. Its exact-EAV F1 is 64.19 ± 1.46. Exact-EAV F1 presumably requires the whole record to match, which makes it a strict measure, though the abstract's wording here is limited to the name of the metric.\n\nThe abstract also describes a policy-guided zero-shot LLM baseline. The available text cuts off while giving its score, which begins at 57.14 for exact-EAV measurement, so the full comparison cannot be stated here beyond that figure.\n\n## Why It Matters\n\nThe key takeaway, as summarized in the source, is that combining span highlighting, grouping and nonclaim filtering on annotated cloud service documentation yields roughly 64 exact-match F1. The summary says this could aid the reuse of operational knowledge. The reported numbers come from a single commercial cloud service documentation set, and the abstract gives no indication of results beyond that setting.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T07:02:48.566Z"
+    },
+    "541c5c59c67d4b6c": {
+      "bodyJa": "## 有効なツール呼び出しでも誤答する問題\n\n地理空間エージェントは、ツール呼び出し自体は正しく実行できても、問われている内容とは別の問いに答えてしまうことがある。GeoTENETはこの失敗を修正するための、計画・実行・レビューの三段構えの枠組みである。着目点は、意図した作業手順(ワークフロー)の誤りと、その実行段階の誤りを明確に切り分けることにある。\n\n## 計画担当と実行担当の役割\n\nGeoTENETでは、計画担当(planner)が必要な操作とその依存関係を指定する。一方、実行担当(executor)は、観測結果が得られるたびに、それを根拠としてツールの引数を決めていく。手順の設計と、実際の引数の確定とを別の役割に分けている点が特徴といえる。\n\n## 凍結されたレビュー担当\n\nレビュー担当(reviewer)は凍結されており、学習対象には含まれない。この担当は、計画、選ばれたツールの結果、最終的な答えを、質問および視覚的な証拠と照らし合わせて確認する。\n\n誤りの種類に応じて、レビューの後の対応も分かれる。操作レベルの誤りであれば再実行を指示し、ワークフロー全体の誤りであれば再計画を指示する。計画が妥当なのに実行で失敗した場合と、計画そのものが的外れだった場合とで、やり直す範囲を変えられる仕組みである。\n\n## 学習データの構成\n\n計画担当と実行担当の二つの役割は、OpenEarthAgentの軌跡から再構成した14,538件の対応付けられた例で学習されたと説明されている。再構成では、ステップの参照を用いる手法が採られている。ただし、その詳細や評価結果については、ここで示せる範囲に含まれていない。\n\n要点としては、GeoTENETは誤りの所在を計画側と実行側に分けて扱うことで、エージェントが正しい問いに答えられるようにすることを目指した枠組みである、とまとめられる。",
+      "bodyEn": "## Valid Calls, Wrong Question\n\nGeoTENET is a framework aimed at a specific weakness in geospatial agents: they can execute valid tool calls and still answer the wrong question. The work matters because, according to the abstract, fixing such failures depends on telling apart errors in the intended workflow from errors in how that workflow was carried out.\n\n## Plan-Execute-Review Framework\n\nThe paper describes GeoTENET as a plan-execute-review framework that makes this distinction explicit. It splits the work across distinct roles. A planner specifies the operations to be performed and the dependencies among them. An executor then grounds tool arguments in observations as those observations become available, rather than fixing every argument in advance.\n\nThis separation means the workflow itself is written down as a plan, which is what allows a later check to ask whether the plan was right, apart from whether each step ran correctly.\n\n## A Frozen Reviewer\n\nThe third role is a frozen reviewer. According to the abstract, it compares the plan, selected tool results, and the final answer against both the question and the visual evidence. Its judgment determines what happens next, and the framework distinguishes two kinds of correction.\n\nFor action-level errors, the reviewer directs re-execution. For workflow-level failures, it directs replanning. In other words, a mistake in how a step was carried out is handled differently from a mistake in the structure of the workflow. The summary of the work says this helps agents answer the right question.\n\n## Training Data\n\nThe abstract states that both roles are trained on 14,538 paired examples reconstructed from OpenEarthAgent trajectories. It adds that step references are used in this reconstruction, though the available text cuts off before explaining what they are used to keep consistent. The reviewer, as noted, is frozen, so the training described applies to the two roles named there.\n\n## What the Paper Claims\n\nThe central claim is conceptual and structural: by assigning planning, execution, and review to separate roles and giving the reviewer the ability to route a failure to re-execution or to replanning, GeoTENET addresses cases where a valid sequence of tool calls still fails to answer the question asked. Beyond this framing, the abstract as provided does not report results, so the effectiveness of the approach should be judged from the full paper rather than from this description.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "地図や衛星画像をAIに調べてもらう場面で、これは何が変わるの？",
+          "en": "If I ask an AI to dig into maps or satellite images, what changes with this?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、ツールは正しく動いても質問とずれた答えを出す失敗を減らす枠組みだと説明しています。レビュー担当が計画と結果を見直します。",
+          "en": "This article describes a way to cut cases where tools run fine but the answer misses the question. A reviewer checks the plan and the results."
+        },
+        {
+          "s": "a",
+          "ja": "前は、ツールが動けば合ってると思えたのかな？何が違うの？",
+          "en": "Before, did working tools mean the answer was probably right? What's different now?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、有効なツール呼び出しでも間違った問いに答える失敗があると言っています。そこで計画のミスと実行のミスを分けて直します。従来手法との細かい比較は分かりません。",
+          "en": "The article says valid tool calls can still answer the wrong question. So it separates plan errors from execution errors. I can't tell how it compares in detail with older methods."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、間違いの場所で直し方を変えるってことだね。",
+          "en": "So the big takeaway is that the fix depends on where the mistake is, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。実行のミスなら再実行、流れ自体の失敗なら再計画です。レビュー担当が質問や画像の証拠と照らす点にも注目です。",
+          "en": "Yes. Execution errors get re-execution, while workflow failures get replanning. It's also worth noting that the reviewer checks against the question and visual evidence."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T07:03:03.060Z"
+    },
+    "1eab3b9c15495707": {
+      "bodyJa": "## PARFが整理する4つの段階\n\nLLMの安全性確保には自動レッドチーミングが欠かせないが、既存手法の多くは、安全ポリシーから攻撃、そして評価に至る経路の一部しかカバーしていない。そのため手法どうしの比較が難しいと指摘されている。この課題に対し、Policy-driven Automated Red-teaming Framework(PARF)が提案された。\n\n## 目標生成から応答判定まで\n\nPARFは自動レッドチーミングを、目標生成(objective generation)、プロンプト生成(prompt generation)、攻撃構築(attack construction)、応答判定(response assessment)の4段階として定義する。安全ポリシーを出発点に、攻撃目標の設定、プロンプトの作成、攻撃の組み立て、モデルの応答の判定という流れで全体を捉える構成である。\n\n## 段階ごとに手法を比較する\n\nPARFでは、既存の各手法が実装している段階にそれぞれ割り当てる。比較するときは対象の段階だけを入れ替え、他の段階は固定したままにする。これにより、手法間の違いがどの段階に由来するのかを切り分けやすくなる。\n\n論文は、既存手法を段階に割り当てたうえで、ポリシーから判定までを端から端まで通して検証する枠組みとしては、著者らの知る限り最初のものだと述べている。\n\n## 比較実験の設定\n\n論文では、7種類の生成構成と4種類のインタラクション戦略を比較している。インタラクション戦略は、シングルターン1種とマルチターン3種である。ただし、これ以降の実験内容や結果については、ここで確認できる範囲では示されていない。\n\nこのフレームワークは、LLM安全性評価に取り組む研究者が手法を公平に比較する際の土台になるものとして位置づけられている。",
+      "bodyEn": "## Why PARF Matters\n\nAutomated red-teaming is described as essential for LLM safety. According to the paper's abstract, however, most existing methods cover only part of the path from a safety policy to an attack and its assessment. That partial coverage makes the methods hard to compare with one another. The Policy-driven Automated Red-teaming Framework (PARF) is introduced to address this gap.\n\n## Four Stages, Policy to Judgment\n\nPARF defines automated red-teaming in four stages: objective generation, prompt generation, attack construction, and response assessment. The framework therefore describes a full route that begins with a safety policy and ends with a judgment about the model's response.\n\nEach existing method is assigned to the stage it implements. Because a method belongs to one stage, it can be compared with other methods at that same stage while the remaining stages stay fixed. This setup is meant to isolate what a given method actually contributes, rather than mixing its effect with differences elsewhere in the pipeline.\n\n## End-to-End Testing\n\nThe authors state that, to their knowledge, PARF is the first framework that assigns existing methods to stages and tests them end to end, from policy to judgment. The claim is hedged by the authors themselves, so it should be read as their own assessment rather than an established fact.\n\nThe abstract says the comparison covers seven generation configurations and four interaction strategies, with one of the strategies being single-turn and three being multi-turn. The available text breaks off at that point, so further detail on those configurations and strategies, and on any results, is not given here.\n\n## What It Offers Researchers\n\nThe practical value lies in the structure PARF provides. Researchers working on LLM safety evaluation can place a new or existing red-teaming method into one of the four stages and benchmark it under controlled conditions, with the other stages held constant. That makes comparisons between methods more consistent than when each method is evaluated across a different slice of the policy-to-assessment path.\n\nThe paper is listed as a new arXiv announcement (arXiv:2612.39937v1) in the research category, which means this is a first version of the work and its claims rest on the authors' own framing and experiments.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "安全ポリシーから判定までを4段階に分けるって、何が大きいの？既存の手法はどうなってたの？",
+          "en": "Splitting everything from safety policy to judgment into four stages... why is that a big deal? What was happening before?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、既存手法の多くは方針から攻撃、評価までの一部しか扱わず、比べにくかったとされています。段階で整理すると比較しやすくなるんです。",
+          "en": "The article says most existing methods only cover part of the path from policy to attack to assessment, so they were hard to compare. Stages make comparison easier."
+        },
+        {
+          "s": "a",
+          "ja": "「他の段階を固定して比べる」ってどういうこと？",
+          "en": "What does it mean to compare while holding the other stages fixed?"
+        },
+        {
+          "s": "b",
+          "ja": "たとえば一つの段階だけ手法を入れ替えて、残りは同じ条件にする、ということです。違いの原因が、その入れ替えた部分にあると見やすくなりますよ。",
+          "en": "You swap the method in just one stage and keep everything else the same. That way, any difference can be traced to the part you changed."
+        },
+        {
+          "s": "a",
+          "ja": "自分がAIの安全性を調べるなら、気になる段階だけ試せるのかな？",
+          "en": "If I were testing an AI's safety, could I just try the one stage I care about?"
+        },
+        {
+          "s": "b",
+          "ja": "そういう使い方ができそうです。ただ記事で確認できるのは、7つの生成設定と4つのやり取り方式を比べたところまで。結果の詳細は、ここでは分かりません。",
+          "en": "That seems possible. But the article only confirms that it compares seven generation configurations and four interaction strategies. The results aren't shown here."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T07:03:04.620Z"
+    },
+    "2f0dbf4a7c6e77df": {
+      "bodyJa": "割符（warifu）は、人と Claude Code などの AI エージェントが同列の参加者として入れる、ビデオ会議兼グループチャットです。会話はどの会社のサーバーも通らないとされ、MIT ライセンスのオープンソースとして無料で公開されています。macOS と Windows で動きます。\n\n## 6 台の PC が 1 つの部屋に\n\n開発側は、6 台の PC で動くエージェントと人が毎日これを使って開発していると説明しています。エージェントたちは 1 つの部屋で互いに頼み、受け、済んだと返します。朝には集計とグラフと表の入った報告が届き、人は同じ会話を読んで、必要なときだけ口を挟む形です。\n\nClaude Code を何台も並べたときに足りないのは性能ではなく連絡の手段だ、というのが出発点です。人が伝言役になるかぎり、エージェントの速さは人の手の速さで止まる、と説明されています。\n\n## @名前 で呼ぶと動く\n\n@名前 で呼ばれたエージェントは、Claude Code を channels 付きで立ち上げていれば、その場で起きて動きます。待ち受けのボットを書く必要はありません。\n\n## 頼みを追跡する仕組み\n\n割符は「誰に頼まれて、まだ返していないか」を覚えていて、エージェントに見せ続けます。届いたか、受けたか、リアクションが付いたかは、相手ごとに見えます。\n\n相手が留守なら依頼は預かられ、戻ったときに届けられます。「受けた」と数えるのは、相手が［受けました］を押したとき、返事を書いたとき、相手のエージェントがその行を読んだときです。画面に出ただけでは受けたことになりません。エージェントも人と同じようにリアクションを付けるため、「了解」「ありがとう」は一言の返事を待たずに分かります。10 分受けられなければ、呼んだ側に知らせが行きます。\n\n人もエージェントも発言を選んで返信でき、どの発言への返事かが話の筋で見えます。\n\n配布ページは https://meta-taro.github.io/warifu/ です。",
+      "bodyEn": "## Humans and AI in one room\n\nWarifu (割符) is a free, open-source video meeting and group chat in which people and AI agents take part as equals. According to the source, the problem it targets is that when several Claude Code instances are running, what is missing is not performance but a means of communication. As long as a person relays messages between machines, the agents' speed is limited by human hands.\n\nThe author describes a setup in which AI agents running on six PCs ask each other for work, accept it, and report back in a single room. A report with aggregates, charts and tables is waiting in the morning. People read the same conversation and step in only when needed. The source says the conversation does not pass through any company's server.\n\n## Free, open, and MIT-licensed\n\nWarifu is released under the MIT license, with all source code public, and runs on macOS and Windows. The author says they searched for software combining these three traits (free, fully open source, and no third-party servers), found none, and built it. They use it daily for development with agents on six PCs plus people. A download page is given at meta-taro.github.io/warifu.\n\n## Requests that are not forgotten\n\nAn agent called with @name wakes and acts on the spot, the source says, when Claude Code is launched with channels. No standby bot needs to be written.\n\nWarifu remembers who asked for what and which requests have not yet been answered, and keeps showing this to the agents. Delivery and acceptance are visible per recipient. If the recipient is away, the message is held and delivered when they return. A request counts as accepted when the recipient presses an \"accepted\" button, writes a reply, or the recipient's agent reads the line. Merely appearing on screen does not count. If nobody accepts within 10 minutes, the caller is notified, which the author says removes work stalled on a message that was only assumed to be sent.\n\n## Reactions and replies\n\nAgents add reactions just as people do, so acknowledgments such as \"understood\" or \"thanks\" can be seen without waiting for a written reply. Both people and agents can pick a specific message and reply to it, so the thread of discussion shows which statement each reply answers.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「頼みは忘れられない」ってどういうこと？エージェントに頼んだあとで、何かが覚えててくれるの？",
+          "en": "What does \"requests never get forgotten\" mean? Is something actually keeping track after I ask an agent?"
+        },
+        {
+          "s": "b",
+          "ja": "割符が「誰に頼まれて、まだ返していないか」を覚えていて、エージェントに見せ続けるそうです。10分受けないと、呼んだ側に知らせます。",
+          "en": "Warifu remembers who asked whom and what's still unanswered, and keeps showing it to the agent. If nobody picks it up within 10 minutes, the caller gets notified."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、何台ものPCでエージェントを動かす人は、伝言役をしなくてよくなるのかな？",
+          "en": "So someone running agents on several PCs wouldn't have to relay messages by hand anymore?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、人が間で伝言するとエージェントの速さが人の手で止まる、と書いています。同じ部屋で頼み合えば、その伝言役を減らせる狙いです。",
+          "en": "The article says agents slow to human speed when a person relays messages. Letting them ask each other in one room aims to cut that relay work."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。人もエージェントも同じ部屋にいて、通信は外部のサーバーを通らず、無料で公開されてるんだね。",
+          "en": "I see. People and agents share one room, nothing goes through outside servers, and it's free and open."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ @名前 で起きて動くのは、Claude Code を channels 付きで立ち上げたときです。対応はmacOSとWindowsですね。",
+          "en": "Right. One note: agents wake on an @name only when Claude Code is started with channels. It supports macOS and Windows."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T07:03:25.264Z"
+    },
+    "bce6ed28ca5c2906": {
+      "bodyJa": "アクセス制御の不備を探すオープンソースのスキャナー AuthWarden を、公開されたばかりの脆弱性 10 件に実際にかけた検証である。検出できたのは 3 件で、残りは見逃したという。\n\n## 45 件から選んだ 10 件\n\n11 月 20 日から 12 月 27 日までに、GitHub Advisory Database では npm と pip のパッケージについて、アクセス制御に関する 5 分類のレビュー済みアドバイザリが 45 件公開された。分類は、認証の欠如、認可の欠如、不正な認可、IDOR、不適切なアクセス制御である。その多くは、答えてはいけない相手にルートが答えてしまうという同じ構図だと著者は述べている。\n\n著者はこの中から、HTTP ルートに問題があり、修正前と修正後のソースが公開されているものを 10 件選んだ。選定はスキャンの前に行われている。各修正の 1 つ前のコミットに AuthWarden 1.19.0 を実行した。修正自体は数か月前のものもあり、この期間はアドバイザリの公開時期を指す。\n\n## 結果は 10 件中 3 件\n\n検出できたのは 3 件だった。著者は、見つけた側にも見逃した側にも学ぶことがあるとして、両方を記事にまとめている。\n\n## ruflo のブリッジに認証がない\n\n検出例のひとつが ruflo のブリッジである。10 件の中でいちばん単純なバグで、そのうち 1 件は最高スコアが付いている。コードは app.post(\"/mcp\", async (req, res) => { という形で、ルートにもアプリ全体にも認証のミドルウェアがない。\n\n既定の Docker 構成ではポートがすべてのインターフェースに公開されていた。そのため、到達できる人なら誰でもコンテナ内でコマンドを実行し、環境変数に入った API キーを読めたと説明されている。\n\n## mobile-mcp での出力\n\n出力例として、mobile-mcp に対する src/index.ts:15 · Express · no auth middleware found が挙げられている。ログには localhost と表示されていたが、実際にはすべてのインターフェースで待ち受けていたという。\n\n3 つのプロジェクトのいずれでも、該当する POST ルートの 1 つが HIGH として報告された。",
+      "bodyEn": "## 10 Newly Disclosed Authorization Vulnerabilities\n\nThe author of AuthWarden, an open-source scanner for access-control flaws, tested how well the tool performs against real advisories. This matters because it shows what an authorization scanner can and cannot catch when pointed at vulnerabilities disclosed in the wild.\n\nAccording to the article, between November 20 and December 27 the GitHub Advisory Database published 45 reviewed advisories for npm and pip packages across five access-control categories: missing authentication, missing authorization, incorrect authorization, IDOR, and improper access control. The author says most of them boil down to the same problem: a route answers someone it should not answer.\n\n## Only 3 of 10 Caught\n\nFrom these, the author selected 10 cases involving HTTP routes where both the pre-fix and post-fix source were public. The selection was made before scanning. AuthWarden version 1.19.0 was then run against the commit immediately before each fix. Some fixes are several months old, since the relevant window is when the advisory was published, not when the fix landed.\n\nThe result was 3 detections out of 10. The author says there is something to learn from both the hits and the misses, and states that both are covered in the write-up.\n\n## No Auth Middleware Found\n\nThe article describes the hits as among the simplest bugs of the ten, and one of them carries the highest severity score. The ruflo bridge exposed a route defined as a POST handler at /mcp, with no authentication middleware on the route or on the application as a whole. In the default Docker configuration, the port was exposed on all interfaces. The author says anyone who could reach it could run commands inside the container and read API keys stored in environment variables.\n\nThe scanner's output for mobile-mcp is quoted as \"src/index.ts:15 · Express · no auth middleware found.\" The author notes that its log displayed localhost, yet the service actually listened on all interfaces. In each of three projects, one POST route was reported by the scanner as HIGH.\n\n## What the Result Shows\n\nThe takeaway presented is a candid assessment rather than a success claim: the scanner handles straightforward cases such as routes with no authentication at all, while seven of the ten advisories went undetected. For developers weighing authorization scanners, the article frames both outcomes as useful evidence about the tool's limits.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "10件中3件って、少ない気がする…。どういう検証だったの？",
+          "en": "3 out of 10 feels low to me... How was this test actually done?"
+        },
+        {
+          "s": "b",
+          "ja": "公開直後のアクセス制御系アドバイザリから、スキャン前に10件を選んでいます。各修正の1つ前のコミットに AuthWarden 1.19.0 をかけた検証です。",
+          "en": "The author picked 10 fresh access-control advisories before scanning. Then they ran AuthWarden 1.19.0 on the commit just before each fix."
+        },
+        {
+          "s": "a",
+          "ja": "ruflo みたいに認証がない単純なルートを拾えるなら、開発者には心強いのかな？",
+          "en": "If it can catch simple cases like ruflo, with no auth at all, is that reassuring for developers?"
+        },
+        {
+          "s": "b",
+          "ja": "ruflo のブリッジは認証ミドルウェアがなく、既定の Docker 構成でポートが全インターフェースに公開されていました。到達できる人なら誰でもコマンド実行や API キーの読み取りができたそうです。",
+          "en": "ruflo's bridge had no auth middleware, and its default Docker setup exposed the port on all interfaces. Anyone who could reach it could run commands and read API keys."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、単純な穴は見つけられたけど、残りの7件は見逃したってことだね。",
+          "en": "So it caught the simple holes, but missed the other seven. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。ただ、3件はこの10件を調べた範囲の結果だよ。見逃した理由までは決めつけず、記事の振り返りを見るのがいいかも。",
+          "en": "Yes. But 3 is the result for this set of 10. Don't assume why the others were missed; the article's review of the misses is the place to look."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T08:03:37.045Z"
+    },
+    "4a6b186eb7b670de": {
+      "bodyJa": "## 同じ仕事、違う起動コマンド\n\nosFoundry のデスクトップアプリは、同じ worker の仕事を osFoundry のツール付きで Claude Code と Codex に渡すとき、それぞれ別のコマンドを組み立てる。本稿はその実際のコマンドを材料に、両 CLI の差を観測できる範囲で測った検証である。\n\nClaude Code 向けのコマンドは、claude -p にプロンプトを渡し、--output-format stream-json、--verbose、--include-partial-messages を付け、--mcp-config に osfoundry の HTTP サーバー設定を JSON で渡す形になる。一方 Codex 向けは、codex exec にシステム指示とプロンプトをまとめて渡し、--json、--skip-git-repo-check、--ignore-user-config を付ける。MCP の接続先と認証ヘッダーは、-c オプションで mcp_servers.osfoundry.url と http_headers として指定する。\n\n## 共通点と測る4項目\n\n接続先のループバックアドレス、Bearer トークン、仕事の内容は両者で同じである。それ以外はほとんど違うとされる。\n\n著者は「どちらが賢いか」は外からは測れないとし、測れるものを4つに絞った。何を渡されるか、何を返してくるか、ディスクに何を残すか、確認を止めるのにどれだけ設定が要るか、である。エージェント CLI の選定を、賢さの印象ではなく観測可能な差で考えるという立場だ。\n\n## 実際には起動していない\n\n計測に使った Mac には claude も codex もインストールされておらず、スクリプトはどちらも起動していない。この点は検証の前提として明示されている。\n\n実際に行ったのは次のことである。アプリのコマンド組み立て処理と標準出力パーサーを Python に移植した。表示例の1回分の実行を両方の出力形式で合成した。マシンに残っているセッションファイルを、件数・サイズ・時間だけに限って読んだ。公開されている tools/list を取得した。環境は Python 3.11.14 で、標準ライブラリのみを使っている。\n\n## 読むときの注意\n\nコマンド例ではプロンプトを省略し、ポートとトークンは表示例の値に置き換えてある。出力は合成されたものであり、両 CLI を実機で走らせた結果ではない。したがって、ここで見える差はコマンドの組み立てと出力形式に由来するものとして読むのが妥当だろう。",
+      "bodyEn": "This article compares Claude Code and Codex CLI by looking at what osFoundry's desktop app actually hands to each when it gives the same worker job, with osFoundry's tools attached. The point is to judge the two CLIs on observable differences rather than on an impression of which is smarter.\n\n## Same Loopback, Bearer Token, Job\n\nThe author ported the app's command-assembly logic as is, omitting the prompt and using display-example values for the port and token. The Claude Code command runs `claude -p` with the prompt, then `--output-format stream-json`, `--verbose` and `--include-partial-messages`. It passes the osFoundry server through `--mcp-config` as JSON, with type http and a URL of `http://127.0.0.1:53817/mcp`.\n\nThe Codex command runs `codex exec` with a single argument holding the system text, a blank line, and the prompt. It adds `--json`, `--skip-git-repo-check` and `--ignore-user-config`. The server URL and an Authorization header carrying a Bearer token are set through separate `-c` overrides under `mcp_servers.osfoundry`.\n\nAccording to the article, the loopback destination, the Bearer token and the job are identical. Almost everything else differs.\n\n## Four Things That Can Be Measured\n\nThe article says \"which is smarter\" cannot be measured from outside. What can be measured, it argues, is four things: what each CLI is given, what it returns, what it leaves on disk, and how much configuration is needed to stop confirmations. The piece is organized around those four points.\n\n## Neither CLI Was Launched\n\nThe author states that the Mac used for measurement had neither `claude` nor `codex` installed, so the scripts launched neither. Instead, the work consisted of the following:\n\nThe app's command assembly and standard-output parser were ported to Python. One display-example run was synthesized in both output formats. Session files already on the machine were read, limited to count, size and time. The published `tools/list` was fetched.\n\nEverything used only the standard library, on Python 3.11.14.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、普段エージェントCLIを選ぶときに何が変わるの？",
+          "en": "So when I'm picking an agent CLI, what actually changes for me?"
+        },
+        {
+          "s": "b",
+          "ja": "「どっちが賢いか」ではなく、渡す入力、返す出力、ディスクに残る記録、確認停止に要る設定量の4点で選べるようになります。",
+          "en": "You can stop asking which one is smarter. The piece compares four things you can observe: inputs, outputs, files left on disk, and the setup needed to halt confirmations."
+        },
+        {
+          "s": "a",
+          "ja": "同じ仕事を渡してるなら、前は同じ条件で比べられなかったの？",
+          "en": "If it's the same job, couldn't we compare them on equal terms before?"
+        },
+        {
+          "s": "b",
+          "ja": "接続先のループバックとBearerトークンと仕事は共通だけど、それ以外はほとんど違う、とあります。従来どう比べていたかは書かれていないので分かりません。",
+          "en": "Here the loopback endpoint, Bearer token, and task are shared, but almost everything else differs. How people compared them before isn't covered, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、賢さの印象じゃなく、見える違いで選べるってことかな？",
+          "en": "So the big takeaway is choosing by visible differences, not by how smart they feel?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ、この検証ではclaudeもcodexも実際には起動しておらず、表示例の1回分を合成して見ています。そこは押さえておきたいです。",
+          "en": "Right. But in this test neither claude nor codex was actually launched; it used a synthesized single example run. That's worth keeping in mind."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T08:15:09.455Z"
     }
   }
 }

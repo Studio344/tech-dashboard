@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T18:00:54.985Z",
-  "count": 402,
+  "generatedAt": "2026-12-27T20:00:59.222Z",
+  "count": 407,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -15245,6 +15245,164 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T15:53:28.854Z"
+    },
+    "b569ead639341875": {
+      "bodyJa": "## 再送されるコンテキスト\n\n自律型コーディングエージェントを日常開発で使うと、月額コストを大きく左右するのはモデル単価そのものよりも、毎ターン再送されるコンテキストをどれだけキャッシュに乗せられるかだと説明されている。OpenCode や Cline / Roo Code で DeepSeek V4.1 Flash（deepseek-v4.1-flash-1214）を運用する際の Prompt Caching の仕組み、キャッシュを壊さない工夫、Plan/Act 分割設定、実コストの試算が扱われている。\n\nOpenCode や Cline は、ファイル編集・テスト実行・エラー修正を繰り返すたびに、長いプレフィックスを毎ターン送信する。この先頭部分のトークン列が前のリクエストと一致していれば、プレフィックスキャッシュ（Prompt Caching）が効く。\n\n## 85〜95%のヒット率\n\n実際の開発セッションでは、入力トークンの 85〜95% がキャッシュヒットするとされる。ただし、キャッシュ対応モデルを使っていても、ある種の設定が入るとヒット率が急落するという。だからこそプレフィックスを安定させることが、運用上の中心的な課題になる。\n\n## 月120M入力の試算\n\n試算の前提は、1か月で入力 120M トークン（キャッシュ率 85%）と出力 5M トークンを消費する日常開発である。単価は入力が $0.14 / 1M、キャッシュヒットが $0.003 / 1M、出力が $0.56 / 1M とされる。\n\n同じ 120M 入力でもキャッシュが効かない場合は、入力だけで $16.80 かかる。このためプレフィックスを安定させるだけで、入力コストを大幅に圧縮できると述べられている。\n\n## Plan/Act分割\n\n実務で最もバランスが良いのは、設計と実装でモデルを分ける構成だとされる。Cline の Plan / Act 分割と OpenCode の基本設定が、その構成を実現する手段として取り上げられている。",
+      "bodyEn": "## Why caching drives agent costs\n\nAccording to the article, when autonomous coding agents such as OpenCode and Cline / Roo Code are used in daily development, monthly cost depends less on the model's unit price than on how much of the context resent every turn can be served from cache. The piece covers DeepSeek V4.1 Flash (deepseek-v4.1-flash-1214) and what to keep in mind when running it in OpenCode and Cline: how Prompt Caching works, how to avoid breaking the cache, a Plan/Act split, and an actual cost estimate.\n\nThe reasoning is that these agents repeat file edits, test runs and error fixes, and each turn they send a long prefix. When the opening token sequence matches the previous request, prefix caching (Prompt Caching) applies. The article says that in real development sessions, 85 to 95 percent of input tokens hit the cache. It also warns that certain settings cause the hit rate to drop sharply even when a cache-capable model is used.\n\n## Pricing a month of development\n\nThe article works through a hypothetical month of everyday development: 120M input tokens with an 85 percent cache rate, plus 5M output tokens. It uses these unit prices: $0.14 per 1M for input, $0.003 per 1M for cache hits, and $0.56 per 1M for output.\n\nFor comparison, the article states that the same 120M input tokens with no caching would cost $16.80 for input alone. From this it concludes that simply keeping the prefix stable can compress input cost considerably.\n\n## Plan / Act and basic setup\n\nThe article then turns to Cline's Plan / Act split and the basic OpenCode configuration. Its stated view is that the most balanced arrangement in practice is to use different models for design and for implementation.\n\n## Who this helps\n\nThe guide is aimed at developers who want to hold down the monthly cost of agent-based development. Its core message is that keeping the repeated prefix unchanged, and configuring the tools so they do not disrupt it, matters more to the bill than the per-token price of the model alone.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "毎日エージェントで開発すると、お金がかかる一番の理由って何なの？",
+          "en": "If I use coding agents every day, what actually drives the monthly cost?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、モデル単価よりも、毎ターン再送される文脈をどれだけキャッシュに乗せられるかが大きいとされています。実際のセッションでは入力の85〜95%がヒットするそうです。",
+          "en": "The article says it's less about the model's unit price and more about how much of the resent context hits the cache. In real sessions, 85-95% of input does."
+        },
+        {
+          "s": "a",
+          "ja": "キャッシュが効かないと、どれくらい違うの？ 前はもっと高かったのかな？",
+          "en": "How big is the difference without caching? Was it a lot more expensive before?"
+        },
+        {
+          "s": "b",
+          "ja": "月120M入力の想定で、キャッシュなしだと入力だけで$16.80です。以前のバージョンとの比較は書かれていないので、そこは分かりません。",
+          "en": "For a 120M-input month, input alone would cost $16.80 without caching. It doesn't compare against earlier versions, so I can't say how that changed."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、先頭部分を安定させておくのが節約のコツ、ってことかな？",
+          "en": "So the big takeaway is that keeping the start of the prompt stable is the money-saving trick?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めます。あわせて、設計と実装でモデルを分けるPlan/Act構成が一番バランスが良いと書かれているので、その設定も気になりますね。",
+          "en": "That's how I read it. The article also calls splitting models between design and implementation, the Plan/Act setup, the best balance, so that setup is worth a look."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T18:02:34.455Z"
+    },
+    "5029a8d03e78c2d3": {
+      "bodyJa": "自宅の Proxmox VE 上で動かす Mail-Archiver に Gmail のメールをためておき、その読み取り専用 MCP サーバー経由で、Meta のパーソナルエージェント Muse から検索できるようにした事例である。約23万件のアーカイブを自宅に置いたまま、AI から引けるようにしている。\n\n## 約23万件のアーカイブ\n\nアーカイブには送信日時で2008年以降のものも含まれ、データベースは約5GBになった。Gmail 側で消してしまった古いメールも、こちらには残っている。\n\n同期は IMAP で、間隔は全体設定の15分。アーカイブ後に Gmail 側のメールを消す設定は入れていない。アーカイブはあくまで控えとして持ち、Gmail 側の整理は手動で行う運用とのことだ。Yahoo!メールも登録してあるが、認証エラーのため2026年4月から同期が止まっている。\n\n## LXC と systemd の構成\n\nMail-Archiver は community-scripts/ProxmoxVE のスクリプトで作った LXC で動いている。Debian 13、1コア、メモリ2GBの割り当てだ。公式の Docker Compose ではなく、systemd のサービスとして動かしている。PostgreSQL も同じ LXC の中にあり、待ち受けは loopback のみに限っている。\n\nWeb UI は Cloudflare Tunnel と Access の背後に置かれている。\n\n## /mcp だけを公開する\n\nMCP サーバーは既定では無効だが、有効化は環境変数1つで済んだ。.env に追記してサービスを再起動する手順である。\n\nMuse からの接続経路は、Tailscale Serve による tailnet 内の https。外に出すのは /mcp だけに絞っている。文中のドメインやトークン、LAN の IP は例に置き換えてあるという。\n\nそのほかの設定は既定値のままだ。添付とメッセージのダウンロード上限は各10MB、検索のページサイズは既定20件・最大100件、レート制限は API キーごとに毎分120回となっている。",
+      "bodyEn": "## Mail-Archiver at home\n\nThe author runs Mail-Archiver on a home Proxmox VE host to archive Gmail. The archive now holds about 230,000 messages, including some sent from 2008 onward, and the database has grown to about 5GB. Mail that was deleted on the Gmail side still remains in this archive. The article describes how that archive was made searchable by an AI agent without handing the mail to an outside service.\n\n## Read-only MCP search\n\nMail-Archiver includes a read-only MCP server, and the author used it to let Meta's personal agent Muse search the archive. The MCP server is disabled by default. Enabling it took a single environment variable, added to the .env file followed by a service restart. Other settings were left at their defaults: attachment and message download limits of 10MB each, a search page size of 20 results by default and 100 at most, and a rate limit of 120 requests per minute for each API key.\n\nAccess goes through Tailscale Serve over https inside the tailnet, a route covered in an earlier article by the same author. Only /mcp is exposed. Domains, tokens and LAN IP addresses in the article have been replaced with examples.\n\n## LXC, systemd and sync\n\nMail-Archiver runs in an LXC created with a script from community-scripts/ProxmoxVE. The container uses Debian 13 with one core and 2GB of memory. Rather than the official Docker Compose setup, it runs as a systemd service. PostgreSQL lives in the same LXC and listens only on loopback.\n\nSynchronization uses IMAP at the global interval of 15 minutes. The author has not configured Gmail messages to be deleted after archiving. The archive serves as a backup copy, and tidying the Gmail side is done by hand.\n\n## Web UI and a stalled account\n\nThe Web UI sits behind Cloudflare Tunnel and Access, a setup described in the author's first article. A Yahoo! Mail account is also registered, but an authentication error has stopped its synchronization since April 2026.\n\nAccording to the article, the setup suits people who want to try AI search over private mail while keeping the data on a home server.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "約23万件って、2008年以降のメールまで入ってるんだよね。これって大きいことなの？",
+          "en": "About 230,000 emails, some from 2008 onward? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、約23万件でDBは約5GBとあります。Gmail側で消した古いメールもアーカイブに残っている点が大きいですね。",
+          "en": "The article says about 230,000 messages, roughly 5GB of database. Old mail deleted from Gmail is still kept in the archive, which is the big part."
+        },
+        {
+          "s": "a",
+          "ja": "MCPサーバーって何なの？「読み取り専用」だと何が違うのかな。",
+          "en": "What's an MCP server, anyway? And what does \"read-only\" change?"
+        },
+        {
+          "s": "b",
+          "ja": "MCPは、AIが外のデータや道具につなぐための共通の決まり、くらいの意味です。読み取り専用なので、検索して読む用途に絞った形ですね。",
+          "en": "MCP is roughly a shared way for AI to connect to outside data and tools. Read-only means it's limited to searching and reading."
+        },
+        {
+          "s": "a",
+          "ja": "自分なら、昔の手続きのメールをMuseに探してもらいたいな。すぐ使えるのかな？",
+          "en": "I'd love to have Muse dig up old paperwork emails. Could I just start using it?"
+        },
+        {
+          "s": "b",
+          "ja": "MCPは環境変数1つで有効化できたそうです。ただ接続はtailnet内のhttpsだけで、公開は/mcpのみ。検索は1ページ20件、最大100件です。",
+          "en": "MCP was turned on with one environment variable. But access stays inside the tailnet over https, exposing only /mcp, and search returns 20 results per page, up to 100."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T18:03:01.762Z"
+    },
+    "0298229f67b5c78b": {
+      "bodyJa": "## Muse Ember 1.1の実験\n\nテレビのリモコン操作ツールをAIに作らせ、37項目のテストで採点する実験が続いている。今回は新しく出たMuse Ember 1.1が対象で、普段使っているDeepSeekと同等のツールをより速く安く作れるなら乗り換えたい、という期待で試された。\n\nMuse Emberには5回、DeepSeekには3回、同じ注文書から作らせている。思考の深さはどちらもhighだ。利用上限の減りは、月額サービスOpenCode Goで1か月に使える量の何%を1回で使ったかで測られている。\n\n## 速さと点数\n\n結果として、点数の差は誤差の範囲だった。DeepSeekが9分近くかけて作るものを、Muse Emberは2分で作ってきたという。速さと安さについては期待どおりだったと報告されている。\n\nただし点数が同じでも、つまずいた箇所まで同じとは限らない。このテストには、注文書をそのまま作るだけでは越えられない難所が4つある。最初の採点のあとには、不合格の項目を伝えて1回だけ直してもらっており、その結果も比較に含められている。\n\n## 4つの難所\n\n電源を入れた直後の入力切替では、2回が待たずに諦めてしまった。ただし指摘すると直ったとされる。\n\n難所1は両者が似ていた。注文書の「チャンネルの変更」から数字のボタンまで思いつく回もあれば、上下のボタンだけで済ませる回もあった。難所4では、DeepSeekのほうが少し落ち着いているという。\n\nはっきり差がついたのは難所2で、Muse Emberは応答を読む手前の段階でつまずいていた。\n\n## getVolumeInformation\n\n難所2の題材は最大音量だ。これは設定した音量より大きくならないようにする機能で、守るには音量を上げる前に、今の音量をテレビへ問い合わせる必要がある。そのためのAPIがgetVolumeInformationという名前である。\n\n見出しの副題にあるとおり、Muse Emberはこのうち知っているはずのAPIを、作業中には思い出せなかった。ツールを作る力に気になる弱点があるというのが、今回の実験で得られた結論だ。速さと安さが魅力でも、難所での越え方には差が出ている。",
+      "bodyEn": "## 37項目のテストで比較\n\nThe author has been running an experiment in which an AI builds a TV remote-control tool that is then scored on a 37-item test. This time the subject was the newly released Muse Ember 1.1. The interest is practical: the author wanted to know whether it could produce tools of roughly the same quality as DeepSeek, which they normally use, but faster and more cheaply.\n\nMuse Ember was run five times and DeepSeek three times, all from the same specification. The thinking depth was set to high for both. The author also tracks how much of the monthly usage allowance of the OpenCode Go subscription service each run consumes, measured as a percentage of one month's quota.\n\n## 速さと安さは期待どおり\n\nAccording to the author, the score difference falls within the margin of error. DeepSeek took close to nine minutes for a job that Muse Ember finished in about two. On speed and cost, the author says, the result matched expectations.\n\n## 難所の越え方に差\n\nEqual scores do not mean equal stumbling points. The test contains four hard spots that cannot be cleared by simply building what the specification says. After the first scoring, the failed items were reported back to the model once for a single fix, and those results are included too.\n\nOne example: right after power-on, two of the Muse Ember runs gave up on switching inputs instead of waiting, and the problem was resolved once the author pointed it out. On the first hard spot, the two models were similar. Some runs reached the number buttons from the specification's \"channel change,\" while others made do with only the up and down buttons. On the fourth, the author found DeepSeek slightly steadier.\n\n## getVolumeInformationを思い出せず\n\nThe clearest gap appeared at the second hard spot, and Muse Ember stumbled before it even got to reading the response. The feature in question is a maximum volume setting, meant to keep the volume from exceeding a configured level. To honor it, the tool must ask the TV for its current volume before raising it. The API for that is named getVolumeInformation.\n\nThe article's title frames this as an API Muse Ember should have known but could not recall during the work. For developers considering a cheaper switch, the author's conclusion is that the speed and price hold up, but there is a noticeable weakness in how the model builds the tool.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "9分近くかかる作業が2分で終わるって、すごく速いよね？これって大きいこと？",
+          "en": "Nearly 9 minutes down to 2? That sounds huge. Is it a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、点数は誤差の範囲でした。DeepSeekが9分近くかけるものをMuse Emberは2分で作り、速さと安さは期待どおりだったそうです。",
+          "en": "In this write-up, the scores were within the margin of error. Ember took about 2 minutes versus DeepSeek's nearly 9, so the speed and cost matched expectations."
+        },
+        {
+          "s": "a",
+          "ja": "最大音量の話に出てくるAPIって、そもそも何なの？",
+          "en": "What exactly is an API, like the one in the max volume part?"
+        },
+        {
+          "s": "b",
+          "ja": "APIは、別のプログラムに「これ教えて」と頼む窓口、くらいの意味です。ここではgetVolumeInformationで、テレビに今の音量を聞きます。",
+          "en": "Roughly, it's a window for asking another program for something. Here, getVolumeInformation asks the TV what its current volume is."
+        },
+        {
+          "s": "a",
+          "ja": "速くて安いなら、私も試したいな。でも弱点があるなら、どう見ればいいのかな？",
+          "en": "If it's fast and cheap, I'd want to try it. But how should I think about those weak spots?"
+        },
+        {
+          "s": "b",
+          "ja": "点数が同じでも、4つの難所の越え方は同じとは限りません。入力切替で2回が待たずに諦めた例もあるので、そこを確かめたいですね。",
+          "en": "Even with similar scores, the four tricky steps may not go the same way. Two runs gave up on the input switch without waiting, so that's worth checking."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T18:03:46.251Z"
+    },
+    "5f98af230021f7a9": {
+      "bodyJa": "Claude Tower は、Claude Desktop のコードタブの右側に、開いている全セッションの状況を並べる Claude Code 用の mod(プラグイン)です。並列で動かすほど増える「どのセッションが自分の返事を待っているか」を探す手間を減らすためのものとされています。\n\n## 返事待ちを探す手間\n\n作者はコードタブで Claude Code のセッションを同時にいくつも動かしています。記事を書いた日も、公開の準備、パネルの表示の確認、似たツールの調査の3つを並べていたそうです。作り始めたきっかけは2つあります。返事待ちのセッションを探すのが大変だったこと、そして複数のプロジェクトの間を行き来するのが大変だったことです。\n\nたとえば「この方針でいいですか?」と聞いたまま10分止まっているセッションがあると、並列にして得た時間を、待たせているものを探すのに使ってしまうと説明されています。\n\n## 待たせている順に並ぶ\n\nパネルでは、承認待ち・回答待ち・エラーのセッションが上に来ます。長く待たせているものほど上に出ます。\n\n各カードには、最後の指示、応答の冒頭、質問、返事の候補が表示されます。候補を押すか、自分で文を書けば、そのセッションに送られます。カードのアイコンを使うと、Claude Desktop がそのセッションに切り替わります。\n\n## まとめて頼める\n\nパネルに「止まっているものは?」と書くと、要約が出ます。「請求の修正に、方針 A で進めるよう伝えて」と書けば、宛先と文面の下書きが出ます。確認するまで何も送られません。\n\nパネルを閉じていても気づけるとされており、紹介用の画面では、入力欄の上の1行が要対応の知らせとして示されています。導入は1行のコマンドで、別のアプリではなく Claude の画面の中にそのまま表示されます。",
+      "bodyEn": "## Claude Tower の管制塔パネル\n\nRunning several Claude Code sessions at once makes it hard to tell which one is waiting for you. According to the author, that search eats the time that parallelism was supposed to save, so they built Claude Tower, a panel that lists the status of every open session in one place.\n\nClaude Tower is not a separate app. It is a Claude Code mod (plugin) that installs with a single command and appears directly inside the Claude Desktop screen, on the right side of the Code tab. The author describes running three sessions on the day of writing: preparing a release, checking the panel's display, and researching similar tools.\n\n## 待たせている順に並ぶ\n\nThe author names two motivations. First, with many sessions it was hard to find which ones were waiting for a reply. Second, when working on several projects in parallel, moving between them was tedious. One example given is a session that asks \"Is this approach OK?\" and then sits idle for ten minutes.\n\nThe panel orders sessions by how long they have been waiting. Sessions awaiting approval, awaiting an answer, or showing an error rise to the top, and the longer a session has waited, the higher it appears.\n\n## パネルから返事ができる\n\nEach session appears as a card showing the last instruction, the opening of the response, the question being asked, and suggested replies. Pressing a suggestion or typing your own text sends it to that session. An icon on the card switches Claude Desktop to that session.\n\nThe panel also accepts requests covering all sessions at once. Writing \"Which ones are stopped?\" produces a summary. Writing an instruction such as telling the billing-fix session to proceed with approach A produces a draft with the destination and wording. The author states that nothing is sent until you confirm.\n\n## パネルを閉じていても気づける\n\nThe article also mentions that you can notice sessions needing attention even when the panel is closed. A screen mock-up built from sample content shows the Claude Tower panel on the right and a single line above the input field announcing items that need action. The source code is published on GitHub under the name claude-tower.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "あるセッションが「この方針でいいですか?」と聞いたまま10分止まってた、って書いてあったよ。これって大きい問題なの？",
+          "en": "One session sat there for 10 minutes asking \"is this plan okay?\" Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、並列にして稼いだ時間を「どれが自分を待っているか」探すのに使ってしまうのが課題でした。待たせる時間がじわじわ積もるんですね。",
+          "en": "The article says the time you gain from running things in parallel gets spent hunting for which one is waiting on you. Those waits quietly add up."
+        },
+        {
+          "s": "a",
+          "ja": "「mod(プラグイン)」ってなに？別のアプリとは違うの？",
+          "en": "What's a \"mod\" (plugin)? Is it different from a separate app?"
+        },
+        {
+          "s": "b",
+          "ja": "mod は、今あるアプリに機能を足す部品くらいの意味です。記事だと別アプリではなく、Claude の画面の中にそのまま出ると書かれています。",
+          "en": "A mod is basically an add-on that extends an app you already use. The article says it's not a separate app; it shows up right inside Claude's screen."
+        },
+        {
+          "s": "a",
+          "ja": "もし私が3つ並べて作業してたら、パネルに「止まっているものは?」って聞けばいいのかな？",
+          "en": "If I had three sessions going, could I just ask the panel \"which ones are stuck?\""
+        },
+        {
+          "s": "b",
+          "ja": "はい、書けば要約が出ます。方針を伝える指示も宛先と文面の下書きが出て、確認するまで何も送られないそうです。",
+          "en": "Yes, typing that gives you a summary. Instructions get a drafted recipient and message too, and nothing is sent until you confirm."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T19:02:56.472Z"
+    },
+    "9e7c15f44549c818": {
+      "bodyJa": "Claude Code を VS Code の拡張機能で使う開発者が、この1年で実践した「AIで開発効率を上げるための7つの工夫」を、理由とあわせて紹介した記事です。柱になっているのは、コードを自分では書かず、実装をすべてAIに任せるという運用です。\n\n## PR数で振り返る3年間\n\n筆者は GitHub で作成した PR の数を年ごとに集計しました。2024年は主に ChatGPT、2025年は主に GitHub Copilot、2026年は主に Claude Code を使って開発していたといいます。PR の数だけで開発の成果は測れないとしながらも、AIを使うようになって開発の進め方は大きく変わったと述べています。担当はフロントエンドとバックエンドの開発、そしてインフラの構築・運用です。\n\n## 小さな修正もAIに任せる\n\n筆者は現在、自分ではコードを書かず、実装をすべてAIに任せています。理由は二つ挙げられています。一つは、人間が書いたコードとAIが書いたコードが混在すると、書き方がばらつきやすいことです。もう一つは、途中で人間が手を加えると、AIがその意図を知らないまま作業を続けてしまう場合があることです。そのため、小さな修正でも自分では直さずAIに依頼します。これにより、自分は要件の確認とレビューに集中できるようになったと説明されています。\n\n## 実装の前に要件定義\n\nどんなに小さな変更でも、いきなり実装は頼まず、先に要件定義をしてもらいます。依頼の例として「〇〇の機能を△△のように修正したいので、要件定義をしてください」という文面が示されています。するとAIは、現状のコードや影響範囲を調べたうえで、要件と確認事項をまとめます。筆者は確認事項に答えながら認識を合わせ、内容が固まってから実装に進みます。この手順を必ず挟むことで、バグや修正漏れが格段に減ったとされています。\n\n## 完了前のAIレビュー\n\n完了を報告する前に、AI自身に変更内容をレビューさせることもルールにしています。ただし、レビューを何度も繰り返すと細かい指摘が出続け、なかなか終わらないという注意点も添えられています。",
+      "bodyEn": "## Seven practices from a year with AI\n\nThe author, who handles frontend and backend development along with infrastructure, shares seven things they did over the past year to raise development efficiency with AI. The piece matters because it ties each habit to a reason rather than just listing tips. The author notes that they mainly used ChatGPT in 2024, GitHub Copilot in 2025, and Claude Code in 2026, and says that while the number of pull requests cannot measure results by itself, their way of working changed greatly after adopting AI.\n\n## Let the AI write everything\n\nThe author usually works with Claude Code through a VS Code extension, and currently writes no code personally. Everything is implemented by the AI. The stated reasoning has two parts. Mixing human-written and AI-written code tends to make the writing style uneven. And if a human edits something midway, the AI may continue working without knowing the intent behind that change. For these reasons, even small fixes are requested from the AI rather than made by hand. According to the author, delegating implementation entirely lets them concentrate on confirming requirements and reviewing, which makes development more efficient.\n\n## Requirements definition comes first\n\nEven for the smallest change, the author does not ask for implementation right away. They first ask the AI to produce a requirements definition, using a prompt along the lines of \"I want to modify feature X like Y, so please define the requirements.\" The AI then investigates the current code and the scope of impact, and summarizes the requirements together with points that need confirmation. The author answers those questions to align understanding, and moves to implementation only once the content is settled. The author says that inserting this step every time has sharply reduced bugs and missed fixes.\n\n## Reviews before reporting completion\n\nAnother rule is that the AI must review its own changes before it reports a task as complete. The author adds a caveat: if the AI is asked to review repeatedly, it keeps raising minor points and the process rarely ends. The article text provided here breaks off at that point, so the remaining practices are not covered in this explainer.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T19:03:13.972Z"
     }
   }
 }

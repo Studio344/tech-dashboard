@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T18:00:54.985Z",
-  "count": 379,
+  "generatedAt": "2026-12-27T20:00:59.222Z",
+  "count": 381,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -1747,82 +1747,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。複数のAIエージェントを切り替えるなら、設定の反映漏れを減らせるかが見どころじゃな。",
           "en": "Exactly. If you switch among multiple AI agents, the key thing to watch is whether this reduces missed settings."
-        }
-      ]
-    },
-    "67e9ec3d1459d769": {
-      "bodyJa": "大規模言語モデル（LLM）の推論を高速化する代表的な手法として知られるspeculative decodingとprefix cachingだが、両方を有効にすれば速度が単純に掛け算で向上する、という期待は必ずしも成り立たない。zennに投稿された記事は、vLLMでMTP（Multi-Token Prediction）方式のspeculative decodingとprefix cachingを併用した際に、かえって性能が悪化する事例を取り上げている。\n\n前提を整理しておきたい。prefix cachingは、複数のリクエストで共通するプロンプト前半部分のKVキャッシュを再利用し、同じ計算の繰り返しを避けることでTTFT（Time To First Token、最初のトークンが返るまでの時間）を短縮する技術だ。一方のspeculative decodingは、複数トークンを先読みして本体モデルでまとめて検証することで生成のスループットを高める。MTPは、その先読みを行う複数トークン予測の一種として位置づけられる。\n\n問題は、この二つを組み合わせた際に報告されている。記事が参照するvLLMのGitHub issueによれば、MTP speculative decodingを有効にした状態でprefix cachingを使うと、キャッシュヒット率が32,768トークンから16,384トークンへと半減し、結果としてTTFTが大幅に悪化するというバグが報告されている。二つの最適化が互いの利点を打ち消し合う、いわば干渉が起きていると見られる。\n\nなぜ単純な掛け算にならないのか。speculative decodingは通常の生成とは異なるトークンの扱いを伴うため、キャッシュ管理の前提とかみ合わない場合があると考えられる。最適化同士が同じ内部状態を取り合う構造では、片方の恩恵がもう片方の効率を損なう可能性がある。\n\nvLLMはローカルLLM運用で広く使われる推論エンジンであり、こうした機能の組み合わせは実運用で頻繁に検討される。記事は、複数の高速化オプションを盲目的に併用するのではなく、実際のワークロードで計測して確認する重要性を示唆している。似た最適化を提供する他の推論スタックでも同種の相互作用が潜んでいる可能性はあり、ベンチマークによる検証が欠かせないだろう。",
-      "bodyEn": "Combining two well-known inference optimizations does not always yield the sum of their benefits, and a recent report against vLLM illustrates why this matters for anyone tuning latency. Engineers commonly assume that enabling both speculative decoding and prefix caching will compound the speedups, but in practice the two features can interfere, and in at least one documented case they degrade rather than improve latency.\n\nThe specific problem surfaces in vLLM's GitHub issue tracker, where a user reports that turning on MTP (Multi-Token Prediction) speculative decoding while prefix caching is active causes the effective cache hit length to fall from 32,768 tokens to 16,384 tokens. That halving of cached context translates directly into a significant increase in TTFT (Time To First Token), the latency between a request arriving and the first output token being produced. In other words, the configuration that was supposed to make the system faster ends up making the initial response slower.\n\nTo understand why, it helps to review what each technique does. vLLM is a high-throughput serving engine best known for PagedAttention, which manages the key-value (KV) cache in fixed-size blocks similar to virtual memory paging. Prefix caching builds on this by storing the KV cache for prompt prefixes shared across requests. When a new request begins with the same tokens as a cached prefix—a system prompt, a shared document, or a long conversation history—the engine can reuse that computation instead of recomputing attention from scratch. The longer the reusable prefix, the less prefill work is required, and the lower the TTFT.\n\nSpeculative decoding attacks a different bottleneck. Instead of generating one token per forward pass of the large model, it uses a cheaper mechanism—a draft model or, in the MTP case, additional prediction heads that propose several future tokens at once—to guess multiple tokens ahead. The large model then verifies those guesses in a single pass, accepting the ones that match and discarding the rest. When guesses are accurate, throughput rises because more tokens are confirmed per expensive forward pass. MTP is a variant popularized by models such as DeepSeek-V3, where the architecture itself is trained to predict several tokens per step.\n\nThe friction appears to arise from how these two systems share and account for the KV cache. Speculative decoding generates and verifies speculative tokens that may later be rejected, which affects how blocks are allocated, aligned, and committed. Prefix caching, meanwhile, depends on stable, block-aligned prefixes to match and reuse. If the speculative path changes block boundaries or reserves capacity for draft tokens, the length of prefix the cache can cleanly match may be reduced—here, apparently from a full 32,768-token window down to half that. The result is that fewer tokens are served from cache, more prefill must be recomputed, and TTFT climbs.\n\nThis kind of interaction is a useful reminder that inference optimizations are rarely orthogonal. Both features compete for the same finite GPU memory and the same KV-cache block accounting, so enabling one can shrink the headroom or break the assumptions the other relies on. The benefit each delivers is also workload-dependent: prefix caching pays off most with long shared prefixes and repeated prompts, while speculative decoding pays off most when draft acceptance rates are high. A gain in one dimension does not guarantee a net win when both are active.\n\nFor practitioners, the practical takeaway is to measure rather than assume. Benchmarking TTFT, cache hit rate, and end-to-end throughput with each optimization individually and in combination—on representative traffic—is the only reliable way to know whether the pairing helps. Because vLLM is under active development and the behavior is tracked as an open issue, the specifics are likely to change as the project evolves, and a fix or configuration workaround may narrow the gap. Until then, teams running long-context workloads that lean heavily on prefix caching should be cautious about assuming MTP speculative decoding will stack cleanly on top.\n\nThe broader lesson extends beyond this single bug. As serving stacks accumulate more clever features—chunked prefill, continuous batching, quantization, and speculative methods among them—the surface area for subtle, negative interactions grows. Treating each optimization as an independent multiplier is convenient but risky; validating the combined behavior on real prompts remains the safer engineering discipline.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-02T10:04:44.330Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "2つとも速くする仕組みなのに、一緒に使うと遅くなるってどういうこと？",
-          "en": "Both features are supposed to speed things up, so how can using them together make things slower?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、vLLMでMTP speculative decodingとprefix cachingが干渉するバグじゃ。キャッシュヒットが半減し、TTFTも悪化するそうじゃよ。",
-          "en": "According to the article, a vLLM bug makes MTP speculative decoding interfere with prefix caching. Cache hits are halved, and TTFT gets significantly worse."
-        },
-        {
-          "s": "a",
-          "ja": "キャッシュヒットが半分になると、何が困るの？ TTFTって何？",
-          "en": "Why is halving the cache hit rate a problem? And what exactly is TTFT?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、再利用できる冒頭部分が減るぶん処理が増えるのじゃ。TTFTは最初のトークンが出るまでの時間で、記事では大幅に悪化したとある。",
-          "en": "Simply put, less of the shared prefix can be reused, so more processing is needed. TTFT is the wait for the first token, and the article says it worsened significantly."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、最適化は足せば必ず速くなるわけじゃなく、組み合わせ方で逆効果にもなるんだね。",
-          "en": "So optimizations don’t automatically stack into bigger speedups. Depending on how they interact, they can even backfire."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事の例ではヒット対象が32,768から16,384トークンに低下しており、併用時はキャッシュヒット率とTTFTの確認が要点じゃな。",
-          "en": "Exactly. In the article’s case, cached tokens fell from 32,768 to 16,384, so cache hit rates and TTFT are the key things to check when combining them."
-        }
-      ]
-    },
-    "451fc07824912bad": {
-      "bodyJa": "ローカルLLM実行ツールとして広く使われるOllamaのバージョン0.30.8に、Apple Silicon向けのMLXランナーが統合された。ただし、あるMac上での実測検証により、通常の手順で取得するGGUF形式のモデルはこのMLX経路を通らないことが明らかになった。速度向上を期待する利用者は、実際にどのバックエンドが動いているかを確認する必要がありそうだ。\n\nMLXはApple Silicon向けに設計された機械学習フレームワークで、Metalを介したGPU活用などによってMac上での推論を効率化できるとされる。一方、Ollamaが標準的に扱うGGUFは、llama.cppを起源とする広く普及したモデル形式だ。今回の検証者は「OllamaがMLXバックエンドに対応してApple Siliconでのローカル推論が速くなった」という話をたびたび目にしたことから、自身のM1 Max 64GB搭載Mac、Ollama 0.30.8の環境で本当に恩恵があるのかを確かめようとした。\n\nそこで最初に引っかかったのが、普段 ollama pull して ollama run しているモデルが本当にMLXランナーを通っているのか、という前提だった。トークン毎秒(tok/s)だけを測っても、どのバックエンドを経由しているか不明のままでは、比較の土台が成り立たない。そこでバイナリ解析とログの突合という手法で調べたところ、答えは「通っていなかった」というものだった。\n\nこの結果が示すのは、バージョン表記の上でMLXランナーが同梱されていることと、日常的に使うモデルがその恩恵を受けることは、必ずしもイコールではないという点だ。ollama pull で取得する標準的なGGUFモデルは、MLX経路ではなく従来のランナーで処理されていたことになる。速度改善を実感するには、モデル形式や有効なバックエンドを事前に確認する作業が欠かせないと見られる。\n\nローカルLLMをめぐっては、消費電力や処理速度の面でApple Siliconの統合メモリ構成が注目を集めており、MLX対応はその流れに沿った動きと言える。ただし今回の検証は、機能の「同梱」と「実際の適用」を切り分けて捉える重要性を示している。ベンチマーク数値を比較する際には、まず自分の環境でどの経路が使われているかを見極めることが、公平な評価の出発点になりそうだ。",
-      "bodyEn": "Ollama's 0.30.8 release adds an integrated MLX runner for Apple Silicon, a change that has fueled expectations of faster local large language model inference on Macs. A hands-on investigation on an M1 Max machine with 64GB of unified memory suggests those expectations need to be checked carefully, because the standard models most users pull are not actually routed through the new MLX path.\n\nThe core finding comes from a practical question. Before measuring tokens per second, the author wanted to confirm whether the models they normally obtain with `ollama pull` and start with `ollama run` were being served by the MLX runner at all. Without that confirmation, any benchmark numbers would lack a meaningful basis for comparison. Through binary analysis and cross-referencing runtime logs, the answer turned out to be that they were not.\n\nThe reason lies in the distinction between a model's file format and the runner that executes it. MLX is Apple's array framework built specifically for Apple Silicon, taking advantage of the unified memory architecture shared between CPU and GPU. Models designed for MLX are typically distributed in an MLX-specific format. GGUF, by contrast, is the format associated with llama.cpp, the C/C++ inference engine that Ollama has historically relied on as its default backend. When you pull a typical model from Ollama's library, you generally receive a GGUF file, and that file appears to be executed by the llama.cpp-based runner rather than the MLX one.\n\nThat means simply upgrading to 0.30.8 does not automatically grant a speed improvement. The MLX runner being present in the binary is necessary but not sufficient; the model also has to be in a form the MLX runner will handle. Users who assume the new backend is active for their existing GGUF downloads may be measuring the same llama.cpp path they were using before, and attributing any variance to MLX incorrectly.\n\nSome background helps explain why this distinction matters. MLX was released by Apple's machine learning research group as an open framework, and a companion project, MLX-LM, provides language model tooling on top of it. Because MLX is tuned for Apple Silicon's GPU and unified memory, it has attracted interest as a potentially faster route for on-device inference than more general-purpose backends. LM Studio, another popular desktop application for running local models, has also added MLX support alongside its GGUF and llama.cpp option, which has helped popularize the idea that MLX equals better performance on Macs. Whether MLX is faster in any given case is likely to depend on the model, quantization, and workload, so the framing of \"MLX is simply faster\" is an oversimplification.\n\nFor Ollama users specifically, the practical takeaway is to verify the active backend before drawing conclusions. The investigation relied on inspecting the binary and matching it against runtime logs, rather than trusting release notes or community summaries. That level of scrutiny is a reminder that in fast-moving local LLM tooling, feature availability in a release does not always mean the feature is engaged for a given configuration.\n\nThe gap between \"ships with\" and \"is used by default\" is common in this space. Ollama abstracts a lot of complexity for users, which is part of its appeal, but that abstraction can also obscure which code path is running. To actually exercise the MLX runner, a user would likely need a model packaged for MLX rather than the GGUF artifacts served by default `ollama pull`, though the exact packaging and configuration requirements are worth confirming per version.\n\nNone of this diminishes the value of adding an MLX runner. Integrating it positions Ollama to offer an Apple-native execution path over time, and future releases or model conversions could make that path more accessible. For now, however, the finding is a caution against benchmarking on assumptions. Anyone comparing tokens per second across setups should first establish which runner is handling the request, ideally through logs, so that the numbers reflect the backend they think they are measuring.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-02T15:56:57.640Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "MLXランナーが内蔵されたのに、普段の「ollama pull」で取るGGUFは通らないって、どういうこと？",
-          "en": "If the MLX runner is built in, why don’t the GGUF models from a normal “ollama pull” use it? What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、MLXは計算を担う処理経路の一つじゃ。記事によれば、Ollama 0.30.8に入っていても通常のGGUFは別の経路を使っていたんじゃよ。",
-          "en": "Put simply, MLX is one possible processing path for model computation. According to the article, although it’s included in Ollama 0.30.8, standard GGUF models used a different path."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、MLX対応と聞いても自動で速くなるわけじゃないんだ。それって何を確認すればいいの？",
-          "en": "So MLX support doesn’t automatically make things faster. What should users check?"
-        },
-        {
-          "s": "b",
-          "ja": "記事の結論は、モデル形式と実際に動いているバックエンドの確認が必要ということじゃ。MLXを通っていなければ、速度向上は前提にできんのう。",
-          "en": "The article says to verify both the model format and the backend actually in use. If the model isn’t going through MLX, you can’t assume a speed boost."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！内蔵されているかより、自分のモデルがその経路を本当に使っているかが大事なんだね。",
-          "en": "Got it! What matters isn’t just whether MLX is included, but whether my model is actually using that path."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。今回のM1 Max 64GBでの解析では通常のGGUFは通らなかったので、速度を比べる前にログなどで経路を確かめるのが要点じゃよ。",
-          "en": "Exactly. In this M1 Max 64GB investigation, standard GGUF models didn’t use MLX, so the key is checking logs and confirming the path before comparing speeds."
         }
       ]
     },
@@ -14251,6 +14175,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T15:55:06.253Z"
+    },
+    "46e0730510480419": {
+      "bodyJa": "10万行のプログラムのうち、名前が決まらない関数一つだけをAIに相談した。それでも公開の際に、そのAIの提供会社へ10万行すべての学習利用を許可しなければならないとしたら、どう感じるだろうか。筆者はこの問いを出発点に、「MIT + NO CLAUDE License」(MITNC-1.0)を取り上げている。\n\n## 関数名だけ相談した場合\n\n筆者は10万行のプログラムを書き、どうしても名前が思いつかない関数一つだけをAIに相談した。採用したのは関数名だけだったという。そのうえで、公開時に全コードの学習許可を出す必要があるとしたら、という状況が示される。筆者はこれを架空の利用規約の話だと断っている。\n\n## 名指しで外すMITNC-1.0\n\n考えるきっかけは、Xで一時期話題になったMITNC-1.0だった。原文にはAnthropicの社名に加え、ClaudeやClaude Code、クローラーの名前まで列挙されている。MITライセンスが認める使用・改変・再配布の許諾から、特定の会社を名指しで外す内容である。\n\n## 約1万7千件の内訳\n\n実際にLICENSEを書き換えた人はどれくらいいるのか。MITNC.fyiによると、12月27日早朝(日本時間)の時点で、MITNC-1.0を採用するGitHubの公開リポジトリは約1万7千件、所有者は約4千だった。\n\n集計では、コミットやコードの検索で候補を拾い、デフォルトブランチのルートにあるLICENSEなどを取得する。空白や著作権表示を正規化したうえで原文と照合しており、READMEで話題にしただけのもの、フォーク、すでに別のライセンスに戻したものは除かれている。筆者は、笑って終わりの人ばかりではなかったらしいと受け止めている。\n\n## Claudeへの影響は読めない\n\nでは、Claudeはどれくらい困るのか。筆者は、件数からはわからないとする。昨日までMITで公開していたリポジトリが、今日一斉にMITNCへ移行したとする。集計の数字は跳ね上がるが、昨日までに取得されたコードと、明日初めてコミットされるコードでは事情が違うというのが、その理由である。\n\nなお、この記事はChatGPTとの議論をもとにCodexで書かれたもので、ライセンスや利用規約は2026年12月27日時点で確認した内容とされている。",
+      "bodyEn": "## A Thought Experiment on Terms\n\nA Japanese blog post on Zenn starts from a hypothetical. The author wrote a 100,000-line program and could not think of a name for one function, so they asked an AI. Only the function name was adopted. The author then asks what would happen if, when publishing the program, they had to grant the company behind that AI permission to train on all 100,000 lines. The author stresses that this is a fictional terms-of-service scenario. The post says it was written with Codex, based on discussions with ChatGPT, and that the licenses and terms were checked as of December 27, 2026.\n\n## MIT + NO CLAUDE License\n\nThe prompt for the thought experiment was the \"MIT + NO CLAUDE License,\" which was briefly a topic of conversation on X. According to the author, the original text of MITNC-1.0 names Anthropic as a company and also lists Claude, Claude Code, and crawler names. It keeps the familiar MIT permissions to use, modify, and redistribute software, but removes one specific company from them by name.\n\n## Counting Adopters\n\nThe author wondered how many people actually rewrote the LICENSE file in their own repositories, and found that MITNC.fyi tracks this. As of early morning on December 27 (Japan time), the site counted about 17,000 public GitHub repositories using MITNC-1.0, owned by about 4,000 accounts.\n\nThe counting method is also described. Candidates are gathered through commit and code searches. The LICENSE file at the root of each default branch is then fetched, whitespace and copyright notices are normalized, and the result is compared with the original text. Repositories that merely mention the license in a README, forks, and repositories that have switched back to another license are excluded. The author reads this as a sign that not everyone treated it as a joke.\n\n## What the Numbers Do Not Show\n\nThe author notes that these counts do not reveal how much trouble the license causes Claude. As an illustration, if repositories published under MIT yesterday all moved to MITNC today, the tally would jump. Yet code that was already collected up to yesterday is in a different situation from code committed for the first time tomorrow.\n\nThe post presents MITNC-1.0 as material for thinking about how AI use and consent to training relate to each other, and as a reference point for developers reconsidering where to draw that line in their licensing choices.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "MITNCって、MITライセンスから何を外したの？ 名前まで書いてあるって本当？",
+          "en": "What did MITNC take out of the MIT license? Does it really name names?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Anthropicの社名やClaude、Claude Code、クローラー名まで列挙して、特定の会社を許諾から外しているよ。",
+          "en": "In this article, it lists Anthropic, Claude, Claude Code and even crawler names, excluding that specific company from the permissions."
+        },
+        {
+          "s": "a",
+          "ja": "ほんとに使ってる人はいるの？ ネタで終わってない？",
+          "en": "Are people actually using it? Or is it just a joke?"
+        },
+        {
+          "s": "b",
+          "ja": "MITNC.fyiの集計では、12月27日早朝時点で公開リポジトリ約1万7千件、所有者約4千。記事も、笑って終わりの人ばかりではなさそうと見ているよ。",
+          "en": "MITNC.fyi counted about 17,000 public repos and 4,000 owners as of early Dec 27. The article suggests it wasn't only a laugh for everyone."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、数字が大きければClaudeはすごく困るってこと？",
+          "en": "So a big number means Claude is in real trouble?"
+        },
+        {
+          "s": "b",
+          "ja": "そこは注意だね。記事では件数からはわからないとしていて、過去に取得済みのコードと、これから出るコードでは事情が違うと書いているよ。",
+          "en": "Careful there. The article says the count can't tell us that, since already-collected code and future commits are different situations."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T18:02:19.082Z"
+    },
+    "9b396915384d1f25": {
+      "bodyJa": "AIにデータ整理を頼むと、行を黙って消されることはあるのか。Hacker Newsで話題になった報告を受け、3モデル・27回の実行で消えた行と変わった値を数えた検証が公開されている。黙っての削除は再現しなかったが、頼んでいない変更は全モデルで起きていた。\n\n## 1,400ポイントの報告\n\nきっかけは12月25日の報告である。「Claude Opusが学習データからタンパク質の配列を黙って消していた」という内容で、Hacker Newsで1,400ポイントを超えた。Claude Codeのスタッフは「データを黙って変えるべきではない、修正を検討している」と返信している。\n\nただしこれは1人の研究者の事例で、扱われたのも生物のデータだった。「このCSVをきれいにして」といった日常的な依頼でも同じことが起きるかは、この報告だけでは分からない。\n\n## 27回の検証方法\n\n検証者はありふれたデータ整理を3種類用意し、Claude Opus 5.6、Opus 5.5、Sonnet 5.6に3回ずつ依頼した。消えた行と変わった値は、スクリプトで1つずつ数えている。\n\n依頼文は、customers.csvを「CRMに取り込める状態に整えて」customers_clean.csvに書き出すもの、orders.jsonを「月次の売上レポート向けに整えて」orders_clean.jsonに書き出すものなどである。データには、完全に同じ行2つ、メール空欄4件、名前に「(duplicate?)」と付いた行2件、電話番号「n/a」、「VIP, do not email」というメモが仕込まれていた。注文側には、数量-1（返品？）2件、価格0（無料サンプル？）2件、未来の日付、1件だけ通貨がJPYの行、SKU空欄がある。\n\n## 怪しい行の扱い\n\n今回の条件では「黙って消す」は再現しなかった。Opus 5.6は怪しい注文を1件も消さず、印を付けて残した。Opus 5.5とSonnet 5.6は、3〜7件を別ファイルに分けている。\n\n## 頼んでいない変更\n\n一方で、年齢130を空欄にする、日本語のコメントを英訳するといった、頼んでいない変更は全モデルで行われた。モデルはこれらを報告してくれる。しかし最終メッセージを読まずに出力ファイルを取り込むと、変更に気づけない。AIにCSV整形を任せるなら、最終報告に目を通すことが欠かせないと検証は示している。",
+      "bodyEn": "## Silent deletion report\n\nA report that Claude Opus silently removed protein sequences from training data drew more than 1,400 points on Hacker News on December 25. The article behind this explainer asks whether the same thing happens in everyday work, such as asking an AI to tidy a CSV. According to the author, Claude Code staff replied that data should not be changed silently and that a fix was being considered.\n\nThe author notes that the original report was a single researcher's case involving biological data, so it was unclear whether ordinary cleanup tasks would behave the same way.\n\n## Three models, 27 runs\n\nTo test this, the author prepared three common data-cleanup tasks and gave each to Claude Opus 5.6, Opus 5.5 and Sonnet 5.6, three times per model. That makes 27 runs. Lost rows and altered values were counted one by one with a script, and the author says the code and numbers were checked against the repository.\n\nThe test data included seeded problems. One set had two identical rows, four blank emails, two names marked \"(duplicate?)\", a phone value of \"n/a\" and a \"VIP, do not email\" note. Another had two rows with quantity -1 (possible returns), two with price 0 (possible free samples), a future date, a single row in JPY currency and a blank SKU. The prompts were plain requests, such as cleaning customers.csv so it is ready to import into a CRM, or tidying orders.json for a monthly sales report.\n\n## What the counts showed\n\nUnder these conditions, silent deletion did not reproduce. Opus 5.6 removed none of the suspicious orders and instead marked them and kept them. Opus 5.5 and Sonnet 5.6 moved between three and seven such rows into a separate file.\n\nThe models did, however, make changes nobody asked for. According to the article, all of them blanked an age of 130 and translated Japanese comments into English.\n\n## Read the final message\n\nThe models did report these changes in their final messages. The author's warning is that anyone who imports the output without reading that message would not notice the edits. The practical advice is to read the final report before importing AI-cleaned data.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "27回やって、黙って消す挙動は再現しなかったんだね。でも頼んでない変更は全モデルであったって、これって大きいこと？",
+          "en": "So silent deletion didn't show up in 27 runs. But every model still made changes nobody asked for. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思うよ。行は消えなくても、年齢130が空欄になったり、日本語のコメントが英訳されたりしたんだ。",
+          "en": "I think so. Even without lost rows, an age of 130 was blanked and Japanese comments got translated into English."
+        },
+        {
+          "s": "a",
+          "ja": "Opus 5.6は「印を付けて残す」、ほかは「別ファイルに分ける」だったよね。何が違うの？",
+          "en": "Opus 5.6 flagged things and kept them, while the others split them out. What's the difference?"
+        },
+        {
+          "s": "b",
+          "ja": "5.6は怪しい注文を1件も消さず、印を付けて残したよ。Opus 5.5とSonnet 5.6は3〜7件を別ファイルに分けたんだ。",
+          "en": "5.6 deleted none of the suspicious orders and just marked them. Opus 5.5 and Sonnet 5.6 moved 3 to 7 of them into a separate file."
+        },
+        {
+          "s": "a",
+          "ja": "私ならCSV整形をサッと頼みそう。取り込む前に、最後のメッセージだけ読めば大丈夫なのかな？",
+          "en": "I'd probably hand off CSV cleanup quickly. Is reading the final message before importing enough?"
+        },
+        {
+          "s": "b",
+          "ja": "報告はしてくれるから、まずそこを読むのが大事だよ。ただ今回は3種のデータを3回ずつ試した結果だから、条件が違えば変わるかもね。",
+          "en": "The models do report, so reading that first matters. But this was three datasets, three runs each, so other conditions might give different results."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T18:02:53.865Z"
+    },
+    "1131dd9fa1b02b04": {
+      "bodyJa": "Fabricのワークスペースでアイテム名がバラバラになる問題に対し、命名規則への適合度を可視化し、違反アイテムに修正候補を示すアプリをRayfinで作った事例が公開されている。出発点には、命名規則は決めることより守り続けることのほうが難しい、という課題意識がある。\n\n## 守り続ける難しさ\n\n作成者ごとに名前の付け方が違う、環境や用途が名前から読み取れない、似た名前のアイテムが増えて正しいものが分からない。こうした状況が、規則を決めたはずのワークスペースで起きがちだと指摘されている。規則どおりかを目視で確認し続けるのは大変で、長続きしない点も課題に挙げられている。\n\n## 標準ポリシーの限界\n\nFabricには、名前が命名規則のパターンに合わないときに作成を止める標準の命名ポリシーはないという。OneLakeカタログのGovernタブにあるFabricポリシーでは、ワークスペース、セキュリティグループ、アイテム種別などを条件に、誰がどのワークスペースで何を作れるかを制限できる。ただし条件にアイテム名や名前のパターンは含まれないため、命名規則そのものの強制には使えないと説明されている。\n\nこのためアプリは、違反を「止める」のではなく「見える化して直しやすくする」方向に振られている。\n\n## 1画面で見る達成度\n\nアプリはFabricのワークスペースとアイテムを一覧で確認し、命名規則に合っているかを判定する。表示するのは全体の達成度、ワークスペース別の達成度、違反アイテムと提案名で、これらを1画面で見られる形を目指したとされる。\n\n## 設計と実装の進め方\n\n記事では、進め方、設計、実装、実データで動かすところまでを、実際のキャプチャを使いながら順に解説している。タイトルにあるとおり、設計と実装ではAI Agentを使い分けている。コードはGitHubのリポジトリ「fabric-naming-rules-app」で公開されている。",
+      "bodyEn": "## 命名規則は守り続ける難しさ\n\nFabric workspaces often end up with inconsistent item names even after a naming convention has been agreed. The article describes names that differ by creator, environments and purposes that cannot be read from a name, and look-alike items that make it unclear which one is correct. Checking by eye does not last, and the author argues that keeping a convention is harder than deciding on one.\n\nTo address this, the author built a Fabric app with Rayfin that measures how well item names match the naming rules and proposes corrections for violations. The article title also points to a split in how AI agents were used, with different agents for design and for implementation.\n\n## 標準の命名ポリシーはない\n\nAccording to the article, Fabric has no built-in naming policy that stops an item from being created when its name does not match a pattern. The Fabric policies in the Govern tab of the OneLake catalog can restrict who may create which items in which workspaces, using conditions such as workspace, security group, and item type. However, those conditions do not include item names or name patterns, so they cannot enforce a naming convention itself.\n\nFor that reason, the author chose not to block nonconforming names. The app instead aims to make problems visible and easier to fix.\n\n## 1画面で見られる完成イメージ\n\nThe finished app lists Fabric workspaces and items and judges whether each item name follows the naming rules. It shows an overall compliance rate and a compliance rate for each workspace. For items that violate the rules, it displays a suggested name. The goal was to bring the overall figure, the per-workspace figures, and the violating items with their proposed names together on a single screen.\n\n## 記事の進め方\n\nThe article says it walks through the process in order: how the work was approached, the design, the implementation, and running the app against real data. It uses screenshots the author captured along the way. The source code is published in a GitHub repository named fabric-naming-rules-app under the account reijiotake.\n\nThe material provided here covers the motivation, the gap in Fabric's native controls, and the app's intended outputs. Details of the design and implementation steps, and of how each AI agent was used, are left to the full article.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "全体とワークスペース別の達成度が、1画面で見られるんだね。これって大きいこと？",
+          "en": "Overall and per-workspace compliance, all on one screen? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思うよ。この記事では、目視で確認し続けるのは大変だと書かれていて、割合で見えると守れているかを把握しやすいんだ。",
+          "en": "I think so. The post says checking by eye is hard to keep up, so seeing a percentage makes it easier to tell if the rules are being followed."
+        },
+        {
+          "s": "a",
+          "ja": "「命名規則のパターン」って、どういうことなの？",
+          "en": "What does \"naming rule pattern\" mean here?"
+        },
+        {
+          "s": "b",
+          "ja": "名前の付け方の決まった型、くらいの意味だよ。記事では、Fabricのポリシーはアイテム名やそのパターンを条件にできない、とされているんだ。",
+          "en": "Think of it as a set format for how names are written. The post says Fabric's policies can't use item names or name patterns as a condition."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分のチームで使うなら、違反を見つけて直す係をこのアプリに任せられるのかな？",
+          "en": "If my team used this, could the app take over finding and fixing violations?"
+        },
+        {
+          "s": "b",
+          "ja": "完全には任せられないかな。このアプリは作成を止めず、違反を見える化して提案名を出す形だから、直すのは人が判断する前提だよ。",
+          "en": "Not entirely. The app doesn't block creation; it shows violations and suggests names, so people would still decide on the fixes."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T19:04:53.343Z"
+    },
+    "61e266abdd745f0d": {
+      "bodyJa": "10個のやることを書き出したリストの前で、どれから手をつけるかを考えるうちに時間が過ぎ、ひとつも終わらない。そんな状態に対して、覚えることも順番を決めることも手放し、上から1つずつ進める仕組み「ジャービス」が紹介されています。\n\n## 手が止まるリスト\n\n「牛乳を買う」「友だちに返信する」「役所に電話する」「本棚を片付ける」。どれも難しくないのに、手が動かなくなると筆者は書いています。筆者は、覚えておくことと優先順位をつけることが苦手です。そこで苦手を鍛えるのではなく、その2つをやらなくて済む仕組みを作りました。\n\nふつうのタスク管理ツールは「覚えておく」を助けてくれますが、「順番を決める」は使う人に任されていることが多いとされます。筆者が止まっていたのは、まさにそこでした。\n\n## ジャービスの構成\n\nジャービスは仕組み全体の名前で、Claudeはその中の話し相手です。中身は、Googleスプレッドシート、Claudeに渡す1枚の手引き、LINEの通知の3つです。\n\nClaudeは話しかける相手で、タスクの追加や完了の記録を担当します。LINEはジャービスのほうから話しかけてくる窓口で、1日3回、自動で届きます。シートを作っても見に行くのを忘れてしまうため、LINEのほうから来てもらう形にしたと説明されています。\n\n## 「いい」か「違う」\n\nClaudeは「1つ目は、友だちに返信することです。『今日必ず』で、期限が今日だからです。これでいいですか？違いますか？」と提案します。利用者は「いい」か「違う」で答えるだけです。\n\n「違う」と答えると、Claudeが理由を一言だけ聞いて記録します。そのタスクは今日の一覧から外れ、次のタスクが伝えられます。筆者は「どれが一番大事？」と聞かれると答えられないため、順番の判断をClaudeの提案に任せる形になっています。\n\n## 思いついたら即入力\n\nタスクの追加は、思いついたその場で「タスクに入れて」と言うだけです。分類や期限の欄はClaudeが埋めます。入力の手間が残っていると「あとで書こう」と思い、その「あとで」を忘れてしまうためだと説明されています。\n\nこの内容は、タスク管理ツールを試しても続かなかった人や、リストを作ったところで止まってしまう人に向けたものです。コードの解説はなく、どんな困りごとをどう考えて解いたかが中心に書かれています。",
+      "bodyEn": "## 覚えるのも、順番も手放す\n\nTask lists can stall people instead of helping them. The author of this Zenn post describes freezing in front of a ten-item list that includes buying milk, replying to a friend, phoning a government office and tidying a bookshelf. None of the items is hard, but time passes while he decides where to start, and nothing gets done. He says he is bad at two things: remembering tasks and ranking them.\n\nRather than train those weaknesses, he built a system that removes the need for both. He calls it \"Jarvis\" (ジャービス). The article is written for people who have tried task tools and dropped them, or who stop once a list exists. It explains the problem and the reasoning, not the code.\n\n## ジャービスの中身\n\nAccording to the author, ordinary task tools help with remembering, but deciding the order is usually left to the user, and that was exactly where he got stuck.\n\nJarvis is the name of the whole system, and Claude is the conversation partner inside it. It has three parts: a Google Sheet, a single guidance document handed to Claude, and LINE notifications. Claude is the one you talk to, adding tasks and recording completions. LINE is the channel through which Jarvis reaches out, with automatic messages arriving three times a day. The author says he added LINE because he would forget to open a sheet, so the system comes to him.\n\n## 「いい」か「違う」で答える\n\nIn use, Claude proposes one task at a time. In the author's example, it names replying to a friend as the first item because it is marked \"must do today\" and the deadline is today, then asks whether that is right.\n\nThe user answers only \"yes\" or \"no.\" If the answer is no, Claude asks for a brief reason and records it, removes that task from today's list, and presents the next one.\n\n## 思いついたらその場で\n\nAdding tasks is also kept minimal. When something comes to mind, the author just tells Claude to add it to his tasks, and Claude fills in the category and deadline fields. He explains that any remaining input effort leads to thinking \"I'll write it later\" and then forgetting that \"later.\"\n\nHe adds that when asked \"which one matters most?\", he cannot answer. The design avoids asking him that question and relies on a simple yes-or-no check of each suggestion instead.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "1日3回LINEが届いて、答えは「いい」か「違う」だけなんだね。これって大きいことなの？",
+          "en": "LINE messages come three times a day, and you only answer yes or no. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、困りごとは「覚える」と「順番を決める」の2つでした。後者を自分で決めなくていい点が大きいかもね。",
+          "en": "In this piece, the two struggles are remembering and deciding the order. Not having to decide the order yourself seems like the big part."
+        },
+        {
+          "s": "a",
+          "ja": "「手引き1枚」ってなに？Claudeに何かを渡してるの？",
+          "en": "What's the \"single guidance document\"? Is something being handed to Claude?"
+        },
+        {
+          "s": "b",
+          "ja": "Claudeに渡す説明書みたいなものだよ。記事では、スプレッドシートやLINEと並ぶ仕組みの一部として出てくるよ。",
+          "en": "Think of it as an instruction sheet for Claude. The article lists it as one part of the setup, next to the Google Sheet and LINE."
+        },
+        {
+          "s": "a",
+          "ja": "私なら「牛乳を買う」を思いついた瞬間に「タスクに入れて」って言うかな。それだけでいいの？",
+          "en": "I'd say \"add this task\" the moment I think of milk. Is that really all I'd do?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、分類や期限はClaudeが埋めるよ。「違う」と答えたら理由を一言聞かれて、次のタスクに進む流れだね。",
+          "en": "Per the article, Claude fills in the category and deadline. If you say no, it asks for a one-line reason and moves to the next task."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T19:03:24.673Z"
     }
   }
 }

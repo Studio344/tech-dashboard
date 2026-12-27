@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T00:00:56.366Z",
+  "generatedAt": "2026-12-27T02:31:07.189Z",
   "count": 396,
   "bodies": {
     "772f8f4127e8e309": {
@@ -1823,44 +1823,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。約1.56TBという容量だけでなく、実用速度で推論できる環境かどうかも分けて見るのが注意点じゃな。",
           "en": "Exactly. The key is to separate the roughly 1.56 TB storage requirement from whether your setup can actually perform inference at a practical speed."
-        }
-      ]
-    },
-    "b9b6cc11218055a3": {
-      "bodyJa": "ローカルLLM（大規模言語モデル）を手元の環境で動かし、画像に写り込んだ個人情報（PII）を自動でマスキングできるか——。金融サービスを手がけるFinatextのエンジニアが、その実用性を検証した記録を公開した。結論として、LLMを適用する範囲をテキスト部分に絞り込むことで、実用に耐える処理速度を得られたという。\n\nPII（Personally Identifiable Information）は、氏名や住所、電話番号、口座番号など、個人を特定しうる情報の総称だ。書類やスクリーンショット、動画のキャプチャにこうした情報が含まれると、そのまま共有や学習用途に回すことは難しい。特に金融分野では機微なデータを扱う場面が多く、マスキング処理の需要は大きい。\n\n今回の検証の背景には、同社で5月に開催されたAIコンテストがある。筆者が参加したチームは、アプリケーションの操作動画を渡すと手順マニュアルを自動生成する「動画からマニュアルつくるくん」を制作した。こうしたツールでは画面に個人情報が映り込む可能性があり、その除去が課題として浮上したと見られる。\n\nポイントは、クラウドAPIではなくローカルLLMを用いた点にある。手元のマシンで完結させれば、機微な画像データを外部に送信せずに処理でき、プライバシー保護の観点で利点がある。一方でローカル環境は計算資源に制約があり、画像全体を大規模モデルで解析すると速度が課題になりやすい。\n\nそこで筆者は、LLMの役割を画像内のテキスト部分の認識・判定に限定するアプローチを採った。処理の重い部分をLLMに丸投げせず、テキスト領域に絞ることで、実用的な速度と精度のバランスを取れることが示された形だ。\n\n近年はローカルで動く軽量モデルの選択肢が広がり、機密性の高いデータをクラウドに出さずに扱う「オンプレミス志向」のAI活用が各所で模索されている。今回の取り組みは、プライバシーに配慮した文書・画像処理を現実的な選択肢へと近づける一例といえそうだ。",
-      "bodyEn": "A developer blog post published on Zenn describes a hands-on experiment in using locally hosted large language models to mask personally identifiable information (PII) inside images, an approach that matters because organizations increasingly need to redact sensitive data without sending it to third-party cloud services. The central finding is pragmatic: by restricting the LLM's role to processing only the text regions of an image rather than the whole picture, the author reports achieving processing speeds that are viable for real-world use.\n\nPII masking refers to detecting and obscuring details such as names, addresses, account numbers, and other identifiers so that documents or screenshots can be shared or stored more safely. When this work is performed with a local LLM—a model running on the user's own hardware rather than an external API—the raw data never leaves the environment, which is a meaningful advantage for privacy and regulatory compliance. The trade-off is that local models typically run slower and on more constrained hardware than large hosted services, so throughput is a recurring concern.\n\nThat concern is exactly what the experiment appears to address. Applying a language model to an entire image tends to be computationally expensive. By narrowing the LLM's task to the extracted text, the author found the pipeline could run at a practical pace. This implies a staged workflow in which text is first located and read from the image—commonly through optical character recognition or a vision component—before the language model reasons over that text to decide what constitutes PII and should be masked. Separating detection of where text sits from the semantic judgment of what the text means is a familiar pattern in document-processing systems, and it lets each stage use the most efficient tool for the job.\n\nThe work grew out of a project at Finatext, a Japanese financial-technology company. The author writes that Finatext held an internal AI contest in May, where their team built a tool, informally described as a \"manual-maker from videos,\" that takes a recording of someone operating an application and automatically turns the sequence of actions into a step-by-step manual. That original tool illustrates why PII masking became relevant: screen recordings and screenshots of software in use frequently capture live data on screen—customer records, identifiers, or account details—so any system that generates documentation from such footage risks leaking sensitive information unless that content is redacted first.\n\nFor readers less familiar with the surrounding ecosystem, several adjacent tools and concepts help frame the experiment. Local LLM deployment has become far more accessible through runtimes such as Ollama, llama.cpp, and LM Studio, alongside openly available model families that can run on consumer or workstation-grade GPUs. On the vision side, OCR engines like Tesseract and newer multimodal models can extract text and its coordinates from images, which is the kind of preprocessing that would feed a text-only masking step. There are also dedicated PII-detection libraries, such as Microsoft's Presidio, that combine pattern matching with named-entity recognition; an LLM-based approach is an alternative or complement that can be more flexible with unusual formats but is harder to make fast and deterministic.\n\nThe broader industry context is a growing preference for keeping sensitive workloads on-premises or on-device. Financial firms in particular face strict handling rules, and running redaction locally reduces the compliance surface compared with routing documents through external providers. At the same time, the reported result should be read as a single practitioner's verification rather than a benchmarked product claim; the post is a blog write-up describing what worked in one setup, and details such as exact models, hardware, and masking accuracy are the kind of specifics that determine how well the approach generalizes.\n\nEven so, the takeaway is a useful one for teams weighing similar systems. The experiment suggests that the perceived slowness of local LLMs for image tasks can be mitigated not by throwing more compute at the whole frame, but by decomposing the problem so the language model only handles the part it is genuinely needed for. That design principle—use lightweight, specialized components for detection and reserve the heavier model for semantic reasoning—is likely to remain relevant as more organizations attempt privacy-preserving document automation.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-29T21:53:07.597Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "画像のPIIマスキングって何？ ローカルLLMをどう使うの？",
-          "en": "What does masking PII in an image mean? And how does a local LLM help?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、PIIは個人を特定しうる情報で、マスキングはそれを隠すことじゃな。記事ではローカルLLMの処理を画像内のテキスト部分に絞っておる。",
-          "en": "Simply put, PII is information that could identify someone, and masking means hiding it. According to the article, the local LLM only processes text regions in the image."
-        },
-        {
-          "s": "a",
-          "ja": "テキスト部分だけに絞ると、何が嬉しいの？ 画像全部を見るより速くなるってこと？",
-          "en": "What’s the benefit of focusing only on text? Does that make it faster than processing the whole image?"
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事によれば、LLMを使う範囲を限定することで実用的な処理速度になり、安全な文書処理がより現実的になったそうじゃ。",
-          "en": "That’s the idea. The article says limiting where the LLM is used achieved practical processing speed, making privacy-safe document handling more feasible."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 画像全部をLLMに任せず、個人情報がありそうな文字の処理に集中させたんだね。",
-          "en": "Got it! Instead of handing the entire image to the LLM, they focused its work on text that might contain personal information."
-        },
-        {
-          "s": "b",
-          "ja": "そうじゃな。見どころは、LLMの適用範囲をテキストに絞る設計が、今回の検証で実用的な速度につながった点じゃよ。",
-          "en": "Exactly. The key takeaway is that, in this experiment, restricting the LLM to text regions led to viable performance."
         }
       ]
     },
@@ -15049,6 +15011,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T22:50:16.015Z"
+    },
+    "6df5367e2c72eea7": {
+      "bodyJa": "GitHub Copilotを使い始めたエンジニアが、AIにコードを任せた結果、自分の役割が「書く人」から「導く人」に変わったと振り返っている。AIに仕事を奪われるのではと不安な人にとって、役割を捉え直す一例となる体験談だ。\n\n## 最初の不安\n\n筆者は当初、「自分はcodingができるだけで価値がある」と信じていた。しかしAIがコードを書くようになると、自分の居場所が不安になり、「自分はもう不要になるのでは」と感じたという。\n\nところがプロジェクトでGitHub Copilotを使い始めると、筆者が担う部分は全体の設計、統合テスト、パフォーマンスチューニングへ移っていった。\n\n## マイクロサービスの例\n\n新しいマイクロサービスを作る場面では、Copilotが基本的なCRUD APIを即座に生成した。その間に筆者は、DBスキーマの設計、認証フロー、APIのバージョニングを自ら進めたと説明している。\n\nルーチン的なコーディングをAIが担うことで、「何がシステムに必要か」を考える時間が増えた。その結果、品質と性能の向上に貢献できるようになったという。\n\n## レビューとバグ20%減\n\n筆者は、実際に変化したタスクを大きく3つに分けている。その第一がコードのレビューで、AIが生成したコードが正しいか、セキュリティやパフォーマンスの観点で問題がないかを確認する作業だ。\n\nAI生成コードのレビューに注力したことで、チーム全体のコード品質が向上し、バグの発生率が20%減少したとされる。筆者はこの変化を通じて、仕事の意義を再認識したと述べている。",
+      "bodyEn": "## 役割が変わった実体験\n\nThis piece is a first-person account of how an engineer's role changed after handing work to AI tools. It matters because the author starts from a worry many engineers share: that AI writing code leaves no place for them.\n\nThe author says they once believed that being able to code was in itself valuable. When AI began writing code, they felt uneasy about where they stood, and at first wondered whether they would become unnecessary.\n\n## Copilot と設計への移行\n\nAfter the author began using GitHub Copilot on a project, the work they needed to do themselves moved toward overall design, integration testing and performance tuning. The article gives a microservice example. Copilot generated a basic CRUD API immediately, while the author took on the DB schema design, the authentication flow and API versioning.\n\nAccording to the author, because AI handles routine coding, they spend more time thinking about what the system actually needs. They say this let them contribute to better quality and performance. They describe the change as moving from someone who writes to someone who guides, and say it renewed their sense of what their work means.\n\n## コードのレビュー強化\n\nThe author also reports that focusing on reviewing AI-generated code improved code quality across the team. They state that the bug rate fell by 20%. This is the author's own reported result, and no further detail on how it was measured is given.\n\nThe article says the tasks that changed fall into three broad groups. The first is code review: checking whether AI-generated code is correct and whether it has problems from a security or performance standpoint. The remaining two groups are not described in the material available here.\n\n## 不安を抱える人へ\n\nThe account is aimed at engineers who feel anxious about being replaced by AI and are thinking about their future role. The author also mentions running a YouTube channel that explains the latest tools and trends, and a one-on-one programming lesson service called ハジメル.dev.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "CRUD APIをCopilotに任せたって書いてあったけど、その間に筆者さんは何をしてたの？",
+          "en": "The author let Copilot handle the CRUD APIs. So what were they doing in the meantime?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、DBスキーマの設計、認証フロー、APIのバージョニングを自分で進めていたそうです。基本的なAPIはCopilotが即座に生成した、とあります。",
+          "en": "In this piece, they worked on the DB schema, auth flow and API versioning themselves, while Copilot generated the basic APIs right away."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、AIに仕事を奪われるかもって不安な人にとっては、役割の変え方のヒントになるのかな？",
+          "en": "So for people worried about AI taking their jobs, is this a hint on how their role might change?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。筆者も最初は不安だったけれど、「書く人」から「導く人」へ変わったと感じたそうです。考える時間が増え、品質向上につながったと書かれています。",
+          "en": "Yes. The author was anxious at first, but came to feel they'd moved from writer to guide. They say they gained time to think, and quality improved."
+        },
+        {
+          "s": "a",
+          "ja": "AIがコードを書いて、人はレビューや設計を見る。そうしたらバグが20%減ったってことだよね？",
+          "en": "So AI writes the code, people focus on review and design, and bugs dropped by 20%. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、レビューに注力してバグの発生率が20%減ったと書かれています。ただ、これは筆者の体験談なので、どの現場でも同じとは限らない点は押さえておきたいですね。",
+          "en": "Yes, the article says focused review cut bugs by 20%. But it's the author's own experience, so it may not hold the same way in every team."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:34:47.553Z"
     }
   }
 }

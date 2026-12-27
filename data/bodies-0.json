@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T00:00:56.366Z",
-  "count": 366,
+  "generatedAt": "2026-12-27T02:31:07.189Z",
+  "count": 369,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -13885,6 +13885,120 @@
       "bodyEn": "## One RX 7900 XTX, 95B model\n\nA Zenn blog post reports running NemoChonk Nano 95B-A7B MXFP4 on a single RX 7900 XTX 24GB using Pyroclast, reaching 110.1 tok/s at 256K context. It matters for local LLM users because the author is judging how large a model a single consumer GPU setup can handle, and the machine is not a latest-generation one.\n\nThe author was looking for the strongest local model for the current hardware, with Nano and Glimmer as candidates. Nano turned out to be \"shockingly fast,\" in the author's words.\n\n## DDR4-2666 and the test setup\n\nThe system uses an Intel Core i7-13700F, an RX 7900 XTX 24GB as the only GPU, and 128GB of DDR4-2666 in dual-channel, which the author puts at about 42.7GB/s theoretical bandwidth. The OS is Windows 11 and the runtime is Pyroclast v0.5.2. The Nano model file is about 53GB.\n\nReported VRAM use peaks at 24.63GB at 512K context, including the desktop, and 24.38GB at 300K.\n\n## Speed and Japanese results\n\nAt 256K context the measured speed is 110.1 tok/s. Short Japanese prompts ran at 128-137 tok/s. In a Japanese long-document test, with the prompt filling about 80% of the context, all answers were correct.\n\nOn JMMLU at temperature 0, the author scored between 46/56 at the low end and 47/56 at the high end. The author lists the precision settings as 16-bit KV and weights, 32-bit accumulation, verified guessing, and native MXFP4. MTP/draft is off, and \"Guess 3\" is on.\n\n## Comparison figures and caveats\n\nThe post also cites figures it says are reported by others and not its own measurements, for Nano on a 9070 XT. These are roughly 32-34 tok/s with llama.cpp, about 51-56 with Strata, and 80.7 tok/s with Pyroclast.\n\nThe author notes that no independent logit-level verification has been done yet. The results are therefore a single user's measurements on one configuration, and the output quality has not been checked at that level.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T22:49:58.164Z"
+    },
+    "59742dcd11bfca23": {
+      "bodyJa": "## Fusionとは何か\n\nGitHub Copilot Fusion は、実行時に動くモデルルーター兼オーケストレーターです。セッションの途中でモデルを切り替えるとプロンプトキャッシュが壊れるという問題に対して、Fusion がどう振る舞うかは、エージェントを作る開発者の参考になるとされています。\n\nユーザーが選ぶのは特定のモデルではなく effort level です。Fusion はターンごとに、ワークフローパターンと、それを実行するモデルを選びます。\n\n## 3つのパターンと4段階\n\nGitHub Docs は、3つのパターン（Single、Cascade、Critique）と、4つの effort level を説明しています。effort level は Fusion Standard、Fusion High、Fusion Max、そしてユーザーが選択できない Fusion Fast です。\n\n## キャッシュ境界でのルーティング\n\nまねする価値があるとされるのが、キャッシュのルールです。Docs には「Routing occurs along natural cache boundaries and large changes in conversation complexity to avoid additional cache-related costs without quality improvements.」と書かれています。ルーティングは会話の自然なキャッシュ境界や、会話の複雑さが大きく変わる場面に沿って行われ、品質向上を伴わない追加のキャッシュ関連コストを避けるという趣旨です。\n\nFusion は可能な限り、メインの会話を同じモデルに保ちます。judge や critic は、メインの会話を引き継がずにレビューを行います。\n\n## 30%割引の期間\n\n2026年12月31日まで、有料の Copilot プランのユーザーは、Copilot Fusion の利用時にモデルコストの 30% 割引を受けられます。12月26日から数えると、期限までは5日です。",
+      "bodyEn": "## Fusion as a runtime router\n\nGitHub Copilot Fusion is a runtime model router and orchestrator, and its handling of prompt caching is the part the article says agent builders should copy. Instead of picking a specific model, the user picks an effort level, and Fusion then chooses a workflow pattern and the model that runs it on each turn.\n\nAccording to GitHub Docs, as summarized in the article, there are three patterns: Single, Cascade and Critique. There are also four effort levels: Fusion Standard, Fusion High, Fusion Max, and Fusion Fast. Users cannot select Fusion Fast.\n\n## Routing along cache boundaries\n\nThe article's central point is the caching rule. It quotes the documentation: \"Routing occurs along natural cache boundaries and large changes in conversation complexity to avoid additional cache-related costs without quality improvements.\"\n\nIn practice, this means Fusion does not swap models arbitrarily in the middle of a session. The article states that Fusion keeps the main conversation on the same model wherever possible. Changing models mid-session is presented as something that breaks the prompt cache, which is the reasoning behind the title. Switching is therefore tied to natural boundaries in the conversation and to large shifts in its complexity, rather than happening freely at every turn.\n\n## Judges and critics stay separate\n\nThe article also describes how review is handled. A judge or critic reviews the work without inheriting the main conversation. This keeps the primary conversation on its own model while a separate reviewer examines the output, so the review step does not force the main session to change models.\n\n## Launch discount\n\nThe article notes a time-limited offer. Through December 31, 2026, users on paid Copilot plans receive a 30% discount on model costs when using Copilot Fusion. The article counts this as five days from December 26.\n\nThe piece is a Japanese translation and localization of the author's own English article originally published on Medium. Its practical takeaway for agent builders is to treat cache boundaries as a routing constraint: keep the main conversation on one model, change models only when the conversation naturally allows it or its complexity changes sharply, and run reviewers separately rather than handing them the whole session.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "普段のコーディングだと、何が変わるの？モデルを自分で選ばなくてもいいのかな？",
+          "en": "What changes in my everyday coding? Do I not have to pick the model myself anymore?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、ユーザーはモデルではなく effort level を選びます。Fusion がターンごとにワークフローパターンと担当モデルを選ぶ形です。",
+          "en": "In this article, you pick an effort level instead of a model. Fusion then chooses the workflow pattern and the model for each turn."
+        },
+        {
+          "s": "a",
+          "ja": "前は、途中でモデルを替えると何か困ったの？",
+          "en": "Before this, was switching models midway a problem?"
+        },
+        {
+          "s": "b",
+          "ja": "タイトル通り、途中の切り替えはプロンプトキャッシュを壊すとされています。だから Fusion は自然なキャッシュ境界などでだけ切り替えます。以前の他の仕組みとの比較は書かれていません。",
+          "en": "As the title says, switching mid-session breaks the prompt cache, so Fusion only switches at natural cache boundaries and similar points. The article doesn't compare it with earlier setups."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の学びは、むやみにモデルを替えず、キャッシュの区切りで替えるってことだね。",
+          "en": "So the big takeaway is: don't swap models carelessly, only at cache boundaries. Right?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。あわせて、可能な限りメインの会話を同じモデルに保ち、judge や critic は会話を引き継がずにレビューする点も注目です。",
+          "en": "Yes. Also worth noting: Fusion keeps the main conversation on the same model where possible, and judges or critics review without inheriting the main conversation."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:35:28.280Z"
+    },
+    "5af051aef98989e7": {
+      "bodyJa": "Claude Opus 5.6 に Blender を Python (bpy) で直接操作させ、3D キャラクターを作った事例が紹介されている。Tripo3D や Meshy のような 3D 生成サービスは使わず、MCP も介さない方法だという。\n\n## bpyで直接操作\n\n試したきっかけは、X で「Claude Opus 5.6 の 3D モデリング能力が凄い」と話題になっていたことだ。X で調べたノウハウを元に、AGENTS.md には使うツールと検証手法だけを書き、あとは Opus 5.6 が Blender を bpy で直接叩いて作業を進める。Opus 5.6 は見えているものに見た目を近づける能力が高いとされる。\n\n## 引き継ぎメモと検証ループ\n\n進め方の大枠である使うツールと確かめ方は、引き継ぎメモに書いて渡す。モデリングとレンダリングによる検証を繰り返すことで、目標のデザインに近づいていくはずだと説明されている。人間が用意するのは見た目のゴールと検証方法で、残りは任せるという考え方だ。X ポストで公開されていた事例を参考にしている。\n\n## 参照画像の用意\n\n目標となる参照画像は、Sonnet 5.6 (effort: medium) と会話しながら作っている。画像生成の指示出し程度の作業なので、手頃で速いモデルで足りるという判断だ。題材は Vtuber 風の 2 次元美少女で、パーカーとヘッドセットを身につけたサブカル風のブロンド髪とし、髪型はお任せで数枚作らせた。アイデア出しには無料枠が多い Nanobanana 2.1 を使っている。コンセプト画は gflow-cli から Nanobanana 2.1 を呼び出して編集し、Claude 自身に用意させる流れだ。この参照画像を用意するセッションでは、生成された画像を人間がレビューしたほうがよいとされる。\n\n## gflow-cli の注意点\n\ngflow-cli は非公式ツールで、ブラウザの自動操作や Flow への直接リクエストを行う。そのため Google の規約に反する可能性があり、BAN されると困るアカウントでは使わないよう注意が促されている。不安な場合は、手動でブラウザから Google Flow を操作する正規の手段を選ぶとよい。",
+      "bodyEn": "The article describes an attempt to build a 3D character with Claude Opus 5.6 without using generation services such as Tripo3D or Meshy. The author tried it after seeing posts on X praising the model's 3D modeling ability, and the approach matters because it reduces the human role to setting a visual goal and a way to check it.\n\n## Blender via Python (bpy)\n\nBased on know-how gathered on X, the author wrote only the tools and the verification method into an AGENTS.md file. Claude Opus 5.6 then operates Blender directly through Python (bpy), with no MCP involved. The author says Opus 5.6 is strong at bringing its output closer to what it can see.\n\n## Modeling-render verification loop\n\nThe overall plan, including which tools to use and how to check results, is passed to the model in a handoff memo. The expectation is that a loop of modeling and render verification will move the result toward the target design. In the author's words, you prepare the visual goal and the verification method and leave the rest to the model. The article credits examples published in X posts as its reference, listed at the end.\n\n## Reference images with gflow-cli\n\nThe reference images were prepared in a conversation with Sonnet 5.6 (effort: medium). The author chose a reasonably smart, cheap, fast model because the task is little more than giving image-generation instructions. The request was for a Vtuber-style 2D girl character design using gflow-cli and nanobanana2, with a hoodie, a headset and subculture-style blonde hair, and several hairstyle options left to the model.\n\nFor brainstorming, the author used Nanobanana 2.1 because it has a larger free quota. Concept images were edited by having gflow-cli call Nanobanana 2.1, and Claude itself prepared them. The author recommends that a human review the generated images in this session.\n\n## Unofficial tool warning\n\ngflow-cli is an unofficial tool. It automates the browser and sends requests directly to Flow, which may violate Google's terms. The author advises against using any account you cannot afford to have banned. Anyone concerned is told to use the legitimate route of operating Google Flow manually in a browser.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Blender を Python で直接叩くって、3D生成サービスは使わないってこと？",
+          "en": "So it drives Blender straight through Python, without any 3D generation service?"
+        },
+        {
+          "s": "b",
+          "ja": "そう。この記事では Tripo3D や Meshy を使わず、Claude Opus 5.6 が bpy で Blender を直接操作してるよ。MCPも使わない形だね。",
+          "en": "Right. Here, Claude Opus 5.6 operates Blender directly via bpy, skipping Tripo3D and Meshy. No MCP either."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ人間は何を用意するの？ 見た目のゴールと、確かめ方だけ？",
+          "en": "Then what do humans prepare? Just the visual goal and a way to check it?"
+        },
+        {
+          "s": "b",
+          "ja": "うん。AGENTS.md にツールと検証手法を書いて、参照画像で目標を示すんだ。あとはモデリングとレンダリング確認を繰り返して近づけていく流れだよ。",
+          "en": "Yes. You put tools and checks in AGENTS.md and show the target with reference images. Then it loops modeling and render review to get closer."
+        },
+        {
+          "s": "a",
+          "ja": "目標の絵と確認の仕方を渡して、あとは任せるってことなんだね。",
+          "en": "So you give it a target picture and a way to check, then leave the rest to it."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。ただ gflow-cli は非公式で、Google の規約に反する可能性があると書かれてる。参照画像づくりも人間のレビューが勧められてるよ。",
+          "en": "Yes. But gflow-cli is unofficial and may violate Google's terms, the article warns. It also recommends a human review the reference images."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:36:00.931Z"
+    },
+    "67991332f21fc234": {
+      "bodyJa": "## 48GiB GPUのOllama、既定設定で33.83GB\n\n48GiB GPUでOllamaを使うと、何も設定しない場合は qwen3.5:27b が256Kコンテキスト・f16 KVキャッシュで読み込まれ、33.83GBのVRAMを消費していた。環境変数 OLLAMA_KV_CACHE_TYPE=q8_0 を指定するだけで、256Kコンテキストを保ったままVRAMが26.81GBに下がったという実測が報告されている。\n\n## q8_0で7.02GB減、速度の低下は小さい\n\n削減量は7.02GB、率にして20.8%である。生成速度は35.9 tok/sから35.4 tok/sへと1.4%の低下にとどまった。prefillは約1Kトークンの入力で5.9%、8.4Kトークンの入力で2.1%の低下とされる。\n\n空きVRAMは14.6GiBから21.2GiBに増えた。これにより、同じGPUで行う他の作業と共存しやすくなると説明されている。\n\n## 対象モデルの構造と計測方法\n\n対象の qwen3.5:27b は、Q4_K_M量子化で17.48GB、26.9Bパラメータ、対応コンテキストは262,144である。フルアテンション層が全体の1/4しかなく、KVキャッシュが通常のTransformerより小さい構造だという。そのため、既定のままでも256KがVRAMに収まっている。\n\n計測条件は次のとおり。\nprefillは、約1,000トークン（実測1,033トークン）の同一入力を初回実行した結果を使っている。2回目はプレフィックスキャッシュが効いて極めて高速になるため集計から除外されたが、生値は残されている。長い入力のテストでは、8,411トークンと33,527トークンの入力を num_predict=2 で処理した。8,411トークンの入力は、約16Kトークンを想定して作った合成英文を実測した値である。\n\nVRAMと電力は、リクエスト中のGPU使用量を0.5秒間隔で nvidia-smi からサンプリングし、その最大値を記録した。\n\n## コンテキスト指定と確認方法\n\nコンテキスト長は環境変数 OLLAMA_CONTEXT_LENGTH で指定する。ただしデフォルト設定の計測では未指定である。読み込み後のコンテキスト長とVRAMは /api/ps で確認している。計測には専用スクリプト bench_ollama.py が使われ、設定ごとに実行された。",
+      "bodyEn": "## 48GiB GPUでのOllama実測\n\nThis article reports measurements of Ollama running qwen3.5:27b on a 48GiB GPU. It matters because the author shows that one environment setting frees a large amount of VRAM without giving up the full context length.\n\nAccording to the source, Ollama with no configuration loads qwen3.5:27b at a 256K context with an f16 KV cache and uses 33.83GB of VRAM. Setting OLLAMA_KV_CACHE_TYPE=q8_0 keeps the 256K context and brings usage down to 26.81GB, a reduction of 7.02GB, or 20.8%.\n\n## 速度への影響は小さい\n\nThe article says the speed cost is small. Generation went from 35.9 to 35.4 tok/s, a drop of 1.4%. Prefill slowed by 5.9% with an input of about 1K tokens and by 2.1% with an 8.4K-token input. Free VRAM rose from 14.6GiB to 21.2GiB, which the author says makes it easier to run alongside other GPU work.\n\n## 検証対象のモデルと条件\n\nThe model tested is qwen3.5:27b in Q4_K_M quantization. It is 17.48GB, has 26.9B parameters, and supports a context of 262,144 tokens. The author notes that only a quarter of its layers use full attention, so its KV cache is smaller than that of a typical Transformer. That is why the model fits in VRAM at 256K even with default settings.\n\nThe measurement method is described as follows:\n\nPrefill was measured on the first run of an identical input of roughly 1,000 tokens (1,033 measured). The second run was excluded from the aggregate because the prefix cache made it extremely fast, though the raw values were kept.\n\nThe long-input tests used 8,411 tokens and 33,527 tokens with num_predict=2. The 8,411-token input was a synthetic English text originally expected to come to about 16K tokens.\n\nVRAM and power were recorded by sampling GPU usage from nvidia-smi every 0.5 seconds during a request and taking the maximum.\n\nContext length was set through the OLLAMA_CONTEXT_LENGTH environment variable, which is left unset in the default configuration. After loading, the author checked the context length and VRAM through /api/ps.\n\nThe measurements were run with a script named bench_ollama.py, which the author prepared for this article and which is executed for each configuration.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "VRAMが33.83GBから26.81GBに減ったって、約7GBも違うんだね。これって大きいこと？",
+          "en": "VRAM went from 33.83GB to 26.81GB, about 7GB less. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり大きいと思うよ。256Kコンテキストのまま約21%減って、空きVRAMも14.6GiBから21.2GiBに増えたと書かれているんだ。",
+          "en": "Looks pretty big. The article says it kept the 256K context, cut usage by about 21%, and raised free VRAM from 14.6GiB to 21.2GiB."
+        },
+        {
+          "s": "a",
+          "ja": "KVキャッシュって何だろう？それをq8_0にすると何が変わるの？",
+          "en": "What's a KV cache, anyway? And what changes when it's set to q8_0?"
+        },
+        {
+          "s": "b",
+          "ja": "KVキャッシュは、生成中に会話の文脈を覚えておく作業メモみたいなものだよ。記事では標準のf16からq8_0に変えて、メモの置き方を小さくしているんだ。",
+          "en": "Think of it as working memory for the context during generation. The article switches it from the default f16 to q8_0, so that memory takes up less space."
+        },
+        {
+          "s": "a",
+          "ja": "速度が落ちないなら、ほかのGPU作業とも一緒に使えそうだね。ぼくも試したいな。",
+          "en": "If speed barely drops, I could share the GPU with other work. I'd love to try it."
+        },
+        {
+          "s": "b",
+          "ja": "うん、生成は35.9から35.4 tok/sで約1.4%減だけだよ。ただし計測は48GiB GPUのqwen3.5:27bでの結果で、prefillは入力が約1Kだと5.9%減るよ。",
+          "en": "Yes, generation only slips from 35.9 to 35.4 tok/s, about 1.4%. But that's on a 48GiB GPU with qwen3.5:27b, and prefill drops 5.9% at about 1K input."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T01:36:42.586Z"
     }
   }
 }

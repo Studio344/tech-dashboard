@@ -544,4 +544,4 @@
 | LL-506 | Pages Functionで静的HTMLを全文デコードすると、無料枠のCPU時間を超える | deploy-cloudflare | 既存テスト | tests/web-english-pages.test.ts:98 (+ :106) |
 | LL-507 | `preventScroll`付きのfocusは、ページの拡大中に入力欄を画面の外へ残す | ui-interaction-a11y | 既存テスト | tests/e2e/smoke.spec.ts:8934 |
 | LL-508 | data commitを間引いたら、KVから要約を読み戻す上限も見直す | worker-queue | 既存テスト | tests/publisher-commit-throttle.test.ts:664 (+ :673, :694, :704) |
-| LL-509 | 発行元の写真の上に置く部品は、写真の中の文字と重ならない隅だけに限る | ui-layout | 既存テスト | tests/mobile-card-picture-led.test.ts:117 (+ :133, :150), tests/mobile-list-card-picture-led.test.ts:121 |
+| LL-509 | 発行元の写真の上に置く部品は、写真の中の文字と重ならない隅だけに限る | ui-layout | 既存テスト | tests/mobile-card-picture-led.test.ts:166 (+ :148, :203), tests/mobile-list-card-picture-led.test.ts:134 |

@@ -1,21 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Picture-led phone card, from site-owner feedback on 2026-12-26 (read on a
-// phone: "the top page reads as all text; the card summary may not be needed,
-// or put the title and summary inside the picture").
+// Phone list row of the Home timeline (HybridCard). The file keeps the name of
+// the layout it first guarded (the picture-led card of 2026-12-26).
 //
-// Contract of the one-column phone card (`@container hd-days (max-width:
-// 560px)` in hybrid.css):
-//   - the picture is a 1.905:1 row of its own and the title sits under it on
-//     the card surface, so nothing but the two kicker chips is printed on a
-//     picture. (The row was 16:9 until 2026-12-27. A publisher picture is a
-//     1200x630 og:image; a 16:9 row cut 12.8px a side off it at a 358px card,
-//     which clipped lettering in Qiita and Zenn cards. At 1.905:1 it shows
-//     whole.)
-//   - 2026-12-27 refinement: the chips sit one at each top corner on a plate
-//     dark enough for their lettering, no bar or gradient is drawn over the
-//     picture, and every length of the card is on the 4px scale
+// 2026-12-27, site-owner decision after the comparison shots: "F, the
+// horizontal list". Contract of the one-column phone row (`@container hd-days
+// (max-width: 560px)` in hybrid.css):
+//   - one article = one row without a box, a 1px line under each row
+//   - left: a category line (12px / 16px), then the full title (16px / 24px)
+//   - right: a 96x72 picture (4:3, 12px radius); a card without a picture, or
+//     whose picture failed, shows a category tile of the same size
+//   - under both: source, time, share (44px target)
+//   - 16px above the row content, 12px under it; every length on the 4px scale
+//   - nothing is printed over a picture
 //   - the summary of a summarized card is not displayed; it stays in the
 //     markup (search index, article page and feeds read the data, not the card)
 //   - a pending card keeps its state badge
@@ -75,120 +73,208 @@ function contrast(foreground: string, background: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe("picture-led phone card", () => {
+const PICTURE_BOXES = [
+  ".hd-card.hd-photo .hd-media img",
+  ".hd-card .hd-media > .hd-fallback",
+  ".hd-card .hd-media > .hd-init",
+];
+
+describe("phone list row (Home timeline)", () => {
   const phone = phoneBlock();
 
-  it("gives the picture a 1.905:1 row of its own and puts the title in the row under it", () => {
-    // 52.5cqi = 630 / 1200 of the card width. The 144px floor is under the
-    // 151.2px a 288px card (320px phone) needs, so the ratio holds there too.
-    expect(declarations(phone, ".hd-grid")).toMatch(/--hd-media-h:\s*clamp\(144px,\s*52\.5cqi,\s*300px\)/);
-    expect(630 / 1200).toBe(0.525);
-    expect(288 * 0.525).toBeGreaterThan(144);
-    expect(declarations(phone, ".hd-card .hd-media")).toMatch(
-      /grid-template:\s*var\(--hd-media-h\) auto \/ minmax\(0, 1fr\)/,
-    );
-    // The overlay box is dropped, so chips and title are media grid items.
+  it("puts the category line and the title at the left and a 96x72 picture at the right", () => {
+    for (const media of [".hd-card .hd-media", ".hd-card .hd-media.hd-cover-art"]) {
+      const grid = declarations(phone, media);
+      // Two columns: text, then the 96px picture; two rows: category line, title.
+      // The category row is `max-content`, never `auto`: the category line
+      // clips its overflow (automatic minimum height 0), and an `auto` row
+      // made a one- or two-line title's block 88px tall instead of 72px.
+      expect(grid).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
+      expect(grid).toMatch(/column-gap:\s*16px/);
+      expect(grid).toMatch(/height:\s*auto/);
+    }
+    // The overlay box is dropped, so the category line and the title are media grid items.
     expect(declarations(phone, ".hd-card .hd-over")).toMatch(/display:\s*contents/);
     expect(declarations(phone, ".hd-photo:not(.is-img-failed) .hd-over")).toMatch(/display:\s*contents/);
     expect(declarations(phone, ".hd-card .hd-media .hd-kicker")).toMatch(/grid-area:\s*1 \/ 1/);
     expect(declarations(phone, ".hd-card .hd-t")).toMatch(/grid-area:\s*2 \/ 1/);
     expect(declarations(phone, ".hd-card.hd-w2 .hd-t")).toMatch(/grid-area:\s*2 \/ 1/);
+    // The picture, the failed-picture fill and the category tile are one box:
+    // second column, both rows, 96x72 (4:3), 12px radius, top of the row.
+    for (const selector of PICTURE_BOXES) {
+      const box = declarations(phone, selector);
+      expect(box, selector).toMatch(/grid-area:\s*1 \/ 2 \/ -1 \/ 3/);
+      expect(box, selector).toMatch(/(?:^|[;\s])width:\s*96px/);
+      expect(box, selector).toMatch(/(?:^|[;\s])height:\s*72px/);
+      expect(box, selector).toMatch(/border-radius:\s*12px/);
+      expect(box, selector).toMatch(/align-self:\s*start/);
+    }
+    expect(96 / 72).toBeCloseTo(4 / 3, 10);
+    // A 4:3 box shows 70% of a 1200x630 picture's width, a square 52.5%.
+    expect((630 * 4) / 3 / 1200).toBeCloseTo(0.7, 10);
   });
 
-  it("sets the title on the opaque card surface, not on a translucent plate over the picture", () => {
-    const title = declarations(phone, ".hd-card .hd-t");
-    expect(title).toMatch(/background:\s*var\(--surface\)/);
-    expect(title).toMatch(/color:\s*var\(--text\)/);
-    expect(title).toMatch(/backdrop-filter:\s*none/);
-    expect(title).toMatch(/text-shadow:\s*none/);
-    // Full titles on a phone: no clamp in the one-column card.
-    expect(title).toMatch(/-webkit-line-clamp:\s*none/);
-    expect(declarations(phone, "article.card.hd-card")).toMatch(/background:\s*var\(--surface\)/);
+  it("sets the full title at 16px / 24px on the page background, with no plate", () => {
+    for (const selector of [".hd-card .hd-t", ".hd-card.hd-w2 .hd-t"]) {
+      const title = declarations(phone, selector);
+      expect(title).toMatch(/font-size:\s*16px/);
+      expect(title).toMatch(/line-height:\s*24px/);
+      expect(title).toMatch(/background:\s*none/);
+      expect(title).toMatch(/color:\s*var\(--text\)/);
+      expect(title).toMatch(/backdrop-filter:\s*none/);
+      expect(title).toMatch(/text-shadow:\s*none/);
+      // Full titles on a phone: no clamp in the one-column row.
+      expect(title).toMatch(/-webkit-line-clamp:\s*none/);
+      expect(title).toMatch(/overflow:\s*visible/);
+    }
+    // The base title wraps a long unbroken token instead of running under the picture.
+    expect(hybrid).toMatch(/\.hd-t\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    // Site-owner preference: no underline under a list title.
+    expect(declarations(phone, ".hd-card .hd-t a:hover")).toMatch(/text-decoration:\s*none/);
   });
 
-  it("keeps the title at AAA contrast on the card surface (colour tokens)", () => {
-    const ratio = contrast(rootToken("--text"), rootToken("--surface"));
-    // #f5f5f4 on #2d2a26 is 13.1:1; 7:1 is WCAG AAA for body text.
-    expect(ratio).toBeGreaterThanOrEqual(7);
-    const meta = contrast(rootToken("--muted-2"), rootToken("--surface"));
-    expect(meta, "source line time on the card surface").toBeGreaterThanOrEqual(4.5);
+  it("draws a row, not a box: a 1px line under it, no plate, no shadow, no space between rows", () => {
+    for (const selector of ["article.card.hd-card", "article.card.hd-card:hover"]) {
+      const row = declarations(phone, selector);
+      expect(row).toMatch(/padding:\s*16px 0 12px/);
+      expect(row).toMatch(/border-bottom:\s*1px solid var\(--border\)/);
+      expect(row).toMatch(/border-radius:\s*0\b/);
+      expect(row).toMatch(/background:\s*none/);
+      expect(row).toMatch(/box-shadow:\s*none/);
+      expect(row).toMatch(/margin-bottom:\s*0\b/);
+    }
+    // The rule is visible on the page background (3:1 is not required of a
+    // separator; it must not vanish: at least 1.5:1).
+    expect(contrast(rootToken("--border"), rootToken("--bg"))).toBeGreaterThanOrEqual(1.5);
   });
 
-  it("keeps the chips at the two top corners and draws nothing else over the picture", () => {
-    // 2026-12-27 comparison shots: left-aligned chips sat on the publisher
-    // logo in the middle of a Qiita picture, and a 44px fade at the foot of
-    // the picture ran over the author line inside it.
+  it("keeps the title at AAA contrast and the small lettering at AA on the page background", () => {
+    const page = rootToken("--bg");
+    // #f5f5f4 on #1c1a17 is about 15.8:1; 7:1 is WCAG AAA for body text.
+    expect(contrast(rootToken("--text"), page)).toBeGreaterThanOrEqual(7);
+    expect(contrast(rootToken("--muted-2"), page), "source type, time").toBeGreaterThanOrEqual(4.5);
+    expect(declarations(phone, ".hd-card .hd-kicker > span + span")).toMatch(/color:\s*var\(--muted-2\)/);
+    // The "·" hangs in the 20px gap left of the source type and the line clips
+    // what is outside it, so a wrapped source type does not start with a "·".
     const kicker = declarations(phone, ".hd-card .hd-media .hd-kicker");
-    // `.hd-kicker` spreads its two chips to the ends; the phone block must not
-    // gather them on one side.
-    expect(hybrid).toMatch(/\.hd-kicker\s*\{[^}]*justify-content:\s*space-between/);
-    expect(phone).not.toMatch(/justify-content:\s*(?:flex-start|start|center)/);
-    expect(kicker).toMatch(/margin:\s*12px 12px 0/);
-    expect(kicker).toMatch(/font-size:\s*11px/);
-    // No bar across the top and no gradient: the photo's `::after` is off.
-    expect(declarations(phone, ".hd-photo .hd-media::after")).toMatch(/content:\s*none/);
-    expect(phone).not.toMatch(/gradient\(/);
-  });
-
-  it("gives the chip lettering 4.5:1 on its plate over a white picture, for every category colour", () => {
-    const alpha = Number(declarations(phone, ".hd-card .hd-kicker > span").match(/background:\s*rgba\(14, 12, 10, ([0-9.]+)\)/)![1]);
-    // Worst case behind the plate: a pure white picture (the blur cannot
-    // lighten it further). Plate = rgba(14, 12, 10, alpha) over #ffffff.
-    const over = (channel: number): number => Math.round(channel * alpha + 255 * (1 - alpha));
-    const hex = (channels: number[]): string => `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
-    const plate = hex([over(14), over(12), over(10)]);
-    // Lettering: `color-mix(in srgb, var(--c) 45%, #fff)` (hybrid.css).
+    expect(kicker).toMatch(/flex-wrap:\s*wrap/);
+    expect(kicker).toMatch(/gap:\s*0 20px/);
+    expect(kicker).toMatch(/overflow:\s*hidden/);
+    const separator = declarations(phone, ".hd-card .hd-kicker > span + span::before");
+    expect(separator).toMatch(/display:\s*inline-block/);
+    expect(separator).toMatch(/margin-left:\s*-20px/);
+    expect(separator).toMatch(/width:\s*20px/);
+    // Category lettering: `color-mix(in srgb, var(--c) 45%, #fff)` (hybrid.css),
+    // 4.5:1 on the page background for every category colour.
     expect(hybrid).toMatch(/\.hd-card \.hd-media \.hd-kicker\s*\{[^}]*color:\s*color-mix\(in srgb, var\(--c, #8a847e\) 45%, #fff\)/);
+    const hex = (channels: number[]): string => `#${channels.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
     const colours = [...read("web/src/lib/category-meta.ts").matchAll(/color: "(#[0-9a-fA-F]{6})"/g)].map((match) => match[1]!);
     expect(colours.length).toBeGreaterThanOrEqual(13);
     for (const colour of [...colours, "#8a847e"]) {
       const tint = hex([1, 3, 5].map((offset) => Math.round(parseInt(colour.slice(offset, offset + 2), 16) * 0.45 + 255 * 0.55)));
-      expect(contrast(tint, plate), `${colour} chip lettering on ${plate}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tint, page), `${colour} category lettering on ${page}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("keeps every length of the phone card on the 4px scale", () => {
-    // Spacing in multiples of 4px (the picture row and the cover strip are
-    // ratios of the card width and are not spacing). 1px is a hairline.
-    const lengths = [...phone.matchAll(/(?:^|[;{\s])(margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|gap|border-radius|--hd-band-pad-[xy]|line-height)\s*:\s*([^;}]+)/g)]
+  it("prints nothing over a picture: the category line is plain lettering beside it", () => {
+    const kicker = declarations(phone, ".hd-card .hd-media .hd-kicker");
+    expect(kicker).toMatch(/justify-content:\s*flex-start/);
+    expect(kicker).toMatch(/margin:\s*0\b/);
+    expect(kicker).toMatch(/font-size:\s*12px/);
+    expect(kicker).toMatch(/line-height:\s*16px/);
+    const chip = declarations(phone, ".hd-card .hd-kicker > span");
+    expect(chip).toMatch(/padding:\s*0\b/);
+    expect(chip).toMatch(/background:\s*none/);
+    expect(chip).toMatch(/backdrop-filter:\s*none/);
+    // No colour bar, no cover pattern and no gradient in the row.
+    expect(declarations(phone, ".hd-photo .hd-media::after")).toMatch(/content:\s*none/);
+    expect(declarations(phone, ".hd-card .hd-media.hd-cover-art::before")).toMatch(/content:\s*none/);
+    expect(declarations(phone, ".hd-card .hd-media.hd-cover-art")).toMatch(/background:\s*none/);
+    expect(phone).not.toMatch(/gradient\(/);
+  });
+
+  it("shows a category tile of the picture's size when there is no picture or it failed", () => {
+    // Cover card: its initials become the tile. Failed picture: the fallback
+    // box takes the picture's place and centres the same initials.
+    for (const selector of [".hd-card .hd-media > .hd-init", ".hd-card .hd-fallback .hd-init"]) {
+      const tile = declarations(phone, selector);
+      expect(tile, selector).toMatch(/position:\s*static/);
+      expect(tile, selector).toMatch(/background:\s*color-mix\(in srgb, var\(--c, #8a847e\) 17%, #1c1a17\)/);
+      expect(tile, selector).toMatch(/font-size:\s*40px/);
+      expect(tile, selector).toMatch(/opacity:\s*1\b/);
+    }
+    const fallback = declarations(phone, ".hd-card .hd-media > .hd-fallback");
+    expect(fallback).toMatch(/align-items:\s*center/);
+    expect(fallback).toMatch(/justify-content:\s*center/);
+    // Nothing in the phone block displays the fallback of a picture that
+    // loaded, or hides the one of a picture that failed (base rules, unchanged).
+    expect(hybrid).toMatch(/\.hd-card \.hd-fallback\s*\{[^}]*display:\s*none/);
+    expect(hybrid).toMatch(/\.hd-card\.is-img-failed \.hd-fallback\s*\{[^}]*display:\s*flex/);
+    expect(fallback).not.toMatch(/display:/);
+  });
+
+  it("keeps every length of the phone row on the 4px scale", () => {
+    // Spacing in multiples of 4px. 1px is the rule under the row.
+    const lengths = [...phone.matchAll(/(?:^|[;{\s])(margin(?:-[a-z]+)?|padding(?:-[a-z]+)?|(?:column-)?gap|border-radius|line-height|width|height|font-size)\s*:\s*([^;}]+)/g)]
       .flatMap((match) => (match[2]!.match(/-?[0-9.]+px/g) ?? []).map((value) => ({ property: match[1]!, px: Math.abs(parseFloat(value)) })))
-      .filter(({ px }) => px !== 0 && px !== 999);
-    expect(lengths.length).toBeGreaterThan(10);
+      .filter(({ px }) => px !== 0);
+    expect(lengths.length).toBeGreaterThan(15);
     expect(lengths.filter(({ px }) => px % 4 !== 0)).toEqual([
       // Pending card: the share target is pulled up beside the badge by its
       // own 44px geometry (unchanged, mobile-card-balance.spec.ts).
       { property: "margin-block", px: 30 },
     ]);
-    // Inside < between: 16px text inset, 24px under a card.
-    expect(declarations(phone, ".hd-card")).toMatch(/--hd-band-pad-x:\s*16px/);
-    expect(declarations(phone, ".hd-card")).toMatch(/--hd-band-lh:\s*1\.5\b/);
-    expect(declarations(phone, "article.card.hd-card")).toMatch(/margin-bottom:\s*24px/);
-    expect(declarations(phone, "article.card.hd-card")).toMatch(/border-radius:\s*16px/);
-    // No outline is drawn round the plate.
-    expect(declarations(phone, "article.card.hd-card")).not.toMatch(/inset 0 0 0 1px/);
+    // Row height for a three-line title: 16 (top) + 16 (category line) + 4 +
+    // 3 x 24 (title) + 8 + 28 (source row, the share pill) + 12 (bottom) + 1
+    // (rule) = 157px. A title of one or two lines is as tall as the picture.
+    expect(declarations(phone, ".hd-card .hd-t")).toMatch(/padding:\s*4px 0 0/);
+    expect(declarations(phone, ".hd-card .hd-foot")).toMatch(/padding:\s*8px 0 0/);
+    expect(16 + 16 + 4 + 3 * 24 + 8 + 28 + 12 + 1).toBe(157);
+    expect(16 + Math.max(72, 16 + 4 + 2 * 24) + 8 + 28 + 12 + 1).toBe(137);
+  });
+
+  it("gives the title line at least 11 full-width characters at 320px and 15 at 390px", () => {
+    // Column = viewport - 2 x 16px page gutter; the picture and its gap take
+    // 96 + 16 = 112px of it. The picture-led card held 16 and 20 characters
+    // (tests/mobile-list-one-column.test.ts); the row trades them for the
+    // picture beside the title. No title is cut: it wraps to more lines.
+    const titleChars = (viewport: number): number => (viewport - 16 * 2 - 96 - 16) / 16;
+    expect(titleChars(320)).toBe(11);
+    expect(titleChars(390)).toBeGreaterThanOrEqual(15);
+    expect(titleChars(592)).toBe(28);
   });
 
   it("does not display the summary of a summarized card and keeps the pending badge", () => {
     expect(declarations(phone, '.hd-card[data-summary-state="ready"] .hd-text')).toMatch(/display:\s*none/);
-    // Nothing in the phone block hides a pending card's text row or badge.
+    // Nothing else in the phone block is hidden: a pending card's text row and badge stay.
     const hidden = [...phone.matchAll(/([^{}]+)\{([^{}]*display:\s*none[^{}]*)\}/g)].map((match) => match[1]!.trim());
     expect(hidden).toEqual(['.hd-card[data-summary-state="ready"] .hd-text']);
+    // The badge row leaves the width of the share control free beside it.
+    expect(declarations(phone, '.hd-card[data-summary-state="pending"] .hd-text')).toMatch(/padding:\s*8px 96px 0 0/);
   });
 
   it("hides the summary by style only: the card markup still carries both languages", () => {
     expect(card).toContain('<p class="hd-sum i18n-ja"');
     expect(card).toContain('<p class="hd-sum i18n-en"');
     expect(card).toContain('data-summary-state={hasSummary ? "ready" : "pending"}');
-    // One link per card: the title link, stretched over the card in hybrid.css.
+    // One link per card: the title link, stretched over the row in hybrid.css.
     expect(card.match(/<a\s/g) ?? []).toHaveLength(1);
     expect(hybrid).toMatch(/\.hd-card \.hd-t a::after\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0/);
+    // The media stays a non-containing block, so the stretched link covers the whole row.
+    expect(phone).not.toMatch(/position:\s*(?:relative|absolute|sticky|fixed)/);
+    // The picture is decorative (empty alt) and the tile is hidden from assistive technology.
+    expect(card).toMatch(/<img\s+src=\{imageSrc\}\s+alt=""/);
+    expect(card).toContain('<span class="hd-init" aria-hidden="true">{catInitial}</span>');
   });
 
   it("leaves the multi-column card as it was: title band over the media, summary shown", () => {
     const outside = hybrid.replace(phone, "");
     expect(outside).toMatch(/\.hd-grid\s*\{[^}]*--hd-media-h:\s*clamp\(150px, 22cqi, 200px\)/);
     expect(outside).toMatch(/\.hd-card \.hd-t\s*\{[^}]*background:\s*rgba\(14, 12, 10, 0\.86\)/);
+    expect(outside).toMatch(/\.hd-card \.hd-media,\s*\.hd-card \.hd-media\.hd-cover-art\s*\{[^}]*height:\s*var\(--hd-media-h\)/);
     expect(outside).not.toMatch(/\.hd-text\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.hd-over\s*\{[^}]*display:\s*contents/);
+    // The phone block is the only container query at 560px.
+    expect(hybrid.match(/@container hd-days \(max-width: 560px\)/g) ?? []).toHaveLength(1);
   });
 });

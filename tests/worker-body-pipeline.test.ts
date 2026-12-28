@@ -45,6 +45,7 @@ import {
   bodyCacheKeyForUrl,
   DEPLOYED_ARTICLE_CHAT_REVISION,
   DEPLOYED_EDITORIAL_REVISION,
+  editorialCacheFieldsForMerge,
   type BodyCacheEntry,
 } from "../worker/src/body-cache.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
@@ -488,33 +489,94 @@ describe("selectBodyJobBatch (LL-115)", () => {
     const order = (list: ReturnType<typeof entry>[], cap: number, excludeEntryIds?: Set<string>) =>
       selectBodyJobBatch(list, new Set(), cap, { nowMs: now, excludeEntryIds }).jobs.map((j) => j.entry.id);
     const newer = [
-      entry({ id: "n1", publishedAt: "2026-06-27T12:00:00.000Z" }),
-      entry({ id: "n2", publishedAt: "2026-06-27T11:00:00.000Z" }),
-      entry({ id: "n3", publishedAt: "2026-06-27T10:00:00.000Z" }),
+      entry({ id: "n1", publishedAt: "2026-06-27T12:00:00.000Z", collectedAt: "2026-06-27T13:00:00.000Z" }),
+      entry({ id: "n2", publishedAt: "2026-06-27T11:00:00.000Z", collectedAt: "2026-06-27T13:00:00.000Z" }),
+      entry({ id: "n3", publishedAt: "2026-06-27T10:00:00.000Z", collectedAt: "2026-06-27T13:00:00.000Z" }),
     ];
+    /** An importance-3 article, collected one hour after it was published unless said otherwise. */
+    const important = (id: string, publishedAt: string, collectedAt?: string) =>
+      entry({
+        id,
+        importance: 3,
+        publishedAt,
+        collectedAt: collectedAt ?? new Date(Date.parse(publishedAt) + 3_600_000).toISOString(),
+      });
 
     it("sends an importance-3 article of the last week ahead of newer articles", () => {
-      const top = entry({ id: "top", importance: 3, publishedAt: "2026-06-24T00:00:00.000Z" });
+      const top = important("top", "2026-06-24T00:00:00.000Z");
       expect(order([...newer, top], 6)).toEqual(["top", "n1", "n2", "n3"]);
       // The slot is inside the cap, not on top of it.
       expect(order([...newer, top], 1)).toEqual(["top"]);
     });
 
     it("takes one per run, the newest, and leaves the rest in newest-first order", () => {
-      const older = entry({ id: "top-older", importance: 3, publishedAt: "2026-06-23T00:00:00.000Z" });
-      const top = entry({ id: "top", importance: 3, publishedAt: "2026-06-24T00:00:00.000Z" });
+      const older = important("top-older", "2026-06-23T00:00:00.000Z");
+      const top = important("top", "2026-06-24T00:00:00.000Z");
       expect(order([...newer, older, top], 8)).toEqual(["top", "n1", "n2", "n3", "top-older"]);
     });
 
     it("lets the next importance-3 article through while the first one is pending", () => {
-      const older = entry({ id: "top-older", importance: 3, publishedAt: "2026-06-23T00:00:00.000Z" });
-      const top = entry({ id: "top", importance: 3, publishedAt: "2026-06-24T00:00:00.000Z" });
+      const older = important("top-older", "2026-06-23T00:00:00.000Z");
+      const top = important("top", "2026-06-24T00:00:00.000Z");
       expect(order([...newer, older, top], 8, new Set(["top"]))[0]).toBe("top-older");
     });
 
-    it("does not move an importance-3 article older than a week, or importance 2", () => {
-      const stale = entry({ id: "stale-top", importance: 3, publishedAt: "2026-06-20T00:00:00.000Z" });
+    it("does not move an importance-3 article collected more than a week ago, or importance 2", () => {
+      const stale = important("stale-top", "2026-06-20T00:00:00.000Z");
       expect(order([...newer, stale], 8)).toEqual(["n1", "n2", "n3", "stale-top"]);
+      const lesser = entry({
+        id: "lesser",
+        importance: 2,
+        publishedAt: "2026-06-24T00:00:00.000Z",
+        collectedAt: "2026-06-27T13:00:00.000Z",
+      });
+      expect(order([...newer, lesser], 8)).toEqual(["n1", "n2", "n3", "lesser"]);
+    });
+
+    // Site-owner decision 2026-12-28: the week is counted from the time of
+    // collection. Measured that day: 10 importance-3 entries had no body, none
+    // of them published in the last 7 days and 9 of them collected in it
+    // (official blogs whose feeds still listed posts of 10-17 days before), so
+    // the slot counted from the publication date went unused.
+    it("counts the week from the collection time, not from the publication date", () => {
+      const lateListed = important("late-listed", "2026-06-10T00:00:00.000Z", "2026-06-27T13:00:00.000Z");
+      expect(order([...newer, lateListed], 8)).toEqual(["late-listed", "n1", "n2", "n3"]);
+      // The boundary is seven days before the run, inclusive.
+      const atBoundary = important("boundary", "2026-06-10T00:00:00.000Z", "2026-06-21T00:00:00.000Z");
+      expect(order([...newer, atBoundary], 8)[0]).toBe("boundary");
+      const pastBoundary = important("past", "2026-06-10T00:00:00.000Z", "2026-06-20T23:59:59.999Z");
+      expect(order([...newer, pastBoundary], 8)).toEqual(["n1", "n2", "n3", "past"]);
+    });
+
+    it("keeps an article published this week ahead of an older one that is only still listed", () => {
+      const lateListed = important("late-listed", "2026-06-10T00:00:00.000Z", "2026-06-27T13:00:00.000Z");
+      const fresh = important("fresh", "2026-06-24T00:00:00.000Z");
+      expect(order([...newer, lateListed, fresh], 8)).toEqual(["fresh", "n1", "n2", "n3", "late-listed"]);
+      // The older one gets the slot on the run in which the fresh one is pending.
+      expect(order([...newer, lateListed, fresh], 8, new Set(["fresh"]))[0]).toBe("late-listed");
+    });
+
+    it("falls back to the publication date when the collection time is unusable", () => {
+      const noCollected = important("no-collected", "2026-06-24T00:00:00.000Z", "");
+      expect(order([...newer, noCollected], 8)[0]).toBe("no-collected");
+      const noCollectedOld = important("no-collected-old", "2026-06-10T00:00:00.000Z", "not a date");
+      expect(order([...newer, noCollectedOld], 8)).toEqual(["n1", "n2", "n3", "no-collected-old"]);
+    });
+
+    // The cost bound: the slot changes which jobs go out, never how many.
+    it("sends no more jobs with the wider window than the cap allows", () => {
+      const lateListed = [
+        important("late-a", "2026-06-10T00:00:00.000Z", "2026-06-27T13:00:00.000Z"),
+        important("late-b", "2026-06-11T00:00:00.000Z", "2026-06-27T13:00:00.000Z"),
+        important("late-c", "2026-06-12T00:00:00.000Z", "2026-06-27T13:00:00.000Z"),
+      ];
+      for (const cap of [0, 1, 2, 3, 5, 9]) {
+        const jobs = order([...newer, ...lateListed], cap);
+        expect(jobs).toHaveLength(Math.min(cap, 6));
+        expect(new Set(jobs).size).toBe(jobs.length);
+      }
+      // One slot only: the other two wait for the usual newest-first order.
+      expect(order([...newer, ...lateListed], 2)).toEqual(["late-c", "n1"]);
     });
   });
 
@@ -2188,6 +2250,74 @@ describe("editorial stage 2 on the publisher side (importance 3 only)", () => {
     for (const key of ["summaryJa", "summaryEn", "analysisJa", "analysisEn", "analysisRelatedIds", "verifierModel"]) {
       expect(stored).not.toHaveProperty(key);
     }
+  });
+
+  // 2026-12-28: the publisher copied the stage-2 fields from KV by name and the
+  // list had no `writer` and no `sourceRelatedIds`. A feature article that
+  // passed the independent check was stored with its 3,000+ character body and
+  // its [2], [3] source numbers, but without the byline and the source list.
+  it("stores the writer and the source list of a feature article with its new body", async () => {
+    const top = entry({ id: "imp3-feature", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const cache = stage2Cache("feature", {
+      analysisJa: undefined,
+      analysisEn: undefined,
+      analysisRelatedIds: undefined,
+      writer: "kairo",
+      sourceRelatedIds: ["past-1", "past-2"],
+    });
+    const result = await runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: cacheKv(cache), BODY_LOOKUP_CAP: "1", CHAT_LOOKUP_CAP: "0" }),
+      [top], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const stored = result.payload.bodies[top.id];
+    expect(stored).toMatchObject({
+      bodyJa: cache.bodyJa,
+      summaryJa: SUMMARY_JA,
+      summaryEn: SUMMARY_EN,
+      verifierModel: "claude-opus-5-5",
+      writer: "kairo",
+      sourceRelatedIds: ["past-1", "past-2"],
+    });
+    expect(stored).not.toHaveProperty("analysisJa");
+    expect(stored).not.toHaveProperty("editorialRevision");
+    // The byline survives the round trip through the stored file.
+    const reread = parseBodies(serializeBodies(result.payload)).bodies[top.id];
+    expect(reread?.writer).toBe("kairo");
+    expect(reread?.sourceRelatedIds).toEqual(["past-1", "past-2"]);
+  });
+
+  it("hands every stage-2 field of a KV entry to the merge, and none without a revision", () => {
+    const cache = stage2Cache("all-fields", { writer: "machida", sourceRelatedIds: ["past-1"] });
+    expect(editorialCacheFieldsForMerge(cache)).toEqual({
+      summaryJa: SUMMARY_JA,
+      summaryEn: SUMMARY_EN,
+      analysisJa: ANALYSIS_JA,
+      analysisEn: ANALYSIS_EN,
+      analysisRelatedIds: ["past-1"],
+      verifierModel: "claude-opus-5-5",
+      writer: "machida",
+      sourceRelatedIds: ["past-1"],
+      editorialRevision: DEPLOYED_EDITORIAL_REVISION,
+      publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+    });
+    expect(editorialCacheFieldsForMerge({ ...cache, editorialRevision: undefined })).toEqual({});
+  });
+
+  it("stores no byline from a KV entry of another build", async () => {
+    const top = entry({ id: "imp3-foreign-feature", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const cache = stage2Cache("foreign-feature", {
+      writer: "kairo",
+      sourceRelatedIds: ["past-1"],
+      editorialRevision: `editorial-stage2.v1@sha256:${"e".repeat(64)}`,
+    });
+    const result = await runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: cacheKv(cache), BODY_LOOKUP_CAP: "1", CHAT_LOOKUP_CAP: "0" }),
+      [top], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const stored = result.payload.bodies[top.id]!;
+    expect(stored.bodyJa).toBe(cache.bodyJa);
+    expect(stored).not.toHaveProperty("writer");
+    expect(stored).not.toHaveProperty("sourceRelatedIds");
   });
 
   it("never rewrites an importance-3 article that is already published", () => {

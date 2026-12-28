@@ -26,10 +26,12 @@ import {
   type BodyPromptEntry,
 } from "../worker/src/body-generate.ts";
 import bodyWorker, {
+  BodyRejectedError,
   buildBodyCacheEntry,
   classifyBodyIssueScope,
   isBodyEntryComplete,
 } from "../worker-body/src/index.ts";
+import { BODY_USAGE_EVENT } from "../worker-body/src/usage-log.ts";
 
 const entry: BodyPromptEntry = {
   title: "GLM-5.2 on Cloudflare Workers AI",
@@ -396,6 +398,215 @@ describe("body Queue consumer article chat rollout", () => {
       vi.unstubAllGlobals();
       warning.mockRestore();
     }
+  });
+});
+
+// 2026-12-28: the body dead-letter queue held 9 messages and 6 more had moved
+// there in 24 h. A job that the validators refuse was handed back to the Queue,
+// made the same paid calls on each of its three deliveries and then went to a
+// dead-letter queue nobody reads. The summarizer stopped doing this in #408.
+describe("body Queue consumer: a job the validators refuse is acked, not retried into the DLQ", () => {
+  const JA_COMPLETE = "GLM-5.2をCloudflare Workers AIで試す手順を記事に沿って説明する。".repeat(8);
+  const EN_COMPLETE = "The article walks through running GLM-5.2 on Cloudflare Workers AI. ".repeat(8);
+  // No terminal punctuation: the answer was cut off (looksCompleteBodyText).
+  const JA_CUT_OFF = `${JA_COMPLETE}手順の続きは`;
+
+  function answer(text: string): Response {
+    return Response.json({
+      id: "msg_test",
+      type: "message",
+      role: "assistant",
+      model: "claude-sonnet-5-5",
+      content: [{ type: "text", text, citations: null }],
+      stop_reason: "end_turn",
+      stop_sequence: null,
+      usage: { input_tokens: 10, output_tokens: 20 },
+    });
+  }
+
+  /** One delivery of `jobEntry`; `respond` answers the n-th model request (from 1). */
+  async function deliver(
+    jobEntry: BodyPromptEntry & { id: string },
+    respond: (request: number) => Response,
+    env: Record<string, string> = {},
+  ) {
+    const ack = vi.fn();
+    const retry = vi.fn();
+    const stored = new Map<string, string>();
+    const kv = {
+      get: async (key: string, type?: string) => {
+        const value = stored.get(key);
+        if (value === undefined) return null;
+        return type === "json" ? JSON.parse(value) : value;
+      },
+      put: async (key: string, value: string) => {
+        stored.set(key, value);
+      },
+      delete: async (key: string) => {
+        stored.delete(key);
+      },
+    } as unknown as KVNamespace;
+    let modelCalls = 0;
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      modelCalls += 1;
+      return respond(modelCalls);
+    }));
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const logged = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await bodyWorker.queue!(
+        {
+          messages: [{
+            body: { url: jobEntry.url, publisherContractFingerprint: undefined, entry: jobEntry },
+            attempts: 1,
+            ack,
+            retry,
+          }],
+        } as unknown as MessageBatch,
+        { SUMMARY_CACHE: kv, ANTHROPIC_API_KEY: "sk-ant-test", BODY_MODEL: "claude-sonnet-5-5", ...env },
+        {} as ExecutionContext,
+      );
+      const usage = logged.mock.calls
+        .map(([record]) => record as { event?: string; outcome?: string; calls?: { result: string; reasons: string[] }[] })
+        .filter((record) => record?.event === BODY_USAGE_EVENT);
+      const issueText = stored.get("body.issue.v1");
+      return {
+        ack,
+        retry,
+        modelCalls,
+        usage,
+        issue: issueText ? JSON.parse(issueText) as Record<string, unknown> : null,
+        bodyKeys: [...stored.keys()].filter((key) => key.startsWith("b:")),
+        kv,
+      };
+    } finally {
+      vi.unstubAllGlobals();
+      warning.mockRestore();
+      logged.mockRestore();
+    }
+  }
+
+  it("acks a job whose source excerpt is too thin, without a single model call", async () => {
+    const thin = { ...entry, id: "thin-source", contentSnippet: "" };
+    const result = await deliver(thin, () => {
+      throw new Error("no model request is expected");
+    });
+    expect(result.modelCalls).toBe(0);
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.retry).not.toHaveBeenCalled();
+    expect(result.bodyKeys).toEqual([]);
+    expect(result.issue).toMatchObject({
+      ok: true,
+      status: "rejected",
+      scope: "entry",
+      url: entry.url,
+      error: `BodyRejectedError: insufficient source grounding for ${entry.url}`,
+    });
+    expect(result.usage).toHaveLength(1);
+    expect(result.usage[0]?.outcome).toBe("rejected");
+  });
+
+  it("acks a job whose body is cut off on the only model of the chain, and stores no body", async () => {
+    const result = await deliver(
+      { ...entry, id: "cut-off" },
+      (request) => answer(request === 1 ? JA_CUT_OFF : EN_COMPLETE),
+    );
+    // Japanese and English body: no chat is asked for after a refused body.
+    expect(result.modelCalls).toBe(2);
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.retry).not.toHaveBeenCalled();
+    expect(result.bodyKeys).toEqual([]);
+    expect(result.issue).toMatchObject({
+      ok: true,
+      status: "rejected",
+      error: "BodyRejectedError: truncated bodyJa (no terminal punctuation)",
+    });
+    expect(result.usage[0]?.outcome).toBe("rejected");
+    // The tokens of both answers are on record as spent and not stored.
+    expect(result.usage[0]?.calls?.map((call) => [call.result, call.reasons])).toEqual([
+      ["rejected", ["truncated-body"]],
+      ["rejected", ["truncated-body"]],
+    ]);
+  });
+
+  it("acks a job whose answers are too short to be a body", async () => {
+    const result = await deliver({ ...entry, id: "short" }, () => answer("短い。"));
+    expect(result.modelCalls).toBe(1);
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.retry).not.toHaveBeenCalled();
+    expect(result.issue).toMatchObject({ status: "rejected", scope: "entry" });
+    expect(String(result.issue?.error)).toMatch(/^BodyRejectedError: empty\/short body \(\d+ chars\)$/);
+  });
+
+  it("still hands an API failure back to the Queue", async () => {
+    const result = await deliver({ ...entry, id: "api-down" }, () =>
+      Response.json({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }, { status: 529 }));
+    expect(result.retry).toHaveBeenCalledOnce();
+    expect(result.ack).not.toHaveBeenCalled();
+    expect(result.issue).toMatchObject({ status: "retry" });
+    expect(result.usage[0]?.outcome).toBe("retry");
+  });
+
+  it("keeps the Queue retry when one model of the chain failed at the API and another was refused", async () => {
+    // First model: both bodies come back, the Japanese one cut off. Second
+    // model: the API is down. A redelivery could succeed, so this is a retry.
+    const result = await deliver(
+      { ...entry, id: "mixed-chain" },
+      (request) => {
+        if (request === 1) return answer(JA_CUT_OFF);
+        if (request === 2) return answer(EN_COMPLETE);
+        return Response.json({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }, { status: 529 });
+      },
+      { BODY_MODEL_FALLBACKS: "claude-opus-5-5" },
+    );
+    expect(result.retry).toHaveBeenCalledOnce();
+    expect(result.ack).not.toHaveBeenCalled();
+    expect(result.issue).toMatchObject({ status: "retry" });
+  });
+
+  it("keeps the Queue retry when the refused model was the last of a chain whose first failed at the API", async () => {
+    const result = await deliver(
+      { ...entry, id: "mixed-chain-reversed" },
+      (request) => {
+        if (request === 1) {
+          return Response.json({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }, { status: 529 });
+        }
+        return answer(request === 2 ? JA_CUT_OFF : EN_COMPLETE);
+      },
+      { BODY_MODEL_FALLBACKS: "claude-opus-5-5" },
+    );
+    expect(result.retry).toHaveBeenCalledOnce();
+    expect(result.ack).not.toHaveBeenCalled();
+    expect(result.issue).toMatchObject({
+      status: "retry",
+      error: "Error: truncated bodyJa (no terminal punctuation)",
+    });
+  });
+
+  it("shows a rejected job in /health as a warning that does not fail the worker", async () => {
+    const result = await deliver({ ...entry, id: "thin-health", contentSnippet: "" }, () => {
+      throw new Error("no model request is expected");
+    });
+    const response = await bodyWorker.fetch!(
+      new Request("https://tech-dashboard-body.example/health"),
+      { SUMMARY_CACHE: result.kv, ANTHROPIC_API_KEY: "sk-ant-test" },
+      {} as ExecutionContext,
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      ok: true,
+      recentIssue: true,
+      issueSeverity: "warn",
+      issueScope: "entry",
+      issue: { status: "rejected", url: entry.url },
+    });
+  });
+
+  it("names the error, so a log line tells a rejected job from a failed one", () => {
+    const err = new BodyRejectedError("insufficient source grounding for https://example.com/x");
+    expect(err).toBeInstanceOf(Error);
+    expect(err.name).toBe("BodyRejectedError");
+    expect(classifyBodyIssueScope(err)).toBe("entry");
   });
 });
 

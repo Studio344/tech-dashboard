@@ -57,6 +57,7 @@ import {
   SUMMARIZER_ISSUE_KEY,
   type SummaryFailureCounts,
 } from "./summary-cooldown.ts";
+import { BODY_ISSUE_KEY, countBodyFailures, type BodyFailureCounts } from "./body-failures.ts";
 import { type BodyJob } from "./body-generate.ts";
 import { editorialStage2Request } from "./editorial-stage2.ts";
 import {
@@ -84,6 +85,7 @@ import { validateArticleChat } from "./article-chat.ts";
 import {
   bodyCacheChatForPublisher,
   bodyCacheEntryMatchesPublisherContract,
+  editorialCacheFieldsForMerge,
   getBodyCacheEntries,
   isGroundedBodyCacheEntry,
   type BodyCacheEntry,
@@ -428,6 +430,22 @@ async function readSummaryFailureMarker(
   } catch (err) {
     console.warn(`[worker] summarizer retry cooldown read failed: ${err}`);
     return { cooldownUrls: new Set(), failures: null };
+  }
+}
+
+/**
+ * The body consumer's failure counts for `health.bodyFailures`, the body-side
+ * twin of `health.summaryFailures`: a rejected body job is acked, so nothing
+ * else says how many there are. One KV read a run. Null when the marker could
+ * not be read: unknown is not zero.
+ */
+async function readBodyFailureCounts(env: PublisherEnv): Promise<BodyFailureCounts | null> {
+  try {
+    const issue = await env.SUMMARY_CACHE.get<unknown>(BODY_ISSUE_KEY, "json");
+    return countBodyFailures(issue, Date.now());
+  } catch (err) {
+    console.warn(`[worker] body failure marker read failed: ${err}`);
+    return null;
   }
 }
 
@@ -1674,6 +1692,12 @@ export async function runHarness(
       `[worker] summary failures in the last ${summaryFailures.windowHours}h: retry=${summaryFailures.retry} rejected=${summaryFailures.rejected} deadLettered=${summaryFailures.deadLettered}`,
     );
   }
+  const bodyFailures = await readBodyFailureCounts(env);
+  if (bodyFailures && bodyFailures.total > 0) {
+    console.log(
+      `[worker] body failures in the last ${bodyFailures.windowHours}h: retry=${bodyFailures.retry} rejected=${bodyFailures.rejected} deadLettered=${bodyFailures.deadLettered}`,
+    );
+  }
   // Cooling URLs keep their places in this window. Other entries in their
   // place would turn up more stored summaries, and the Queue slots that saves
   // would go to body jobs, which cost more than a summary.
@@ -2044,6 +2068,8 @@ export async function runHarness(
     eventBundles,
     // Absent, not zero, when the summarizer's marker could not be read.
     ...(summaryFailures ? { summaryFailures } : {}),
+    // The same for the body consumer's marker.
+    ...(bodyFailures ? { bodyFailures } : {}),
     kvLookupCap: KV_LOOKUP_CAP,
     kvLookupCount: needsKvLookup.length,
     queueMode,
@@ -2867,16 +2893,7 @@ export async function runBodyPipeline(
           } : {}),
           // Stage-2 fields (editorial-stage2.ts) travel with their provenance;
           // mergeBodies decides whether this build may store them.
-          ...(hit.editorialRevision ? {
-            summaryJa: hit.summaryJa,
-            summaryEn: hit.summaryEn,
-            analysisJa: hit.analysisJa,
-            analysisEn: hit.analysisEn,
-            analysisRelatedIds: hit.analysisRelatedIds,
-            verifierModel: hit.verifierModel,
-            editorialRevision: hit.editorialRevision,
-            publisherContractFingerprint: hit.publisherContractFingerprint,
-          } : {}),
+          ...editorialCacheFieldsForMerge(hit),
           model: hit.model,
           cachedAt: hit.cachedAt,
         });

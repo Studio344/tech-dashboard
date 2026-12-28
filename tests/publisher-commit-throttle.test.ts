@@ -505,6 +505,62 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.index().health).not.toHaveProperty("summaryFailures");
   });
 
+  // The body consumer acks a job the validators refuse, so it never reaches
+  // the dead-letter queue and Diagnose Cloudflare cannot count it. The
+  // committed index carries the same three counts as for summaries.
+  const bodyFailures = () =>
+    (main.index().health as unknown as { bodyFailures?: Record<string, number> }).bodyFailures;
+
+  it("publishes how the body jobs of the last six hours failed, in the shape of summaryFailures", async () => {
+    const at = (agoMs: number) => new Date(T0 + 3 * HOUR - agoMs).toISOString();
+    main.state.kv.set("body.issue.v1", {
+      url: "https://example.com/body-thin",
+      status: "rejected",
+      scope: "entry",
+      at: at(5 * MINUTE),
+      recentFailures: [
+        { url: "https://example.com/body-thin", status: "rejected", at: at(5 * MINUTE) },
+        { url: "https://example.com/body-cut-off", status: "rejected", at: at(4 * HOUR) },
+        { url: "https://example.com/body-redelivered", status: "retry", at: at(10 * MINUTE) },
+        { url: "https://example.com/body-dead", status: "retry", deadLettered: true, at: at(HOUR) },
+        { url: "https://example.com/body-too-old", status: "rejected", at: at(6 * HOUR + 1) },
+      ],
+    });
+
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+
+    expect(bodyFailures()).toEqual({ windowHours: 6, total: 4, retry: 1, rejected: 2, deadLettered: 1 });
+    // The summarizer's marker is another key: its counts stay its own.
+    expect(summaryFailures()).toEqual({ windowHours: 6, total: 0, retry: 0, rejected: 0, deadLettered: 0 });
+    expect(Object.keys(bodyFailures()!)).toEqual(Object.keys(summaryFailures()!));
+  });
+
+  it("counts a marker written before the list existed as its one latest failure", async () => {
+    main.state.kv.set("body.issue.v1", {
+      url: "https://example.com/body-legacy",
+      status: "rejected",
+      scope: "entry",
+      at: new Date(T0 + 3 * HOUR - 5 * MINUTE).toISOString(),
+    });
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+    expect(bodyFailures()).toEqual({ windowHours: 6, total: 1, retry: 0, rejected: 1, deadLettered: 0 });
+  });
+
+  it("publishes zero body failures for a readable empty marker, and no count at all when the marker cannot be read", async () => {
+    expect(bodyFailures()).toEqual({ windowHours: 6, total: 0, retry: 0, rejected: 0, deadLettered: 0 });
+
+    const cache = main.env.SUMMARY_CACHE as unknown as { get(key: string): Promise<unknown> };
+    const read = cache.get;
+    cache.get = async (key) => {
+      if (key === "body.issue.v1") throw new Error("KV GET failed");
+      return read(key);
+    };
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+    // Unknown is not zero, and the run is published all the same.
+    expect(main.index().health).not.toHaveProperty("bodyFailures");
+    expect(main.index().health).toHaveProperty("summaryFailures");
+  });
+
   it("merges stored summaries at once while their URLs are still marked as failed, also outside the lookup window", async () => {
     const slugs = ["delta", "gamma", "beta", "alpha"];
     main.env.KV_LOOKUP_CAP = "1";

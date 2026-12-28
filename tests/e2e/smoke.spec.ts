@@ -2508,7 +2508,17 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(digest.locator(".kpi").first().locator(".k.i18n-ja")).toHaveText("本日ここまで");
     await expect(digest.locator(".kpi").first().locator(".k.i18n-en")).toHaveText("Today so far");
     await expect(digest.locator(".kpi .delta")).toHaveCount(0);
-    await expect(digest).not.toContainText(/[+-]\d+%/);
+    // No day-over-day delta anywhere in the figures: the KPI head and the two
+    // count panels. The third panel is the article board, whose titles and
+    // summaries are publisher text and may say "40-60%" themselves (CI run
+    // 52271709942), so the figure parts are named; with the board they are
+    // all of the digest.
+    const figures = digest.locator(".digest-head, .digest-body > .panel:not(.updates)");
+    await expect(figures).toHaveCount(3);
+    await expect(digest.locator(".digest-body > .panel.updates")).toHaveCount(1);
+    for (const part of await figures.all()) {
+      await expect(part).not.toContainText(/[+-]\d+%/);
+    }
     const counts = (await bars.allInnerTexts()).map((t) => Number(t.trim()));
     const todayValue = Number(
       (await digest.locator(".kpi").first().locator(".v").innerText()).trim(),

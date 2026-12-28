@@ -26,7 +26,7 @@ export const BODY_USAGE = {
   label: "Body generation",
   worker: "body worker",
   stored: "body",
-  outcomes: ["stored", "deferred", "retry"],
+  outcomes: ["stored", "rejected", "deferred", "retry"],
 };
 const RESULTS = ["stored", "unwritten", "rejected", "failed"];
 const TOKEN_FIELDS = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens"];

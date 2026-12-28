@@ -217,6 +217,7 @@ interface NormalizedEntry {
 | `data/_summary-cache.json` | ローカル要約キャッシュ | ローカル実行時 |
 | KV `s:{sha256(url)}` | Worker / Queue 要約キャッシュ (per-URL key) | summarizer Worker 実行時 |
 | KV `summarizer.issue.v1` | 直近の要約失敗1件と、過去6時間に失敗したURLの一覧 `recentFailures` (最大250件、TTL 6時間)。Publisherは失敗から2時間以内のURLを再投入しない | summarizer Worker の失敗時と、直近に失敗した記事の要約が保存済みになった時 |
+| KV `body.issue.v1` | 直近の本文生成の失敗1件と、過去6時間に失敗したURLの一覧 `recentFailures` (最大250件、TTL 6時間。`retry` / `rejected` / `deadLettered`)。Publisherは件数だけを読み `health.bodyFailures` に書く (再投入の抑止には使わない) | body Worker の失敗時と、直近に失敗した記事の本文が保存済みになった時 |
 | KV `cache.v1` | 旧 Worker 要約キャッシュ (read-only fallback) | migration 期間のみ |
 | `data/_runs/audit-*.md` | 品質監査レポート | `quality-audit` Skill 実行時 |
 

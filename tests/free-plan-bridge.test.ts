@@ -261,5 +261,21 @@ describe("Free-plan publisher bridge", () => {
     );
     expect(forbiddenWrite.status).toBe(401);
     expect(kvPut).not.toHaveBeenCalled();
+
+    // The publisher reads both consumers' failure markers for
+    // health.summaryFailures and health.bodyFailures. An absent marker is 404.
+    for (const markerKey of ["summarizer.issue.v1", "body.issue.v1"]) {
+      const encoded = Buffer.from(markerKey, "utf8").toString("base64url");
+      const read = await handleFreePlanBridgeRequest(
+        new Request(`https://bridge.example/v1/kv/${encoded}`, {
+          headers: { authorization: "Bearer test-token" },
+        }),
+        env,
+        { verifyToken: async () => undefined },
+      );
+      expect(read.status).toBe(404);
+      expect(kvGet).toHaveBeenLastCalledWith(markerKey, "stream");
+    }
+    expect(kvGet).toHaveBeenCalledTimes(2);
   });
 });

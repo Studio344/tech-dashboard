@@ -663,21 +663,41 @@ describe("body usage record (stage 0b)", () => {
     expect(result.record.unstoredTokens).toBe(0);
   });
 
-  it("logs a retried delivery with what it spent and nothing counted as stored", async () => {
+  // Since 2026-12-28 a cut-off body is acked as "rejected" instead of being
+  // retried into the dead-letter queue (BodyRejectedError). What it spent is
+  // logged exactly as before.
+  it("logs a rejected delivery with what it spent and nothing counted as stored", async () => {
     const result = await deliver({
       job: { editorial: undefined },
       answers: { "body-en": "The article walks through running GLM-5.2 on Cloudflare Workers AI and then stops mid".repeat(3) },
     });
-    expect(result.ack).not.toHaveBeenCalled();
-    expect(result.retry).toHaveBeenCalledOnce();
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.retry).not.toHaveBeenCalled();
     expect(result.recordCount).toBe(1);
-    expect(result.record.outcome).toBe("retry");
+    expect(result.record.outcome).toBe("rejected");
     expect(result.record.calls.map((call) => [call.kind, call.result, call.reasons])).toEqual([
       ["body-ja", "rejected", ["truncated-body"]],
       ["body-en", "rejected", ["truncated-body"]],
     ]);
     expect(result.record.unstoredTokens).toBe(result.record.totalTokens);
     expect(result.record.totalTokens).toBe(2400);
+  });
+
+  it("logs a retried delivery with what it spent and nothing counted as stored", async () => {
+    const result = await deliver({
+      job: { editorial: undefined },
+      answers: { "body-en": new Error("connection reset") },
+    });
+    expect(result.ack).not.toHaveBeenCalled();
+    expect(result.retry).toHaveBeenCalledOnce();
+    expect(result.recordCount).toBe(1);
+    expect(result.record.outcome).toBe("retry");
+    expect(result.record.calls.map((call) => [call.kind, call.result, call.reasons])).toEqual([
+      ["body-ja", "rejected", ["attempt-failed"]],
+      ["body-en", "failed", ["connection"]],
+    ]);
+    expect(result.record.unstoredTokens).toBe(result.record.totalTokens);
+    expect(result.record.totalTokens).toBe(1200);
   });
 
   it("records a failed call without usage", async () => {

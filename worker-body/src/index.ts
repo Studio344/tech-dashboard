@@ -34,8 +34,12 @@
  *
  * Failure handling: API timeout/error/missing key -> throw -> Cloudflare Queues
  * retries with backoff; KV daily write cap -> ack and retry tomorrow (LL-043);
- * persistent failure -> DLQ. Unlike the summarizer (LL-504), this consumer does
- * not read KV before it generates, and it keeps generating after the write cap.
+ * persistent failure -> DLQ. A job whose source is too thin, or whose answers
+ * the validators refused (BodyRejectedError) -> ack and record a "rejected"
+ * issue: redelivery repeats the same paid calls against the same source and
+ * validators, and the publisher enqueues the entry again while it still lacks
+ * a body. Unlike the summarizer (LL-504), this consumer does not read KV
+ * before it generates, and it keeps generating after the write cap.
  */
 import {
   type BodyJob,
@@ -166,6 +170,23 @@ type IssueScope = "entry" | "runtime";
 // a near-empty response slipping through as "complete").
 const MIN_BODY_CHARS = 120;
 
+/**
+ * The job cannot get a body from this delivery for a reason that redelivery
+ * does not change: the source excerpt is too thin to write from, or every
+ * model of the chain answered and a validator refused the answer (too short,
+ * cut off, or in conflict with the source). The Queue handler acks these
+ * instead of retrying them into the dead-letter queue, which has no consumer
+ * (measured 2026-12-28: 9 messages in it, 6 of them moved there in 24 h).
+ * An API error, a refusal or a max_tokens cut-off is not one of these and is
+ * still retried.
+ */
+export class BodyRejectedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BodyRejectedError";
+  }
+}
+
 /** Every Claude call of one delivery and what became of stage 2, for the usage record. */
 interface JobTrace {
   calls: BodyCall[];
@@ -238,7 +259,7 @@ async function callBodyModel(
   const content = cleanBodyText(text);
   if (content.length < MIN_BODY_CHARS) {
     reject(call, "short-body");
-    throw new Error(`empty/short body (${content.length} chars)`);
+    throw new BodyRejectedError(`empty/short body (${content.length} chars)`);
   }
   return { text: content, call };
 }
@@ -580,7 +601,7 @@ async function processJob(env: Env, job: BodyJob, trace: JobTrace, delivery: num
   const { chain } = config;
   const timeoutMs = Number(env.BODY_TIMEOUT_MS ?? DEFAULT_TIMEOUT_MS);
   if (!hasSufficientBodySourceGrounding(job.entry)) {
-    throw new Error(`insufficient source grounding for ${job.url}`);
+    throw new BodyRejectedError(`insufficient source grounding for ${job.url}`);
   }
   const stage2Plan = stage2RequestFor(config, job, delivery);
   let stage2Request = "request" in stage2Plan ? stage2Plan.request : null;
@@ -600,6 +621,9 @@ async function processJob(env: Env, job: BodyJob, trace: JobTrace, delivery: num
   // Cloudflare Queues retry/DLQ semantics stay exactly as before.
   let entry: BodyCacheEntry | undefined;
   let lastError: unknown;
+  // Whether a model of the chain failed for a reason a redelivery could change
+  // (API error, refusal, max_tokens). One such failure keeps the Queue retry.
+  let sawRuntimeFailure = false;
   for (const [attemptIndex, attemptModel] of chain.entries()) {
     if (attemptIndex > 0) {
       console.warn(
@@ -631,12 +655,12 @@ async function processJob(env: Env, job: BodyJob, trace: JobTrace, delivery: num
         if (!looksCompleteBodyText(ja.text, "ja")) {
           reject(ja.call, "truncated-body");
           reject(en.call, "truncated-body");
-          throw new Error("truncated bodyJa (no terminal punctuation)");
+          throw new BodyRejectedError("truncated bodyJa (no terminal punctuation)");
         }
         if (!looksCompleteBodyText(en.text, "en")) {
           reject(ja.call, "truncated-body");
           reject(en.call, "truncated-body");
-          throw new Error("truncated bodyEn (no terminal punctuation)");
+          throw new BodyRejectedError("truncated bodyEn (no terminal punctuation)");
         }
         bodyJa = ja.text;
         bodyEn = en.text;
@@ -650,16 +674,24 @@ async function processJob(env: Env, job: BodyJob, trace: JobTrace, delivery: num
       break;
     } catch (err) {
       lastError = err;
+      if (!(err instanceof BodyRejectedError)) sawRuntimeFailure = true;
       // What this model did answer is discarded with the attempt.
       for (const call of trace.calls.slice(attemptStart)) {
         if (call.result === "accepted") reject(call, "attempt-failed");
       }
     }
   }
-  if (!entry) throw lastError ?? new Error(`all body models failed for ${job.url}`);
+  if (!entry) {
+    // Rejected only when every model answered and was refused by a validator.
+    // After a mixed chain the same message goes back to the Queue as before.
+    if (lastError instanceof BodyRejectedError && sawRuntimeFailure) {
+      throw new Error(lastError.message);
+    }
+    throw lastError ?? new Error(`all body models failed for ${job.url}`);
+  }
   if (!isBodyEntryComplete(entry, job.entry)) {
     for (const call of trace.calls) if (call.result === "accepted") reject(call, "ungrounded-body");
-    throw new Error(`incomplete or ungrounded body for ${job.url}`);
+    throw new BodyRejectedError(`incomplete or ungrounded body for ${job.url}`);
   }
   await putBodyCacheEntry(env.SUMMARY_CACHE, job.url, entry);
   await clearIssue(env, job.url);
@@ -686,7 +718,7 @@ function issueScopeFromRecord(issue: Record<string, unknown> | null): IssueScope
 
 async function writeIssue(
   env: Env,
-  status: "retry" | "deferred",
+  status: "retry" | "deferred" | "rejected",
   job: BodyJob,
   err: unknown,
 ): Promise<void> {
@@ -704,7 +736,7 @@ async function writeIssue(
     await env.SUMMARY_CACHE.put(
       ISSUE_KEY,
       JSON.stringify({
-        ok: status === "deferred" || scope === "entry" || repeatCount < ERROR_REPEAT_THRESHOLD,
+        ok: status !== "retry" || scope === "entry" || repeatCount < ERROR_REPEAT_THRESHOLD,
         status,
         scope,
         at: new Date().toISOString(),
@@ -822,6 +854,16 @@ export default {
           console.warn(`[body] ack ${msg.body.url}: daily KV write cap reached, will retry tomorrow`);
           await writeIssue(env, "deferred", msg.body, summary);
           msg.ack();
+        } else if (err instanceof BodyRejectedError) {
+          // The source is too thin, or every model answered and a validator
+          // refused the answer. A redelivery makes the same calls against the
+          // same source and validators and then moves the message to the DLQ.
+          // Ack instead: the publisher enqueues the entry again on a later run
+          // while it still lacks a body.
+          console.warn(`[body] ack ${msg.body.url}: ${summary}; left to the publisher's next enqueue`);
+          await writeIssue(env, "rejected", msg.body, summary);
+          msg.ack();
+          outcome = "rejected";
         } else {
           console.warn(`[body] retry ${msg.body.url}: ${summary}`);
           await writeIssue(env, "retry", msg.body, summary);

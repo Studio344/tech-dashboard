@@ -45,6 +45,7 @@ import {
   bodyCacheKeyForUrl,
   DEPLOYED_ARTICLE_CHAT_REVISION,
   DEPLOYED_EDITORIAL_REVISION,
+  editorialCacheFieldsForMerge,
   type BodyCacheEntry,
 } from "../worker/src/body-cache.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
@@ -2188,6 +2189,74 @@ describe("editorial stage 2 on the publisher side (importance 3 only)", () => {
     for (const key of ["summaryJa", "summaryEn", "analysisJa", "analysisEn", "analysisRelatedIds", "verifierModel"]) {
       expect(stored).not.toHaveProperty(key);
     }
+  });
+
+  // 2026-12-28: the publisher copied the stage-2 fields from KV by name and the
+  // list had no `writer` and no `sourceRelatedIds`. A feature article that
+  // passed the independent check was stored with its 3,000+ character body and
+  // its [2], [3] source numbers, but without the byline and the source list.
+  it("stores the writer and the source list of a feature article with its new body", async () => {
+    const top = entry({ id: "imp3-feature", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const cache = stage2Cache("feature", {
+      analysisJa: undefined,
+      analysisEn: undefined,
+      analysisRelatedIds: undefined,
+      writer: "kairo",
+      sourceRelatedIds: ["past-1", "past-2"],
+    });
+    const result = await runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: cacheKv(cache), BODY_LOOKUP_CAP: "1", CHAT_LOOKUP_CAP: "0" }),
+      [top], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const stored = result.payload.bodies[top.id];
+    expect(stored).toMatchObject({
+      bodyJa: cache.bodyJa,
+      summaryJa: SUMMARY_JA,
+      summaryEn: SUMMARY_EN,
+      verifierModel: "claude-opus-5-5",
+      writer: "kairo",
+      sourceRelatedIds: ["past-1", "past-2"],
+    });
+    expect(stored).not.toHaveProperty("analysisJa");
+    expect(stored).not.toHaveProperty("editorialRevision");
+    // The byline survives the round trip through the stored file.
+    const reread = parseBodies(serializeBodies(result.payload)).bodies[top.id];
+    expect(reread?.writer).toBe("kairo");
+    expect(reread?.sourceRelatedIds).toEqual(["past-1", "past-2"]);
+  });
+
+  it("hands every stage-2 field of a KV entry to the merge, and none without a revision", () => {
+    const cache = stage2Cache("all-fields", { writer: "machida", sourceRelatedIds: ["past-1"] });
+    expect(editorialCacheFieldsForMerge(cache)).toEqual({
+      summaryJa: SUMMARY_JA,
+      summaryEn: SUMMARY_EN,
+      analysisJa: ANALYSIS_JA,
+      analysisEn: ANALYSIS_EN,
+      analysisRelatedIds: ["past-1"],
+      verifierModel: "claude-opus-5-5",
+      writer: "machida",
+      sourceRelatedIds: ["past-1"],
+      editorialRevision: DEPLOYED_EDITORIAL_REVISION,
+      publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+    });
+    expect(editorialCacheFieldsForMerge({ ...cache, editorialRevision: undefined })).toEqual({});
+  });
+
+  it("stores no byline from a KV entry of another build", async () => {
+    const top = entry({ id: "imp3-foreign-feature", importance: 3, publishedAt: "2026-12-25T00:00:00.000Z" });
+    const cache = stage2Cache("foreign-feature", {
+      writer: "kairo",
+      sourceRelatedIds: ["past-1"],
+      editorialRevision: `editorial-stage2.v1@sha256:${"e".repeat(64)}`,
+    });
+    const result = await runBodyPipeline(
+      baseEnv({ SUMMARY_CACHE: cacheKv(cache), BODY_LOOKUP_CAP: "1", CHAT_LOOKUP_CAP: "0" }),
+      [top], null, at, DEPLOYED_PUBLISHER_FINGERPRINT, { nowMs },
+    );
+    const stored = result.payload.bodies[top.id]!;
+    expect(stored.bodyJa).toBe(cache.bodyJa);
+    expect(stored).not.toHaveProperty("writer");
+    expect(stored).not.toHaveProperty("sourceRelatedIds");
   });
 
   it("never rewrites an importance-3 article that is already published", () => {

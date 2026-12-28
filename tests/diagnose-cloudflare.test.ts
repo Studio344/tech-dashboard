@@ -430,9 +430,50 @@ describe("summary generation usage in the diagnosis", () => {
       kind === "usage"
         ? { status: 403, json: { success: false, errors: [{ code: 10000, message: "Authentication error" }] } }
         : undefined);
-    expect(usage).toMatchObject({ ok: false, lines: ["ERROR (permission): HTTP 403: 10000: Authentication error"] });
+    expect(usage?.ok).toBe(false);
+    expect(usage?.lines).toHaveLength(2);
+    expect(usage?.lines[0]).toBe("ERROR (permission): HTTP 403: 10000: Authentication error");
     expect(logs?.ok).toBe(true);
     expect(verdicts.at(-1)).toBe("Summary generation usage: unknown (its section failed).");
+  });
+
+  // 2026-12-28: the usage sections failed with "HTTP 403: 10000: Authentication
+  // error" run after run, and the message did not say which permission the
+  // token lacks. The names are the ones of Cloudflare's API reference.
+  it("names the token permissions the telemetry query accepts when it answers 403", async () => {
+    const { usage } = await diagnoseWith((kind) =>
+      kind === "usage"
+        ? { status: 403, json: { success: false, errors: [{ code: 10000, message: "Authentication error" }] } }
+        : undefined);
+    const hint = usage?.lines[1] ?? "";
+    expect(hint).toMatch(/^HINT: POST \/accounts\/\{account_id\}\/workers\/observability\/telemetry\/query needs an API token with one of these account permissions: /);
+    expect(diag.TELEMETRY_QUERY_PERMISSIONS).toEqual([
+      "Workers Observability Read",
+      "Observability Read",
+      "Workers Metadata Read-Only",
+      "Workers Observability Write",
+      "Observability Write",
+    ]);
+    for (const permission of diag.TELEMETRY_QUERY_PERMISSIONS) expect(hint).toContain(permission);
+    // Where to read the same records by hand until the permission is there.
+    expect(hint).toContain("body-usage.v1");
+    expect(hint).toContain("summary-usage.v1");
+    expect(hint).not.toContain(TOKEN);
+    expect(hint).not.toContain(ACCOUNT);
+  });
+
+  it("adds no permission hint to another kind of failure, or to another endpoint", async () => {
+    const unavailable = await diagnoseWith((kind) =>
+      kind === "usage" ? { status: 503, json: { success: false, errors: [{ code: 1, message: "unavailable" }] } } : undefined);
+    expect(unavailable.usage?.lines).toEqual(["ERROR (cloudflare-unavailable): HTTP 503: 1: unavailable"]);
+    const { impl } = fakeFetch((call) =>
+      call.url.endsWith("/queues")
+        ? { status: 403, json: { success: false, errors: [{ code: 10000, message: "Authentication error" }] } }
+        : healthyHandler(call));
+    const client = diag.createClient({ token: TOKEN, accountId: ACCOUNT, fetchImpl: impl });
+    const { report } = await diag.diagnose({ client, hours: 24, nowMs: NOW });
+    const queues = report.find((s: { title: string }) => s.title === "Queues and consumers");
+    expect(queues.lines).toEqual(["ERROR (permission): HTTP 403: 10000: Authentication error"]);
   });
 
   it("redacts and cuts a printed url without losing the numbers in front of it", async () => {

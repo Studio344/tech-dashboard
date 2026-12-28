@@ -84,6 +84,7 @@ import { validateArticleChat } from "./article-chat.ts";
 import {
   bodyCacheChatForPublisher,
   bodyCacheEntryMatchesPublisherContract,
+  editorialCacheFieldsForMerge,
   getBodyCacheEntries,
   isGroundedBodyCacheEntry,
   type BodyCacheEntry,
@@ -2867,16 +2868,7 @@ export async function runBodyPipeline(
           } : {}),
           // Stage-2 fields (editorial-stage2.ts) travel with their provenance;
           // mergeBodies decides whether this build may store them.
-          ...(hit.editorialRevision ? {
-            summaryJa: hit.summaryJa,
-            summaryEn: hit.summaryEn,
-            analysisJa: hit.analysisJa,
-            analysisEn: hit.analysisEn,
-            analysisRelatedIds: hit.analysisRelatedIds,
-            verifierModel: hit.verifierModel,
-            editorialRevision: hit.editorialRevision,
-            publisherContractFingerprint: hit.publisherContractFingerprint,
-          } : {}),
+          ...editorialCacheFieldsForMerge(hit),
           model: hit.model,
           cachedAt: hit.cachedAt,
         });

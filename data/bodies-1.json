@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T22:30:52.855Z",
-  "count": 414,
+  "generatedAt": "2026-12-28T00:30:57.116Z",
+  "count": 420,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -15573,6 +15573,202 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T20:24:53.569Z"
+    },
+    "69f05a42e1d51f10": {
+      "bodyJa": "日本式麻雀を題材にしたLLM検証で、単一の正解率や勝率に押し込むほど実態が見えなくなる問題が表面化した。本稿は、基礎的な破綻(ハルシネーション)とリスク選好などの設計思想を切り分けて測るための「4ブロック仮基準」の全体像を整理した設計メモである。麻雀のルールを知らなくても読める構成とされる。\n\n## 固定山の条件戦での逆転\n\nこれまでの流れは次のとおり。第1〜3弾では、決定論エンジン(0msの計算機)とLLMをどう組み合わせて作るかを整理した。第4弾では静止画(1局面)の下限を測り、第5弾では複数巡の条件戦と実戦1半荘へ検証を広げている。\n\nその第5弾の最後に、固定山の条件戦(c01)で完全な逆転が起きた。待ち牌を誤認して誤打した軽量モデルが3勝0敗(100%)になり、正確な枚数比較と最上級の手順を踏んだ上位2モデルが0勝3敗(0%)になったのである。\n\n## 点数の裏に隠れる失敗\n\n問題は逆転だけではなかった。実測ログを見返すと、単一スコアでは実態を捉えにくい現象が重なっていたという。\n\n同じ失敗でも、思考枠8Kが足りないだけの長考型と、16Kへ広げても止まらない無限ループ自滅型が混ざる。1半荘の最終点棒はツモの分散に強く左右され、100%フォールバックした対照ランの方が上位モデルより高得点になることもある。\n\nさらに、見た目は流暢に解説していても、ドラ表示牌の取り違え、手牌にない赤ドラの捏造、オーラス親番の連荘見落としといった静的な誤認が、点数の裏に隠れてしまう。\n\n## 仮の物差しを組み直す\n\nこのままモデルを増やして勝率表を並べても、測っている対象そのものが歪んでいれば意味がない。そこでテストを増やす手を止め、検証を迷子にしないための仮の物差しをゼロから組み直すことにした、と説明されている。\n\nそうして得られたのが、基礎的な破綻と設計思想を切り分ける4ブロック仮基準である。本稿はその全体地図と、なぜこの形に切り分けたのかという設計の背骨を先に示す位置づけだ。各要素の具体的な仕組みと実測データは、次回以降に順次展開される。",
+      "bodyEn": "This design memo looks at why a single accuracy or win-rate figure can mislead when LLMs are tested on Japanese mahjong, an imperfect-information game. It then lays out a provisional four-block evaluation that separates basic breakdowns from differences in design philosophy. The author says it can be read without knowing the rules of mahjong.\n\n## Single Scores Break Down\n\nAccording to the memo, the first three installments covered how to build a system that combines a deterministic engine (a calculator that responds in 0 ms) with an LLM. The fourth measured a lower bound on a still image, meaning a single position. The fifth extended testing to multi-turn conditional matches and one full half-game.\n\nAt the end of the fifth installment, a fixed-wall conditional match called c01 produced a complete reversal. A lightweight model misread the winning tiles and played a wrong discard, yet won 3-0 (100%). The top two models compared tile counts accurately and followed top-tier procedure, yet went 0-3 (0%).\n\n## Failures Hidden Behind Scores\n\nThe author reports that reviewing the logs showed several other cases where one number hid the real picture. Failures that look alike can differ: some models simply run out of an 8K thinking budget, while others fall into an endless loop that does not stop even when the budget is widened to 16K.\n\nFinal points in a half-game also depend heavily on draw variance. A control run that fell back 100% of the time sometimes scored higher than the top models.\n\nFluent explanations can also conceal static misreadings. The memo lists mistaking the dora indicator, inventing a red dora that is not in the hand, and overlooking a dealer's continuation in the final round. These errors disappear behind the point totals.\n\n## Sanity Floor, Design Philosophy\n\nBecause adding models and tabulating win rates would be meaningless if the thing being measured is distorted, the author stopped adding tests. They chose to rebuild a provisional yardstick from scratch so the verification work would not lose its way.\n\nThe resulting four-block provisional standard is meant to measure basic breakdowns, namely hallucination, separately from design philosophy such as risk preference. This installment presents only the overall map and the reasoning behind dividing the evaluation this way. The memo says the mechanics of each element and the measured data will follow in later installments.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "軽量モデルが3勝0敗で、上位2モデルが0勝3敗って、どういうことなの？",
+          "en": "A lightweight model went 3-0 and the two top models went 0-3? How does that even happen?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、固定山の条件戦で軽量モデルは待ち牌を誤認して誤打したのに勝ち、上位2モデルは正確な枚数比較をしても負けた、という逆転でした。",
+          "en": "In this article's fixed-wall scenario, the lightweight model misjudged the winning tiles and misplayed, yet won. The top two compared counts correctly and still lost."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ勝敗だけ見ても、ちゃんと考えられているかは分からないってこと？",
+          "en": "So win/loss alone doesn't tell us whether a model is actually reasoning well?"
+        },
+        {
+          "s": "b",
+          "ja": "そうなんです。記事は、ドラ表示牌の取り違えや赤ドラの捏造といった静的な誤認が点数に隠れる、と指摘しています。だから誤認とリスク選好を分けて測る形にしたんです。",
+          "en": "Right. The article says static errors, like misreading the dora indicator or inventing a red dora, can hide behind scores. So it measures errors and risk preferences separately."
+        },
+        {
+          "s": "a",
+          "ja": "単一スコアだと、評価する人がまちがった印象を持っちゃうかもしれないんだね。",
+          "en": "So a single score might give evaluators the wrong impression."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、この4ブロックは「仮基準」の全体地図です。具体的な仕組みと実測データは次回以降に出てくる、と書かれています。",
+          "en": "Yes. But this four-block setup is a provisional map. The article says the mechanisms and measured data will come in later installments."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T22:32:38.361Z"
+    },
+    "a89f750d4c176d7f": {
+      "bodyJa": "Go と Gemini で作った小さな MCP クライアントに、ツール実行前の人による承認を組み込んだ試作の報告です。Tool Annotations だけでは承認の要否を決めきれず、判定はクライアント側で設計すべきだと示されています。\n\n## 自作で承認が必要に\n\nメール送信やファイル書き込みのように外部へ影響が出るツールをつないだ段階で、実行前に人が承認する仕組みが必要になったといいます。Claude Code や Cursor には最初から付いている機能ですが、クライアントを自作すると、承認を挟むかどうかの判断も、却下したあとの処理も自分で決めることになります。\n\n著者は承認フローを自前で組むのが初めてで、実装前にアノテーション（Tool Annotations）の仕様と主要な MCP サーバーの実装状況を調べ、そのうえで最小構成の承認ゲートを試作しています。\n\n## アノテーションは自己申告\n\nアノテーションはサーバーによる自己申告です。仕様でも、信頼できるサーバー以外のアノテーションは信用しないよう定められています。また任意の項目であり、省略も仕様の範囲内です。\n\n調べた主要サーバーでは、アノテーションが無い、既定値のせいで意図と違って見える、実装者によって解釈が違う、といったことがあるそうです。アノテーションだけで承認の要否を決めると、承認のすり抜けや過剰な確認が起きます。挙げられた例は各実装の良し悪しを評価するものではなく、あくまで当てにならない場面を示すためのものとされています。\n\n## 信頼度とアノテーション\n\n承認の判定は、クライアント側で決めた信頼度とサーバーのアノテーションを掛け合わせる2段階にし、迷ったら承認待ちに倒すのが扱いやすい形だと説明されています。\n\n## 却下後はコードで止める\n\n却下したあとも、API の都合上、ツールの「結果」を返す必要があります。文でお願いするだけでなく、コードでループを打ち切ると確実に止まるとされています。なお、承認ダイアログはセキュリティ境界ではないと明記されています。",
+      "bodyEn": "## 自作 MCP クライアントの承認\n\nA developer building a small MCP (Model Context Protocol) client in Go with Gemini found that once tools with outside effects, such as sending email or writing files, were connected, a step where a person approves execution before the tool runs became necessary. The article matters for anyone writing their own client, because it describes what that choice involves.\n\nThe author notes that Claude Code and Cursor ship with this feature, but a self-built client leaves every decision to the developer: whether to ask for approval at all, and what happens after a rejection. This was the author's first time building an MCP approval flow.\n\n## Tool Annotations as Self-Report\n\nBefore implementing anything, the author studied the specification for Tool Annotations (called \"annotations\" in the piece) and looked at how major public MCP servers use them. A minimal approval gate was then prototyped. The author says the servers cited are examples of where annotations cannot be relied on, not an evaluation of any implementation. Annotations are optional, and omitting them is within the specification.\n\nThe central point is that annotations are the server's own declaration. According to the article, the specification itself says to distrust annotations from servers that are not trusted. Even in major servers, annotations may be missing, may look different from the intent because of default values, or may be interpreted differently by different implementers. Deciding on approval from annotations alone can therefore let calls slip through or trigger excessive confirmation prompts.\n\n## Trust and Annotation Together\n\nThe author suggests a two-stage approval decision: the trust level the client assigns, combined with the server's annotations. When the result is unclear, defaulting to waiting for approval is described as the easier approach to handle.\n\n## Stopping the Loop After Rejection\n\nAfter a user rejects a call, the API still requires a result to be returned. The article says that merely asking the model in text to stop is not enough; cutting off the loop in code makes it stop reliably.\n\nThe author also states that an approval dialog is not a security boundary.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "主要なサーバーでも、アノテーションが「無い」ことがあるんだね。これって大きいこと？",
+          "en": "Even major servers sometimes have no annotations at all? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいよ。アノテーションは任意で省略も仕様の範囲内だから、頼り切ると承認のすり抜けや、逆に過剰な確認が起きるんだ。",
+          "en": "It is. Annotations are optional, and leaving them out is allowed. Lean on them alone and you can get missed approvals, or too many unnecessary prompts."
+        },
+        {
+          "s": "a",
+          "ja": "「自己申告」ってどういうこと？サーバーが自分でツールの性質を名乗るってこと？",
+          "en": "What does \"self-reported\" mean here? The server just describes its own tools about itself?"
+        },
+        {
+          "s": "b",
+          "ja": "そのとおり。仕様でも、信頼できるサーバー以外のアノテーションは信用しないよう定められているんだ。",
+          "en": "Right. The spec itself says not to trust annotations from servers you don't trust."
+        },
+        {
+          "s": "a",
+          "ja": "自分で作るなら、メール送信の前に必ず人がOKを押す形にしたいな。",
+          "en": "If I built my own, I'd want a human to always click OK before an email gets sent."
+        },
+        {
+          "s": "b",
+          "ja": "いいね。この記事だと、迷ったら承認待ちに倒すのが扱いやすいそうだよ。ただ承認ダイアログはセキュリティ境界ではない、とも書かれているよ。",
+          "en": "Good idea. The post says defaulting to \"wait for approval\" when unsure works well. It also warns that an approval dialog is not a security boundary."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T22:32:44.999Z"
+    },
+    "9ffd6f885862ad69": {
+      "bodyJa": "## 25日間の完走と最初の一歩\n\nQiita Advent Calendarで続けてきた本シリーズが、Day 25で最終日を迎えた。筆者が最大の収穫として挙げるのは、記事づくりをきっかけに、普段は後回しにしがちな「実際に自分の手で触ってみること」を体験できた点である。\n\n当初は議事録や業務フロー作成を少し楽にしたい程度の距離感だったという。ところが4週間手を動かした結果、上流の業務整理から自分専用のエージェント化、技術要件の整理、動くWebモックの公開まで、一通りの型が手元に残ったと述べられている。\n\n## 4週間の流れと武器庫\n\n全4週を並べると、個人作業の効率化から、関係者を巻き込む合意形成や試作へと段階的に広がる構成になっていた。\n\n序盤の内容は、スプレッドシートやExcelのAI機能の整理、データクレンジング、GAS×AIによる自動化、Gemini Gems（議事録や提案の壁打ち）、Difyのワークフロー基礎、そして武器庫の運用ルールである。終盤には、Dify、Google AI Studio、v0、Cursorという4つの基準機の使い分け、社内問い合わせAIの試作（Day 23）、Web画面モックとVercel公開（Day 24）、完走総括（Day 25）が並ぶ。\n\n簡単なサンプルではあったものの、主要ツールをひと通り触れたことは大きな財産になったと筆者は振り返る。\n\n## 用途ごとに役割を固定する\n\nツールは増やすほど迷うため、実務では用途ごとに役割を固定しておくと運用しやすいというのが、筆者の考えである。基準機として挙げられているのは、Dify、Google AI Studio、v0、Cursorの4つだ。\n\nDay 24で公開した「申請・稟議のAI事前チェック＆自動下書きダッシュボード」のデモモックも、この役割分担で形にしたものだという。このモックはダミーデータのみで動いており、外部APIには接続していない。\n\n## 手を動かして得た学び\n\n筆者は、記事を読んだり動画を見たりするだけでは気づけなかった、リアルなポイントを4つ挙げている。その根底にあるのは、実際に手を動かさなければ、どれくらいのコストがかかるのか、どれくらいのチューニングでどの程度の精度が出せるのかという肌感はつかめない、という実感である。\n\nシリーズ全体は、小さな「はじめの一歩」を積み重ね、実務で使い回せる型として残すという形で締めくくられている。",
+      "bodyEn": "## 25日間の到達点\n\nThis is the final entry, Day 25, of a 25-day Qiita Advent Calendar series in which the author built what they call an \"AX consultant arsenal.\" It matters as a record of how a small goal of making minutes-taking and workflow drafting a little easier grew into a reusable set of practices.\n\nAccording to the author, the biggest gain was actually touching the tools by hand, something usually put off. After four weeks of hands-on work, they say they were left with a complete pattern: upstream business organization, turning the work into a personal agent, sorting out technical requirements, and publishing a working web mock.\n\n## 4週間の流れ\n\nThe author says that laid side by side, the four weeks widen in stages from personal efficiency to building consensus with stakeholders and prototyping. The topics listed include AI features in spreadsheets and Excel, data cleansing, GAS combined with AI automation, Gemini Gems for minutes and proposal sparring, Dify workflow basics, and operating rules for the arsenal.\n\nThe later material covers how to choose among four core tools: Dify, Google AI Studio, v0 and Cursor. It also includes an internal-inquiry AI prototype on Day 23, a web screen mock published on Vercel on Day 24, and the wrap-up on Day 25.\n\n## 用途ごとに固定する\n\nThe author notes that although the samples were simple, getting a broad feel for the main tools was a significant asset. Since more tools lead to more hesitation, they recommend fixing each tool to a specific role by purpose in real work, which they say makes operation easier.\n\nThe Day 24 demo mock was built with this division of roles. It is a dashboard for AI pre-checks and automatic drafting of applications and approval requests. The author states it uses dummy data only and is not connected to any external API.\n\n## 実践で得た学び\n\nThe author lists four practical points that reading articles or watching videos would not have revealed. One stated example is that without hands-on work, you cannot get a real sense of how much something costs, or how much tuning is needed to reach a given level of accuracy. The author presents this as the value of working directly with the tools rather than only studying them.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "このシリーズをやってみたら、普段の仕事って何が変わるの？議事録とか資料づくりが楽になるのかな？",
+          "en": "So what actually changes in everyday work after this series? Like, do minutes and document prep get easier?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、最初は議事録や業務フローを少し楽にしたい程度だったそうです。それが業務整理から専用エージェント化、要件整理、動くWebモックの公開まで、一通りの型として残ったとあります。",
+          "en": "The writer started with just wanting easier minutes and workflows. By the end, they had a full set of patterns: process mapping, a personal agent, requirements, and a working web mock."
+        },
+        {
+          "s": "a",
+          "ja": "前はそういうのって、できなかったの？ツールを4つに固定するのは、何か違うのかな。",
+          "en": "Couldn't they do this before? And what's different about fixing it to four tools?"
+        },
+        {
+          "s": "b",
+          "ja": "前にできなかったかどうかは、記事からは分かりません。ただ、ツールは増やすほど迷うので、Dify、Google AI Studio、v0、Cursorを用途ごとに役割固定すると運用しやすい、と書かれています。",
+          "en": "The article doesn't say what was impossible before. It does say more tools means more confusion, so fixing Dify, Google AI Studio, v0 and Cursor to set roles makes things easier to run."
+        },
+        {
+          "s": "a",
+          "ja": "いちばんの収穫は、読むだけじゃなく自分で触ってみたことなんだね。コストや精度の感覚も、触らないと分からないのかな。",
+          "en": "So the big win is actually trying things, not just reading about them. And you only get a feel for cost and accuracy by doing it?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね、記事でもその肌感は手を動かさないと掴めないとしています。次は、Day 24のダッシュボードのように、役割分担で形にした例に注目です。ダミーデータのみで外部API未接続のモックですよ。",
+          "en": "Yes, the article says that feel only comes from hands-on work. Next, look at the Day 24 dashboard, built with this role split. It's a mock using dummy data only, with no external API connected."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T22:33:17.207Z"
+    },
+    "f0c5329ecf7475c4": {
+      "bodyJa": "Omnesis は、WhatsApp、iMessage、Gmail、Apple Health、銀行の取引など30以上のデータ源を自分のサーバーに集め、Claude や ChatGPT から MCP 経由で検索できるようにする仕組みです。エージェントを乗り換えても記憶は自分の側に残る点が特徴とされています。\n\n## 単一の MCP サーバー\n\nメール用、チャット用、健康データ用と、データ源ごとに個別につなぐ方式では接続先が増えていき、エージェントを乗り換えるたびに全部をつなぎ直すことになります。Omnesis はその逆で、エージェントは Omnesis サーバー1つに接続するだけで済みます。\n\n構成は、取り込み、インデックス、MCP サーバー、プライバシーレビューに分かれています。エージェントから見えるのは検索の層だけだと説明されています。\n\n## 30以上のソース取り込み\n\n対象は WhatsApp、iMessage、Gmail、Apple Health、銀行の取引、ファイルなどです。取り込みの形はソースによって異なります。\n\nメッセージ、メール、ファイルなどはサーバー側で同期します。一方、スマホはコレクターとして働き、Apple Health のデータや位置情報を自分のサーバーに送ります。同期では、接続を1回承認するだけで読み取り専用になると説明されています。\n\n## ローカルのインデックス\n\n取り込んだデータには、そのままでは検索しにくいものもあります。そこで WhatsApp の音声メッセージは文字起こしされ、画像は OCR されます。\n\nインデックスは自分のサーバー上にあり、すべてローカルです。関連する情報をたどれるようにグラフも作られています。\n\nソースは1つのインデックスにまとまっているため、複数のソースをまたぐ問いも1回の検索で済みます。例として挙げられているのは「先週のロングランの前の晩、睡眠はどうだった？」という質問です。",
+      "bodyEn": "## Own Server, One MCP\n\nThe article describes Omnesis, a personal memory system that gathers data from WhatsApp, iMessage, Gmail, Apple Health, bank transactions and files onto a user's own server. Claude or ChatGPT can then search that data through MCP. The author frames the piece as a design discussion rather than an advertisement.\n\nThe problem it targets is that agents are usually connected to each source separately: one connection for email, another for chat, another for health data. Every time a user switches agents, everything has to be reconnected. Omnesis reverses this. An agent connects to a single Omnesis server, and according to the author, the memory stays on the user's side even if the agent changes.\n\n## Ingestion and Indexing\n\nThe article says there are more than 30 sources, and ingestion differs by source. Some are synced by the server itself, such as messages, email and files. Others are sent by the phone, which acts as a collector. Apple Health data and location data are pushed from the phone to the user's own server. For sources that sync server-side, the user approves a connection once, and access is read-only.\n\nSome material is hard to search as it arrives, so it is converted first. WhatsApp voice messages are transcribed, and images are run through OCR. The index lives on the user's own server, and the author describes the whole setup as local. A graph is also built so that related pieces of information can be followed.\n\n## Layers the Agent Sees\n\nThe author separates the design into ingestion, indexing, the MCP server and privacy review. Of the layers described, the agent sees only the third, the MCP layer. The first two stay on the user's side.\n\nBecause all sources go into one index, a question that crosses several of them needs only one search. The example given is asking how sleep was the night before last week's long run, which combines health data with messages.\n\nThe author also notes that the article was written with AI assistance because Japanese is not their strong language. The source text available here does not go into further detail on the privacy review stage, so this explainer does not describe how it works.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "30以上のデータ源を1つのインデックスにまとめるって、結構すごいの？ WhatsAppから銀行の取引まであるんだよね。",
+          "en": "Over 30 sources in one index, from WhatsApp to bank transactions? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、ソースが1つのインデックスに入るので1回の検索で済むのが利点です。エージェントを乗り換えても、つなぎ直さずデータも手元に残ります。",
+          "en": "The article says one index means one search covers everything. You can also switch agents without reconnecting, and your data stays with you."
+        },
+        {
+          "s": "a",
+          "ja": "「MCP」ってなんだろう？ エージェントとデータをつなぐ何か、くらいしか分からなくて。",
+          "en": "What's MCP? I only know it's something that connects agents to data."
+        },
+        {
+          "s": "b",
+          "ja": "AIエージェントが外のデータや道具につながるための共通の接続口、くらいの意味です。この記事では、そのMCPサーバー1つに接続すれば検索できる設計です。",
+          "en": "Roughly, it's a common connection point so AI agents can reach outside data and tools. Here, connecting to one MCP server is enough to search."
+        },
+        {
+          "s": "a",
+          "ja": "たとえば「ロングランの前の晩、睡眠どうだった？」みたいに、自分の記録をまとめて聞けるのかな。",
+          "en": "So I could ask something like, \"How did I sleep the night before my long run?\" across my records?"
+        },
+        {
+          "s": "b",
+          "ja": "記事にもそんな例があります。ただ、取り込み方はソースごとに違い、スマホからデータを送る必要があるものもあります。メールなどの接続は読み取り専用です。",
+          "en": "The article gives a similar example. But ingestion differs by source, and some data has to be sent from your phone. Connections like email are read-only."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T23:31:34.072Z"
+    },
+    "c201128e9489779a": {
+      "bodyJa": "## 消えるエラーをAIに渡す\n\nNeovimでは、画面の一番下に出たエラーが、読む前に消えてしまうことがあります。文面が手元に残っていなければ、AIに相談するときに正確に伝えられません。連載第8回は、消えたメッセージを読み返す標準の方法と、メッセージと通知を1つの窓にまとめてAIへ渡す方法を扱います。\n\n追加する設定は約30行で、第7回までに作ったinit.luaに足していきます。動作は Linux 上の Neovim 0.13.0 と 0.12.4 で確かめたと説明されています。\n\n## 上書きされる下の行\n\nVSCodeでは、通知は右下に出て、ベルのアイコンから読み返せます。プログラムの出力は「出力」パネルに残ります。\n\n一方、Neovimのメッセージは標準では画面の一番下の行に出ます。この行は命令の入力にも使う共用の場所です。そのため、次のメッセージや命令が来ると、前の内容は上書きされます。\n\n## 標準の :messages\n\n設定を足す前に、どの環境のNeovimでも使える標準の方法を覚えます。\n\n試し方は次のとおりです。まず :foo と打ってEnterを押すと、「そんな命令はない」というエラーが出ます。続けて :messages と打ってEnterを押すと、さきほどのエラーがもう一度表示されます。\n\n長いメッセージが出たときは「Press ENTER or type command to continue」と表示されて止まります。これは故障ではなく、「読み終わったらEnterを押してください」という意味です。Enterを押せば編集に戻ります。\n\n## Space MとYで渡す\n\nnoice.nvimを使う設定を足すと、Space M(大文字)でこれまでのメッセージと通知が下の窓にまとめて表示されます。その窓でY(大文字)を押すと全文がコピーされ、そのままAIに貼り付けられます。\n\nエラーの文を手で書き写さずに済むため、AIに正確な内容を伝えたいVSCode出身者に向いた手順です。",
+      "bodyEn": "Errors in Neovim often appear on the bottom line of the screen and vanish before they can be read. According to the article, that makes it hard to ask AI for help, because the exact error text is no longer on hand. Part 8 of the series for VSCode users new to Neovim covers how to bring those messages back.\n\n## Vanishing Messages and Errors\n\nThe article explains that Neovim shows messages on the bottom line by default. That line is shared with command input, so the next message or command overwrites whatever was there before.\n\nFor comparison, it notes that VSCode shows notifications at the bottom right and lets you re-read them through the bell icon, while program output stays in the Output panel.\n\nBefore adding any configuration, the article teaches the built-in method, which it says works in any Neovim environment. Typing :foo and pressing Enter produces an error saying the command does not exist. Typing :messages and pressing Enter then displays that error again.\n\nThe article also addresses the prompt \"Press ENTER or type command to continue\", which appears when a long message is shown. It says this is not a malfunction. It means \"press Enter when you have finished reading,\" and pressing Enter returns you to editing.\n\n## noice.nvim and ui2\n\nThe configuration builds on the init.lua created through Part 7, which covered making a VSCode-like screen. The author reports testing it with Neovim 0.13.0 and 0.12.4 on Linux. The article also includes a section on the current state of noice.nvim and Neovim's newer built-in screen, called ui2.\n\n## Handing Them to AI\n\nThe added configuration is about 30 lines. After it is in place, pressing Space and capital M opens a window at the bottom that gathers past messages and notifications together. Pressing capital Y in that window copies everything, and the copied text can be pasted straight into an AI tool.\n\nThe goal, as the article frames it, is to pass error text to AI accurately rather than describing it from memory.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "画面の下に出たエラーが、読む前に消えちゃうのって、なんで？",
+          "en": "Why do errors at the bottom of the screen vanish before I can even read them?"
+        },
+        {
+          "s": "b",
+          "ja": "一番下の行は命令の入力にも使う共用の場所なので、次のメッセージや命令が来ると前の内容が上書きされるんです。",
+          "en": "That bottom line is shared with command input, so the next message or command overwrites whatever was there before."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ noice.nvim を入れると、消えたエラーをまとめて読み返せて、AIにも渡せるってこと？",
+          "en": "So with noice.nvim, I can reread the vanished errors in one place and hand them to AI?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。Space M で通知とメッセージが下の窓にまとまり、Y で全部コピーできます。エラー文を正確にAIへ貼りたい人向けですね。",
+          "en": "Right. Space M shows messages and notifications in one window, and Y copies everything. It's for people who want to paste exact errors to AI."
+        },
+        {
+          "s": "a",
+          "ja": "まず標準の :messages でも読み返せて、設定を足せばもっと楽になる、って分かったよ。",
+          "en": "So :messages already lets me reread things, and the extra config makes it easier. Got it!"
+        },
+        {
+          "s": "b",
+          "ja": "はい。長いメッセージで Press ENTER と出て止まっても故障ではなく、読み終えて Enter を押せば編集に戻れます。",
+          "en": "Yes. If a long message stops at \"Press ENTER,\" that's not a bug. Read it, press Enter, and you're back to editing."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T23:33:38.430Z"
+    },
+    "f421df168ac135fa": {
+      "bodyJa": "M2 Max 96GBのMacBook Proで、Mistral系MoEモデル「NemoChonk-Nano-95B」をoMLX 0.8.7上で動かした実測が公開された。冷間での単発生成は40.5 tok/sと速いが、連続負荷では熱で失速し、普段使いを想定した7題でも現行モデルを上回れなかったという。\n\n## 検証環境と対象モデル\n\n環境はApple M2 Max、96GBのユニファイドメモリ、macOS 27.2を載せたMacBook Pro。対象はmlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtpで、総パラメータ95.2B、活性6.7BのMoEである。revisionは764746fac552478b10594a3bd6989e3b6e26b608と明記されている。\n\n関連する実測として、Qwen4をOllamaからoMLX+DFlash2へ移して約1.5倍速になった記事と、DeepSeek V4.1を断念してQwen4・Qwen3.8・Inklingの3役分担に落ち着いた記事が挙げられている。\n\n## 冷間40.5 tok/sと熱失速\n\n冷間の単発decodeは40.5 tok/s、4.5kトークンのprompt prefillは約538 tok/sで、96GBのMac上で動作した。\n\nただし連続実行を始めて1分ほどでサーマルスロットリングに入り、thermal 1を示す。さらに続けるとthermal 2に進み、持続速度は22〜36 tok/sまで落ちる。冷間の数値がそのまま長時間の処理速度にはならない点が、この検証の要点である。\n\n## 7題採点と待機枠\n\n普段使いに近い7題(コードは実行して採点)では、現行のQwen4-35B-A3B、Qwen3.8-Flash-Nextと正答率に差がなかった。所要時間はQwen4のほうが短かったため、夜間バッチへの採用は見送られた。位置づけは、複雑なコード生成や長大コンテキスト向けの待機枠である。\n\n## ライセンス条件\n\n元モデルmistralai/NemoChonk-Nano-95B-A7B-Previewのライセンスは「Mistral 5 Ecosystem Open-Weight」。個人利用は可能だが、モデルをサービスとして提供する事業や、年間収益が10億ドルを超える企業での利用には条件がある。業務で使う場合は、あらかじめ条項を確認しておく必要がある。",
+      "bodyEn": "A hands-on benchmark of NemoChonk-Nano-95B, a large mixture-of-experts model, on a 96GB Mac. It matters for Mac users deciding whether a model of this size earns a place in a local setup, and the author's answer is a qualified yes: speed is good at first but does not last.\n\n## MacBook Pro M2 Max setup\n\nThe tests ran on a MacBook Pro with an Apple M2 Max, 96GB of unified memory and macOS 27.2, using oMLX 0.8.7. The model was mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, a Mistral-family MoE with 95.2B total parameters and 6.7B active. The tested revision is 764746fac552478b10594a3bd6989e3b6e26b608.\n\nThe author links two earlier write-ups. One covers moving Qwen4 on the M2 Max from Ollama to oMLX with DFlash2, which gave roughly 1.5 times the speed. The other covers giving up on DeepSeek V4.1 and settling on a three-role split of Qwen4, Qwen3.8 and Inkling.\n\n## Thermal throttling under load\n\nFrom a cold start, a single decode ran at 40.5 tok/s, and prefill on a 4.5k-token prompt reached about 538 tok/s. Continuous runs changed the picture. After roughly one minute the machine entered thermal throttling, first at thermal level 1 and then level 2 if the run continued. Sustained speed fell to between 22 and 36 tok/s.\n\n## 7-Task Grading results\n\nThe author also ran seven tasks meant to resemble everyday use, with code tasks scored by actually executing the output. NemoChonk-Nano-95B was compared with the current Qwen4-35B-A3B and Qwen3.8-Flash-Next. Accuracy did not differ, and Qwen4 finished in less time.\n\nOn that basis the author decided not to adopt the model for overnight batch work. It was instead assigned a standby slot for complex code generation and very long contexts.\n\n## License conditions\n\nThe base model, mistralai/NemoChonk-Nano-95B-A7B-Preview, is under the Mistral 5 Ecosystem Open-Weight license. Personal use is permitted. According to the author, conditions apply to businesses that offer the model as a service and to companies with annual revenue above 1 billion dollars.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T21:33:11.919Z"
     }
   }
 }

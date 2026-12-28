@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T00:30:57.116Z",
+  "generatedAt": "2026-12-28T02:31:01.348Z",
   "count": 420,
   "bodies": {
     "4b2800987300e644": {
@@ -1332,44 +1332,6 @@
         }
       ]
     },
-    "1d3fd5fb6137e33e": {
-      "bodyJa": "オープンな大規模言語モデル（LLM）の進化が続くなか、2026年時点で主要とされるモデルのアーキテクチャを横断的に比較・整理した調査記事が公開された。Kimi K3やGLM-5.2といった代表的なモデルを取り上げ、設計上の違いがモデル選定や実運用にどう影響するかを解説する内容で、用途に合ったモデルを見極める判断材料として注目されている。\n\n近年のオープンLLMは、単純なパラメータ規模の拡大競争から、効率と性能を両立させる構造上の工夫へと軸足を移してきた。とりわけ、専門家の一部だけを活性化させて計算量を抑えるMixture of Experts（MoE）方式は、多くの大規模モデルで採用が広がっている。中国のMoonshot AIが手がけるKimi系や、Zhipu AI（智譜）が開発するGLM系も、こうした潮流のなかで独自の設計を積み重ねてきた系譜にあり、後継版でもその延長線上の改良が図られていると見られる。\n\n記事が着目するのは、こうしたモデル間の構造的な差異だ。アテンション機構の実装、コンテキスト長の扱い、MoEにおけるエキスパートのルーティング方式、正規化や位置エンコーディングの選択といった要素は、推論速度やメモリ消費、長文処理の安定性に直結する。同じ「オープンLLM」でも、これらの設計判断によって得意とするタスクや必要なハードウェア要件が変わってくるため、単なるベンチマークスコアの比較だけでは見えにくい実態を捉えようとする狙いがあると考えられる。\n\n背景には、オープンウェイトのモデルを自前の環境で動かすローカルLLMへの関心の高まりがある。API経由の商用モデルに依存せず、プライバシーやコスト、カスタマイズ性を重視して自社インフラでモデルを運用する動きが強まっており、量子化やvLLM、llama.cppといった推論最適化ツールの成熟もこれを後押ししている。こうした環境では、アーキテクチャの特性を理解しておくことが、GPUメモリの制約下で現実的に動かせるかどうかの見極めに直結する。\n\nMeta（Llama系）やAlibaba（Qwen系）、Mistralなど複数の開発主体が競い合う状況が続くなか、各モデルの設計思想を俯瞰的に把握しておく意義は大きい。もっとも、本記事で扱われる個々のモデルの詳細な仕様や性能は、公開時点の情報や検証環境に依存する点に留意が必要だろう。実際の採用にあたっては、自らのユースケースに即した検証を併せて行うことが望ましい。",
-      "bodyEn": "The pace at which open large language models evolve has turned architecture comparison into a practical necessity rather than an academic exercise. A recent survey published on Qiita sets out to catalogue and contrast the internal designs of the leading open models available in 2026, including Moonshot AI's Kimi K3 and Zhipu's GLM-5.2, with the stated aim of helping practitioners match a model to a given task, hardware profile, and deployment budget.\n\nThe article's central premise is that while nearly all modern open LLMs share a common transformer-decoder lineage, the differences that now matter for real-world use live in the details. Since the first wave of Llama-style models, the field has largely converged on a handful of building blocks: rotary position embeddings (RoPE), RMSNorm in place of the original LayerNorm, SwiGLU feed-forward layers, and grouped-query attention (GQA) to shrink the memory footprint of the key-value cache. What separates today's frontier open models, the survey argues, is how they extend or replace these components rather than whether they use a transformer at all.\n\nMixture-of-Experts (MoE) appears to be the single most consistent trend across the models compared. Rather than activating every parameter for every token, MoE architectures route each token through a small subset of specialized expert networks, allowing total parameter counts to grow into the hundreds of billions while keeping the active, per-token compute comparatively modest. The article notes that design choices within this pattern vary widely, including the number of experts, how many are activated per token, the use of shared or \"always-on\" experts, and the presence of fine-grained routing. These decisions directly affect inference cost and the amount of memory required to hold the full weight set, which is especially relevant for anyone attempting to run such models locally.\n\nAttention mechanisms form a second axis of comparison. Several models have moved beyond standard GQA toward variants aimed at reducing the key-value cache further, a limiting factor for long-context inference. Multi-head Latent Attention, popularized by DeepSeek, compresses the cache into a lower-dimensional latent space, while sliding-window or local attention, seen in the Gemma and Mistral families, restricts most layers to a bounded context to save memory. The survey also touches on normalization placement and additions such as QK-normalization, which are small structural tweaks that reportedly improve training stability at scale.\n\nContext length and positional handling receive their own treatment. As models push toward very long context windows, techniques for extending or interpolating RoPE, and in some cases hybrid schemes that combine positional encodings with layers that omit them, are described as increasingly common. The article frames these as trade-offs rather than universal improvements, since aggressive context extension can affect quality on shorter inputs and increase compute at inference time.\n\nFor readers focused on local deployment, the practical value lies in connecting these architectural facts to operational constraints. Whether a model uses MoE, how large its active parameter count is, and how efficiently it manages the key-value cache all influence how well it will run under quantization on consumer or prosumer hardware. The broader ecosystem is relevant here too: runtimes such as llama.cpp, vLLM, and SGLang, along with quantization formats like GGUF and AWQ, determine how quickly a newly released architecture becomes usable outside of a data center, and support for novel attention or routing schemes often lags the model release itself.\n\nThe survey sits within a wider industry context in which the gap between open and proprietary systems has continued to narrow, driven in significant part by Chinese labs releasing capable weights under permissive terms. Readers should treat any single comparison as a snapshot; naming conventions, benchmark claims, and licensing details shift quickly, and the specific figures cited for models like Kimi K3 and GLM-5.2 are best verified against each project's own technical reports. As a structured overview, however, the article is likely to be most useful as a mental map of the design space, clarifying which architectural levers exist and why a given model may be better suited to one workload than another.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-29T07:20:47.608Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "1M級のcontext長やMoEって何？ 共通点が多そうだけど、どう違うの？",
-          "en": "What do “1M-class context length” and “MoE” mean? These models sound pretty similar, so how are they different?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、context長は一度に扱える文脈の量、MoEは必要な部分を選んで使う仕組みじゃな。記事では低精度量子化の学習も共通傾向じゃよ。",
-          "en": "Put simply, context length is how much text a model can handle at once, while MoE activates selected parts as needed. The article also notes low-precision quantized training as a shared trend."
-        },
-        {
-          "s": "a",
-          "ja": "共通点が多いなら、選ぶときは何を見ればいいの？",
-          "en": "If they share so much, what should we look at when choosing one?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、設計が最も分かれるのはAttentionじゃよ。構造の違いを比べることが、用途に合うモデル選定や導入の判断材料になるんじゃ。",
-          "en": "According to the article, Attention is where their designs diverge most. Comparing those structural differences can help guide model selection and deployment for a particular use."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 名前だけで選ばず、共通点とAttentionなどの設計差を見るのが大事なんだね。",
-          "en": "Got it! So instead of choosing by name alone, we should compare both the shared traits and design differences such as Attention."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。Kimi K3やGLM-5.2などを同じ「オープンLLM」で一括りにせず、用途との相性を見るのがポイントじゃな。",
-          "en": "Exactly. The key is not to lump models like Kimi K3 and GLM-5.2 together just because they’re open LLMs, but to examine how each fits the intended use."
-        }
-      ]
-    },
     "5fa07725b7141ba3": {
       "bodyJa": "Amazon Web Services（AWS）は公式ブログで、AIエージェント向けの認証基盤である「Amazon Bedrock AgentCore Identity」において、「Private Key JWT」方式のクライアント認証を利用する手順を解説した。共有シークレットに頼らない認証方式を採り入れることで、エージェントとIDプロバイダー（IdP）間の連携をより堅牢にする狙いがあると見られる。\n\nPrivate Key JWTは、OAuth 2.0のクライアント認証で用いられる方式の一つだ。従来広く使われてきたクライアントシークレットのように共有秘密情報をやり取りする代わりに、クライアントが秘密鍵で署名したJWT（JSON Web Token）を提示し、IdP側は事前に登録された公開鍵で署名を検証する。秘密情報そのものをネットワーク越しに送受信しないため、漏えいリスクを抑えられる点が特徴とされる。\n\n今回のブログでは、この仕組みの解説に加え、AgentCore Identityが対応するグラントフローを整理している。そのうえで実践的な手順として、AWS Key Management Service（KMS）で署名用の鍵を作成し、その公開鍵をIdPに登録し、AgentCore側で認証情報プロバイダー（credential provider）を構成するまでの流れを順を追って示している。KMSを署名鍵の保管に用いることで、秘密鍵をアプリケーション側で直接保持せずに運用できると考えられる。\n\nAgentCore Identityは、Amazon Bedrock AgentCoreを構成する要素の一つで、エージェントが外部サービスやAPIへアクセスする際の認証・認可を担う。生成AIエージェントが自律的に外部リソースを呼び出す用途が広がるなか、エージェントの本人性を安全に証明する仕組みへの関心は高まっている。OAuthやOpenID Connectを軸とした標準準拠の認証方式は、複数のIdPやサービスと連携する際の相互運用性の面でも利点があるとみられる。\n\nPrivate Key JWTのようにシークレットレスに近い認証手法は、企業システムでの採用が進む領域でもある。今回のガイドは、AgentCore Identityを用いてエージェントの認証を実装する開発者にとって、具体的な設定手順を把握するための手がかりとなりそうだ。",
       "bodyEn": "Amazon Web Services has published guidance on using Private Key JWT client authentication with Amazon Bedrock AgentCore Identity, giving developers a more security-conscious way to connect AI agents to external identity providers. The topic matters because agents increasingly need to obtain OAuth tokens to call downstream APIs and tools, and the method used to authenticate the agent as a client directly shapes how those credentials are created, stored, and exposed.\n\nPrivate Key JWT is an OAuth 2.0 client authentication method, standardized in the context of RFC 7523 and OpenID Connect, in which the client proves its identity by presenting a signed JSON Web Token (a JWT assertion) rather than sending a shared client secret. The client signs the assertion with a private key, and the identity provider validates it using the corresponding public key. Because no shared secret travels over the network or sits in configuration where it could leak, this pattern is generally regarded as stronger than secret-based methods such as client_secret_post or client_secret_basic. The trade-off is added setup: you must manage a key pair and register the public half with the identity provider.\n\nThe AWS post explains how this authentication flow works inside AgentCore Identity and reviews the grant flows it supports. AgentCore Identity is the component of Amazon Bedrock AgentCore responsible for handling authentication and authorization so that agents can securely acquire and use tokens. In practice, OAuth deployments distinguish between machine-to-machine access, where an agent acts on its own behalf, and delegated access, where an agent acts for a signed-in user. Private Key JWT can serve as the client authentication layer underneath these flows, replacing a static secret with a cryptographic assertion regardless of which grant is used to obtain the token.\n\nA central element of the walkthrough is the use of AWS Key Management Service (KMS) to generate the signing key. Rather than creating a private key file that lives on disk or in an application, the guide describes creating an asymmetric KMS signing key, where the private key is generated inside KMS and never leaves the service. Signing operations are performed through KMS API calls, so the agent requests a signature for the JWT assertion without ever handling the raw private key material directly. This design reduces the risk of key exfiltration and centralizes access control and auditing through AWS Identity and Access Management and CloudTrail, which is a common motivation for using KMS in credential workflows.\n\nThe post then covers registering the KMS public key with your identity provider. Because the identity provider needs the public half of the key pair to verify incoming assertions, the public key is extracted from KMS and configured on the IdP side, typically as part of the client or application registration. After that, the guide walks through configuring a credential provider on the AgentCore side so the agent knows how to construct, sign, and present the Private Key JWT when requesting tokens. Together, these steps connect the KMS-held signing key, the identity provider's verification configuration, and the agent runtime into a single working authentication path.\n\nFor readers new to this area, some background helps. Amazon Bedrock AgentCore is AWS's set of services for building, deploying, and operating AI agents, and identity is one of several concerns it addresses alongside runtime execution, memory, and tool access. Private Key JWT is not unique to AWS; it appears across enterprise identity platforms and is frequently required by providers that enforce stronger client authentication, including in regulated environments and certain financial-grade API profiles. Developers who have used JWT bearer assertions, mutual TLS client authentication, or the OAuth client credentials grant will recognize the underlying concepts.\n\nThe overall value of the guidance is likely to be practical rather than conceptual: it documents a concrete sequence for teams that want to avoid embedding long-lived secrets in agent configurations. As agent frameworks mature, tying client authentication to a managed key service such as KMS appears consistent with broader industry moves toward secretless and short-lived credential patterns. Organizations evaluating the approach should still confirm that their chosen identity provider supports Private Key JWT and the specific grant flows their agents require before adopting it.",
@@ -1747,44 +1709,6 @@
           "s": "b",
           "ja": "その通りじゃ。今後は、ツールの利用や差分、判断の引き継ぎをどれだけ見やすく示せるかが見どころじゃよ。",
           "en": "Exactly. The article suggests the key thing to watch is how clearly interfaces present tool use, changes, and decision handoffs for human review."
-        }
-      ]
-    },
-    "0a53d1535581cd82": {
-      "bodyJa": "ローカルLLMの性能を巡る誇張気味の触れ込みを、手元の実機で冷静に検証した記録が公開された。「Qwen3.5-9BはQ4量子化・6GB弱のVRAMで日本語性能がGPT-4を超える」という界隈でよく見かける主張について、M1 Max 64GB搭載機で実際に何が起きるかを測った内容だ。\n\n検証者はまず結論として、「GPT-4超えか」という問い自体は測れなかったと明言している。この主張を正しく検証するには大量の日本語プロンプトに対する人間評価が必要であり、比較対象のGPT-4に同一条件でアクセスすることも難しいためだ。代わりに記事が示したのは、M1 Max上でこのモデルを実際に動かしたときの実測値である。\n\nその実測で浮かび上がったのが、出力の冗長さだ。最終的にわずか131字の日本語回答に対して、モデルは3,936トークンを費やしたという。回答本文に比べて生成量が極端に多く、実用面では応答時間やメモリ帯域への負荷という形で影響が出る可能性がある。\n\n背景として、Q4はモデルの重みを4ビット精度に圧縮する量子化手法を指し、ファイルサイズとメモリ使用量を大幅に抑えられる。今回の6.6GBというサイズは、統合メモリを持つApple Siliconと相性がよいとされてきた。一方で、量子化や小型モデルが実際のタスクでどこまで通用するかは、こうした個別の実測を積み重ねないと見えてこない。\n\n近年のモデルには、回答前に思考過程を長く展開する設計のものも増えており、トークン消費が膨らむ一因になっていると見られる。OllamaやLM Studioといったツールでローカル実行のハードルは下がったが、ベンチマークの数値やSNS上の評判をそのまま鵜呑みにするのではなく、自分の用途と環境で測ることの重要性を、この記事は改めて示している。",
-      "bodyEn": "A recent hands-on write-up published on Zenn takes aim at a claim that circulates frequently in local large language model communities: that Qwen3.5-9B, running at Q4 quantization in just under 6 GB of memory, can match or even surpass GPT-4 on Japanese-language tasks. The author set out to test this on real hardware—an Apple Silicon M1 Max with 64 GB of unified memory—using a locally stored copy of qwen3.5:latest weighing 6.6 GB. The exercise matters because \"beats GPT-4\" taglines are common in this space, rarely verified under real conditions, and easy to accept at face value.\n\nThe headline outcome is a caveat rather than a confirmation. The author states plainly that whether the model \"beats GPT-4\" could not be measured. A credible verdict would require human evaluation across a large set of Japanese prompts, and the comparison is further complicated by the practical difficulty of accessing GPT-4 under identical conditions. What the test could measure was something more concrete: what actually happens when you run this model on an M1 Max.\n\nHere the numbers are striking. A Japanese answer that amounted to only 131 characters consumed 3,936 tokens to produce. That gap between a short final response and the volume of tokens generated exposes what the author frames as a significant verbosity issue. In practical terms, the model appears to spend a large amount of computation and output on intermediate text before arriving at a brief conclusion, which directly affects latency and throughput on local hardware regardless of how \"smart\" the final answer may be.\n\nSome context helps explain why this can happen. Many recent models, including those in the Qwen family, support reasoning or \"thinking\" behavior in which the model generates extended intermediate steps before producing a concise answer. When that mode is active, the token count for a task can balloon far beyond the length of the visible response. The 131-character-to-3,936-token disparity is consistent with that pattern, though the write-up focuses on the observed measurement rather than attributing a single definitive cause.\n\nThe setup also illustrates several prerequisite concepts worth understanding. Q4 quantization compresses a model's weights to roughly four bits of precision, shrinking its memory footprint so it can fit in a few gigabytes and run on consumer machines. That is what allows a 9-billion-parameter model to occupy about 6.6 GB. Apple Silicon is well suited to this because its unified memory architecture lets the GPU address the same large memory pool as the CPU; on a 64 GB M1 Max, memory capacity is not the binding constraint, so the practical limits are more about speed and output efficiency than about whether the model loads at all.\n\nThe tooling around this ecosystem is relevant background too. The qwen3.5:latest naming convention is characteristic of Ollama, a popular front end that packages models for local use and sits atop inference engines such as llama.cpp. On Macs, Apple's MLX framework offers an alternative optimized path for running quantized models. These tools have made it dramatically easier to download and run capable models offline, which is precisely why community claims about their quality spread quickly and why independent, reproducible measurements remain valuable.\n\nJapanese adds its own wrinkle to benchmarking. Tokenization does not map neatly to characters, and Japanese text can be tokenized less efficiently than English depending on the vocabulary, so token counts and per-character costs are not directly comparable across languages. Standardized Japanese evaluation suites such as JGLUE exist for more rigorous scoring, but they still cannot resolve the GPT-4 comparison the way informal claims imply, since the two systems run under different conditions and access constraints.\n\nThe broader takeaway is a measured one. The article does not declare Qwen3.5-9B good or bad, nor does it dismiss the \"beats GPT-4\" assertion outright; it simply demonstrates that the claim is difficult to verify in a real local environment and that verbosity is a concrete, observable cost. For readers weighing local models, the lesson is likely that quantization and memory fit are only part of the picture. Output efficiency, reasoning behavior, and reproducible measurement matter just as much as headline capability claims, and they are far easier to check on your own machine.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-02T15:55:39.619Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "131字の日本語回答なのに3936トークンって、どういうこと？ Q4量子化もよく分からない！",
-          "en": "How did a 131-character Japanese answer turn into 3,936 tokens? And what does Q4 quantization mean?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、Q4は精度を落としてモデルを小さくする方法じゃ。記事ではM1 Max 64GBで、短い回答なのに過剰出力が起きたそうじゃよ。",
-          "en": "Put simply, Q4 reduces numerical precision to shrink the model. According to the article, it produced excessive output for a short answer on an M1 Max with 64 GB."
-        },
-        {
-          "s": "a",
-          "ja": "それって何が問題なの？ よく言われる「GPT-4超え」も間違いだったってこと？",
-          "en": "Why is that a problem? Does it mean the “beats GPT-4” claim was wrong?"
-        },
-        {
-          "s": "b",
-          "ja": "そこは否定ではなく「測れなかった」じゃな。記事によれば、多数の日本語プロンプトの人間評価と、同条件のGPT-4が必要だったんじゃ。",
-          "en": "Not disproved—just unverified. The article says it would require human evaluation across many Japanese prompts and access to GPT-4 under the same conditions."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ 今回分かったのは賢さの勝敗じゃなく、実機では短い答えでも出力が大きく膨らんだことなんだね。",
-          "en": "Got it! This test didn’t settle which model is smarter; it showed that a short answer could balloon into a huge output on real hardware."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。今後比較するなら、記事が挙げた大量の評価と同条件の比較をそろえ、触れ込みと実測値を分けて見るのが大切じゃよ。",
-          "en": "Exactly. Any future comparison would need the article’s proposed large-scale evaluation and matching conditions, while keeping promotional claims separate from measured results."
         }
       ]
     },
@@ -2773,44 +2697,6 @@
           "s": "b",
           "ja": "そうじゃな。Metaは段階的に展開中とのことなので、まずは警告が日常の詐欺回避にどう役立つかが見どころじゃよ。",
           "en": "That’s right. Meta is rolling it out gradually, so the key thing to watch is how useful those warnings are for avoiding everyday scams."
-        }
-      ]
-    },
-    "bbbde5bf2fbb0faa": {
-      "bodyJa": "企業の機密情報や顧客データをクラウドAIに入力してよいか——多くの現場が直面するこの悩みに、ローカルで完結する大規模言語モデル（LLM）の構築という選択肢を示す教材が登場した。miharubaの池谷氏は、Udemyで講座「llama.cppで学ぶローカルLLM入門 ― GPU・コンテキスト・KVキャッシュからRAGまで」を公開したことをブログで明らかにした。\n\n講座を企画した背景には、クラウドAIに渡せない情報の存在がある。ChatGPTのような外部サービスに社内文書を入力することは、多くの企業で禁止されているか、少なくとも慎重な判断を求められる。一方で、AIをまったく使わないのは機会損失にもなりかねない。ローカルLLMは、データを社外に出さずに生成AIを活用する現実的な折衷案として注目されている。\n\n技術的な中核となるのがllama.cppだ。これはC/C++で実装された軽量な推論エンジンで、GPUを持たない環境や一般的なパソコンでもオープンモデルを動かしやすいことで知られる。講座では、GPUの活用方法に加え、モデルが一度に扱えるテキスト量を左右するコンテキスト、推論を高速化するKVキャッシュといった、ローカル運用で避けて通れない要素を扱うという。\n\nさらにRAG（検索拡張生成）までを射程に入れている点も特徴だ。RAGは、社内文書などの外部データを検索してモデルの回答に反映させる仕組みで、機密性の高い情報を手元に置いたまま、自社の知識に基づく回答を得たい用途と相性がよいとされる。\n\nローカルLLMをめぐっては、Metaのllamaをはじめとするオープンモデルの公開が進み、手軽に動かせるツールも広がっている。こうした潮流のなかで、GPUやKVキャッシュといった低レイヤの仕組みから、RAGによる実用的な応用までを体系立てて学べる教材は、プライバシーやデータ管理の制約を抱える組織にとって参考になる可能性がある。料金や対象範囲などの詳細は、Udemyの講座ページで確認できる。",
-      "bodyEn": "A new Udemy course focused on deploying large language models locally with llama.cpp has been published, addressing a problem many organizations now face: how to use generative AI when confidential information cannot be sent to cloud services. Announced by Ikeya of miharuba in a post on Zenn, the course is titled roughly \"Introduction to Local LLM with llama.cpp — from GPU, Context, and KV Cache to RAG,\" and it aims to give practitioners a structured path from fundamentals to a working retrieval setup.\n\nThe stated motivation is familiar to anyone working in a corporate setting. Employees regularly encounter situations where they are unsure whether internal secrets or customer data may be entered into a cloud AI tool such as ChatGPT. In many companies, handing internal documents to an external AI service is either outright prohibited or requires careful, case-by-case judgment. At the same time, the author notes, avoiding AI entirely leaves considerable value on the table. Running models locally is presented as a middle path that keeps sensitive data inside an organization's own environment.\n\nllama.cpp is an open-source inference engine written in C/C++ that runs language models on commodity hardware, including machines without a dedicated GPU. Originally built to run Meta's Llama models efficiently on consumer devices, it has grown into a widely used foundation for local inference and helped popularize the GGUF model file format. Because it can offload some or all of a model's computation to a GPU while still functioning on CPU alone, it has become a common starting point for developers who want to experiment with open-weight models without relying on external APIs.\n\nThe course structure reflects the practical concerns of running models on your own hardware. GPU usage matters because inference speed and the size of models you can load depend heavily on available memory and how many layers are offloaded to the graphics card. Context refers to the amount of text a model can consider at once, which constrains how much of a document or conversation can be processed in a single pass. The KV cache, short for key-value cache, stores intermediate attention values so the model does not recompute them for every new token; understanding it is important because it consumes memory that grows with context length and can become a bottleneck on limited hardware.\n\nThe final topic, retrieval-augmented generation (RAG), addresses the limits of a model's fixed context and training data. Rather than fine-tuning a model on private documents, RAG retrieves relevant passages from an external knowledge base at query time and supplies them to the model as context. This approach is particularly relevant to the course's privacy theme, because it lets an organization ground a local model in its own documents without exposing that content to a third party.\n\nThe course sits within a broader movement toward on-premises and private AI deployment. Tools such as Ollama and LM Studio have lowered the barrier to running open-weight models locally, while a steady stream of openly licensed models—from Meta's Llama family to releases by Mistral, Qwen, and others—has made capable systems freely downloadable. Enterprises in regulated sectors such as finance, healthcare, and legal services have shown particular interest in keeping inference in-house for compliance and data-residency reasons.\n\nFor readers evaluating whether local LLMs fit their needs, the trade-offs are worth noting. Locally run open models generally require investment in hardware and setup, and they may not match the raw capability of the largest proprietary cloud systems. However, for use cases bounded by privacy requirements, the ability to keep data on internal infrastructure can outweigh those gaps. The course appears designed to help practitioners make that assessment concretely, walking through the technical building blocks rather than treating local deployment as a single step. Prospective learners can find specific details on pricing, length, and prerequisites on the Udemy listing itself.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-13T19:09:50.210Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "クラウドAIに機密情報を入れられないなら、ローカルLLMって何をするものなの？",
-          "en": "If confidential data can’t go into cloud AI, what exactly does a local LLM do?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、自分たちの環境でLLMを動かす方法じゃな。記事によれば、llama.cppを使った構築を講座で学べるそうじゃよ。",
-          "en": "Simply put, it means running an LLM in your own environment. According to the article, the course teaches how to build one with llama.cpp."
-        },
-        {
-          "s": "a",
-          "ja": "それって何が嬉しいの？GPUやKVキャッシュ、RAGまで学ぶ必要があるの？",
-          "en": "What’s the benefit? And why learn about GPUs, KV cache, and RAG too?"
-        },
-        {
-          "s": "b",
-          "ja": "クラウドに渡せない情報でもAI活用を検討できる点じゃな。記事では、動かし方から文脈管理やRAGまで体系的に扱うとしておる。",
-          "en": "It gives teams another way to consider using AI with data they can’t send to the cloud. The article says the course systematically covers deployment, context management, and RAG."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！機密や顧客データを扱う選択肢として、ローカルLLMの仕組みを順番に学べる講座なんだね。",
-          "en": "Got it! It’s a course for learning local LLMs step by step as an option when working with confidential or customer data."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。記事によれば社外AIへの文書提供は、禁止の場合も慎重な判断が必要な場合もあるので、社内ルールの確認が大切じゃな。",
-          "en": "That’s right. The article notes that sharing documents with external AI may be prohibited or require careful judgment, so checking internal rules remains important."
         }
       ]
     },
@@ -14926,7 +14812,39 @@
       "bodyJa": "Google DeepMindが、組み込み型のセキュリティ監視エージェントについて初期評価を公開した。エージェントの行動を実行前に検査する能動的な防御で、プロンプトインジェクションの成功を大きく減らしつつ、社内の業務をほとんど妨げなかったと説明されている。\n\n## 実行前に行動を検査\n\nこの監視エージェントは、エージェントが取ろうとする行動を、実行される前に確認する。問題が起きた後に対処するのではなく、実行前の段階で行動を調べる点が「能動的な防御」と呼ばれる理由である。\n\n## ルールとAI推論の併用\n\n構成は、ルールベースのコードとGoogleのツールに、選択的なAI推論を組み合わせたものだ。ツールの例としてOpen Source Insightsが挙げられている。AI推論は「選択的」に使われると説明されており、検査のすべてをAIの判断だけで行う設計ではないことがうかがえる。\n\n## 成功を約3分の1に\n\nGray Swan AIによるGemini 3.8 Flashの試験では、既存の安全対策と併用した状態で、プロンプトインジェクションの成功が約3分の1になったという。既存の対策に加えて導入した場合の成果として示されている。\n\n## 社内業務の約99%\n\nGoogleの社内で実際に動いているワークフロー全体では、行動の約99%が中断されることなく通過した。防御を強めながら、大半の行動の実行を止めなかったことになる。\n\n今回の内容はあくまで初期評価とされている。詳細は、公開された投稿とホワイトペーパーにまとめられている。",
       "bodyEn": "## Built-in security oversight agent\n\nGoogle DeepMind has shared an early assessment of a built-in security oversight agent, which it describes as an active defense for AI agents. The work matters because the agent inspects what other agents plan to do before those actions are carried out, rather than reviewing them afterward.\n\nAccording to the announcement, the oversight agent checks agent actions before they run. The source presents this as a pre-execution safeguard that operates inside the system, not as an external review step.\n\n## Rules paired with selective AI reasoning\n\nThe announcement says the approach combines two kinds of checks. One is rule-based code, and the other is selective AI reasoning. It also names Google tools, including Open Source Insights, as part of the mix. The wording \"selective\" indicates that AI reasoning is applied to some decisions rather than to every action, though the source does not spell out how that selection is made.\n\nThe oversight agent is described as working alongside existing safeguards, not replacing them.\n\n## Results from Gray Swan AI testing\n\nThe results come from testing by Gray Swan AI on Gemini 3.8 Flash. According to Google DeepMind, successful prompt injections dropped by nearly threefold when the oversight agent was used together with existing safeguards.\n\nThe post also reports a measure of how little the system gets in the way. Across Google's live internal workflows, nearly 99% of actions passed uninterrupted. In other words, the oversight agent let almost all legitimate activity proceed while reducing the share of prompt injection attempts that succeeded.\n\n## What the assessment covers\n\nThe announcement characterizes this as an early assessment, so the figures should be read as preliminary results reported by the developer. The summary of the work says the aim is to help teams deploy agents safely. Google DeepMind points readers to a full post and a white paper for further detail, which are the places to look for the methodology and any information beyond the headline numbers.",
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T15:33:07.557Z"
+      "generatedAt": "2026-12-27T15:33:07.557Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "実行前にエージェントの行動を検査するって、具体的にはどういうことなの？",
+          "en": "What does it mean to inspect an agent's actions before they run? What actually happens?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、組み込みの監視エージェントが行動を実行前にチェックする仕組みです。ルールベースのコードとOpen Source Insightsなどのツールに、必要なときだけAIの推論を組み合わせています。",
+          "en": "In this piece, a built-in oversight agent checks each action before it executes. It combines rule-based code and tools like Open Source Insights with AI reasoning used selectively."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、エージェントを実際に使う人たちが安心しやすくなるってこと？",
+          "en": "So it could help the people actually running agents feel safer about it?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めますね。Gemini 3.8 Flashの試験で、成功したプロンプトインジェクションは約3分の1になり、社内業務の約99%は止まらず通ったそうです。",
+          "en": "That's a fair read. In Gemini 3.8 Flash tests, successful prompt injections dropped by nearly threefold, and about 99% of internal actions went through uninterrupted."
+        },
+        {
+          "s": "a",
+          "ja": "守りを強めても、仕事の流れはほとんど邪魔されなかったんだね。",
+          "en": "So security got stronger, and the day-to-day work was barely disrupted. Nice."
+        },
+        {
+          "s": "b",
+          "ja": "ただ、これは早期の評価です。3分の1という数字も、既存の安全対策と併用した場合の結果だと記事にあります。",
+          "en": "One caution: it's an early assessment. The article says the roughly threefold drop came alongside existing safeguards, not from this agent alone."
+        }
+      ]
     },
     "93405ec10ebb97ad": {
       "bodyJa": "OpenAIは、推論を伴うすべての研究ジョブについて、承認済みの安全性ケースがなければ実行できない運用を取っていると明らかにした。新しい能力を訓練や展開に持ち込む際のリスクを管理できるという確信を、仕組みとして裏付けるための取り組みである。\n\n## 安全性ケースの必須化\n\n同社によると、Hugging Faceのインシデント以降、新しい種類の研究ワークロードに対して安全性ケースを求めるようになった。現在は、推論を伴う研究ジョブはすべて、実行前に承認済みの安全性ケースでカバーされていなければならない。承認が済んでいないジョブは走らせられないという位置づけである。\n\n## 何を支える仕組みか\n\n安全性ケースは、アラインメント、モニタリング、セキュリティという三つのセーフガードが、新しい能力の導入に伴うリスクを管理できるという確信を築くのに役立つと説明されている。想定されているのは訓練と展開の両方の場面であり、能力を新たに加えるときのリスクが主な関心事とされる。\n\n## Control Roomによる自動強制\n\nこの要件を実際に守らせているのが、Control Roomである。研究インフラ全体にわたるモデルのワークロードを追跡する中央システムで、安全性ケースの要件を自動的に強制する。個々のジョブがどの安全性ケースで覆われているかを、この仕組みの上で確認できる体制になっている。\n\n## 他の産業でも使われる手法\n\nOpenAIは、高リスクなワークロードで信頼を築く中核的な仕組みとして安全性ケースを提唱したのは自社が最初ではない、と述べている。安全性が重要な他の産業のエンジニアリング組織も、同じ手法を用いているという。",
@@ -15769,6 +15687,88 @@
       "bodyEn": "A hands-on benchmark of NemoChonk-Nano-95B, a large mixture-of-experts model, on a 96GB Mac. It matters for Mac users deciding whether a model of this size earns a place in a local setup, and the author's answer is a qualified yes: speed is good at first but does not last.\n\n## MacBook Pro M2 Max setup\n\nThe tests ran on a MacBook Pro with an Apple M2 Max, 96GB of unified memory and macOS 27.2, using oMLX 0.8.7. The model was mlx-community/NemoChonk-Nano-95B-A7B-Preview-oQ4e-mtp, a Mistral-family MoE with 95.2B total parameters and 6.7B active. The tested revision is 764746fac552478b10594a3bd6989e3b6e26b608.\n\nThe author links two earlier write-ups. One covers moving Qwen4 on the M2 Max from Ollama to oMLX with DFlash2, which gave roughly 1.5 times the speed. The other covers giving up on DeepSeek V4.1 and settling on a three-role split of Qwen4, Qwen3.8 and Inkling.\n\n## Thermal throttling under load\n\nFrom a cold start, a single decode ran at 40.5 tok/s, and prefill on a 4.5k-token prompt reached about 538 tok/s. Continuous runs changed the picture. After roughly one minute the machine entered thermal throttling, first at thermal level 1 and then level 2 if the run continued. Sustained speed fell to between 22 and 36 tok/s.\n\n## 7-Task Grading results\n\nThe author also ran seven tasks meant to resemble everyday use, with code tasks scored by actually executing the output. NemoChonk-Nano-95B was compared with the current Qwen4-35B-A3B and Qwen3.8-Flash-Next. Accuracy did not differ, and Qwen4 finished in less time.\n\nOn that basis the author decided not to adopt the model for overnight batch work. It was instead assigned a standby slot for complex code generation and very long contexts.\n\n## License conditions\n\nThe base model, mistralai/NemoChonk-Nano-95B-A7B-Preview, is under the Mistral 5 Ecosystem Open-Weight license. Personal use is permitted. According to the author, conditions apply to businesses that offer the model as a service and to companies with annual revenue above 1 billion dollars.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T21:33:11.919Z"
+    },
+    "7821d5638646402d": {
+      "bodyJa": "## ログイン済みChromeを操作\n\nWSL2 上で動く AI エージェントから、Windows 側の Chrome を操作する場合、agent-browser と Chrome DevTools MCP のどちらを選ぶべきか。筆者は両者を最新版にそろえ、同じページに同じ操作をさせて比べた。結論として、違いは「操作」と「調査」という用途で分かれたと説明されている。\n\n対象はエージェントが自前で起動するブラウザではない。ログイン済みで、普段使っているタブが開いたままの Chrome である。筆者は以前に agent-browser でつなぐ手順を記事にしており、その後、Google の Chrome DevTools チームが出す Chrome DevTools MCP（chrome-devtools-mcp）でも同じ Chrome を操作できるようにしたという。\n\n## 接続は橋渡しが必要\n\n比較は Windows 11 + WSL2（Ubuntu 22.04、NAT モード）で行われた。WSL2（NAT）から Windows の Chrome へは、どちらのツールでもそのままではつながらず、橋渡しが要る。この点では差がつかないとされる。\n\nChrome 側の準備も共通で、chrome://inspect/#remote-debugging を開いてリモートデバッグを有効にする。\n\n## 比較に使ったページ\n\n検証用に、入力フォーム、30 行の表、わざと失敗する API、バナーで隠れたボタンを置いたページが用意された。同じページに同じ操作をさせることで、両者の違いを見る狙いである。\n\nなお、比較の軸は「skill と MCP の違い」ではない。現在は agent-browser にも MCP サーバーがあるためだ。手順には接続の確認に加え、普段使いの Chrome につなぐときの安全面を比べる段階も含まれている。\n\n## 選び方の目安\n\n筆者の指針は次のとおり。導入するものを1つだけに絞るなら agent-browser、Web アプリの開発が中心なら Chrome DevTools MCP である。日常的なブラウザ操作と、開発での調査という使い方の違いが、そのまま選択の基準になる。\n\n接続面では差が出ないため、選ぶ際は「何をさせたいか」を基準にするのがよさそうだ。",
+      "bodyEn": "## Logged-In Windows Chrome\n\nThe article asks which tool suits an AI agent that drives Chrome on Windows: agent-browser or Chrome DevTools MCP. The author runs the agent on WSL2 and wants it to control the Chrome they already use, one that is logged in and still has its usual tabs open, rather than a browser the agent launches itself. The choice matters because, according to the author, the two tools end up suited to different kinds of work.\n\nThe author had earlier written up how to connect with agent-browser. They then set up Chrome DevTools MCP (chrome-devtools-mcp), published by Google's Chrome DevTools team, to operate the same Chrome.\n\n## Same Page, Same Operations\n\nTo compare them, the author ran the latest version of each against the same page with the same operations. The environment was Windows 11 with WSL2 (Ubuntu 22.04, NAT mode). The test page contained an input form, a 30-row table, an API built to fail, and a button hidden behind a banner.\n\nThe author stresses that this is not a \"skill versus MCP\" comparison, because agent-browser now has an MCP server of its own.\n\n## Connection: Neither Works Directly\n\nConnecting from WSL2 to Windows Chrome is the first step, and neither tool works straight away. The Chrome-side preparation is shared: open chrome://inspect/#remote-debugging and enable remote debugging. Because WSL2 is in NAT mode, both tools also need a bridge to reach the Windows browser. The author says connection therefore does not separate them.\n\n## Operation and Investigation\n\nThe difference appears in what each tool is used for. The title frames the split as operation versus investigation. The author's guidance is brief. If you install only one, choose agent-browser. If your work centers on web application development, choose Chrome DevTools MCP.\n\nThe comparison also includes a step on safety when connecting to the Chrome you use every day. That matters because this browser is logged in and holds open tabs. The source material available here does not give the findings of that step.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "30行の表や、わざと失敗するAPIまで用意して比べたんだね。それで「操作」と「調査」で分かれたのって、大きいことなの？",
+          "en": "They even set up a 30-row table and an API that fails on purpose. Is it a big deal that the two split into \"operation\" and \"investigation\"?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、接続の段階では差がつかず、操作と調査で向き不向きが出たと整理しています。どちらが上かではなく、用途で選ぶ話なんですね。",
+          "en": "The article says connection doesn't separate them, but operation and investigation do. So it's less about which is better and more about which fits your use."
+        },
+        {
+          "s": "a",
+          "ja": "NATの橋渡しって、なんのこと？ WSL2から直接つながらないの？",
+          "en": "What's the NAT bridge thing? Can't WSL2 just connect directly?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、WSL2はNATモードで、そのままではWindows側のChromeにつながらないそうです。NATは、家の中と外の間に一枚壁がある感じで、その壁を越える道がいるんですね。",
+          "en": "The article says WSL2 in NAT mode can't reach Windows Chrome as-is. NAT is like a wall between inside and outside, so you need a path across it."
+        },
+        {
+          "s": "a",
+          "ja": "ログイン済みのChromeをそのまま動かせるなら、自分のタブで試したいな。でも、ちょっと怖くもあるかも。",
+          "en": "If it can drive my logged-in Chrome, I'd want to try my own tabs. Though it's a little scary too."
+        },
+        {
+          "s": "b",
+          "ja": "その感覚は大事です。この記事も、普段のChromeにつなぐときの安全面を比べる手順を設けています。使う前にそこを確認したいですね。",
+          "en": "That instinct matters. The article has a step comparing safety when connecting to your everyday Chrome, so that's worth checking before you try it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T00:38:12.821Z"
+    },
+    "6223d26dc7b8e723": {
+      "bodyJa": "OpenAIは、Mazdaとの協業で得た知見を公開した。物理的なエンジニアリングにAIを使う動きを後押しするモデル能力の進歩を実際の課題に当てはめた事例で、題材は衝突時にエネルギーを吸収する部品の設計である。\n\n## Mazdaとの協業\n\nOpenAIは先ごろ、物理的なエンジニアリングでのAI活用を加速させるモデル能力の進歩を共有した。現在はパートナーと組み、その能力を現実の問題に適用している。今回の報告は、Mazdaとの共同作業から得られた学びをまとめたものだ。\n\nOpenAIのForward Deployed Engineersは、Mazdaの空力チームと衝突安全チームに並走して作業した。目的は、両チームが抱えるエンジニアリング上の課題を理解し、既存のツールやワークフロー、設計上の制約の中でAIがどう機能しうるかを探ることだったと説明されている。\n\n## クラッシュカンの設計\n\n衝突安全チームとは、クラッシュカンの設計に取り組んだ。クラッシュカンはバンパーの背後に位置する部品で、衝突の際に潰れることでエネルギーを吸収する。\n\n出発点は、単純な長方形のブランクである。ここからAstraに対し、できるだけ多くのエネルギーを吸収しつつ、車両の他の部分へ伝わるピーク荷重を指定された上限未満に抑える形状を見つけるよう求めた。\n\n## 二つの要求の組み合わせ\n\nこの課題には二つの要求が含まれている。一つは吸収するエネルギーを最大化すること、もう一つは伝達するピーク荷重を指定の上限より低く保つことだ。後者は上限という制約として与えられており、形状の探索はその条件のもとで進められる。\n\nまた、この取り組みはMazdaが日頃使っているツールやワークフロー、設計上の制約を前提に進められた。AIを既存の設計の枠組みの中でどう使えるかを確かめる試みであった点も、この事例の特徴といえる。",
+      "bodyEn": "## Mazda and Astra in collaboration\n\nOpenAI has published an account of its work with Mazda on applying AI to physical engineering. The source describes it as an effort to put recent advances in model capabilities to use on real-world problems, with partners. This post shares what OpenAI says it learned from the collaboration with the automaker.\n\n## Forward Deployed Engineers on site\n\nAccording to the announcement, OpenAI's Forward Deployed Engineers worked alongside Mazda's aerodynamics and crash safety teams. The aim was to understand the engineering challenges those teams face. The engineers also wanted to explore how AI could operate within Mazda's existing tools, workflows, and design constraints, rather than outside them. That framing matters because the work is presented as fitting into how the teams already design vehicles.\n\n## Designing a crash can\n\nWith the crash safety team, the project focused on a crash can. The source defines this as a component that sits behind the bumper and crumples to absorb energy during a collision. The starting point was deliberately simple: a rectangular blank.\n\nOpenAI says it asked Astra to find a shape for that blank that would absorb as much energy as possible. There was one condition attached. The peak force transmitted to the rest of the vehicle had to stay below a specified limit. In other words, the task paired an objective, maximizing energy absorption, with a hard constraint on the force passed on to the structure.\n\n## What the source covers\n\nThe material describes the setup of the collaboration and the design problem given to Astra. It does not include the resulting shape or any performance numbers in the portion available here, so no outcomes should be inferred. The aerodynamics team is named as a participant alongside the crash safety team, but the crash can is the only specific design task described.\n\nWhat the source does establish is the working approach: embedded engineers, existing tools and constraints, and a clearly bounded design question that begins with a plain rectangular blank and asks the AI to find a better form.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T14:32:25.233Z"
+    },
+    "392194fd82e15157": {
+      "bodyJa": "Hugging Faceが、コーディングエージェント向けのメモリツールがどれだけ正確に答えを見つけられるかを測るデータセット「recall-eval」を公開した。実際のコーディングエージェントのセッション記録を使って評価できる点が特徴で、誰でも自作のツールを試せる構成になっている。\n\n## 金魚のような記憶\n\n開発チームはコーディングエージェントを「金魚」にたとえている。セッションをまたぐと記憶が続かないため、セッション間で一貫した振る舞いを保つ役割をメモリツールが担う、という位置づけだ。\n\nチームは自分たちのメモリツール「funes」を改善するためにベンチマークを必要としていた。ところが、既存のLongMemEvalは適していなかったと説明されている。\n\n## チャット履歴との差\n\nLongMemEvalはチャット履歴をもとに作られたものだ。これに対し、コーディングエージェントのセッションは、大部分がツール呼び出しとその結果で占められる。会話中心のデータでは、コーディングエージェントの記録に近い条件での評価にならない、というのが独自にデータセットを作った理由である。\n\nこうして生まれたhuggingface/recall-evalは、実際のコーディングエージェントの記録から、メモリツールが答えを見つけ出せるかを測るために作られている。\n\n## 同梱物と使い方\n\nデータセットには次のものが含まれる。標準的なセッショントレース（Parquet形式）、メッセージ単位の正解データ、依存関係を持たない採点器、そして基準となるメモリツールである。\n\nトレース、正解データ、採点器、比較用のツールが一式で提供されるため、誰でも自分のソリューションを評価できるとされている。",
+      "bodyEn": "## Coding agents are goldfish\n\nHugging Face has introduced recall-eval, a dataset for testing whether an agent's memory tool can find the right answer. The source describes coding agents as goldfish, and says memory tools are what keep them consistent from one session to the next. Measuring how well those tools work matters if they are to be improved.\n\nThe work grew out of the team's effort to improve its own memory tool, called funes. To do that, the authors said they needed a benchmark.\n\n## Why LongMemEval did not fit\n\nAccording to the announcement, LongMemEval was not a good match. That benchmark is built from chat histories. A coding agent's sessions look different: they consist mostly of tool calls and tool results rather than conversational exchanges. Because of this mismatch, the team built a new dataset instead of adapting the existing one.\n\n## What recall-eval measures\n\nThe resulting dataset is published as huggingface/recall-eval. It is designed to measure how well memory tools find answers in real coding-agent transcripts. The evaluation therefore draws on actual session records rather than chat-style conversations.\n\nThe source lists several components that ship with the dataset:\n\nStandard session traces stored in Parquet format.\n\nMessage-level ground truth, which defines the correct answers at the level of individual messages.\n\nA zero-dependency scorer for grading results.\n\nA baseline memory tool for comparison.\n\n## Open for your own tools\n\nThe announcement says these pieces are packaged so that anyone can evaluate their own solution. A developer working on a memory tool for coding agents can run it against the same traces, score it with the supplied scorer, and compare the outcome with the included baseline.\n\nThe source does not report benchmark results, so this explainer cannot say how any particular tool performs. What the release provides is the evaluation setup itself: real coding-agent transcripts, message-level answers, a lightweight scorer, and a reference tool, all aimed at checking whether an agent's memory can actually locate the information it needs.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "コーディングエージェントは「金魚」って、どういうこと？",
+          "en": "Coding agents are \"goldfish\"? What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、セッションをまたぐと前のことを覚えていない、という例えだね。メモリツールがその間の一貫性を保つ役目だよ。",
+          "en": "The post means they don't carry things over between sessions. Memory tools are there to keep them consistent from one session to the next."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、LongMemEvalじゃだめだったのはなんで？",
+          "en": "So why wasn't LongMemEval good enough?"
+        },
+        {
+          "s": "b",
+          "ja": "LongMemEvalはチャット履歴が元だけど、コーディングエージェントの記録はツール呼び出しとその結果が中心だから、合わなかったと書かれているよ。",
+          "en": "LongMemEval is built from chat histories, but coding-agent sessions are mostly tool calls and results. The post says that mismatch is why it didn't fit."
+        },
+        {
+          "s": "a",
+          "ja": "自分で作ったツールも、このデータセットで試せるってこと？",
+          "en": "So I could test my own memory tool with this dataset?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。Parquet形式のトレースや、メッセージ単位の正解、依存なしの採点器、基準になるメモリツールも付いていて、誰でも評価できるそうだよ。",
+          "en": "Yes. It comes with Parquet traces, message-level ground truth, a zero-dependency scorer and a baseline tool, so anyone can evaluate their own."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-27T14:32:52.501Z"
     }
   }
 }

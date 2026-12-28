@@ -313,10 +313,11 @@ describe("phone list row (EntryCard)", () => {
 
   it("leaves the card outside the phone block as it was", () => {
     const outside = portal.replace(phone, "");
-    // The text-first rules of the 720px mobile block stay in the stylesheet
-    // (the row block comes after them and overrides them for
-    // `.card.has-thumb`). From 721px: 118px thumbnail.
-    expect(outside).toMatch(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.card-thumb\s*\{\s*display:\s*none;\s*\}/);
+    // The text-first rules that the 720px mobile block had for 593-720px
+    // were removed on 2026-12-28 (the row block is the only phone layout of
+    // the card, so nothing displayed them). From 721px: 118px thumbnail.
+    expect(outside).not.toMatch(/\.card-thumb\s*\{\s*display:\s*none;\s*\}/);
+    expect(outside).not.toMatch(/\.card-thumb\s*\{[^}]*height:\s*140px/);
     expect(outside).toMatch(/\.card\.has-thumb\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 118px/);
     expect(outside).toMatch(/\.card-thumb img\s*\{[^}]*object-fit:\s*contain/);
     expect(outside).not.toMatch(/\.summary-stack\s*\{[^}]*display:\s*none/);

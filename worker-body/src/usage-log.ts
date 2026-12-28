@@ -15,8 +15,12 @@ import type { BodyJob } from "../../worker/src/body-generate.ts";
 /** Also in scripts/summary-usage.mjs. Raise the version when a field changes. */
 export const BODY_USAGE_EVENT = "body-usage.v1";
 
-/** Only "stored" means that KV holds the body this delivery generated. */
-export type BodyOutcome = "stored" | "deferred" | "retry";
+/**
+ * Only "stored" means that KV holds the body this delivery generated.
+ * "rejected": acked without a body, because the source was too thin or a
+ * validator refused every answer (BodyRejectedError in index.ts).
+ */
+export type BodyOutcome = "stored" | "rejected" | "deferred" | "retry";
 
 export type BodyCallKind =
   | "body-ja"

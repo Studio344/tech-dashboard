@@ -92,9 +92,15 @@ describe("phone article lists stay in one column", () => {
     expect(listPhone).not.toMatch(/float:/);
     // The rows are not turned into inline or flex items of a shared line.
     expect(declarations(listPhone, ".card.has-thumb")).not.toMatch(/(?:^|[;\s])display:/);
-    // The single track of the 720px mobile block is still in the stylesheet;
-    // the row block comes after it.
-    expect(portal).toMatch(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.card\.has-thumb\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
+    // The row block is the only phone layout of the list card. The single
+    // text track that the 720px mobile block had for 593-720px, and the rule
+    // that hid the picture there, were removed on 2026-12-28: since the row
+    // reaches 720px nothing displayed them, and a rule left behind would come
+    // back to life if the row block moved.
+    expect(portal).not.toMatch(/\.card\.has-thumb\s*\{\s*grid-template-columns:\s*(?:1fr|minmax\(0, 1fr\));/);
+    expect(portal).not.toMatch(/(?:^|\s)\.card-thumb\s*\{\s*display:\s*none;/);
+    // The desktop card keeps its two tracks: the text and the 118px picture.
+    expect(portal).toMatch(/\n\.card\.has-thumb\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 118px;/);
   });
 
   it("gives a row title line 11 characters at 320px and 15 at 390px, more than two columns at any phone width", () => {

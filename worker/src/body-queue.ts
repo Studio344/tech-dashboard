@@ -8,7 +8,7 @@
  * (b) does NOT yet have a real body in data/bodies.json.
  *
  * Selection mirrors the summary queue's fairness model (LL-076/LL-101):
- *   - the newest importance-3 entry of the last week first, then
+ *   - the newest importance-3 entry collected in the last week first, then
  *   - reserve part of the cap for the NEWEST eligible entries, then
  *   - fill the rest with a cap-sized round-robin window over the backlog.
  * More is looked up this way than one run may send (bodyEnqueueAllowance, five
@@ -46,9 +46,30 @@ export interface BodyPipelineSelection {
 
 export const DEFAULT_BODY_RETENTION_DAYS = 30;
 
-/** How far back, and how many per run, importance-3 articles go ahead of newer ones. */
+/**
+ * How far back, and how many per run, importance-3 articles go ahead of newer
+ * ones. The days are counted from `collectedAt` (the last run in which a
+ * source listed the article), not from the publication date.
+ */
 const IMPORTANT_FIRST_DAYS = 7;
 const IMPORTANT_FIRST_PER_RUN = 1;
+
+/**
+ * Whether an importance-3 entry is inside the window of the priority slot.
+ * By `collectedAt`: an article that sources still list a week after its
+ * publication date, or that a source lists late, was passed over when the
+ * window was counted from `publishedAt` (measured 2026-12-28 on data/index.json
+ * and the four body shards: 10 importance-3 entries without a body, 0 of them
+ * published and 9 collected in the last 7 days). An entry without a usable
+ * `collectedAt` falls back to `publishedAt`.
+ */
+function isRecentlyCollectedImportant(
+  entry: Pick<NormalizedEntry, "importance" | "publishedAt" | "collectedAt">,
+  sinceMs: number,
+): boolean {
+  if ((entry.importance ?? 1) < 3) return false;
+  return (dateMs(entry.collectedAt) || dateMs(entry.publishedAt)) >= sinceMs;
+}
 
 /** Parse an ISO timestamp to epoch ms, or 0 when missing/invalid. Exported so
  * bodies-budget.ts can rank entries by the same recency semantics used here
@@ -166,15 +187,18 @@ export function selectBodyJobBatch(
 
   const byNewest = [...eligible].sort((a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt));
 
-  // The newest importance-3 article of the last week goes first. Only five
-  // bodies at most go out per run and the misses are sent in this order, so
-  // without this an importance-3 article waits behind every newer article of
-  // any importance (measured 2026-12-26: 5 of 12 from the last 7 days had a
-  // body). One per run: an article whose generation keeps failing comes back
-  // every other run, and must not take more than this one slot with it.
+  // The newest importance-3 article collected in the last week goes first.
+  // Only five bodies at most go out per run and the misses are sent in this
+  // order, so without this an importance-3 article waits behind every newer
+  // article of any importance (measured 2026-12-26: 5 of 12 from the last 7
+  // days had a body). The order stays newest publication first, so an article
+  // published this week still goes ahead of an older one that is still listed.
+  // One per run: an article whose generation keeps failing comes back every
+  // other run, and must not take more than this one slot with it. The slot is
+  // one of the `safeCap` jobs, never an extra one.
   const importantSinceMs = (opts.nowMs ?? Date.now()) - IMPORTANT_FIRST_DAYS * 86_400_000;
   byNewest
-    .filter((entry) => (entry.importance ?? 1) >= 3 && dateMs(entry.publishedAt) >= importantSinceMs)
+    .filter((entry) => isRecentlyCollectedImportant(entry, importantSinceMs))
     .slice(0, IMPORTANT_FIRST_PER_RUN)
     .forEach(pushJob);
 

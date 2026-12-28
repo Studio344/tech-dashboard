@@ -24,7 +24,9 @@
 //      (summary-usage.mjs), and the same for every body Queue delivery, from
 //      the body consumer's `body-usage.v1` records.
 //   7. Workers Observability: the summarizer's other recent log events (errors
-//      and `[summarizer]` messages). 6 and 7 need a token that may read them.
+//      and `[summarizer]` messages). 6 and 7 need a token that may read them:
+//      one of the permissions in TELEMETRY_QUERY_PERMISSIONS below. Without it
+//      these sections fail with HTTP 403 and name the permissions.
 //
 // Only GET requests and read-only queries (GraphQL, telemetry query) are sent.
 // Nothing is written, purged, retried or redeployed. Each section reports its
@@ -84,6 +86,24 @@ export class DiagnosisError extends Error {
     this.category = category;
   }
 }
+
+const TELEMETRY_QUERY_PATH = "/workers/observability/telemetry/query";
+/**
+ * The API token permissions that Cloudflare's API reference lists for the
+ * telemetry query ("Token permissions, any one of 5"), read 2026-12-28 from
+ * developers.cloudflare.com/api/resources/workers/subresources/observability/subresources/telemetry/methods/query/
+ * The read-only ones come first: this script only reads.
+ */
+export const TELEMETRY_QUERY_PERMISSIONS = [
+  "Workers Observability Read",
+  "Observability Read",
+  "Workers Metadata Read-Only",
+  "Workers Observability Write",
+  "Observability Write",
+];
+const TELEMETRY_PERMISSION_HINT =
+  `HINT: POST /accounts/{account_id}${TELEMETRY_QUERY_PATH} needs an API token with one of these account permissions: ${TELEMETRY_QUERY_PERMISSIONS.join(", ")}. `
+  + "The sections above work without it, so the token lacks only this one. Until it is added, the same records can be read by hand in the Query Builder of the Cloudflare dashboard (Workers Observability), filter event = body-usage.v1 or summary-usage.v1.";
 
 /**
  * Remove the secrets and anything token-shaped from text before printing it,
@@ -326,17 +346,25 @@ export function buildVerdicts(facts) {
 
 /** One page of a Worker's Workers Logs events (the summarizer's by default), and how many match in all. */
 async function queryEvents(client, timeframe, { filters = [], script = SUMMARIZER_SCRIPT, ...query }) {
-  const body = await client.post(`${client.accountPath}/workers/observability/telemetry/query`, {
-    timeframe,
-    view: "events",
-    ...query,
-    parameters: {
-      filters: [
-        { key: "$workers.scriptName", operation: "eq", type: "string", value: script },
-        ...filters,
-      ],
-    },
-  });
+  let body;
+  try {
+    body = await client.post(`${client.accountPath}${TELEMETRY_QUERY_PATH}`, {
+      timeframe,
+      view: "events",
+      ...query,
+      parameters: {
+        filters: [
+          { key: "$workers.scriptName", operation: "eq", type: "string", value: script },
+          ...filters,
+        ],
+      },
+    });
+  } catch (err) {
+    // The error of the API names no permission ("10000: Authentication
+    // error"). The section says which one this endpoint needs.
+    if (err instanceof DiagnosisError && err.category === "permission") err.hint = TELEMETRY_PERMISSION_HINT;
+    throw err;
+  }
   const events = body?.result?.events?.events ?? body?.result?.events;
   return { events: Array.isArray(events) ? events : [], count: body?.result?.events?.count };
 }
@@ -381,7 +409,8 @@ async function section(report, title, fn) {
   } catch (err) {
     const category = err instanceof DiagnosisError ? err.category : "unexpected";
     const message = err instanceof Error ? err.message : String(err);
-    report.push({ title, ok: false, lines: [`ERROR (${category}): ${message}`] });
+    const hint = err instanceof DiagnosisError && typeof err.hint === "string" ? [err.hint] : [];
+    report.push({ title, ok: false, lines: [`ERROR (${category}): ${message}`, ...hint] });
   }
 }
 

@@ -47,7 +47,7 @@ function job(id: string): BodyJob {
 
 function event(
   id: string,
-  outcome: "stored" | "deferred" | "retry",
+  outcome: "stored" | "rejected" | "deferred" | "retry",
   calls: BodyCall[],
   stage2: Stage2Report,
   at = Date.parse("2026-12-25T10:00:00.000Z"),
@@ -83,7 +83,7 @@ describe("body usage record", () => {
     expect(stored.calls.map((c) => c.result)).toEqual(["stored", "stored", "stored"]);
     expect(stored.totalTokens).toBe(10_000);
     expect(stored.unstoredTokens).toBe(0);
-    for (const outcome of ["retry", "deferred"] as const) {
+    for (const outcome of ["retry", "deferred", "rejected"] as const) {
       const lost = buildBodyUsageRecord(job("a"), 2, outcome, standard(), SKIPPED);
       expect(lost.calls.map((c) => c.result)).toEqual(["unwritten", "unwritten", "unwritten"]);
       expect(lost.unstoredTokens).toBe(10_000);
@@ -141,7 +141,7 @@ describe("body usage in the report", () => {
       ["fallback (verification-rejected)", 1],
       ["no-analysis (analysis-unsupported-tokens)", 1],
     ]);
-    expect(usage.outcomes).toEqual([["stored", 4], ["deferred", 0], ["retry", 1]]);
+    expect(usage.outcomes).toEqual([["stored", 4], ["rejected", 0], ["deferred", 0], ["retry", 1]]);
     // The rejected stage-2 calls of the fallback and the whole retried delivery.
     expect(usage.notStored.tokens).toBe(29_200 + 7_500);
   });

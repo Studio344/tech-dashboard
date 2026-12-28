@@ -109,6 +109,8 @@ for (const { width, height, path } of [
 
     const cards = await measure();
     const first = cards[0]!;
+    const rhythmGap = (card: (typeof cards)[number]) =>
+      card.summaryToMeta - Math.max(2 - card.titleLines, 0) * card.lineHeight;
     for (const [index, card] of cards.entries()) {
       const label = `card ${index + 1}`;
       // Title: same large size and colour as before, lighter face, open leading.
@@ -131,10 +133,19 @@ for (const { width, height, path } of [
       expect(card.titleInside, `${label} title stays inside the card`).toBe(true);
       // One rhythm: every inset and gap equals card 1.
       for (const key of [
-        "width", "paddingTop", "paddingBottom", "topToTitle", "titleToSummary", "summaryToMeta", "metaToBottom",
+        "width", "paddingTop", "paddingBottom", "topToTitle", "titleToSummary", "metaToBottom",
       ] as const) {
         expect(Math.abs(card[key] - first[key]), `${label} ${key} equals card 1`).toBeLessThanOrEqual(0.5);
       }
+      // The summary-to-meta gap is compared without the spare line of a
+      // one-line title: that card sits on the two-line floor and its unused
+      // 24px title line is between the summary and the source row (hybrid.css;
+      // the forced mix below pins it). Which card has a one-line title is
+      // data (CI run 52271709942: card 3, "MuseにGISを渡してみた").
+      expect(
+        Math.abs(rhythmGap(card) - rhythmGap(first)),
+        `${label} summaryToMeta equals card 1 (less the spare line of a one-line title)`,
+      ).toBeLessThanOrEqual(0.5);
       // Height follows the title lines and nothing else: 129px for two
       // lines, one 24px line more for three.
       const expected = 129 + (Math.max(card.titleLines, 2) - 2) * 24;
@@ -175,8 +186,12 @@ for (const { width, height, path } of [
       .toBeLessThanOrEqual(1);
     expect(Math.abs(forced[1]!.height - 129), "two-line card height").toBeLessThanOrEqual(1);
     expect(Math.abs(forced[2]!.height - 153), "three-line (clamped) card height").toBeLessThanOrEqual(1);
-    // The one-line card is left out: it sits on the two-line floor, so its
-    // spare 24px line is between the summary and the source row.
+    // The one-line card sits on the two-line floor, so its spare 24px line
+    // is between the summary and the source row, and nowhere else.
+    expect(
+      Math.abs(forced[0]!.summaryToMeta - forced[1]!.summaryToMeta - 24),
+      "one-line card keeps the two-line card's summary-to-meta gap plus its spare title line",
+    ).toBeLessThanOrEqual(0.5);
     expect(
       Math.abs(forced[2]!.summaryToMeta - forced[1]!.summaryToMeta),
       "three-line card with the chip keeps the two-line card's summary-to-meta gap",

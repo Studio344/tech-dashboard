@@ -511,7 +511,9 @@ for (const viewport of [
         const label = `${viewport.width}px ${name} ${card.id}`;
         expect(card.cardBorder, `${label} card border`).toBe(1);
         expect(card.cardPadding, `${label} card padding`).toBe(12);
-        expect(card.titleFont, `${label} title face`).toBe(wide ? "600 15.2px" : "600 14px");
+        // 16px at every width since 2026-12-28 (15.2px from 721px and 14px at
+        // 593-720px before): tests/e2e/a11y-type-residuals.spec.ts.
+        expect(card.titleFont, `${label} title face`).toBe("600 16px");
         expect(card.title.top, `${label} title is under the meta row`).toBeGreaterThanOrEqual(card.meta.bottom);
         if (wide) {
           expect(card.columns, `${label} text and thumbnail columns`).toBe(2);

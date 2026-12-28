@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T09:46:42.296Z",
-  "count": 425,
+  "generatedAt": "2026-12-28T12:01:06.676Z",
+  "count": 429,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -13834,44 +13834,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T06:01:32.596Z"
     },
-    "c93cc8358e6c98b4": {
-      "bodyJa": "Kagura Memory Cloudの「連携」は、ChatGPTから調査メモを探す場合、社内スクリプトでテスト結果を送る場合、Slackの更新を取り込む場合のどれも同じ言葉で呼べます。ただし接続を始める側が違うため、使う設定も変わるというのがこの解説の要点です。\n\n## 接続を始める側で分ける\n\n整理の軸は「誰が接続を始めるのか」です。CIのようにこちらから書き込みに行く連携と、外部システムのイベントを継続的に受け取る連携とでは、必要な設定が異なります。目的に合わないものを選ぶと遠回りになるため、先に自分のケースがどちら側から始まるのかを見極めるのが出発点になります。\n\n## CIの終了処理から保存\n\n最初の例として挙げられているのは、CIの終了処理から「どのテストが失敗し、次に何を確認するか」を一件保存する使い方です。手順は、Kaguraを呼べるAPIキーをCI側に設定し、SDKの KaguraClient.remember を使うというものです。\n\n保存したメモを読む側は、いつものAIクライアントから同じコンテキストで調査メモを探せると説明されています。書き込みはCI、検索は普段使いのクライアントという役割分担です。\n\n## リソースとコネクタ\n\nすでに自社システムが構造化されたイベントを出していて、それを取り込みたい場合の候補が「リソース」です。取り込み元を設定し、そのシステムから専用トークンを使ってイベントを送ります。\n\nSlackの更新を継続的に取り込みたい場合は、対応するコネクタを開き、接続方式と取り込み元を選びます。リソースは自社システム側から送る形、コネクタは対応する接続先を選んで設定する形、という違いがあります。\n\n## 小さく始めて足す\n\nCIの小さな連携であれば、メモの保存に使うクラス一つで始められるとされています。その後、画像が必要になったらストレージを、外部システムのイベントを継続して受け取りたくなったらリソースかコネクタを、というように、目的が増えた時点で足していく進め方が示されています。最初からすべてを設定する必要はありません。\n\n具体的な接続手順は、公開されているKaguraの接続ガイドに記載されています。Kagura Memory Cloudのクラウド版は、Kagura AIのサイトから始められます。",
-      "bodyEn": "## Which side starts the connection\n\nKagura Memory Cloud offers several ways to connect, and choosing between them matters because they only look alike. According to the article, searching research notes from ChatGPT, sending test results from an internal script, and pulling in Slack updates all appear to be \"integration,\" but the side that initiates the connection differs, so the setting you use changes too.\n\n## Saving CI results with the SDK\n\nThe article suggests starting small: at the end of a CI run, save a single record of which test failed and what to check next. To do this, you set an API key that can call Kagura on the CI side and use the SDK's KaguraClient.remember. On the reading side, people look up the research notes from their usual AI client, in the same context where the notes were saved.\n\n## Resources and connectors for ongoing input\n\nIf your own systems already emit structured events and you want to ingest them, the article names \"resources\" as a candidate. You configure a source to ingest from, and that system sends data using a dedicated token. For continuously importing Slack updates, you open the corresponding connector and choose the connection method and the source to ingest from.\n\n## Adding pieces as needs grow\n\nThe article describes a gradual path. A small CI integration can begin with just the one class used for saving notes. If images become necessary, you add storage. If you need to keep receiving events from external systems, you add a resource or a connector. In short, components are added when the goal expands rather than all at once.\n\nFor the connection procedures themselves, the article points readers to the published Kagura connection guide. It also says the cloud version of Kagura Memory Cloud can be started from the Kagura AI site.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "CIでテストが落ちたとき、これで普段の仕事は何が楽になるの？",
-          "en": "When a test fails in CI, what actually gets easier in my day-to-day work?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、失敗したテストと次に確認することをCIの終了処理から一件保存します。あとでAIクライアントから同じコンテキストで調査メモを探せます。",
-          "en": "The article says CI can save the failed test and the next thing to check at the end of a run. Later, you can search those notes from your usual AI client."
-        },
-        {
-          "s": "a",
-          "ja": "前は、Slackの更新やシステムのイベントも同じやり方で入れてたの？",
-          "en": "Before this, would Slack updates or system events have gone in the same way?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、接続を始める側で設定を分けています。構造化イベントならリソース、Slackなら対応するコネクタです。以前との違いは書かれていないので、分かりません。",
-          "en": "The article sorts setups by who starts the connection: resources for structured events, a connector for Slack. It doesn't describe how things worked before, so I can't say."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ大事なのは、全部同じ「連携」でも、誰が始めるかで選ぶってことだね。",
-          "en": "So the big takeaway is that these all look like integrations, but you choose by who starts the connection."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。まずはCIの小さな連携から始め、画像ならストレージ、継続的なイベントならリソースかコネクタと、必要になった時点で足す流れに注目です。",
-          "en": "Right. Start with a small CI setup, then add storage for images, or resources or connectors for ongoing events, as your needs grow. That's the part to watch."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-26T06:02:07.442Z"
-    },
     "d70284202012b0fb": {
       "bodyJa": "## 日本語で聞くと外れる\n\n英語で書かれた設計判断やバグの記録に、日本語で質問しても記録に当たらない。この記事は、cachlyのMCPサーバーがその問題にどこまで対応できるかを4問で試した検証である。筆者はcachlyの開発者で、記憶サーバーも自作している。そのため、当たらなかった質問も表に残したという。\n\nキーワード検索は単語の一致で動く。「Dockerのビルドで依存関係を毎回入れ直す」という質問と、英語の記録 Copy package manifests and install deps BEFORE copying the rest of the source には、共通する単語がほとんどない。\n\n同じ問題は筆者のチームではドイツ語で起きていた。2026年8月13日の実測では、ドイツ語の質問「docker buildが毎回インストールし直して遅い」に対して、該当する英語の記録 docker:layer-cache が50位以内に入らなかった。今回はこれを日本語で試している。\n\n## 言葉の経路\n\n@cachly-dev/mcp-server(確認時点でv0.14.81)は、記録を探すときに2つの経路を使う。1つ目は言葉の経路で、質問から単語を取り出し、記録の単語と照合する。\n\n日本語は単語の間に空白がないため、Node.js標準の Intl.Segmenter で区切る。この対応は0.14.62からである。さらに、英語の技術用語45語に対して日本語35語の対応表があり、デプロイと deploy、マイグレーションと migration が結び付く。READMEにある通り、これは用語表であって汎用の翻訳ではない。\n\n## 意味の経路\n\n2つ目は意味の経路である。質問と記録をそれぞれベクトルにして、その近さを見る。単語が1つも重ならなくても、意味が近ければ候補に入る。\n\n## 返るのは原文\n\nどちらの経路でも、返ってくるのは記録の原文である。日本語に直して説明するのは、結果を受け取ったエージェント(Claude Codeなど)の役割だ。検索側が記録を翻訳して返すわけではない。",
       "bodyEn": "## English records, Japanese questions\n\nThe article asks whether an AI coding agent can recall English-language design decisions and bug records when the question is asked in Japanese. The author is the developer of cachly and also built the memory server used in the test, so the article states that questions which missed are also left in the results table.\n\nThe problem is that keyword search works by matching words. The article's example is a Japanese question about reinstalling dependencies on every Docker build, set against an English record reading \"Copy package manifests and install deps BEFORE copying the rest of the source.\" The two share almost no words. The author says the same issue appeared on their team with German: in a measurement dated August 13, 2026, the German question \"docker build is slow because it reinstalls every time\" failed to place the matching English record, docker:layer-cache, within the top 50. This time the author tried it in Japanese.\n\n## Two routes to a record\n\nAccording to the article, the cachly MCP server (@cachly-dev/mcp-server, v0.14.81 at the time of checking) uses two paths when searching.\n\nThe first is a word route. Words are extracted from the question and matched against words in the records. Because Japanese has no spaces between words, the server splits text with Node.js's built-in Intl.Segmenter, supported since 0.14.62. A mapping table pairs 35 Japanese terms with 45 English technical terms, linking examples such as デプロイ with deploy and マイグレーション with migration. The README, the author notes, describes this as a glossary rather than general-purpose translation.\n\nThe second is a meaning route. The question and each record are converted to vectors and compared by closeness, so a record can become a candidate even when no words overlap.\n\n## What comes back\n\nThrough either route, the server returns the original text of the record, not a translation. Any explanation in Japanese is produced by the agent that receives the result, with Claude Code given as an example.\n\nThe article's title says four questions were tested, and the author states that questions which did not hit the target were kept in the results table. For teams that write records in one language and ask in another, the article's value lies in that combination of a described mechanism and openly reported misses.",
@@ -16023,6 +15985,196 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T09:01:52.635Z"
+    },
+    "ea15059b28e4353b": {
+      "bodyJa": "## 2026年選挙の振り返り\n\nOpenAIは、2026年に世界各地の民主主義国で行われた選挙に向けた取り組みを振り返る報告書を公表した。有権者の支援、悪用への対処、防御側の支援という三つの柱で得られた教訓をまとめたものだ。\n\n## 約10億人増えた週間利用者\n\n報告書は、有権者が投票所に向かった2年前から、ChatGPTの週間アクティブユーザーがおよそ10億人増えたと述べている。利用者の規模が大きく変わった時期に、選挙への備えがどう進められたかが振り返りの背景にある。\n\n## 進化するモデルと想定シナリオ\n\n同じ期間に、最先端モデルは急速に進歩した。新しいツール連携、エージェント型のワークフロー、推論やコーディングの改善によって、人々が情報を探し、何かを作り、開発する方法が変わったとされる。利用者数とモデルの能力の両方が変化したことになる。\n\nOpenAIのチームは、技術が進化し続けるなかで、2026年の選挙サイクルに向けてさまざまなシナリオを想定して準備したと説明している。\n\n## 共有責任としての選挙対策\n\n選挙への備えは、業界、政府、市民社会が分かち合う責任だというのが同社の立場だ。パートナー、業界の同業者、規制当局、一般の人々が、選挙と参加の安全を確保する取り組みに生かせるよう、得られた知見を共有していくとしている。",
+      "bodyEn": "OpenAI has published a post-election report on its work during the 2026 election cycle in democracies around the world. According to the report, it covers what the company learned from supporting voters, combating misuse, and equipping defenders. It matters because OpenAI says it is sharing those lessons with partners, peers, regulators, and the public.\n\n## Supporting Voters, Combating Misuse\n\nThe report describes three strands of work carried out during global elections in 2026: supporting voters, combating misuse, and equipping defenders. OpenAI says its teams prepared for many different scenarios as technology continued to evolve in the lead-up to the election cycle. The announcement presents the report as a summary of lessons from that preparation and execution, not as a product or feature launch.\n\n## Frontier Models Advanced Quickly\n\nThe report sets this work against a changed technology landscape. It says ChatGPT added roughly a billion weekly active users since voters went to the polls two years ago. It also says frontier models have advanced quickly, citing new tool integrations, agentic workflows, and improvements across reasoning and coding. According to OpenAI, these developments have changed how people explore, create, and build. The company frames its 2026 election preparations within that context of rapid change and much wider use.\n\n## A Shared Responsibility\n\nOpenAI states that election preparedness remains a shared responsibility across industry, government, and civil society. It says it is committed to surfacing insights that empower its partners, industry peers, regulators, and the public. The stated goal is for these groups to work together to secure elections and participation.\n\nIn short, the report is a retrospective on the company's election efforts in 2026, offered as input for a broader, collective effort rather than as a claim that any one organization can handle election integrity alone.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ChatGPTの週間利用者が2年前から約10億人も増えたって、どういうこと？選挙と関係あるの？",
+          "en": "ChatGPT gained about a billion weekly users in two years? What does that have to do with elections?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、前回の選挙から約10億人増えた状況で2026年の選挙に備えた、と書かれています。モデルも道具の連携などで急に進んだそうです。",
+          "en": "The post says that's the backdrop: roughly a billion more weekly users since the last election cycle, plus fast-moving models with new tool integrations. OpenAI prepared for 2026 in that context."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ取り組みは、有権者を助けるだけじゃなくて、悪用を防ぐことや守る側の支援もあるんだね。",
+          "en": "So it's not just helping voters. It also covers stopping misuse and supporting the people who defend elections?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。有権者の支援、悪用対策、防御側への備えの三つを振り返っています。選挙の安全は業界、政府、市民社会の共同責任だとも述べています。",
+          "en": "Right. The report looks back at voter support, misuse prevention, and equipping defenders. It also calls election preparedness a shared responsibility across industry, government, and civil society."
+        },
+        {
+          "s": "a",
+          "ja": "つまり利用者が増えたぶん、パートナーや一般の人にも学びを共有して、一緒に選挙を守りたいってことかな？",
+          "en": "So with so many more users, they want to share what they learned so partners and the public can protect elections together?"
+        },
+        {
+          "s": "b",
+          "ja": "その読み方で合っています。ただ、この記事の範囲では具体的な成果や数字までは見えないので、細かい効果は別に確かめたいですね。",
+          "en": "That's a fair reading. But in what we have here, specific results or figures aren't visible, so the detailed effects would need checking elsewhere."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T09:55:41.573Z"
+    },
+    "4a54a17f484a159e": {
+      "bodyJa": "## 二俣川駅と希望ヶ丘駅の比較\n\nMetaのMuseにGISを操作させる試みが紹介されている。AIにGISを扱わせるために作っていたHarnessをMCPとして接続し、二俣川駅と隣の希望ヶ丘駅のどちらが徒歩圏として広いかを尋ねたところ、両駅の範囲を塗り分けた地図が返ってきたという。\n\n結果は「希望ヶ丘駅のほうが広い」で、差は約0.11 km²(約9%)とされる。依頼文に徒歩の所要時間は書かれていなかったが、直前に二俣川駅だけで徒歩10分を頼んでいたため、Museが「前回と同じ徒歩10分」を補ったようだと説明されている。筆者自身は、この仕組みを試したかっただけで、どちらが広いかには興味がないと述べている。\n\n## VM内で完結する計算\n\n裏側ではAzure上のWindows VMでArcGISを動かしており、作業時間は約2分半。計算はVM内で完結しているため、到達圏解析でArcGIS Onlineのクレジットは消費しないと説明されている。Museには接続先として「daedalus-desk」という名前で登録している。\n\n到達圏解析そのものはArcGISの機能で行われている。一方、駅の座標は国土数値情報から取得したのだろうと筆者は推測している。届いた比較地図には、国土交通省の「国土数値情報(鉄道データ)」を加工して作成した旨のクレジットが付いている。\n\n## 結果の正しさをどう担保するか\n\n筆者が最もつらい点として挙げるのは、出てきた結果が本当に合っているのか判断しにくいことだ。ある程度はカバーできても、最終的には仕組みやデータの正確性を信じるしかないという。\n\nこの不安を少しでも軽くするため、Harnessでは JOB/Task ごとにワークスペースを作り、依頼、プログラム、結果、手順の記録をすべて残すようにしていた。記事では比較に先立つ「二俣川駅から徒歩10分」の作業記録が示されており、灰色の部分はマスクされている。この記録の例では、バイパスを通れないようにして計算し直すという処理も行われている。",
+      "bodyEn": "## Muse に GIS を渡す\n\nThe author connected Meta's Muse to GIS functions through MCP and asked it to compare walkable areas around two stations. It matters because it shows an AI assistant handling a spatial analysis task end to end, while also exposing how hard it is to check such results.\n\nThe author says the idea came while using Muse heavily, and that a harness for letting AI operate GIS was already being built, so exposing it as an MCP server seemed workable. The request was to compare which is larger in walking range, Futamatagawa Station or its neighbor Kibōgaoka Station, and to show a map. The name \"daedalus-desk\" visible in the screenshot is the label of the connection registered in Muse.\n\n## 希望ヶ丘駅のほうが広い\n\nAccording to the author, Muse returned an answer that Kibōgaoka Station's area is larger, along with a map that colors the two stations' ranges separately. The difference is given as about 0.11 km², or roughly 9%.\n\nThe request did not specify how many minutes of walking. The author explains that a ten-minute walk for Futamatagawa alone had been requested just before, and Muse appears to have carried over \"the same 10 minutes\" as a continuation. The author also notes that the comparison itself was not the point; the goal was to try the mechanism.\n\n## Azure VM 上で完結\n\nThe work ran on a Windows VM on Azure where ArcGIS is operated. It took about two and a half minutes. Because the calculation is completed inside the VM, the author says this setup consumes no ArcGIS Online credits for the service-area analysis.\n\nThe service-area analysis itself uses ArcGIS functionality. The author thinks the station coordinates were probably taken from the National Land Numerical Information railway data, and the map credits the Ministry of Land, Infrastructure, Transport and Tourism data as processed by the author. The author admits this is a guess.\n\n## 本当に合っているのか\n\nThe author calls the hardest part of delegating work to AI the difficulty of knowing whether the result is right. Even if some of it can be covered, one ultimately has to trust the mechanism and the accuracy of the data.\n\nTo ease this somewhat, the harness creates a workspace for each job and task, keeping the request, the program, the results, and a record of the steps. The author shows the work log from the earlier \"ten minutes from Futamatagawa Station\" request, with gray parts masked. The article also mentions recalculating with a bypass made impassable.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Museに「どっちが広い？」と聞いただけで、地図まで返ってきたの？ 徒歩何分かも書いてなかったのに、どうしたんだろう。",
+          "en": "So Muse just got asked which one's bigger and came back with a map? Even without a walking time? How'd that work?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、二俣川駅と希望ヶ丘駅の範囲を塗り分けた地図が返ってきました。直前に徒歩10分を頼んでいたので、Museが「前回と同じ10分」と補ったようです。",
+          "en": "Yep, it returned a map shading both stations' areas. Since a 10-minute walk was requested just before, Muse seems to have filled in \"same 10 minutes as before.\""
+        },
+        {
+          "s": "a",
+          "ja": "計算はVMの中でやって、ArcGIS Onlineのクレジットも使わないんだよね。これって、試したい人には気軽でうれしいのかな？",
+          "en": "The calculation runs inside the VM and uses no ArcGIS Online credits, right? Does that make it easy for people who just want to try it?"
+        },
+        {
+          "s": "b",
+          "ja": "到達圏解析ではクレジット消費がなく、作業は約2分半でした。AIにGIS解析を任せる実用性が見える、というのがこの記事の読みどころです。",
+          "en": "The isochrone analysis used no credits and took about 2.5 minutes. The article presents that as a sign that handing GIS analysis to AI can be practical."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、希望ヶ丘駅のほうが約9%広いと分かった。でも、その答えが本当に正しいかは別の話なんだね。",
+          "en": "So Kibogaoka came out about 9% larger. But whether that answer is actually right is a separate question, huh?"
+        },
+        {
+          "s": "b",
+          "ja": "そこが大事です。筆者も正しさは正直わからないと書いていて、だから依頼・プログラム・結果・手順の記録を残す工夫をしているそうです。",
+          "en": "Exactly. The author admits they can't be sure it's correct, which is why they keep records of the request, program, results, and steps."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T11:01:24.155Z"
+    },
+    "5e0e05744dc94081": {
+      "bodyJa": "長い入力を扱うLLMでは、KVキャッシュの容量を減らしてもデコードが速くなるとは限りません。圧縮したK/Vを毎層で復元する処理が、新たなボトルネックになるためです。2026年12月24日公開の論文「The 2KB Token」は、K/Vを展開せずにAttentionを計算するKVBitsを提案しています。\n\n## 147.5 KBという負荷\n\n題材は、36層、KV head数8、head dimension 128のGQAモデルであるQwen3-4Bです。bf16で1トークンのK/Vを全層分保存すると、論文では約147.5 KBと表記されています。32,000トークンならKVだけで約4.72 GBになり、同時リクエスト数を増やすほど負担は大きくなります。KIVIのような量子化手法もこの容量問題を扱いますが、KVBitsは各層のK/Vを個別に小さくするのではなく、複数層で1トークンあたり4,096個のint4値(2,048 bytes)を共有する点に着目しています。\n\n## 展開しない計算順序\n\n圧縮コードを列ベクトル z_t、各層の線形復元行列を D_K、D_V とすると、復元後のKeyとValueは \\hat{k}_t=D_Kz_t、\\hat{v}_t=D_Vz_t と書けます。Attentionの内積とValueの加重和は計算順序を入れ替えられます。Queryを先に圧縮空間へ写し、softmax重み p_t でコードを集約してから、出力だけをValue空間に戻す方式です。これにより、全トークンのK/Vをbf16へ展開する必要がなくなります。実装では正規化の逆変換やスケールも行列に組み込み、Tritonカーネルで処理するとされています。\n\nなお、この等式が成り立つのは線形復元されたK/Vに対してです。量子化前の元のK/Vと同一の値が得られることまでは保証されません。\n\n## 読む次元を絞る\n\n全層が4,096次元を毎回読む設計では、共有しても読み出し量が大きくなります。そこで論文では、256次元を全層共通とし、残りから層ごとに異なる1,280次元を循環的に選びます。各層が読むのは1,536次元で、隣接する層は一部の座標も共有します。\n\nメモリ容量とデコード時の処理の両方に目配りした設計であり、長文推論でメモリ負荷とデコード遅延をともに抑えたいローカルLLM利用者にとって参考になる内容です。",
+      "bodyEn": "## Compressing the KV cache\n\nLong-context LLM inference runs into a memory problem, and shrinking the KV cache does not automatically make decoding faster. According to the article, restoring the compressed K/V at every layer becomes a new bottleneck. A paper titled \"The 2KB Token,\" published on December 24, 2026, proposes KVBits to address this by computing attention without expanding K/V.\n\nThe article uses Qwen3-4B as its example: a GQA model with 36 layers, 8 KV heads, and a head dimension of 128. In bf16, storing K/V for all layers costs about 147.5 KB per token, as the paper states. At 32,000 tokens, the KV alone comes to roughly 4.72 GB, and the burden grows as concurrent requests increase.\n\n## Sharing 4,096 int4 values\n\nQuantization methods such as KIVI also tackle this capacity issue. KVBits takes a different angle. Rather than shrinking each layer's K/V separately, it has multiple layers share 4,096 int4 values per token, which is 2,048 bytes.\n\nThe article denotes the compressed code as a column vector z_t. Each layer has linear restoration matrices D_K and D_V, so the restored Key and Value are \\hat{k}_t = D_K z_t and \\hat{v}_t = D_V z_t.\n\n## Attention without expansion\n\nThe attention dot product and the weighted sum of Values can be reordered. The Query is first mapped into the compressed space, the codes are aggregated using the softmax weights p_t, and only the output is returned to Value space. This removes the need to expand every token's K/V into bf16. In the implementation, the inverse of normalization and the scales are folded into the matrices, and processing runs in a Triton kernel.\n\nThe article adds a caveat: this equality holds for linearly restored K/V. It does not guarantee values identical to the original K/V before quantization.\n\n## Limiting what each layer reads\n\nIf every layer read all 4,096 dimensions each time, the read volume would remain large even with sharing. In the paper, 256 dimensions are common to all layers. From the rest, each layer cyclically selects a different set of 1,280 dimensions. Each layer therefore reads 1,536 dimensions, and adjacent layers also share some coordinates.\n\nThe article presents this as useful for local LLM users who want to reduce both memory load and decoding latency in long-context inference.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Qwen3-4Bだと1トークン約147.5KBが、KVBitsだと2,048 bytesなんだね。これって大きいこと？",
+          "en": "So Qwen3-4B needs about 147.5 KB per token, but KVBits uses 2,048 bytes? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "32,000トークンだとKVだけで約4.72 GBと書かれていて、負担は確かに大きいよ。しかも毎層で復元すると、そこが新しいボトルネックになるんだ。",
+          "en": "The article says 32,000 tokens means about 4.72 GB for KV alone, so yes. Restoring K/V at every layer can also become a new bottleneck."
+        },
+        {
+          "s": "a",
+          "ja": "「展開せずに計算する」って、どういうことなの？",
+          "en": "What does \"computing without expanding\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "Queryを先に圧縮空間へ写して、圧縮コードのまま重みをかけて集めるんだ。最後に出力だけValue空間へ戻すイメージだよ。",
+          "en": "The query is mapped into the compressed space first, and the codes are weighted and gathered there. Only the output goes back to value space at the end."
+        },
+        {
+          "s": "a",
+          "ja": "長い文書をローカルで読ませる時に使えたら嬉しいかも。元のK/Vと全く同じ値になるの？",
+          "en": "That could help when I feed long documents to a local model. Do the values come out exactly the same as the original K/V?"
+        },
+        {
+          "s": "b",
+          "ja": "長文のローカルLLM利用者に有益とされているよ。ただ等式は線形復元されたK/Vの話で、元のK/Vと同一とは保証されないんだ。",
+          "en": "The article says it helps long-context local LLM users. But the equality holds for linearly reconstructed K/V, not guaranteed identical to the original."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T11:04:43.301Z"
+    },
+    "cf9e3b5ec35d73eb": {
+      "bodyJa": "## Nereo対Claudeの検証\n\nAI動画スタジオ「Nereo」で作った動画と、通常のClaudeで組んだ動画をX広告で配信し、成果に差が出るかを確かめた検証レポートです。結論は、クリック数や視聴完了数などのパフォーマンスに大きな差はなかった、というものです。\n\n前回の記事では、Nereoで自社サービス「TrustScope」のX広告用動画を作った記録が書かれていました。今回はその続編にあたります。\n\n## 同条件で同時配信\n\nウェブサイトトラフィック目的のX広告で、2つの広告グループを同じ期間に同時配信しました。予算はほぼ同額で、実費はそれぞれ約3,500円です。合計は費用が7,078.12円、インプレッションが54,949、リンククリックが177でした。\n\n## 数字の内訳\n\n項目ごとに見ると、わずかに勝っている側はありますが、いずれも誤差に近い差とされています。\n\nNereo版がやや良かったのは、インプレッション数、CPM、動画視聴単価、動画完了数です。CPMは117.79円対141.76円、動画視聴単価は8.38円対9.81円、動画完了数は503対454でした。\n\nClaude版がやや良かったのはクリック率で、0.3404%対0.3066%でした。リンククリック数は91対86とほぼ互角で、クリック単価はどちらも40円前後でした。\n\n## 小規模ゆえの留保\n\n今回は各約3,500円、リンククリック数は90前後という小規模な検証でした。そのため、統計的な差が出る前に配信が終わった可能性があると説明されています。より大きな予算で長期的に配信すれば、別の傾向が見えるかもしれないとのことです。\n\n筆者の率直な感想は、自然な仕上がりだと感じて期待していたNereo版が、Claude版と変わらない結果で期待外れだった、というものです。",
+      "bodyEn": "A follow-up report compares X ad videos made with the AI video studio Nereo against videos assembled with ordinary Claude. The author asks whether the choice of tool changes ad results when everything else is held roughly equal. The answer matters for anyone picking a video production tool.\n\n## Nereo versus Claude\n\nAccording to the author, the earlier article documented using Nereo to create an X ad video for the company's own service, TrustScope. This time, two ad groups ran at the same time on X Ads with a website traffic objective. Each group spent about 3,500 yen. Combined, the totals were ¥7,078.12 in cost, 54,949 impressions and 177 link clicks.\n\nThe author's conclusion is that click counts and video completions showed no large difference.\n\n## Nearly even results\n\nEach side led on a few metrics, though the author calls all of them close to margin-of-error territory. The Nereo version did slightly better on several measures:\n\nImpressions were higher. CPM was ¥117.79 versus ¥141.76. Cost per video view was ¥8.38 versus ¥9.81. Video completions were 503 versus 454.\n\nThe Claude version had a slightly higher click-through rate, 0.3404% versus 0.3066%. Link clicks came out at 91 versus 86, which the author describes as nearly even. Cost per click was around 40 yen for both.\n\n## Small sample caveat\n\nThe author stresses that this was a small test, with about 3,500 yen per side and roughly 90 link clicks each. The ads may have finished running before any statistically meaningful gap could appear. A larger budget run over a longer period might show a different trend.\n\nThe author's frank takeaway is disappointment. They had found the Nereo video to look natural and expected more from it, but it performed about the same as the Claude version.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "NereoとClaudeの動画をX広告で比べて、どっちが勝ったの？",
+          "en": "So when they ran the Nereo and Claude videos as X ads, which one won?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では大きな差は出ていません。リンククリックは91対86、CTRは0.3404%対0.3066%で、ほぼ互角でした。",
+          "en": "No big gap, according to this post. Link clicks were 91 vs 86, and CTR was 0.3404% vs 0.3066%, so it was nearly even."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ動画ツールを選ぶ人には、どっちでも成果は近いかもっていうヒントになるのかな？",
+          "en": "So for someone choosing a video tool, is the hint that results might be close either way?"
+        },
+        {
+          "s": "b",
+          "ja": "動画制作ツール選びの参考になる検証です。Nereo版はCPMや動画完了数がわずかに有利、Claude版はCTRがわずかに高いと書かれています。",
+          "en": "Yes, it's a useful reference for tool choice. Nereo was slightly ahead on CPM and video completions, while Claude had a slightly higher CTR."
+        },
+        {
+          "s": "a",
+          "ja": "少しずつ勝ってる項目はあるけど、誤差くらいで、決め手はなかったんだね。",
+          "en": "So each one wins a little here and there, but it's within noise, and nothing really decides it?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、各約3,500円でクリックも90前後と小規模です。予算を増やして続けたら、違う傾向が見えるかもと記事でも触れています。",
+          "en": "Right. But it was small: about 3,500 yen each and roughly 90 clicks. The post says a bigger, longer test might show a different trend."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T11:03:07.705Z"
+    },
+    "d84b8b16400df4f7": {
+      "bodyJa": "運転しながら声だけで面接の想定問答を8問作った体験記です。Claudeのスマホアプリの音声会話と、筆者が自作・運用するCareerCentral AIのMCPサーバーを組み合わせ、手が使えない時間にキャリアの棚卸しを進めたと紹介されています。\n\n## 運転中に8問を保存\n\n流れは、話した内容をClaudeが文章に整え、そのままCareerCentral AIの想定問答に保存するというものです。保存時刻で見ると、1問目から8問目まで約30分でした。\n\n用意した答えを読み上げたわけではありません。何も準備していない状態から話し始め、Claudeに何度も聞き返されながら、言い直したり足したりして中身を詰めています。簡単な内容を保存するだけなら30分もかからないため、この時間は単なる保存作業ではなく、内容を固める時間だったことになります。\n\n## MCPサーバーの役割\n\nCareerCentral AIのMCPサーバーは、履歴書や職務経歴書、想定問答をAIから読み書きするためのものです。Claudeに登録してあるので、音声の会話からも同じツールを呼べます。始める前には、MCPにつながっているかをClaudeに聞いて確かめました。\n\n保存に使うのは、想定問答を作るツール1つです。質問の文、回答の文、種類を渡します。種類には「一般」と「企業固有」があり、今回は応募先を決めずに作ったため、8問とも「一般」で登録し、応募先にはひも付けていません。なお、このMCP連携は有料プランの機能です。\n\n## テーマと進め方\n\nテーマは「AI時代にエンジニアに求められる資質」です。まず面接官に聞かれそうな質問をClaudeに5つ挙げてもらい、1問ずつ回答を作っていきました。登録できるとClaudeがそう伝えてくれるので、そのまま次の質問に進みます。話し言葉を文章に整える作業は、すべてClaudeに任せたとのことです。",
+      "bodyEn": "## Eight Q&As by voice\n\nThe author describes building eight interview Q&As while driving, using voice conversation in the Claude mobile app together with an MCP server they built and operate for their service, CareerCentral AI. The appeal is that career reflection can move forward during time when hands are occupied.\n\nAccording to the write-up, the author spoke aloud, Claude turned the spoken content into written text, and the result was saved directly as interview Q&As in the author's service. Timestamps show about 30 minutes between saving the first question and saving the eighth. The author stresses they did not read out prepared answers. They began with nothing ready, were asked follow-up questions by Claude repeatedly, and restated or added details to firm up the content. The exchange was voice only.\n\n## The MCP server and saving tool\n\nCareerCentral AI provides an MCP server that lets an AI read and write résumés, work history documents, and interview Q&As. It is registered with Claude, so the same tools can be called from a voice conversation. Before starting, the author asked Claude to confirm the MCP connection was working.\n\nSaving relies on a single tool that creates a Q&A. It takes the question text, the answer text, and a type, which can be \"general\" or \"company-specific.\" Because the author created the set without choosing a target company, all eight were registered as \"general\" and not linked to any employer. The source also notes that this MCP integration is a paid-plan feature.\n\n## Theme and workflow\n\nThe chosen theme was \"qualities expected of engineers in the age of AI.\" The author first had Claude list five questions an interviewer might ask, then worked through answers one question at a time. Once a Q&A was registered, Claude said so, and the conversation moved to the next question. The author handed all conversion of spoken language into polished written text to Claude.\n\nThe author says that doing a career inventory with AI in spare moments like this proved quite effective in practice, and the article goes on to describe, in the order things happened, which parts were left to the AI and which the author checked personally.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "運転中に声だけで想定問答を8問作ったって、どうやって進めたの？",
+          "en": "He made 8 interview Q&As by voice while driving? How did that actually work?"
+        },
+        {
+          "s": "b",
+          "ja": "Claudeのスマホ音声で話した内容を文章に整えて、自作のMCPサーバー経由で想定問答に保存する流れだよ。1問目から8問目まで約30分だったって。",
+          "en": "He talked to Claude's mobile app, which tidied his words and saved them through his own MCP server. From the first to the eighth took about 30 minutes."
+        },
+        {
+          "s": "a",
+          "ja": "準備なしで話し始めたのに30分もかかったのは、なんで？",
+          "en": "He started with nothing prepared, so why did it take a full 30 minutes?"
+        },
+        {
+          "s": "b",
+          "ja": "Claudeに何度も聞き返されて、言い直したり足したりして中身を詰めたからだよ。ただ保存するだけなら、そんなにかからないって書いてあるよ。",
+          "en": "Claude kept asking follow-ups, and he reworded and added details. The article says simply saving would take far less time."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ手が使えない時間でも、キャリアの棚卸しが進められるってことだね。",
+          "en": "So even when your hands are busy, you can still make progress on reflecting on your career."
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。ただ今回は8問とも「一般」で登録して、応募先にはひも付けていないよ。MCP連携は有料プランの機能とも書かれているね。",
+          "en": "Right. But all 8 were saved as \"General,\" not tied to any employer. The article also notes the MCP integration is a paid-plan feature."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T11:03:06.694Z"
     }
   }
 }

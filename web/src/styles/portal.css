@@ -2765,7 +2765,7 @@ html[data-panel-click-ready="true"] [data-panel-click] {
   gap: 5px;
 }
 
-/* Category line of the phone list row (<=592px block below). From 593px the
+/* Category line of the phone list row (<=720px block below). From 721px the
    category is the pill in the meta row, so the line is not displayed. */
 .card-kicker {
   display: none;
@@ -6205,11 +6205,16 @@ html, body {
  * in the feeds): the summary, the reading-priority row, the source excerpt of
  * a pending card, the "+N" tag count and the "記事詳細 / 元記事" pill, which
  * repeats the title link. A pending card keeps its state badge.
- * Badge and tag lettering is 11px; every length is on the 4px scale.
- * 592px is the viewport where Home's card column (viewport - 32px) reaches
- * 560px, so both rows change at the same width. From 593px this block does
- * not apply and the card is as before. */
-@media (max-width: 592px) {
+ * Badge and tag lettering is 12px; every length is on the 4px scale.
+ * Up to 720px since 2026-12-28 (592px before), the width where the Home row
+ * (hybrid.css) and the phone tab bar change, so both rows change together.
+ * At 593-720px the card was text-first without a picture; measured at 593,
+ * 656 and 720px the row cuts no title and does not scroll sideways, and a
+ * row is 168-175px on average where the card was 205-266px. From 721px this
+ * block does not apply and the card is as before. It comes after the
+ * text-first rules of the `MOBILE LAYOUT (<=720px)` block and overrides
+ * them for `.card.has-thumb`. */
+@media (max-width: 720px) {
   .card.has-thumb,
   .card.has-thumb:hover,
   .card.has-thumb.important,
@@ -6575,7 +6580,8 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
    a touch laptop) gets a 44px target (Apple HIG 44pt, WCAG 2.5.5), 8px apart;
    the 28px right-rail row and the 34px chip stay for a mouse, where Fluent 2
    and Material 3 allow a denser control and WCAG 2.5.8 asks 24px. At 768px
-   and under the folded two-column panel keeps its own 30px rows (below). */
+   and under the folded two-column panel has 44px rows for every pointer
+   (below). */
 @media (min-width: 769px) and (pointer: coarse) {
   .cat-filter-chip,
   main.home-main > aside.home-right .cat-filter-chip {
@@ -6785,17 +6791,21 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   .cat-filter-chips {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 6px;
+    gap: 8px 6px;
   }
 
-  /* The chip stays 30px tall: the opened panel may take 300px of a 390px
-     phone (tests/e2e/smoke.spec.ts, "filter panel stays well under half the
-     viewport"), its 7 rows of 30px with 4px between already take 298.7px, and
-     7 rows of 44px are 308px before any gap. What the chip does get is the
-     whole 34px row pitch as its touch target: ::after reaches half-way into
-     the 4px gap above and below (3px from the padding box, 1px of it the
-     border), so no tap lands between two rows. It does not reach sideways:
-     past the right column it would make the grid scroll. */
+  /* 44px rows, 8px apart (30px rows, 4px apart until 2026-12-28): the touch
+     target of Apple HIG (44pt) and WCAG 2.5.5, Fluent 2's 44px on touch and
+     Ant Design's largest control, 8px between targets as Material 3 and
+     Carbon space them. Material 3's own 48dp is met by the row pitch, not by
+     the chip: ::after reaches half-way into the 8px gap above and below (5px
+     from the padding box, 1px of it the border), so a row answers over 52px
+     and no tap lands between two rows. It does not reach sideways: past the
+     right column it would make the grid scroll.
+     The opened panel is 7 rows = 420.7px on a 390px phone (298.7px before);
+     tests/e2e/smoke.spec.ts allows 425px. The panel is folded until the
+     reader opens it (720px block below), so the list under it starts where
+     it did. */
   .cat-filter-chip {
     position: relative;
     display: grid;
@@ -6803,7 +6813,7 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
     align-items: center;
     column-gap: 6px;
     width: 100%;
-    min-height: 30px;
+    min-height: 44px;
     padding: 5px 7px;
     border-radius: 5px;
     font-size: 12px;
@@ -6813,7 +6823,7 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   .cat-filter-chip::after {
     content: "";
     position: absolute;
-    inset: -3px 0;
+    inset: -5px 0;
   }
 
   /* A name that does not fit its column wraps to a second 16px line instead

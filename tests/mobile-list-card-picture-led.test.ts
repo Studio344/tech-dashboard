@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 // card of 2026-12-26).
 //
 // 2026-12-27, site-owner decision after the comparison shots: "F, the
-// horizontal list". Contract of the one-column phone EntryCard (`@media
-// (max-width: 592px)` in portal.css, the viewport where Home's card column
-// reaches its 560px container threshold):
+// horizontal list". Contract of the one-column phone EntryCard (the `@media
+// (max-width: 720px)` block of portal.css that opens with `.card.has-thumb`;
+// 592px until 2026-12-28. The Home row changes at the same width):
 //   - one article = one row without a box, a 1px line under each row
 //   - row 1: the full title (16px / 24px) at the left, a 96x72 picture (4:3,
 //     12px radius) at the right; without a picture, or when it failed, a
@@ -31,9 +31,11 @@ const portal = withoutComments(read("web/src/styles/portal.css"));
 const hybrid = withoutComments(read("web/src/styles/hybrid.css"));
 const card = read("web/src/components/EntryCard.astro");
 
-const PHONE_QUERY = "@media (max-width: 592px)";
+// The query with the block's first rule: portal.css has other
+// `@media (max-width: 720px)` blocks, and this one is the row's.
+const PHONE_QUERY = "@media (max-width: 720px) {\n  .card.has-thumb,\n  .card.has-thumb:hover,";
 
-/** Body of every top-level `@media (max-width: 592px)` block in portal.css. */
+/** Body of every top-level block of portal.css that starts with PHONE_QUERY. */
 function phoneBlocks(): string[] {
   const blocks: string[] = [];
   let from = 0;
@@ -101,10 +103,11 @@ describe("phone list row (EntryCard)", () => {
 
   it("has one phone block, and it changes at the width where the Home row does", () => {
     expect(blocks).toHaveLength(1);
-    // Home: `@container hd-days (max-width: 560px)`; the card column is the
-    // viewport minus the 16px page padding on each side.
-    expect(hybrid).toContain("@container hd-days (max-width: 560px)");
-    expect(560 + 16 * 2).toBe(592);
+    // Home: the 720px block of hybrid.css that sets the one-column grid.
+    expect(hybrid).toContain("@media (max-width: 720px) {\n  .hd-grid { --hd-cols: 1; }");
+    // No row block is left at the 592px / 560px-column breakpoint of 2026-12-27.
+    expect(portal).not.toContain("@media (max-width: 592px)");
+    expect(hybrid).not.toContain("@container hd-days (max-width: 560px)");
   });
 
   const phone = blocks[0]!;
@@ -310,7 +313,9 @@ describe("phone list row (EntryCard)", () => {
 
   it("leaves the card outside the phone block as it was", () => {
     const outside = portal.replace(phone, "");
-    // 593-720px: text-first, no picture. From 721px: 118px thumbnail.
+    // The text-first rules of the 720px mobile block stay in the stylesheet
+    // (the row block comes after them and overrides them for
+    // `.card.has-thumb`). From 721px: 118px thumbnail.
     expect(outside).toMatch(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.card-thumb\s*\{\s*display:\s*none;\s*\}/);
     expect(outside).toMatch(/\.card\.has-thumb\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 118px/);
     expect(outside).toMatch(/\.card-thumb img\s*\{[^}]*object-fit:\s*contain/);

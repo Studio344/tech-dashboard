@@ -12,8 +12,9 @@ import { describe, expect, it } from "vitest";
 //   - the list card title is 16px / 24px at every width (15.2px on desktop
 //     and 14px at 593-720px before).
 //   - the card tags are 44px touch targets; the category filter is 44px for a
-//     touch pointer above 768px and keeps 30px rows (34px targets) in the
-//     folded phone panel, which may take 300px (tests/e2e/smoke.spec.ts).
+//     touch pointer above 768px and, in the folded phone panel, 44px rows 8px
+//     apart for every pointer (the opened panel may take 425px,
+//     tests/e2e/smoke.spec.ts).
 // This file checks the stylesheets; the rendered result is checked in
 // tests/e2e/a11y-type-residuals.spec.ts.
 
@@ -79,15 +80,9 @@ describe("lettering floor", () => {
     const small = sizes
       .filter((size) => size.px > 0 && size.px < FLOOR_PX - 0.01)
       .map((size) => `${size.file}: ${size.declaration}`);
-    // The one exception: the two lane links of the Research card on
-    // /categories/ (name 10.5px, note 8.5px, unit 8px). At 12px the card is
-    // 249px (1280px, English) and 269px (390px), over the 220px and 230px
-    // tests/e2e/smoke.spec.ts allows. Left as a decision for the owner.
-    expect(small).toEqual([
-      "pages/categories.astro: font-size: 10.5px",
-      "pages/categories.astro: font-size: 8.5px",
-      "pages/categories.astro: font-size: 8px",
-    ]);
+    // No exception since the two lane links of the Research card on
+    // /categories/ (name 10.5px, note 8.5px, unit 8px) went to 12px.
+    expect(small).toEqual([]);
   });
 });
 
@@ -107,17 +102,17 @@ describe("list card title", () => {
 describe("touch targets of the filter and the tags", () => {
   const portal = withoutComments(readFileSync(join(WEB_SRC, "styles/portal.css"), "utf8"));
 
-  it("the folded category filter keeps 30px chips whose target fills the 34px row pitch", () => {
+  it("the folded category filter has 44px chips, 8px apart, whose target fills the 52px row pitch", () => {
     const block = portal.match(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.cat-filter-chips\s*\{([^}]*)\}[\s\S]*?\.cat-filter-chip\s*\{([^}]*)\}\s*\.cat-filter-chip::after\s*\{([^}]*)\}/);
     expect(block).not.toBeNull();
-    expect(block![1]).toMatch(/gap:\s*4px 6px;/);
-    expect(block![2]).toMatch(/min-height:\s*30px;/);
+    expect(block![1]).toMatch(/gap:\s*8px 6px;/);
+    expect(block![2]).toMatch(/min-height:\s*44px;/);
     expect(block![2]).toMatch(/position:\s*relative;/);
     expect(block![2]).toMatch(/font-size:\s*12px;/);
-    // Half of the 4px row gap, counted from the padding box (1px inside the
+    // Half of the 8px row gap, counted from the padding box (1px inside the
     // border): the targets of two rows meet and do not overlap. Not sideways,
     // where it would give the grid a horizontal scroll.
-    expect(block![3]).toMatch(/inset:\s*-3px 0;/);
+    expect(block![3]).toMatch(/inset:\s*-5px 0;/);
   });
 
   it("a touch pointer above 768px gets 44px filter chips", () => {

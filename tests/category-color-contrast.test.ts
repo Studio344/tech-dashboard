@@ -55,8 +55,16 @@ describe("category colours as lettering", () => {
 });
 
 describe("category line of the phone list rows", () => {
-  const homePhone = hybrid.slice(hybrid.indexOf("@container hd-days (max-width: 560px)"));
-  const listStart = portal.indexOf("@media (max-width: 592px)");
+  // The phone row blocks (<=720px since 2026-12-28), found by their first rule:
+  // both stylesheets have other `@media (max-width: 720px)` blocks.
+  const homeStart = hybrid.indexOf("@media (max-width: 720px) {\n  .hd-grid { --hd-cols: 1; }");
+  const homePhone = hybrid.slice(homeStart);
+  const listStart = portal.indexOf("@media (max-width: 720px) {\n  .card.has-thumb,\n  .card.has-thumb:hover,");
+
+  it("finds both phone row blocks", () => {
+    expect(homeStart).toBeGreaterThan(0);
+    expect(listStart).toBeGreaterThan(0);
+  });
   const listPhone = portal.slice(listStart, portal.indexOf("@media (min-width: 761px) and (max-height: 820px)", listStart));
 
   it("Home row: the label is the category colour, led by an 8px dot of it", () => {
@@ -102,7 +110,7 @@ describe("category line of the phone list rows", () => {
   it("names the category once at every width", () => {
     // Phone: the line is shown and the pill of the meta row is not.
     expect(listPhone).toMatch(/\.card\.has-thumb \.meta > \.badge\.cat\s*\{\s*display:\s*none;/);
-    // From 593px: the pill is shown and the line is not.
+    // From 721px: the pill is shown and the line is not.
     expect(portal.slice(0, listStart)).toMatch(/\n\.card-kicker\s*\{\s*display:\s*none;/);
     expect(card).toContain('<p class="card-kicker" data-category={entry.category} data-pagefind-ignore>{catShortLabel}</p>');
     expect(card.indexOf('class="card-kicker"')).toBeLessThan(card.indexOf('<h3 class="title">'));

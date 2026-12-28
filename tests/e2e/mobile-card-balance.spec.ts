@@ -463,6 +463,11 @@ for (const { width, height, path } of [
   { width: 390, height: 844, path: "/page/2/" },
   { width: 320, height: 568, path: "/" },
   { width: 320, height: 568, path: "/en/" },
+  // 593-720px since 2026-12-28: the row runs up to 720px (592px before).
+  { width: 593, height: 900, path: "/" },
+  { width: 656, height: 900, path: "/en/" },
+  { width: 720, height: 1024, path: "/" },
+  { width: 720, height: 1024, path: "/en/" },
 ]) {
   test(`phone card is a row with the title beside a 96x72 picture at ${width}px on ${path}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -723,12 +728,14 @@ test("phone card holds a very long title and a failed picture without breaking",
   await expectNoSidewaysScroll(page);
 });
 
-// The row layout is the one-column phone card only. From the widths
-// where cards share a row, the card is unchanged: title band over the media,
-// summary under it.
+// The row layout is the one-column card only (up to 720px since 2026-12-28;
+// 720px is checked with the row above). From the widths where cards share a
+// row, the card is unchanged: title band over the media, summary under it.
+// 1181px: both rails are open and the card column is 661px, narrower than the
+// 688px column of a 720px viewport, and the cards still share a row.
 for (const viewport of [
-  { width: 720, height: 1024 },
   { width: 721, height: 1024 },
+  { width: 1181, height: 900 },
   { width: 1440, height: 900 },
 ]) {
   test(`multi-column card keeps the title band over the media and its summary at ${viewport.width}px`, async ({ page }) => {

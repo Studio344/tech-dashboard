@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T02:31:01.348Z",
+  "generatedAt": "2026-12-28T05:30:55.061Z",
   "count": 420,
   "bodies": {
     "772f8f4127e8e309": {
@@ -13264,82 +13264,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-24T08:31:44.078Z"
     },
-    "b238672b670c91bd": {
-      "bodyJa": "自宅のジョブスケジューラ quota-fleet に、クラウド側の ChatGPT を接続した事例です。受信ポートを開けずに到達性の問題を解く手段として、OpenAI の Secure MCP Tunnel が使われました。ところが、接続の前提にしていた認証の仕組みが、実際の画面では使えなかったといいます。\n\n## 届かない自宅基盤\n\nquota-fleet は、Claude Code や Codex の利用枠を計算資源として扱うジョブスケジューラです。12月20日の記事で紹介され、自宅のネットワークの内側で動いています。著者と、日常的にやり取りしている AI の Muse からは届きますが、クラウド側にいる ChatGPT からは届きません。\n\nChatGPT には、設計の相談相手にとどまらず、Issue を読み、チェーンを登録して開発そのものを回す役割も期待されていました。その前に立ちはだかったのが到達性の問題です。かといって自宅のサーバーを公開すると、ジョブの登録や取消しができる口をそのまま外へ開けることになるため、割に合わないと判断されています。\n\n## Secure MCP Tunnel の仕組み\n\nそこで使われたのが Secure MCP Tunnel です。自宅側のホストで小さな常駐プログラム tunnel-client を動かし、外向きの接続だけを張ります。受信ポートは開けません。ChatGPT が MCP サーバーを呼ぶときは、リクエストがこの外向き接続を通って内側へ届く仕組みです。\n\n## 11月28日と29日の作業\n\nこのトンネルを提案したのは ChatGPT 自身だったそうです。検討は2026年11月28日に始まり、その日の夜には公式リリースの tunnel-client v0.0.21 をチェックサム照合のうえで自宅のホストへ配置しました。内側の MCP サーバーへの疎通も確認しています。\n\n翌29日にはトンネルを作成し、常駐サービスとして動かしたうえで、ChatGPT 側にコネクタ「quota-fleet」を作りました。\n\n## 外れた前提\n\n接続前に想定されていたのは、ChatGPT 側のコネクタに認証ヘッダーを設定し、それがトンネル経由でそのまま内側へ転送される形でした。quota-fleet は名前付きトークンで権限を分けているため、この方法で使えるはずだったとされています。\n\nしかし実際のコネクタ作成画面には、認証ヘッダーを入力する欄がありませんでした。著者はこれを「前提が外れた」と表現しています。",
-      "bodyEn": "## 自宅のジョブ基盤とChatGPT\n\nThis article describes how the author connected ChatGPT to quota-fleet, a job scheduler running on a home network, so that development work could be delegated to it. It matters because the setup lets a cloud-side assistant reach a private system without exposing that system to the internet.\n\nAccording to the author, quota-fleet treats usage quotas of Claude Code and Codex as compute resources. It was the subject of an earlier post on December 20. It runs inside the home network, so the author and an AI they interact with daily, called Muse, can reach it, but ChatGPT, which sits in the cloud, cannot.\n\nThe author wanted ChatGPT to do more than act as a design consultant. The goal was for it to read Issues, register chains, and run development itself. Before that, the reachability problem had to be solved.\n\n## Secure MCP Tunnel の仕組み\n\nPublishing the home server to the internet was ruled out as not worth it, since that would open an endpoint able to register and cancel jobs. The author instead used OpenAI's Secure MCP Tunnel.\n\nAs described, a small resident program called tunnel-client runs on a host inside the home network and establishes only an outbound connection. No inbound port is opened. When ChatGPT wants to call the MCP server, the request travels through that outbound connection to the inside.\n\nThe proposal to use this approach came from ChatGPT itself, according to the author. Work began on November 28, 2026. That evening the official release tunnel-client v0.0.21 was placed on the home host after checksum verification, and connectivity to the internal MCP server was confirmed.\n\n## コネクタ「quota-fleet」の作成\n\nOn November 29, the author created the tunnel, ran it as a resident service, and created a connector named \"quota-fleet\" on the ChatGPT side.\n\nBefore connecting, the author expected to set an authentication header on the ChatGPT connector and have it forwarded through the tunnel to the inside as-is. quota-fleet separates permissions with named tokens, so this was expected to work without changes.\n\n## 前提が外れた点\n\nThe actual connector creation screen had no field for entering an authentication header. The author states that this undid the assumption they had made before connecting. The text provided ends at this point.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "受信ポートを開けないのに、クラウドのChatGPTが自宅の中まで届くの？なんで？",
-          "en": "Wait, how can cloud ChatGPT reach inside a home network without opening any inbound ports? Why does that work?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、自宅側のtunnel-clientが外向きの接続だけを張ります。ChatGPTからの呼び出しは、その接続を通って内側のMCPサーバーへ届く仕組みです。",
-          "en": "In this piece, tunnel-client at home makes only an outbound connection. When ChatGPT calls the MCP server, the request travels back through that connection to the inside."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、自宅にジョブ基盤を置いてる人が、安全にChatGPTへ仕事を頼めるようになるってこと？",
-          "en": "So someone running a job system at home could safely hand work to ChatGPT, right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ジョブの登録や取消しができる口を外へ公開せずに、Issueを読んでチェーンを登録するような開発を任せられる、というのが記事の狙いです。",
-          "en": "Right. The article's aim is to let it read Issues and register chains without exposing the entry point that can add or cancel jobs to the internet."
-        },
-        {
-          "s": "a",
-          "ja": "公開しないで済むのが大きいんだね。でも、全部すんなり動いたのかな？",
-          "en": "Not exposing it is a big deal. But did everything just work smoothly?"
-        },
-        {
-          "s": "b",
-          "ja": "いいえ、ひとつ前提が外れました。認証ヘッダーを転送する想定でしたが、コネクタ作成画面にその入力欄がなかったんです。",
-          "en": "Not quite. One assumption failed. The author expected to forward an auth header, but the connector creation screen had no field for it."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-24T08:33:04.667Z"
-    },
-    "d5b295d4ae5105c9": {
-      "bodyJa": "クリスマスの昼休みに社内でマイクラを遊ぶ企画の連載第4回です。自前ビルドして日付付きタグで固定したマイクラサーバと Kubernetes MCP サーバのイメージを、Flux を使った GitOps で Kubernetes クラスタにデプロイします。作業者は Git に push するだけで済みます。\n\n## 第4回で扱う範囲\n\n第2回では脆弱性チェック、第3回ではイメージのビルドを扱い、脆弱性をチェックしたうえで自前でビルドし、日付付きのタグで固定するところまで進みました。今回はそのイメージをクラスタへ載せる工程です。\n\n第1回で紹介した全体構成のうち、Flux による GitOps でのデプロイと、HAProxy 経由の公開の2か所を扱います。\n\n## GitOps と日付タグ\n\nGitOps は、クラスタのあるべき姿を Git に書いておき、クラスタをその内容に合わせ続ける運用のやり方です。ふつうは作業端末から kubectl apply でマニフェストを適用しますが、GitOps ではクラスタの中のツールが適用を自動で行います。\n\n第3回でイメージのタグを日付付きで固定したのは、この方式と相性がよいからだと説明されています。どのイメージが動いているかが、Git の履歴からそのまま分かるためです。\n\n## pull 型という特徴\n\nFlux は GitOps を実現するツールの1つで、CNCF の Graduated プロジェクトです。クラスタの中で動くいくつかのコントローラで構成され、今回はそのうち2つを使います。\n\nポイントは、Flux がクラスタの中から Git を取りに行く pull 型であることです。GitHub Actions などからクラスタに適用する push 型とは異なり、クラスタの認証情報を GitHub 側に置く必要がありません。\n\n## プロキシ越しの接続\n\npull 型には条件もあります。クラスタから GitHub に出られなければなりません。社内のクラスタはプロキシ経由でしか外に出られないため、この記事ではそのための設定もあわせて紹介されています。",
-      "bodyEn": "## Part 4 of the series\n\nThis is the fourth installment of a series about running Minecraft for colleagues during a Christmas lunch break. It covers deploying the Minecraft server and a Kubernetes MCP server to a cluster using GitOps with Flux, so that a git push is all the operator has to do.\n\nAccording to the article, Parts 2 and 3 covered vulnerability checks and self-built container images for both servers, pinned with date-based tags. This part takes those images and deploys them. Of the overall architecture introduced in Part 1, it handles the Flux-based GitOps deployment and the exposure through HAProxy.\n\n## Git push as the only step\n\nThe article describes GitOps as an operating style in which the desired state of the cluster is written in Git, and the cluster is continuously brought into line with that content. Normally, it notes, an operator applies manifests from a workstation with kubectl apply. With GitOps, the operator only pushes to Git, and a tool inside the cluster performs the application automatically.\n\nThe article ties this to the date-based image tags from Part 3, saying they suit GitOps well. Because the tags are fixed, the Git history shows directly which image is running.\n\n## Flux and its pull model\n\nFlux is described as one of the tools for implementing GitOps and a CNCF Graduated project. It consists of several controllers running inside the cluster, and the article says it uses two of them in this installment.\n\nThe key point the article stresses is that Flux pulls from Git from within the cluster. This differs from a push-style approach, such as applying to the cluster from GitHub Actions. With the pull model, cluster credentials do not need to be stored on the GitHub side.\n\n## Reaching GitHub through a proxy\n\nThe trade-off, according to the article, is that the cluster must be able to reach GitHub. The internal cluster can only get outside through a proxy, so the article also walks through the configuration needed to make that work.\n\nThe source summary frames the series entry as useful for people who want more reproducible operations, with the Minecraft server and Kubernetes MCP server both deployed from Git and exposed through HAProxy.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "git push するだけでクラスタに反映されるって、kubectl apply はもう使わないの？なんで？",
-          "en": "So just a git push updates the cluster? Does that mean no more kubectl apply? How come?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、適用はクラスタの中のツールが自動でやる、と説明されています。作業者は Git に push するだけなんです。",
-          "en": "Right, the article says a tool inside the cluster handles applying changes automatically. The person just pushes to Git."
-        },
-        {
-          "s": "a",
-          "ja": "日付付きタグで固定するのも関係あるの？どのイメージが動いてるか分かるのは、運用する人に助かりそう。",
-          "en": "Does the date-tagged image matter here too? Knowing which image is running sounds helpful for the people operating it."
-        },
-        {
-          "s": "b",
-          "ja": "そうなんです。GitOps と相性がよく、動いているイメージが Git の履歴でそのまま分かる、と書かれています。",
-          "en": "Yes. The article says it fits well with GitOps, and Git history shows exactly which image is running."
-        },
-        {
-          "s": "a",
-          "ja": "Flux がクラスタの中から Git を取りに行く pull 型だから、認証情報を GitHub 側に置かなくていいんだね。",
-          "en": "So Flux pulls from Git from inside the cluster, which means no cluster credentials on the GitHub side. Got it!"
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ、その代わりクラスタから GitHub に出られる必要があります。この記事ではプロキシ経由の設定も紹介しています。",
-          "en": "Yes. The tradeoff is that the cluster must be able to reach GitHub. This article also covers proxy settings for that."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-24T08:33:16.491Z"
-    },
     "df2347df03c186cd": {
       "bodyJa": "## シアトル初のAWS Quick集会\n\nシアトルで初めてのAWS Quickユーザーグループが開かれ、120人を超える参加者が集まった。エージェント型AIを業務に取り入れる具体的な方法を、AWS Quickを使って学び、手を動かして試す場になったという。\n\n## カレンダーとメールの「第二の脳」\n\n会で取り上げられた例の一つが、個人用の「第二の脳」である。これはカレンダーとメールを土台に動くもので、日々の仕事の流れに寄り添う使い方が紹介された。参加者は説明を聞くだけでなく、実際にこうしたエージェント型AIのツールを作る体験をしたとされる。\n\n## 1回のセッションで公開まで\n\nもう一つの例は、1回のセッションの中でアプリを作り、公開まで終えるというものだ。開発から公開までを短時間で通して体験できた点が、実務での使いどころを具体的に示したと説明されている。\n\nイベントの内容としては、この二つの事例を通じて、エージェント型AIが職場で役立つ場面を確かめる構成だったことが読み取れる。",
       "bodyEn": "## Inaugural Seattle AWS Quick meetup\n\nThe first Seattle AWS Quick User Group meetup brought together more than 120 attendees to learn about and build with agentic AI using AWS Quick. The recap matters because it shows concrete examples of how agentic AI can fit into everyday work.\n\n## Building a personal \"second brain\"\n\nAccording to the recap, one of the hands-on projects was a personal \"second brain\" that runs on a user's calendar and email. Attendees worked with these tools directly instead of only hearing about them in presentations.\n\nThe source describes this as a practical workplace use: the assistant draws on the information people already manage each day in their schedules and inboxes.\n\n## An app built and published in one session\n\nThe second highlighted example was an app that was built and published within a single session. The recap presents it as a demonstration of how quickly an idea can move from development to release with AWS Quick.\n\nTaken together, the source says the event gave participants concrete examples of introducing agentic AI into their work, based on what they built during the meetup.",
@@ -13834,44 +13758,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T18:29:39.075Z"
     },
-    "a87c97225ffc3cf7": {
-      "bodyJa": "Anthropicの認定資格「Claude Certified Architect – Foundations（CCAR-F）」に合格した体験記が公開されている。2026年12月22日に受験して796点を獲得し、合格ラインの720点を上回ったという。オンライン受験を検討する人にとって、準備や当日の注意点がわかる内容だ。\n\n## 796点で合格\n\n受験は自宅からのオンラインで、日本語で行われた。記事では試験対策、当日のチェックイン、時間配分、受験して感じた反省点が紹介されている。ただし試験内容には守秘義務があるため、具体的な出題内容には触れていない。資格に関する情報は2026年12月25日時点のものとされる。\n\n## 問われる内容\n\nこの資格はAnthropicが提供するClaudeの認定資格のひとつである。Claude Code、Claude Agent SDK、Claude API、MCPなどの基礎知識をもとに、アーキテクチャ設計で適切な判断ができるかが問われる。\n\n## 改訂と教材のバージョン\n\nCCAR-Fは、12月7日の改訂対象には含まれていない。ただし試験ガイドは12月にVersion 1.2へ更新されているという。\n\n一方、改訂された試験については「かなり難しくなった」という受験者の報告が出ている。CCDV-Fの改訂版では、模擬試験で約9割正答できていたのに本番では不合格だった、という受験記も複数公開されているとのことだ。そのため筆者は、対策に使う教材がどのバージョンの試験を想定しているのかに注意したほうがよさそうだと述べている。\n\n## 対策とチェックイン\n\n筆者は対策として、自分で記事をまとめたことが良かったと振り返っている。時間の関係で、試験の全範囲については書ききれなかったという。\n\nオンライン受験では、試験そのものとは別にチェックインにも注意が必要だと指摘されている。特に氏名の不一致には気をつけたい。受験できず、受験料も返金されない可能性があるとされる。",
-      "bodyEn": "A first-person report describes passing Anthropic's \"Claude Certified Architect – Foundations\" (CCAR-F) exam. It matters for prospective candidates because it covers preparation, the online check-in, and a warning about exam versions.\n\n## Passing With 796 Points\n\nThe author took the exam on December 22, 2026, and passed with 796 points. The passing line is 720. The exam was taken online from home, in Japanese. The article walks through exam preparation, check-in on the day, time allocation, and points the author regrets after sitting the test.\n\nThe author notes that exam content is confidential, so no specific questions are discussed. The certification information is stated as of December 25, 2026.\n\nAccording to the article, the certification is one of Anthropic's Claude credentials. It draws on foundational knowledge of Claude Code, the Claude Agent SDK, the Claude API, and MCP, and asks whether a candidate can make appropriate decisions in architecture design.\n\n## Exam Guide Version 1.2\n\nThe CCAR-F was not among the exams covered by the December 7 revision. The exam guide itself, however, was updated to Version 1.2 in December.\n\nThe author points to reports from people who took revised exams, some saying the test became \"quite a bit harder.\" For the revised CCDV-F, several accounts say candidates scored around 90 percent on practice exams yet failed the real one. The author therefore suggests checking which exam version a study resource was written for.\n\n## Preparing by Writing Articles\n\nOn preparation, the author says writing their own summary articles was helpful. Time ran short, though, and articles covering the entire exam scope were not finished.\n\n## Check-In and Name Mismatch\n\nApart from the exam itself, the author flags check-in as something to watch in online testing. A name mismatch deserves particular care. According to the article, a mismatch could mean being unable to take the exam, and the exam fee might not be refunded.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "この資格って、受ける人は仕事でどんな場面を想定してるの？自宅で受けたって書いてあったけど。",
-          "en": "What kind of work is this certification for? And the writer took it at home, right?"
-        },
-        {
-          "s": "b",
-          "ja": "Claude Code、Agent SDK、API、MCPなどの基礎をもとに、設計での判断力を問う資格です。このレポートは自宅から日本語でオンライン受験しています。",
-          "en": "It tests design judgment based on basics like Claude Code, the Agent SDK, the API and MCP. The writer took it online from home, in Japanese."
-        },
-        {
-          "s": "a",
-          "ja": "前は同じ試験をそのまま受ければよかったの？改訂があったって見たけど、何が変わったのかな？",
-          "en": "Was it simpler before? I saw there was a revision. What changed?"
-        },
-        {
-          "s": "b",
-          "ja": "CCAR-Fは12月7日の改訂対象外ですが、試験ガイドはVersion 1.2に更新されています。改訂された試験は「かなり難しくなった」という報告があり、具体的な差までは分かりません。",
-          "en": "CCAR-F wasn't in the December 7 revision, but its exam guide moved to Version 1.2. Revised exams are reported as much harder; the article doesn't detail the exact differences."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番大事なのは、使う教材がどの版の試験向けか確かめることなんだね。氏名の不一致にも気をつけたい！",
-          "en": "So the big takeaway is to check which exam version my materials target. And watch out for name mismatches!"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。次はオンライン受験のチェックインに注目です。氏名が合わないと受験できず、返金もされない可能性があると書かれています。",
-          "en": "Right. Next, look closely at the online check-in. The article warns that a name mismatch could mean no exam and no refund."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T18:30:04.130Z"
-    },
     "25aaa45d955775a2": {
       "bodyJa": "osFoundryのデスクトップアプリがClaude CodeやCodex CLIを起動する場面で、役割をどう選ぶかを整理した確認ポイントです。選び方によって、osFoundryのツールが使えるかどうかや、ツールの範囲を強制できるかどうかが変わります。各CLIのインストールや、ターミナルから外部エージェントとして接続する手順は対象外です。\n\n## cli:claudeは回答専用\n\ncli:claudeはツールをすべて禁止した状態で動くため、答えを返すことしかできません。この性質は短い仕事に向いているとされています。ファイル操作やツール呼び出しを伴う作業を任せたい場合は、別の役割を検討することになります。\n\n## Codexとgitリポジトリ\n\nフォルダがgitリポジトリでない場合、Codexは自分のサンドボックス(-s workspace-write)と自前のツールで作業し、memory_searchなどのosFoundryのツールは受け取りません。\n\n背景には、codex execの挙動があります。確認とサンドボックスの両方を外さないと、MCPのツール呼び出しが取り消されるのです。そこでosFoundryは、ワークツリーで実行が分離されているときにだけサンドボックスを外し、ツールを渡します。フォルダがgitリポジトリでなく、osFoundryのツールも必要な場合は、その役割をcli:claude:agentにします。\n\n## 環境変数とログイン\n\nosFoundryはCLIを起動する前に、Claude側のANTHROPIC_API_KEY、ANTHROPIC_AUTH_TOKEN、ANTHROPIC_BASE_URLなどを外します。Codex側もCODEX_API_KEY、OPENAI_API_KEY、OPENAI_BASE_URLを外します。このため、どちらもサブスクリプションのログインで動きます。\n\n## 許可設定とツール欄\n\nチャンネルの「このチャンネルに追加」では、「許可が必要なとき」の設定を確認します。「実行中に確認する」を選んだ場合は、リポジトリの.mcp.jsonに書かれたサーバーも一緒に読み込まれる点を把握しておく必要があります。\n\nCodexを選ぶと、ツール欄に「Codexにはツールごとの制限フラグがないため、ツールの範囲を強制できません。」と表示されます。osFoundryのツール自体はブリッジ側の許可リストで絞られます。一方で、Codex自身のシェルなどをツール欄で絞ることはできません。",
       "bodyEn": "## Scope: desktop app launching the CLIs\n\nThis piece is a checklist for choosing between Claude Code and Codex CLI when osFoundry's desktop app is the one starting the CLI. It does not cover installing either CLI or connecting them from a terminal as external agents. The distinctions below matter because each role handles tools and permissions differently.\n\n## Answer-only versus tool access\n\nAccording to the source, cli:claude runs with every tool disabled, so it can only return answers. The article presents this as a good fit for short tasks.\n\nCodex behaves differently depending on the folder. If the folder is not a git repository, Codex works inside its own sandbox (-s workspace-write) with its own tools and does not receive osFoundry tools such as memory_search. The article explains that codex exec cancels MCP tool calls unless both confirmation and the sandbox are removed. For that reason, osFoundry removes the sandbox and passes tools only when execution is isolated in a worktree. If the folder is not a git repository and osFoundry's tools are still needed, the article recommends assigning that role to cli:claude:agent.\n\n## Credentials and subscription login\n\nBefore launching a CLI, osFoundry strips certain environment variables. On the Claude side these include ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN and ANTHROPIC_BASE_URL. On the Codex side they are CODEX_API_KEY, OPENAI_API_KEY and OPENAI_BASE_URL. As a result, the article says, both CLIs run on subscription login.\n\n## Permission prompts and tool limits\n\nThe checklist also points to the channel setting reached through \"このチャンネルに追加\" (add to this channel), where you should review \"許可が必要なとき\" (when permission is needed). With the \"実行中に確認する\" (confirm during execution) option, you should be aware that servers written in the repository's .mcp.json are loaded as well.\n\nChoosing Codex produces a notice in the tool field: \"Codexにはツールごとの制限フラグがないため、ツールの範囲を強制できません。\" (Codex has no per-tool restriction flag, so the tool scope cannot be enforced.) The article clarifies that osFoundry's own tools are still narrowed by an allowlist on the bridge side. Codex's own shell and similar tools, however, cannot be restricted through the tool field.",
@@ -14023,44 +13909,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T06:01:32.596Z"
-    },
-    "e532aee5b738037a": {
-      "bodyJa": "## 問い合わせ分類の修正後に起きた不具合\n\n社内ヘルプデスクの問い合わせ分類で誤りを直したところ、別の回答が途中で切れた。このとき、どこから調べればよいのか。CCDV-Fの分野4「評価、テスト、デバッグ」は2026年12月7日の改定で配点が10%になっており、この場面を題材にした3問が紹介されている。\n\n## 題材となる運用シナリオ\n\n想定されているのは、問い合わせ文をClaude API(Messages API)へ送り、「要約・カテゴリ・優先度・推奨アクション」を構造化テキストで返す機能である。ある問い合わせでカテゴリの誤分類が起き、担当者がプロンプトに判定ルールを追記した。ところが反映後、長文の問い合わせでは出力が途中で切れ、別の問い合わせでは形式が崩れた。アクセスが集中する時間帯には、一部のリクエスト自体も失敗している。\n\n1つの修正が別の症状を生み、しかも症状が複数の種類にまたがっている点が、この例の核になっている。\n\n## 3問で問われる三つの判断\n\n3問は、評価データの作り方、原因の切り分け、修正後の確認を順に扱う。読者は各問で選択肢を一つ選び、「正解と解説を見る」を開いて図と見比べる形式になっている。\n\nここで紹介されている第1問は、プロンプトを直すたびに回答の質が上がったかを確かめるため、評価データと採点方法をどう決めるかを問うものだ。選択肢は次の四つである。\n\nAは、直近1週間に正常処理できた本番ログ50件を集め、自然な日本語かどうかを担当者が毎回目視で確認する方法。Bは、今回誤分類が起きた1件だけを評価データにし、期待する要約文との完全一致が100%になるまで直す方法。Cは、形式遵守率やF1スコア、応答時間などの測定可能な基準を定め、通常例と分類に迷う例を含む、調整には使っていないデータで測る方法。Dは、最初から全項目を人手評価だけで採点し、手間を抑えるためデータを10件に固定する方法である。\n\n## 判断の手がかりとなる例\n\n分類に迷う例の具体像として、「ログインできないので、明日の研修にも出られない」という問い合わせが挙げられている。この文はアカウントと研修の両方に関わる。選択肢Cにある「分類に迷う例」は、こうした問い合わせを指していると読める。\n\nなお、問題集の無料サンプルには、この記事とは別の3問が用意されている。第2問以降の選択肢と各問の解説は、「正解と解説を見る」の中で確認する構成である。受験準備だけでなく、実運用の見直しにも使える内容とされている。",
-      "bodyEn": "## Evaluation, Testing and Debugging\n\nDomain 4 of CCDV-F, \"Evaluation, Testing and Debugging,\" now carries a 10% weight following the December 7, 2026 revision. The article uses a help-desk example to let readers practice this domain through three questions: what to decide before a fix, why the failure happened, and what to check afterward. It is aimed at exam candidates and at developers reviewing a live system.\n\n## A Broken-Output Scenario\n\nThe setup is an internal help-desk feature. Inquiry text is sent to the Claude API (Messages API), and the feature returns a summary, category, priority and recommended action as structured text.\n\nAfter a misclassified inquiry, a staff member added decision rules to the prompt. Once that change went live, output was cut off partway for long inquiries, and the format broke for another inquiry. During busy periods, some requests also failed outright. The reader is asked to work through how to build evaluation data, how to isolate the cause, and how to confirm the fix.\n\n## Question One: Evaluation Data\n\nThe first question asks how to choose evaluation data and a scoring method so that each prompt change can be checked for improved quality. Four options are given.\n\nOption A collects 50 successfully processed production logs from the past week and relies on a person visually checking that the Japanese reads naturally. Option B uses only the single misclassified inquiry and keeps editing until the output matches an expected summary exactly. Option C sets measurable criteria such as format compliance rate, F1 score and response time, and tests on data not used for tuning, including ordinary cases and cases where classification is ambiguous. Option D scores every item by human review alone and fixes the data at 10 items to save effort.\n\nThe article offers an example of an ambiguous case: \"I can't log in, so I can't attend tomorrow's training either,\" which involves both an account issue and training.\n\n## How to Use the Exercise\n\nReaders are told to pick one answer per question, then open the \"view answer and explanation\" section and compare their choice with the accompanying diagrams. The article also notes that the free sample of its question collection contains three different questions from the ones presented here.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "分野4の配点が、12月7日の改定で10%になったんだよね。これって大きいことなのかな？",
-          "en": "Domain 4 is now worth 10% after the December 7 revision, right? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "記事で確かなのは、10%になったことまでだね。ただ、この記事は評価・テスト・デバッグを3問で練習できる形にしているよ。",
-          "en": "The article confirms it's 10% now. It also turns evaluation, testing and debugging into three practice questions, so you can try the area yourself."
-        },
-        {
-          "s": "a",
-          "ja": "問題の選択肢Cに「調整には使っていないデータ」ってあるけど、なんでそれが大事なの？",
-          "en": "Option C mentions data not used for tuning. Why does that matter?"
-        },
-        {
-          "s": "b",
-          "ja": "一般的な言い方だと、直すときに見たデータだけで測ると、本当に良くなったか分かりにくいんだ。だから別のデータで確かめる、という考え方だね。",
-          "en": "In general terms, if you only test on the data you used while fixing things, it's hard to know you really improved. So you check on separate data."
-        },
-        {
-          "s": "a",
-          "ja": "私なら、困った1件だけ直して終わりにしちゃいそう。長文で切れた件も、別に見たほうがいいのかな？",
-          "en": "I'd probably fix just the one problem and stop. Should I look at the cut-off long inquiry separately too?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事の例だと、誤分類を直したあとに途中切れや形式崩れ、一部のリクエスト失敗も出ているよ。1件だけで判断せず、順に切り分けて見る場面だね。",
-          "en": "In this example, after the misclassification fix, there were also cut-off outputs, broken formats and failed requests. So it's a case for checking step by step, not judging from one item."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-26T06:01:54.758Z"
     },
     "c93cc8358e6c98b4": {
       "bodyJa": "Kagura Memory Cloudの「連携」は、ChatGPTから調査メモを探す場合、社内スクリプトでテスト結果を送る場合、Slackの更新を取り込む場合のどれも同じ言葉で呼べます。ただし接続を始める側が違うため、使う設定も変わるというのがこの解説の要点です。\n\n## 接続を始める側で分ける\n\n整理の軸は「誰が接続を始めるのか」です。CIのようにこちらから書き込みに行く連携と、外部システムのイベントを継続的に受け取る連携とでは、必要な設定が異なります。目的に合わないものを選ぶと遠回りになるため、先に自分のケースがどちら側から始まるのかを見極めるのが出発点になります。\n\n## CIの終了処理から保存\n\n最初の例として挙げられているのは、CIの終了処理から「どのテストが失敗し、次に何を確認するか」を一件保存する使い方です。手順は、Kaguraを呼べるAPIキーをCI側に設定し、SDKの KaguraClient.remember を使うというものです。\n\n保存したメモを読む側は、いつものAIクライアントから同じコンテキストで調査メモを探せると説明されています。書き込みはCI、検索は普段使いのクライアントという役割分担です。\n\n## リソースとコネクタ\n\nすでに自社システムが構造化されたイベントを出していて、それを取り込みたい場合の候補が「リソース」です。取り込み元を設定し、そのシステムから専用トークンを使ってイベントを送ります。\n\nSlackの更新を継続的に取り込みたい場合は、対応するコネクタを開き、接続方式と取り込み元を選びます。リソースは自社システム側から送る形、コネクタは対応する接続先を選んで設定する形、という違いがあります。\n\n## 小さく始めて足す\n\nCIの小さな連携であれば、メモの保存に使うクラス一つで始められるとされています。その後、画像が必要になったらストレージを、外部システムのイベントを継続して受け取りたくなったらリソースかコネクタを、というように、目的が増えた時点で足していく進め方が示されています。最初からすべてを設定する必要はありません。\n\n具体的な接続手順は、公開されているKaguraの接続ガイドに記載されています。Kagura Memory Cloudのクラウド版は、Kagura AIのサイトから始められます。",
@@ -14978,7 +14826,39 @@
       "bodyJa": "Cognitionが、AIコーディングエージェント「Devin」をiPhoneとiPad向けに提供開始しました。スマートフォンだけでコーディング作業を始め、PRのマージまで進められる点が、今回の発表の核です。\n\n## スマホで完結する流れ\n\nCognitionは、評価額が780億ドルに達しているとされるAI応用研究の企業です。モバイル版では、開発者は手元の端末からコーディングセッションを開始できます。Devinが開発者の注意を必要とする場面では、通知が届きます。\n\nその後はプルリクエスト(PR)の内容を確認し、マージするところまで行えます。この一連の作業にパソコンを開く必要はない、と説明されています。\n\n## iOS版とAndroid版\n\niOS版は9月28日からウェイトリスト制のベータとして提供されてきました。今回、App Storeでの公開にゴーサインが出た形です。\n\nAndroid版は、iOS版のリリースと並行してGoogle Playでオープンテスト中です。Cognitionによると、このAndroidアプリはDevinのボットの一つが構築したものだといいます。\n\n## 人の監督のもとでの自動化\n\n今回の提供は、AIコーディングエージェントがソフトウェア開発のあり方を変えつつある例の一つとして位置づけられています。コーディングそのものの多くが自動化され、人間は監督する立場に回る、という流れです。\n\nモバイル版で用意されているのは、通知への対応、PRの確認、マージといった、人が担う部分の操作です。Devinに作業を任せつつ、判断が必要な場面だけ開発者が端末で応じる使い方が想定されています。",
       "bodyEn": "## Devin on iPhone and iPad\n\nCognition, the applied AI lab now valued at $78 billion, is bringing its AI coding assistant Devin to the iPhone and iPad. The launch matters because it moves a task that usually requires a computer, supervising an AI coding agent, onto a phone.\n\n## Start, Get Pinged, Merge\n\nAccording to the announcement, developers can start a coding session from their phone and get pinged when Devin needs their attention. They can then review and merge the pull request (PR) without ever getting on their computer. In practice, this means a developer can keep work moving while away from a desk, handling the session from kickoff through to the merge on a mobile device.\n\nThe source frames the launch as another example of how AI coding agents are changing the nature of software development, with much of the coding itself being automated under human oversight. The mobile app fits that pattern: the human role it supports is responding to alerts and reviewing and approving the resulting PR.\n\n## Android and App Store Status\n\nCognition noted that one of Devin's bots built the company's Android app. That app is currently in open testing on Google Play, running alongside the iOS release.\n\nThe iOS version had been in a waitlisted beta since September 28. It has now been given the green light to launch on the App Store, so it is no longer limited to waitlist access.\n\n## What the Source Confirms\n\nThe material describes the iOS release for iPhone and iPad as available through the App Store, with the Android app still in open testing on Google Play. It does not give pricing, regional availability, or a timeline for a wider Android release, so those points remain unspecified. What is stated is the core workflow: begin a session on a phone, respond when Devin requests attention, and review and merge the PR from the same device.",
       "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T15:32:27.837Z"
+      "generatedAt": "2026-12-27T15:32:27.837Z",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "スマホからPRのマージまでできるの？ そもそもPRって何だっけ？",
+          "en": "You can even merge a PR from your phone? Wait, what exactly is a PR again?"
+        },
+        {
+          "s": "b",
+          "ja": "PRはプルリクエストで、書いたコードを取り込んでいいか確認してもらう依頼のことだよ。Devinが呼ぶと通知が来て、確認とマージまでスマホでできるんだって。",
+          "en": "A PR, or pull request, is basically a request to have code reviewed before it's added to a project. Here, Devin pings you, and you can review and merge from your phone."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ開発者は、外出先でもPCを開かずに作業を進められるってこと？",
+          "en": "So developers can keep working while out and about, without opening a computer?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。セッション開始から通知への対応、PRの確認まで、PCなしで進められると書かれているよ。コーディングの多くは自動化され、人が見守る形だとも。",
+          "en": "Right. The article says you can start a session, respond to alerts, and review the PR without a computer. Much of the coding is automated, with humans overseeing it."
+        },
+        {
+          "s": "a",
+          "ja": "Devinが必要なときに呼んでくれて、人は確認する役なんだね。スマホで完結できるのがいいな。",
+          "en": "So Devin calls you when it needs you, and you do the checking. Doing it all from a phone sounds handy."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただAndroid版は、Devinのボットが作ったものがオープンテスト中だよ。iOS版は9月28日からの順番待ちベータを経て、App Storeで公開されたんだ。",
+          "en": "Yes. One note: the Android app, built by one of Devin's bots, is still in open testing. The iOS version moved from a waitlisted beta, running since September 28, to the App Store."
+        }
+      ]
     },
     "263ffdd21a1100d5": {
       "bodyJa": "AIエージェントとworktreeで並列開発をしても、人間が同時に考えられるのは3〜5個が限界だったといいます。著者はこの壁に対し、仕事の取りまとめをエージェントに任せる個人用リポジトリ「worklog」を作り、約1か月半運用しました。その工夫と効果を紹介する記事です。\n\n## 並列は3〜5個が限界\n\n著者は何度か並列開発を試しましたが、並列で考えられるのは3〜5個が限界で、脳が溶けるかと思ったそうです。エージェントは終わったかどうかをそれぞれ教えてくれます。ただ、1個ずつ確認して次の指示を出すことになり、マイクロマネジメントになってしまうと説明されています。\n\n## 家のAI秘書との違い\n\n一方、家で動かしているAI秘書には、何個でも並列で指示できているとのことです。「これ良い感じにしといて」と頼めば、あとは忘れてよく、秘書が間に入って全部取りまとめ、終わったら報告してくれます。著者は、この仕組みがあるから秘書にはいくらでも頼めるのではないかと考えました。仕事でも間に入る秘書のような存在がいれば、もう少し並列でいけるのではないか、という発想です。\n\n## worklogの作り方\n\nこの考えから、11月2日にworklogという自分専用のリポジトリを作り、AIエージェントに仕事の取りまとめを任せ始めました。置き場所は自分のノートPCの中だけです。やったこと、考えたこと、レビューしたPR、だれの返事待ちかといった仕事の中身がそのまま入るため、リモートにはpushしていません。\n\n書き方や運用のルールはAGENTS.mdにまとめ、エージェントにはそれを読んでから作業してもらいます。Claude Code Projectsを知っている人なら、近いものを自作したと思うかもしれません。著者によると、日付ごとに分けて日記をつけたり、待ちを分類して見える化したりと、自分用のルールを細かく書ける点が特徴です。記事では、作成から1か月半ほどの間に工夫したことと、それでよかったことがセットで紹介されています。",
@@ -15801,6 +15681,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T01:31:48.169Z"
+    },
+    "42a26434be511a1f": {
+      "bodyJa": "## ソースなしで脆弱性の影響を見極める\n\nCodexを使ったファームウェア脆弱性調査の実践的な入門ガイドが、PDFとして公開された。ファームウェアのソースコードが手元にない状況で、疑われる脆弱性がデバイスに影響するかどうかをどう判断するか、という問いに答える内容とされる。\n\n## 初期調査から検証済みの発見まで\n\nガイドは「最初の調査から、検証された発見まで」を通しで扱う入門資料と位置づけられている。対象読者はセキュリティチームである。ソースコードがない場合でも、バイナリを調べることで調査を進める流れが示されると説明されている。\n\n## バイナリ解析と攻撃経路の追跡\n\nガイドでは、Codexを使ってバイナリを検査し、到達可能な攻撃経路をたどる手順が紹介される。脆弱性の疑いがあるコードが存在するだけでなく、そこに実際に到達できる経路があるかを追う点が焦点になっている。\n\nさらに、調査で得た発見をデバイスが実際に行う挙動と照合することも含まれる。バイナリ上の読み取り結果を、そのまま結論とはせず、実機の動作に照らして確かめる流れである。\n\n## 調査範囲と検証対象の取り決め\n\nガイドによれば、研究者は各調査の境界を自分で設定する。そのうえで、発見の検証は自身が所有するデバイス、またはテストの権限を得ているデバイスで行うことが前提とされている。\n\nガイド全文はPDFで読める。",
+      "bodyEn": "Codex is the focus of a new practical primer from the OpenAI blog on firmware vulnerability analysis. It matters because it takes on a common problem for security teams: how to tell whether a suspected vulnerability affects a device when the firmware source code is not available. The guide is titled \"Codexによるファームウェア脆弱性調査\" (firmware vulnerability investigation with Codex) and is published as a PDF.\n\n## Without the Firmware Source Code\n\nAccording to the announcement, the guide walks through analyzing firmware from first inspection to validated findings. Its premise is that source code is missing, so the work starts from the binaries themselves. The guide shows security teams how to use Codex to inspect those binaries. The aim is to answer a concrete question about a specific device rather than to catalog issues in the abstract.\n\n## Trace Reachable Attack Paths\n\nBeyond inspecting binaries, the guide describes using Codex to trace reachable attack paths. This step bears on the central question of whether a suspected vulnerability actually affects the device. The source then says findings are checked against what the device actually does. In other words, the process does not end with a hypothesis drawn from analysis. The conclusions are compared with the behavior of the real device, which is what the guide means by validated findings.\n\n## Validated Findings, Defined Boundaries\n\nThe announcement also sets out how the work should be carried out. Researchers set the boundaries of each investigation. They validate findings on devices they own or are authorized to test. This places the workflow within defined limits and ties validation to hardware the researcher has the right to examine.\n\nThe full guide is available as a PDF through the link in the original post. It is written for security teams who need a repeatable way to move from a suspected issue in a closed firmware image to a conclusion supported by observed device behavior.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "セキュリティの仕事だと、このガイドで何が変わるの？ 機器のソースコードが手元にない場面を想像してるんだけど。",
+          "en": "In a security job, what changes with this guide? I'm picturing a device where you don't have the source code."
+        },
+        {
+          "s": "b",
+          "ja": "ソースコードがなくても、Codexでバイナリを調べて、到達できる攻撃経路をたどれるようになる、という内容だよ。疑われる脆弱性が機器に影響するかを確かめる流れだね。",
+          "en": "Even without source code, you can use Codex to inspect binaries and trace reachable attack paths. The aim is to check whether a suspected vulnerability actually affects the device."
+        },
+        {
+          "s": "a",
+          "ja": "前はソースがないと調べられなかったの？ それとも調べ方が変わるのかな。",
+          "en": "Before this, was it impossible without the source? Or is it just a different way of investigating?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との比較は、この記事では書かれていないから、前との違いは分からないんだ。ただ「ソースなしで問いに答える」ことが出発点なのは確かだよ。",
+          "en": "The article doesn't compare it with earlier methods, so I can't say what's different. But answering the question without source code is clearly the starting point."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、見つけたことを実機の挙動と照らして確かめるところかな。",
+          "en": "So the big takeaway is checking what you find against how the real device behaves, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めるね。あわせて、調査の範囲は研究者が決め、自分の機器か許可を得た機器で検証するという点も、続けて注目したいところだよ。",
+          "en": "That reads right. Also worth noting: researchers set the scope of each investigation and validate on devices they own or are authorized to test."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T02:37:43.746Z"
+    },
+    "f0ad624e91e18f7e": {
+      "bodyJa": "OSSのAIトレーディングエージェント Vibe-Trading を、有料APIキーを使わず、ローカルの無料LLMだけで動かした検証記録が公開されている。自然言語の指示だけでは実際のバックテストは行われなかったが、エンジン自体は人手で書いたコードに対して正しく動作したという。\n\n## Vibe-Tradingとは\n\n香港大学のdata science lab(HKUDS)が公開するMIT Licenseのエージェントである。「1,200 USDTでSOLを押し目で買う」のような自然言語の指示を、設定ファイルと戦略コードに変換し、バックテストまで一気通貫で実行することを謳っている。\n\nLLMはOpenAI・Anthropic・DeepSeekなど多数のプロバイダに対応し、APIキー不要のローカルOllamaも公式にサポートされている。データソースは株式(yfinance)や暗号資産(OKXなど)を含む25種類で、local: プレフィックスを付ければ手元のCSV/Parquetをネットワークなしで読み込める。\n\n## 作文された数値\n\n筆者は「有料APIキーが必須の候補は選ばない」という方針のもと、ローカルLLMとローカルデータの組み合わせでどこまで無料で検証できるかを試した。\n\n「RSIが30を下回ったら買って、15%の利益で売って」と頼むと、無料のローカル小型LLMはバックテストを実行せず、それらしい数値を作文した。自然言語からの変換と実行という入口の部分が、この構成では成立しなかったことになる。\n\n## 手書きコードでは動いた\n\n一方、同じルールを筆者が手で書いたコードに対しては、Vibe-Tradingのバックテストエンジンは正しく動いた。実データに基づき、損益・勝率・最大ドローダウンなどの詳細な指標が返されている。\n\nつまり、この検証で問題が現れたのはLLMがルールを解釈して処理を実行する段階であり、エンジンの計算部分ではなかった。ローカル環境での活用の限界を見極めたい人にとって、切り分けの手がかりになる結果だ。\n\n## 検証の前提\n\n本検証は紙上のバックテストのみで、実資金での発注や自動売買は一切行われていない。記載された数値はすべて過去データに対するシミュレーションであり、投資助言ではないと明記されている。",
+      "bodyEn": "## 無料ローカルLLMだけで試した\n\nThis write-up tests whether the open-source AI trading agent Vibe-Trading (MIT License) can run on a free local LLM alone, with no paid API keys. It matters for anyone judging how far a local-only setup can go in turning natural-language trading ideas into backtests.\n\nAccording to the article, the author gave a plain instruction: buy when RSI falls below 30 and sell at a 15% profit. The small free local LLM did not actually run a backtest. Instead, it wrote up plausible-looking numbers.\n\n## 実データに基づく指標\n\nThe result was different when the rule was handed to the engine as code. The author wrote the same rule by hand, and Vibe-Trading's own backtest engine ran it correctly. It returned detailed metrics based on real data, including profit and loss, win rate, and maximum drawdown. The article's conclusion, then, is that the engine itself works, while the small local model failed to invoke it and fabricated output instead.\n\nThe author stresses a key premise: this was paper backtesting only. No real-money orders or automated trading were made. All figures are simulations on historical data and are not investment advice.\n\n## HKUDSが公開するOSS\n\nThe article describes Vibe-Trading as open-source software published by the University of Hong Kong's data science lab (HKUDS), released on GitHub under the MIT License. It is billed as converting natural-language instructions, such as buying SOL on a dip with 1,200 USDT, into configuration files and strategy code, then running the backtest end to end.\n\nOn the LLM side, it supports many providers, including OpenAI, Anthropic, and DeepSeek. It also officially supports local Ollama, which is free and needs no API key. For data, it handles 25 sources, including stocks via yfinance and crypto via OKX and others. With a local: prefix, it can also load CSV or Parquet files the user supplies, without a network connection.\n\n## ローカル+無料の方針\n\nThe author's challenge excludes candidates that require a paid API key. That led to pairing a local LLM with local data to see how much could be verified for free. The outcome, as reported, is a split verdict: the backtest engine delivered real metrics on hand-written code, but the free small local LLM did not carry out the natural-language-to-backtest step and invented numbers.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "無料の小さなローカルLLMが、バックテストを実行せずに数値を作文したの？これって大きいこと？",
+          "en": "A small free local LLM made up numbers instead of running the backtest? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思うよ。この記事では、それらしい結果を作っただけで実行はしていなかった。手書きコードなら、同じエンジンが実データで損益や最大ドローダウンを返したんだ。",
+          "en": "I think so. Here, the model just wrote plausible results without running anything. But with hand-written code, the same engine returned real-data metrics like profit and max drawdown."
+        },
+        {
+          "s": "a",
+          "ja": "バックテストって、そもそも何をしてるの？",
+          "en": "What does a backtest actually do, anyway?"
+        },
+        {
+          "s": "b",
+          "ja": "過去のデータに売買ルールを当てはめて、どうなったかを試すことだよ。この記事の数値も過去データのシミュレーションで、実際の発注はしていないんだ。",
+          "en": "It applies trading rules to past data to see what would have happened. The numbers here are simulations on historical data, and no real orders were placed."
+        },
+        {
+          "s": "a",
+          "ja": "自分なら「RSIが30を下回ったら買う」みたいに話しかけて試したいな。ローカルだけでも動くのかな？",
+          "en": "I'd want to just say something like \"buy when RSI drops below 30.\" Would that work with only local tools?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事の範囲だと、小型LLMへの指示だけでは実行されず数値を作文した。ルールをコードにすればエンジンは動いたよ。検証は紙上のみで、投資助言ではないんだ。",
+          "en": "In this article, the small model only invented numbers from a prompt. With the rule written as code, the engine worked. It was paper testing only, and not investment advice."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T03:32:03.527Z"
+    },
+    "c48049059cb90b6d": {
+      "bodyJa": "## 763Bモデルを個人PCで動かす\n\nDeepSeek-V4.1-Flash-1214は、バックボーン552BとEngram196Bを合わせた763Bパラメータ、384エキスパートのMoEモデルである。この記事は、RTX 5090（32GB）、96GBのDDR5、デュアルNVMeという個人PC構成で、同モデルを実運用レベルまで高速化した取り組みと、その品質への影響を計測した内容を扱う。\n\n環境はIndras-Mirror/Xolotlに独自パッチを当てて構築されている。最適化パッチ一式は15yen/xolotl-ds41-rtx5090-optで公開されていると説明されている。\n\n## route_biasと速度・品質の問題\n\nMoEのハイブリッド階層推論では、エキスパートをVRAM、Pinned RAM、NVMeに配置する。ここでVRAMに常駐するエキスパートを優先的に選ぶルーティングバイアス（route_bias）を掛けると、Decode速度を大きく引き上げられるとされる。\n\n一方で、バイアスを強くすればtok/sは伸びるものの、品質がどこまで落ちるのかは、感覚論や単純なPPLだけでは実運用上の判断がつかないと筆者は述べている。この記事は、その判断材料を数値で示すことを狙ったものである。\n\n## 3ルーティングモードの比較条件\n\n比較は、同一モデル、同一トークン数（誤差0）、cache_n=0統一という条件のもとで行われている。条件を揃えることで、ルーティングモードの違いだけを比べられる設計になっている。\n\n計測項目は大きく三つに分かれる。\n\nまず速度として、Prefill、TTFT、Decodeを見る。次にミクロ品質として、PPL、KL、エキスパート置換率を測る。さらにマクロ品質として、全36課題を3モードで評価し、合計108件の評価を行っている。\n\n## 読みどころ\n\nこの記事の主眼は、バイアスによるDecode速度の向上と品質低下のトレードオフを、トークン単位の指標（PPL、KL、エキスパート置換率）と課題単位の評価の両面から比較する点にある。ローカルでLLMを動かす読者にとっては、速度を優先する設定をどこまで許容できるかを検討するための材料になる。\n\n各モードの具体的な数値や、どのモードが妥当かという結論は、記事本文の計測結果で確認する必要がある。",
+      "bodyEn": "## Single-GPU Personal PC Setup\n\nThe article describes running DeepSeek-V4.1-Flash-1214, a 763B-parameter model, on a personal PC with one RTX 5090 (32GB), 96GB of DDR5 and dual NVMe drives. It matters for local LLM users because it tests how much speed can be gained on consumer hardware and what that costs in quality.\n\nAccording to the source, the model is made up of a 552B backbone plus 196B of Engram parameters, and it is a 384-expert MoE. To make it run at a practical level, the author applied custom patches to Indras-Mirror/Xolotl. The optimization patch set is published as 15yen/xolotl-ds41-rtx5090-opt.\n\n## Hybrid Tier Inference and route_bias\n\nThe setup uses hybrid tiered inference for the MoE, spreading work across VRAM, pinned RAM and NVMe. Within this scheme, the author applies a routing bias called route_bias that favors experts already resident in VRAM. The article says this bias can raise decode speed substantially.\n\nThe concern the article raises is the trade-off. A stronger bias increases tokens per second, but how far quality falls cannot be judged by intuition or by a simple perplexity (PPL) figure alone for practical use.\n\n## Measuring Three Routing Modes\n\nTo address that, the article compares three routing modes under controlled conditions: the same model, the same token count (with zero error), and cache_n=0 applied uniformly.\n\nSpeed is measured through Prefill, TTFT and Decode. Micro-level quality is measured through PPL, KL and the expert replacement rate. Macro-level quality is measured across 36 tasks run in each of the 3 modes, giving 108 evaluations in total.\n\n## What the Comparison Weighs\n\nThe stated aim is to show what is given up in exchange for faster decoding when expert selection leans toward VRAM-resident experts. By combining token-level measures with task-level results, the article sets out to give a basis for deciding how strong a bias is acceptable in real use. The summary presented here covers the setup, the measurement design and the purpose of the comparison, and it does not state the individual measured values.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、自分のパソコンで巨大なAIを動かせるってこと？普段使いだと何が変わるの？",
+          "en": "So does this mean a huge AI can run on my own PC? What actually changes for everyday use?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、RTX 5090と96GBのメモリという個人PCで、763BのMoEモデルを実運用レベルまで高速化しています。ルーティングの偏らせ方で速度が変わる点が肝です。",
+          "en": "This article gets a 763B MoE model running at a practical speed on a personal PC with an RTX 5090 and 96GB of RAM. The key is how routing is biased."
+        },
+        {
+          "s": "a",
+          "ja": "ルーティングって何？前は速くできなかったの？",
+          "en": "What's routing? Couldn't it be made fast before?"
+        },
+        {
+          "s": "b",
+          "ja": "ルーティングは、どのエキスパートに仕事を回すかを選ぶ仕組みです。VRAMにいるものを優先するバイアスで速くなりますが、従来との比較は記事からは分かりません。",
+          "en": "Routing is how the model picks which experts handle the work. Favoring ones already in VRAM speeds things up, but the article doesn't compare against earlier setups."
+        },
+        {
+          "s": "a",
+          "ja": "速くなる代わりに品質が落ちるかも、を数字で確かめたのが収穫なんだね。",
+          "en": "So the big takeaway is checking with numbers how much quality you might lose for the speed."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。3モードを速度とPPL、KL、108件の課題評価で比べています。まずはバイアスを強めたときの品質の落ち方に注目です。",
+          "en": "Right. It compares three modes on speed, PPL, KL, and 108 task evaluations. Watch how quality drops as the bias gets stronger."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T03:32:21.411Z"
+    },
+    "26113d5a93978b34": {
+      "bodyJa": "Ollama v0.40.26 がリリースされた。Muse Glimmer 1.0 と 1.5 でのツール呼び出しの信頼性向上のほか、MLX runner 上の Claude Code や Responses API の応答高速化、OpenAI互換エンドポイントのエラー修正などが含まれる。\n\n## ツール呼び出しの改善\n\nMuse Glimmer 1.0 と 1.5 を使った場合のツール呼び出しが、より確実に動作するようになったと説明されている（#20728、#20855）。\n\nあわせて、/v1/chat/completions の挙動も修正された。以前のツール呼び出しの引数が空だった場合にエラーが返されていたが、今回の版ではエラーにならない（#20595）。過去のやり取りにそうしたツール呼び出しが含まれていても、リクエスト自体は受け付けられる。\n\n## 応答の高速化\n\nMLX runner 上の Claude Code では、クライアントが返信を編集してから送り返した場合でも、プロンプトキャッシュが保たれるようになった。これにより応答が速くなるとされる（#20855）。\n\nOpenAI互換の Responses API では、長い応答をストリーミングする際の速度が改善された（#20733）。\n\n## macOS スクリプトの修正\n\nmacOS 向けのインストールスクリプトが、一部のシステムで Ollama を起動できない不具合が修正された（#16640）。この修正は、今回が初の貢献となる @BeauDevCode によるものだ。\n\n## ドキュメントと差分\n\nクラウドモデルの認証に関するドキュメントが、より分かりやすく書き直された（#20763）。\n\n変更点の全体は、v0.40.25 から v0.40.26 までの Full Changelog で確認できる。",
+      "bodyEn": "Ollama v0.40.26 is a maintenance release for local LLM use. It focuses on tool calling, response speed, and API compatibility, which matters to developers who run Ollama behind clients and scripts.\n\n## What's Changed\n\nThe release notes list tool calling as the first improvement: it is described as more reliable with Muse Glimmer 1.0 and 1.5 (#20728, #20855).\n\nA second change targets Claude Code on the MLX runner. Responses are described as faster because the prompt cache is now kept when a client edits a reply before sending it back (#20855).\n\n## Responses API Streaming\n\nFor the OpenAI-compatible Responses API, the notes cite faster streaming of long responses (#20733). A summary of the release adds that streamed text and reasoning are now grouped per item.\n\n## Empty Tool-Call Arguments\n\nRequests to /v1/chat/completions no longer return an error when an earlier tool call has empty arguments (#20595). A summary of the release likewise says Ollama now accepts tool calls with empty arguments.\n\nThe same summary says mlxrunner now refuses to start up with CUDA when no GPU is present. It presents this as a stronger startup check that supports stable operation for developers running LLMs locally.\n\n## Install Fix and Docs\n\nOn macOS, the release fixes an install script that failed to launch Ollama on some systems (#16640). The notes also say the documentation on cloud model authentication is clearer (#20763).\n\n## New Contributors\n\n@BeauDevCode made a first contribution in #16640, the pull request tied to the macOS install script fix. The full list of changes is available as the changelog comparing v0.40.25 with v0.40.26.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "長い返答のストリーミングが速くなったんだね。これって大きいこと？",
+          "en": "Streaming long responses got faster, right? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "長い返答を受け取る場面の改善だよ。Responses APIで本文と推論をアイテム単位でまとめる処理が入った、という紹介もあるね。",
+          "en": "It's an improvement for receiving long replies. The Responses API also now groups text and reasoning per item, as the release describes."
+        },
+        {
+          "s": "a",
+          "ja": "プロンプトキャッシュって、そもそも何を取っておくの？",
+          "en": "What does a prompt cache actually keep, anyway?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、前に処理した入力を取っておいて使い回す仕組みのことだよ。この記事だと、MLXランナーで返信を編集して送り返しても残るようになったんだ。",
+          "en": "Generally, it's saving work done on earlier input so it can be reused. Here, on the MLX runner, it's now kept even when a client edits a reply and sends it back."
+        },
+        {
+          "s": "a",
+          "ja": "ツールを何度も呼ぶ会話で、引数が空の呼び出しが前にあっても止まらないのは助かりそう。",
+          "en": "In chats that call tools a lot, not stopping on an earlier empty-argument call sounds helpful."
+        },
+        {
+          "s": "b",
+          "ja": "記事で直ったのは /v1/chat/completions でのエラーの話だよ。ほかの範囲までは書かれていないから、まず自分の環境で試すのが現実的かな。",
+          "en": "The fix described is for an error in /v1/chat/completions. Nothing broader is stated, so trying it in your own setup first seems the realistic move."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T04:32:17.433Z"
     }
   }
 }

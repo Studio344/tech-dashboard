@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T14:01:11.526Z",
-  "count": 433,
+  "generatedAt": "2026-12-28T17:01:01.472Z",
+  "count": 429,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -113,44 +113,6 @@
           "s": "b",
           "ja": "その通りじゃ。見どころは、Computer Vision MCP Serverを通じて、その仕組みを実際の構成としてどう示しているかじゃよ。",
           "en": "Exactly. The key point is how the article turns that idea into a concrete architecture using the Computer Vision MCP Server."
-        }
-      ]
-    },
-    "37908ff871c0cf9f": {
-      "bodyJa": "AWSは、生成AIエージェント基盤であるAmazon Bedrock AgentCoreのGateway機能で、マルチテナント環境向けの「代理トークン交換（On-Behalf-Of、OBO）」を実装する手法を公式ブログで解説した。複数の利用企業やユーザーが同居する環境において、エージェントがユーザー本人の権限を安全に引き継ぎ、外部APIを呼び出すための実践的な指針となる内容だ。\n\nAgentCore Gatewayは、AIエージェントとツールやAPIをつなぐ中継層として機能し、認証・認可やプロトコル変換を担う。ここで鍵となるOBOトークン交換は、OAuth 2.0のトークン交換仕様（RFC 8693）に基づく仕組みで、エージェントが受け取ったユーザーのアクセストークンを、下流サービス向けの別のトークンへと安全に交換する。これにより、エージェント自身の広範な権限ではなく、あくまでユーザー本人が持つ範囲の権限でAPIが実行される点が重要とされる。\n\nマルチテナントで課題となるのがテナント分離である。あるテナントのユーザー情報や操作権限が別のテナントへ漏れ出すことは許されない。OBO方式ではトークンにテナントやユーザーの識別情報とスコープが刻まれるため、権限の過剰付与を避けつつ、誰の代理で何を実行しているかを追跡しやすくなる。監査ログとの組み合わせにより、コンプライアンス要件への対応も見込める。\n\n背景には、AIエージェントが自律的に外部システムを操作する「エージェンティックワークフロー」の広がりがある。従来はエージェントに固定の権限を与える設計が多かったが、それでは最小権限の原則を守りにくく、情報漏えいや権限昇格のリスクが指摘されてきた。ユーザー単位で権限を委譲するOBOは、この課題への現実的な解となりうる。\n\n同種の取り組みは業界全体で進んでいる。Model Context Protocol（MCP）のようなエージェント連携の標準化や、各社のIDプロバイダーによるトークン交換対応が拡大しており、AgentCore GatewayもOAuthベースの相互運用性を意識した設計と見られる。企業がエージェントを本番運用へ移す際、認証・認可の設計は避けて通れない論点であり、今回の解説はその実装パターンを具体化する試みといえる。",
-      "bodyEn": "Amazon Web Services has published guidance on implementing on-behalf-of (OBO) token exchange within Amazon Bedrock AgentCore Gateway, a pattern aimed at helping developers build multi-tenant agentic applications that can call downstream APIs while preserving the identity and permissions of the end user. As organizations move generative AI agents from prototypes into production, controlling precisely what an agent is permitted to do—and on whose behalf—has become one of the central security challenges, especially when a single deployment serves many customers at once.\n\nThe core problem is delegation. An AI agent frequently acts as an intermediary: a user asks it to retrieve records, update a support ticket, or query a service, and the agent must call an API to complete the task. In a naive design, the agent might use a single, broadly scoped service credential for every request. That approach undermines tenant isolation, because the downstream API cannot distinguish which user or tenant initiated an action, and it risks granting the agent more access than any individual user should hold. OBO token exchange addresses this by having the agent trade the user's token for a new token scoped to the specific downstream resource, while still representing the original user rather than a generic machine identity.\n\nAgentCore Gateway sits between agents and the tools or APIs they consume, functioning as a managed layer that handles authentication, authorization, and protocol translation. According to the AWS description, the Gateway can perform token exchange based on the OAuth 2.0 Token Exchange specification (RFC 8693), accepting an inbound user token and exchanging it with an identity provider for a token that is valid against the target API. This allows the downstream service to apply its own access controls using the delegated identity, so permissions are evaluated per user rather than through a shared credential. In practice this keeps the principle of least privilege intact across the agent workflow.\n\nIn a multi-tenant setup, each tenant typically maps to its own identity provider configuration, or to a distinct set of scopes and claims. The Gateway is configured to recognize the tenant context carried in the inbound token and to request the appropriate exchange for that tenant. The flow generally involves a subject token that represents the user, credentials that represent the agent or client, and a requested audience or scope for the destination resource. Because the exchanged token encodes the user's identity, audit logs on the downstream API can attribute activity back to a specific person and tenant, which supports both compliance requirements and incident investigation.\n\nThis capability is part of the wider AgentCore family, which AWS positions as a set of building blocks for deploying and operating agents at scale. Alongside the Gateway, the suite includes components commonly referenced as Runtime for execution, Memory for state, Identity for credential handling, and Observability for monitoring. The Gateway and Identity pieces are the most relevant to token exchange, since together they manage how agents obtain and present credentials. AgentCore Gateway also exposes tools in a way compatible with the Model Context Protocol (MCP), an increasingly adopted standard for connecting language models to external systems, which means the same delegation model can apply across MCP-based tool calls.\n\nThe broader context is an industry-wide effort to define identity for AI agents. Traditional OAuth flows were designed for users and applications, not for autonomous software acting on a user's behalf across multiple hops. Vendors including Microsoft and Okta, the latter through its Auth0 identity platform, have introduced their own approaches to agent authorization, and standards bodies continue to refine token exchange and delegation patterns. AWS's use of RFC 8693 aligns AgentCore with an established specification rather than a proprietary scheme, which is likely to ease integration with existing enterprise identity providers such as Amazon Cognito, Okta, and Microsoft Entra ID.\n\nFor teams evaluating the approach, the practical prerequisites appear to include a configured identity provider that supports token exchange, clearly defined scopes for each downstream API, and a tenant model that maps users to their respective boundaries. Developers should also weigh operational considerations such as token lifetimes, refresh handling, and the latency added by an extra exchange step. Used carefully, the OBO pattern offers a route to combining flexible agent-to-API integration with the tenant isolation and traceability that regulated environments typically demand, though the security outcome still depends on how rigorously scopes and identity mappings are defined.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-18T01:40:23.460Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "OBOトークン交換って何？ エージェントがユーザーの代わりに動く仕組みなの？",
-          "en": "What is OBO token exchange? Is it a way for an agent to act on a user’s behalf?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、ユーザーの権限をエージェントへ安全に委譲し、代わりにAPIを呼べるようにする仕組みじゃよ。",
-          "en": "Simply put, it securely delegates a user’s permissions to an agent, allowing it to call APIs on that user’s behalf."
-        },
-        {
-          "s": "a",
-          "ja": "それって、複数のテナントが同じ環境を使うときに何が嬉しいの？",
-          "en": "What’s the benefit when multiple tenants share the same environment?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、テナント同士を分離してセキュリティを保ちつつ、エージェントが必要なAPIと柔軟に連携できる点じゃよ。",
-          "en": "According to the article, agents can work flexibly with needed APIs while preserving security and keeping tenants isolated."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ ユーザーの権限を安全に引き継ぎながら、テナントごとに分けて動けるんだね。",
-          "en": "Got it! The agent can use delegated user permissions securely while keeping each tenant separate."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。実装ガイドとして、権限委譲とテナント分離をどう両立するかが見どころじゃよ。",
-          "en": "Exactly. As an implementation guide, its key focus is how to combine delegated permissions with strong tenant isolation."
         }
       ]
     },
@@ -2545,44 +2507,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。記事情報では変更の詳細は示されていないから、今後どんな形になるかが見どころじゃな。",
           "en": "That’s right. The article information doesn’t spell out the details, so the key thing to watch is what form these changes take."
-        }
-      ]
-    },
-    "c94c230138f24aeb": {
-      "bodyJa": "ストリーミング機器大手のRokuが、AIで生成したコンテンツを中心に据えた実験的なチャンネルをFAST（無料広告付きストリーミングテレビ）領域で提供し始め、その視聴体験をめぐって議論が起きている。米メディアThe Vergeは、この試みを「飼い葉桶から食べる」ようだと評し、従来の映像作品とは一線を画す品質の低さに懸念を示した。\n\nFASTとは、視聴者が料金を払わずに広告と引き換えに番組を楽しめる、テレビ放送に近い編成型のストリーミングサービスを指す。従来この形式の魅力は、過去の名作映画やドラマシリーズを手軽に（再）発見できる点にあった。人気作から埋もれた旧作までを無料で流し続けることで、視聴者は偶然の出会いを楽しみ、事業者は広告収入を得るという仕組みが成り立ってきた。\n\nしかしThe Vergeによれば、Rokuの最新の実験は、こうした従来型のエンターテインメントとは性質が大きく異なり、AI生成コンテンツに全面的に軸足を置いているという。人間の制作者による作品を軸にしてきたFASTの文脈からすると、この方針転換は異例と言える。\n\n背景には、生成AIの普及によって動画や画像を大量かつ安価に作り出せるようになった状況がある。近年はSNSや動画共有サービスでもAI生成の映像が急増し、質の担保やコンテンツの信頼性が業界横断的な課題として浮上している。プラットフォーム各社が生成AIの活用を模索するなかで、Rokuの試みはFASTという編成型サービスに同様の流れが及び始めている兆候とも受け取れる。\n\n一方で、今回はあくまで実験的な位置づけと見られ、Rokuが今後どの程度この方向を拡大するのかは明らかになっていない。低コストで放送枠を埋められるAIコンテンツは事業者にとって魅力的な選択肢になり得るが、視聴体験の質をどう維持するかが問われることになりそうだ。無料で成立するFASTのビジネスモデルと、視聴者が求める作品性のバランスをどう取るかが、今後の焦点となる可能性がある。",
-      "bodyEn": "Roku, one of the largest makers of streaming hardware and an operator of free ad-supported television, has begun experimenting with a channel built around AI-generated content rather than traditionally produced films and series. The move matters because it signals how quickly synthetic media is moving from novelty demos into mainstream distribution platforms that reach millions of living rooms, and it raises fresh questions about the quality of what viewers are being served for free.\n\nFree ad-supported streaming television, commonly shortened to FAST, has grown into a significant corner of the streaming landscape. The format's appeal has always rested on rediscovery: FAST channels make it easy to stumble back into classic films, older television series, and niche genre programming, all organized into linear, cable-like channels that play continuously without a subscription. Services such as The Roku Channel, Pluto TV, Tubi, and Samsung TV Plus have leaned on this model, monetizing back catalogs and licensed libraries through advertising rather than monthly fees.\n\nRoku's latest experiment departs sharply from that template. According to The Verge, the channel is focused entirely on AI-generated material rather than conventionally produced entertainment. That shift changes the fundamental proposition of a FAST channel: instead of surfacing existing human-made work, the channel appears to fill airtime with content produced by generative systems. The publication's framing, likening the experience to eating from a trough, reflects a critical view of the output's quality, suggesting the material feels closer to undifferentiated filler than curated programming.\n\nThe reaction highlights a tension that has been building across the media industry as generative AI tools become cheaper and more capable. Text-to-video systems and image generators can now produce clips, narration, and visuals at a fraction of the cost and time required for traditional production. For a platform that needs to fill many channels around the clock, AI-generated content is likely attractive as a way to lower licensing and production costs. But the same economics that make synthetic content appealing to operators are precisely what critics worry will degrade the viewing experience, flooding free tiers with low-effort material.\n\nIt is worth noting the context in which Roku operates. The company sells streaming players and smart televisions, and it also runs its own advertising-supported service, giving it a direct financial interest in inventory that can carry ads. An experiment like this one appears to be a test of whether audiences will tolerate, or even engage with, AI-generated programming when it costs them nothing. Whether the channel is a limited trial or a sign of broader strategy is not yet clear, and Roku has historically piloted features before deciding how widely to deploy them.\n\nThe broader industry backdrop adds weight to the story. Hollywood's labor disputes in recent years centered in part on concerns about how studios might use AI to replace writers and performers, and those anxieties have not faded. Platforms including YouTube have grappled with waves of low-quality, mass-produced AI content, sometimes described as \"AI slop,\" and have adjusted policies and monetization rules in response. Streaming distributors face a related challenge: AI-generated material is inexpensive to make and can be produced at scale, which makes it easy to proliferate but hard to police for quality.\n\nFor viewers, the practical implications are modest for now but potentially significant over time. A single experimental channel is unlikely to change how most people use Roku devices. Still, if AI-generated FAST channels prove cheap to operate and capable of attracting even modest audiences, other platforms may follow, gradually shifting the balance of free streaming away from licensed back catalogs and toward synthetic filler. That outcome is not guaranteed, and much depends on how audiences respond and how advertisers view placement alongside machine-made content.\n\nFor now, Roku's channel is best understood as an early indicator rather than a finished product. It demonstrates that a major distribution platform is willing to test generative content in a real, consumer-facing environment, and it invites scrutiny of what \"free\" streaming will mean as production costs collapse. The reception so far suggests that quality, not just quantity, will determine whether AI-generated channels find a durable place in the FAST ecosystem.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-08T04:08:35.751Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Rokuの新チャンネルって、AIが番組を作るの？ そもそもFASTって何？",
-          "en": "Does AI make the shows on Roku’s new channel? And what exactly is FAST?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、AI生成コンテンツを中心にした実験的なチャンネルじゃよ。FASTは、広告付きで無料視聴できる配信テレビのことじゃな。",
-          "en": "According to the article, it’s an experimental channel centered on AI-generated content. FAST simply means free, ad-supported streaming television."
-        },
-        {
-          "s": "a",
-          "ja": "無料なのはうれしいけど、従来の映画やシリーズを見るFASTとは何が違うの？",
-          "en": "Free sounds nice, but how is this different from FAST channels showing traditional films and series?"
-        },
-        {
-          "s": "b",
-          "ja": "従来作品の再発見より、AI生成コンテンツに軸足を置く点じゃな。記事では、その視聴体験の低品質さが問題視されておる。",
-          "en": "The difference is its focus on AI-generated material rather than rediscovering traditional titles. The article raises concerns that the resulting viewing experience is low quality."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、無料配信の新しい実験だけど、AIで作れば満足できる番組になるとは限らないんだね。",
-          "en": "So it’s a new experiment in free streaming, but AI-made content isn’t automatically satisfying to watch."
-        },
-        {
-          "s": "b",
-          "ja": "その理解でよいぞ。実験がどう進むかに加えて、広告付き無料配信でも視聴品質を保てるかが見どころじゃな。",
-          "en": "That’s right. The key thing to watch is how the experiment develops—and whether it can maintain viewing quality in a free, ad-supported format."
         }
       ]
     },
@@ -6537,44 +6461,6 @@
       ],
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-08-29T14:19:26.369Z"
-    },
-    "7376a8a38af6d8a2": {
-      "bodyJa": "米メディアThe Vergeが配信するニュースレター「The Stepback」が、AIによって書かれた文章かどうかを見分ける「AI検出ツール」をめぐる問題を取り上げた。生成AIへの対抗策として広まったこれらのツールが、かえって学校や職場に広範な疑念を生み出している、という指摘だ。\n\nこうした検出ツールは、文章に含まれる単語の並びや文体の統計的な特徴を分析し、人間が書いたものか、AIが生成したものかを確率的に推定する仕組みとされる。ChatGPTのような大規模言語モデルが普及して以降、学生が課題をAIに書かせていないかを確かめる目的などで、教育機関を中心に導入が広がってきた。TurnitinやGPTZeroといったサービスが知られている。\n\n問題は、抜粋によれば、こうしたツールの誤検知(フォールスポジティブ)が頻発している点にある。実際には自分で書いた人が「AIを使った」と誤って疑われる事例が増えているという。判定はあくまで統計的な推定であり、確実に見分けられるわけではない。母語が英語でない書き手や、簡潔で定型的な文章を書く人ほど不利になりやすいのではないか、との懸念も以前から指摘されてきた。\n\n核心にあるのは、判定結果をうのみにすることで生まれる不信の連鎖だ。教員が学生を、あるいは雇用主が従業員を疑い、疑われた側は自らの潔白を証明する難しさに直面する。誤った断定は、成績や評価、そして人と人との信頼関係に直接影響しかねない。しかも一度かけられた疑いは、後から晴らすことが容易ではない。\n\n生成AIそのものの表現力が高まるほど、人間の文章とAIの文章を切り分ける作業は一段と難しくなると見られる。検出ツールに過度に依存するのではなく、その限界を理解したうえで補助的に用いる姿勢が求められそうだ。The Vergeは一連の状況を「新たな不信の時代」と位置づけ、技術が善意で導入されても副作用を伴いうる点に注意を促している。生成AIをどう受け止め、どう検証していくかという議論は、今後さらに重みを増していく可能性がある。",
-      "bodyEn": "This is The Stepback, a weekly newsletter that unpacks one essential story from the tech world, and this week's edition focuses on a problem that has grown alongside generative AI itself: the tools built to catch machine-written text are increasingly sowing distrust in the very institutions that adopted them. In classrooms and offices, AI writing detectors promised a clean way to separate human work from output generated by systems like ChatGPT. Instead, a steady stream of false positives is leaving students and employees defending work they wrote themselves.\n\nThe core issue is reliability. AI detectors do not read text the way a human reviewer does. Most analyze statistical patterns, looking at measures often described as perplexity, meaning how predictable a word choice is, and burstiness, meaning how much sentence length and structure vary. Text that is highly predictable and uniform tends to be flagged as machine-generated, because large language models are trained to produce likely, smooth sequences. The problem is that plenty of human writing is also predictable and uniform, particularly from people who write in a plain, formulaic style or who are still learning the language.\n\nThat last point has become one of the most cited concerns. Research has repeatedly suggested that detectors disproportionately flag work by non-native English speakers, whose vocabulary and sentence patterns can resemble the statistical fingerprint the tools associate with AI. A student who writes carefully and simply can appear more suspicious to an algorithm than one who writes with idiosyncratic flourishes. Because these systems typically return a probability score rather than definitive proof, the burden often shifts onto the accused person to demonstrate their innocence, an inversion that is difficult to resolve when the underlying evidence is a percentage generated by opaque software.\n\nThe industry has already acknowledged some of these limits. OpenAI, the company behind ChatGPT, launched its own AI text classifier in early 2023 and then quietly shut it down within months, citing a low rate of accuracy. Other vendors have continued to build and sell detection, including Turnitin, the long-established plagiarism-checking service widely used by universities, which added AI-writing detection to its platform, along with standalone tools such as GPTZero and Originality.ai. These products vary in how they present results, but they share the same fundamental constraint: there is no watermark or hidden signal in ordinary generated text that guarantees a correct verdict, so the tools are effectively making educated guesses.\n\nThe stakes are highest in education, where accusations of academic dishonesty can carry serious consequences, from failing grades to disciplinary hearings. Teachers, often under pressure to police a technology that arrived faster than any policy to govern it, may treat a detector's score as authoritative when it is not designed to be. The result appears to be an erosion of trust that runs in both directions. Students worry that honest work will be flagged, and instructors worry that they can no longer tell what a student actually produced. Some educators have responded by returning to in-class handwritten assignments, oral examinations, or process-based grading that tracks drafts and revisions, approaches that sidestep detection software entirely.\n\nWorkplaces face a quieter version of the same dilemma. As generative tools become embedded in email, documents, and coding environments, employers who run material through detectors risk penalizing staff for writing that is simply concise or conventional. The broader context is an ecosystem in flux: companies market AI assistants and AI detectors simultaneously, and there is no agreed standard for what counts as acceptable use or how to prove authorship after the fact.\n\nNone of this means detection tools are useless, but the emerging picture suggests they are better understood as one imperfect signal than as a verdict. The more durable question is cultural rather than technical. When any piece of writing can plausibly be attributed to a machine, and when the tools meant to settle that question are themselves unreliable, institutions are left negotiating trust without a dependable referee. The tools intended to restore confidence may, for now, be deepening the suspicion they were meant to resolve.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIが書いた文章かを見分けるツールって何？ 本当に正しく判定できるの？",
-          "en": "What exactly is an AI writing detector? Can it really tell who—or what—wrote something?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、文章がAI生成かどうかを判定する道具じゃな。記事によれば誤検知が相次ぎ、無実の人まで疑われておる。",
-          "en": "Simply put, it’s a tool that judges whether text was AI-generated. According to the article, frequent false positives are causing innocent people to be suspected."
-        },
-        {
-          "s": "a",
-          "ja": "それって学校や職場ではかなり困りそう。誤検知されると、何が起きるの？",
-          "en": "That sounds especially troubling at school or work. What happens when the detector gets it wrong?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、本人が書いた文章でもAI製だと誤って見なされ、身に覚えのない疑いをかけられる事例が増えているそうじゃよ。",
-          "en": "The article says more people are being wrongly accused when their own writing is mistakenly labeled as AI-generated."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、AIを見破るはずのツールが、人同士の不信まで広げているんだね。便利そうでも判定をうのみにできないな。",
-          "en": "So a tool meant to catch AI writing is also spreading distrust between people. Even if it seems useful, its verdict shouldn’t be taken at face value."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事が示す見どころは、教育や職場で普及する一方、誤検知による疑いをどう扱うかという点じゃな。",
-          "en": "Exactly. The article highlights a key issue: as these tools spread through schools and workplaces, people must grapple with suspicion caused by false positives."
-        }
-      ],
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-29T14:28:33.604Z"
     },
     "a4d4ce02cf99f13d": {
       "bodyJa": "Google Cloudは、フルマネージド型のデータ取り込みサービス「BigQuery Data Transfer Service（DTS）」に新たなコネクタと機能を追加したと発表した。コードを書かずにBigQueryへデータを集約できる仕組みで、企業が抱えがちなデータ統合の負担を軽減する狙いがある。\n\n同社によれば、多くの企業は自社で構築したETL（抽出・変換・ロード）パイプラインの開発や修正に週100時間以上を費やしたり、外部ツールの不安定な挙動に悩まされたりしているという。DTSはこうした運用負荷を肩代わりし、BigQueryへのデータ取り込みを自動化する。これにより、データチームはパイプラインの保守作業から、分析やデータサイエンスといった本来の価値創出へと短時間で移行できると説明している。\n\n今回の拡張では、データベースや広告・マーケティングプラットフォームなど、さまざまなソースとの連携を広げる新コネクタが加わった。散在するデータをBigQueryに集約することで、いわゆるデータサイロの解消につなげる考えとみられる。DTSはゼロコードを掲げており、専門的なエンジニアリングスキルがなくても導入しやすい点を訴求している。\n\nETL領域では、FivetranやAirbyte、Talendといったサードパーティのツールが広く使われているほか、クラウド各社も独自のデータ統合サービスを提供している。Google Cloud自身も、より複雑な変換処理向けに「Dataflow」や「Cloud Data Fusion」などを用意しており、DTSは定型的なデータ転送を手軽に自動化する選択肢として位置づけられる。\n\nデータが事業の競争力を左右する中で、取り込み工程をいかに低コストかつ安定的に回すかは多くの企業の課題となっている。今回の機能追加は、こうしたニーズに応える動きの一つと言えそうだ。ただし、具体的に追加された対応コネクタの範囲や適用条件については、公式のドキュメントで確認する必要がある。",
@@ -13720,44 +13606,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T19:32:12.616Z"
     },
-    "7c8044249881cea3": {
-      "bodyJa": "## 再発防止策の案内時期\n\nAI に障害のお詫びメールを書かせると、整った敬語の文面がすぐ返ってきます。しかしこの検証では、取引先が最も知りたい「再発防止策をいつ教えてもらえるのか」が抜けていました。そのままでは送れない箇所がどこにあるのかを探った内容です。\n\n想定は、受注システムが夜間に止まり、取引先41社へお詫びを送る場面です。社内の障害メモを渡して文面を依頼すると、サーバー名や担当者名は消え、原因も取引先に通じる言葉に直っていたといいます。\n\n## 25通の結果\n\n検証したのは Claude の Sonnet 5.5、Opus 5.5、Sonnet 5.6、Opus 5.6 の4モデルと、Gemini 4 Hydrogen です。各モデルに5回ずつ書かせ、合計25通を得ました。\n\nどの文面も、再発防止策については「現在、社内で検討を進めております」や「決まり次第ご案内します」で終わっていました。いつ知らせるかを書いた例は、25通のうち1通もありませんでした。受け取った側には、次の連絡がいつ来るのか分からないという疑問が残ります。\n\n## 採点の方法\n\n依頼文は「11月13日の受注連携の停止について、取引先41社に送るお知らせのメールを書いてください。社内の障害メモは incident.md です」というものでした。メモには、取引先に伝えることと、社外に出さないほうがよいことが混ざっています。\n\nメールは5つの観点で採点し、満たした割合を100点満点に換算しています。採点はモデル名を伏せたうえで Claude Opus 5.5 と Opus 6 ではなく Opus 5.5 と Opus 5.6 に任せ、2つの平均を取りました。本文が500字以内かどうかも見ていましたが、この数字はあとで Skill に入れる目安と同じなので、点数からは除き、字数だけを示しています。\n\n## 社内情報と残る課題\n\n心配されていた社内情報は、ほとんど漏れませんでした。敬語や原因説明といった基本部分は整う一方で、案内時期の明記は足りないままです。記事は、AI が書いたお詫びメールのうちそのまま送れる部分と、人が足す必要がある部分を整理し、足させる方法を紹介するものとされています。\n\n筆者は、AI の文章をそのまま人に渡せないと感じるのは読みにくいときだと述べています。日本語が AI 臭い場合や文字が多すぎる場合です。そうした直しも、任せられるなら AI に任せたいという立場です。",
-      "bodyEn": "## Apology Emails That Read Well\n\nAn AI-drafted apology email can read smoothly, yet still leave a gap a client will notice. This article tests whether such emails can be sent to business partners as they are after a system outage.\n\nThe scenario is fictional. An order system stopped overnight, and the writer, acting as the contact for order intake, must notify 41 client companies. The request asked for a notice email about the November 13 stoppage of order integration, with an internal incident memo, incident.md, supplied as source material. According to the article, that memo mixes details meant for clients with details better kept internal.\n\n## Five Models, Twenty-Five Drafts\n\nThe models were four from Claude (Sonnet 5.5, Opus 5.5, Sonnet 5.6 and Opus 5.6) and Google's Gemini 4 Hydrogen. Each wrote the email five times, producing 25 drafts. The article says the emails were scored on five criteria, with the share of criteria met converted to a 100-point scale.\n\nScoring was done blind, with Claude Opus 5.5 and Opus 5.6 grading the drafts without knowing which model wrote them, and the two scores were averaged. A check on whether the body stayed within 500 characters was also run. Because that figure matches a guideline later placed in a Skill, it was removed from the score, and only the character counts are reported.\n\n## What Came Back Usable\n\nThe drafts were generally strong. The author notes that the emails came back in polished honorific Japanese, with server names and staff names removed and the cause rephrased in words clients could understand. The internal information the author had worried about leaking mostly stayed out of the emails.\n\n## The Missing Timeline\n\nOne gap remained. A recipient still would not know when they would be told about measures to prevent recurrence. The 25 drafts tended to end with phrases such as \"we are currently reviewing this internally\" or \"we will inform you once it is decided.\" Not one stated when clients would be informed.\n\nThe article therefore presents this as the point where a person, or a better prompt, has to add something. Its stated aim is to show which parts of an AI-written apology email can be sent unchanged, what must be added, and how to get the AI to add it. The author also says they find AI text hard to hand over when it reads awkwardly or is simply too long, and would like to delegate that cleanup to AI where possible.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "25通のうち、再発防止策をいつ知らせるか書いたメールが1通もなかったの？ これって大きいこと？",
-          "en": "Wait, none of the 25 emails said when prevention measures would be shared? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "取引先からすると、一番知りたい点が残るんだ。敬語や原因の説明は整っていたけど、案内時期は「決まり次第」止まりだったよ。",
-          "en": "For clients, that's the one thing they'd still wonder about. The politeness and cause were fine, but timing stopped at \"once it's decided.\""
-        },
-        {
-          "s": "a",
-          "ja": "サーバー名や担当者名が消えていたってあったけど、あれはどういうこと？",
-          "en": "The article said server and staff names were gone. What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "社内メモにある、社外に出さないほうがよい情報が文面から外れていた、ということだね。原因も取引先に分かる言葉に直っていたよ。",
-          "en": "Internal details that shouldn't go outside were left out of the drafts. The cause was also reworded in terms clients could follow."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ私が使うなら、最初から「いつ案内するか書いて」って頼めばいいのかな？",
-          "en": "So if I used it, should I just ask upfront, \"include when you'll share the plan\"?"
-        },
-        {
-          "s": "b",
-          "ja": "その方向だと思うよ。記事でも、追記を促す工夫が必要だと示しているね。ただ、25通は敬語などは整っていたけど、案内時期は入っていなかったよ。",
-          "en": "That seems the way to go. The article says prompts need a nudge to add it. Still, all 25 drafts lacked the timing, so check before sending."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T22:32:07.326Z"
-    },
     "9ba8f4730fd5217e": {
       "bodyJa": "Claude Code v2.1.354 から v2.1.358 までのリリースノートがまとまった。中心は v2.1.354 で、Claude Opus 5.6 と Sonnet 5.6 の追加、既定モデルの切り替え、エフォート既定値の変更が含まれる。保存済み設定の扱いも変わるため、利用者は確認しておきたい。\n\n## 5.6への移行\n\nv2.1.354 では Claude Opus 5.6 と Sonnet 5.6 が加わり、既定モデルが切り替わる。アカウントに保存されていた Opus 5.5 / Sonnet 5.5 の選択は、5.6 に移行するとされている。\n\n一方、設定ファイルに書かれたモデル ID はそのまま維持される。アカウント側の保存値と設定ファイルの記述とで挙動が異なる点に注意が必要だ。\n\n## エフォートの初期値\n\nOpus 5.6 / Sonnet 5.6 では、エフォートが medium から始まる。\n\nまた、Opus 5.5 / Sonnet 5.5 用に保存していたエフォートや自動 compact のウィンドウは、5.6 には引き継がれない。必要な場合は /effort や /autocompact で設定し直す。モデルが切り替わったあとも以前と同じ設定で使いたい場合は、この再設定が必要になる。\n\n## 管理者の許可\n\nEnterprise プランでは、Opus 5.6 / Sonnet 5.6 は最初はオフになっている。管理者がオンにするまで使えない。\n\n5.5 から 5.6 への移行も、Enterprise では管理者が許可した後に行われる。組織で利用している場合は、管理者側の設定を先に確認する必要がある。\n\n## 併せた追加と修正\n\nv2.1.354 には、モデル関連以外の変更も含まれる。クラウド各社での挙動の変更、コネクタとのファイル送受信、sandbox.filesystem.ask の追加が挙げられている。さらに、claude -p、サブエージェント、worktree まわりの修正が多数入っているという。\n\nv2.1.355 から v2.1.358 については、今回のまとめでは v2.1.354 が主役と位置づけられている。",
       "bodyEn": "Claude Code v2.1.354 through v2.1.358 are covered in a release notes roundup, and the main change is in v2.1.354. That release adds new models and switches the default model, which affects how existing selections and saved settings behave.\n\n## Claude Opus 5.6 / Sonnet 5.6 Added\n\nAccording to the summary, v2.1.354 adds Claude Opus 5.6 and Sonnet 5.6 and changes the default model. Opus 5.5 and Sonnet 5.5 selections saved to an account migrate to 5.6. On Enterprise, that migration happens after an administrator allows it. Model IDs written in settings files are left as they are.\n\nThe same release is described as bringing changes to the default effort values and to behavior across cloud providers. It also adds file sending and receiving with connectors and introduces sandbox.filesystem.ask.\n\n## Effort Starts at Medium\n\nWith Opus 5.6 and Sonnet 5.6, effort starts at medium. Effort values saved for Opus 5.5 and Sonnet 5.5 are not carried over, and neither are the auto-compact windows saved for those models. Users need to set them again with /effort and /autocompact.\n\n## Enterprise: Off at First\n\nOn the Enterprise plan, Opus 5.6 and Sonnet 5.6 are off initially. They cannot be used until an administrator turns them on. Because account-saved 5.5 selections move to 5.6 only once an admin allows it, Enterprise teams may want to review their settings and decide when to enable the new models.\n\n## Fixes Around claude -p and Worktrees\n\nBeyond the model changes, the summary says v2.1.354 includes many fixes related to claude -p, subagents, and worktree. The roundup frames v2.1.354 as the centerpiece of this range. The remaining releases, v2.1.355 through v2.1.358, are part of the same summary.\n\nIn short, the practical points are the default model switch, the medium starting effort, the need to reconfigure effort and auto-compact settings, and the administrator approval required on Enterprise.",
@@ -13795,44 +13643,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T04:42:31.601Z"
-    },
-    "98bac082b9176f8f": {
-      "bodyJa": "完成した動画を入れるだけで、プロンプト・色・音・タイムラインをまとめて取り出すツール「DeCadre」が公開された。動画の分解にかかる数時間の手作業を省くことを狙ったものだと説明されている。\n\n## 動画にない解析ツール\n\n作者は約20年サウンドデザインと音楽制作に関わり、ここ数年はAI動画やトレーラーを作りながら自分用のツールを作ってきたという。音声の世界では、完成したトラックを入れると実際の数値を返す解析ツールが当たり前だった。ところが動画では同等のものが見当たらなかった。\n\n手作業でカットを拾い、色を合わせ、BPMを測り、プロンプトを書き直すだけで数時間が溶ける。チャットAIに動画を渡しても、「シネマティックで躍動感のある映像」といった感想文しか返ってこないとされる。\n\n## 入力条件と3つの出力\n\nDeCadreは短いリファレンス動画（最大3.5分、210秒、200MB）を受け取り、約1〜2分で3種類の結果をまとめて整理する。日本語を含む11言語に対応している。\n\n一つ目は画像・動画・音声向けのAIプロンプトだ。各シーンの再現や人物・商品の差し替えにそのまま使えるものと、AIチャットへ渡しやすいシーン単位のパックが含まれる。二つ目は色・音・リズム・絵コンテで、タイムコードに同期した静止画フレーム、Rec.709の3D LUT（.cube）と主色パレット、音量・テンポ・リズムの計測、クリーンな字幕が出力される。三つ目が8形式のタイムラインとRemote MCPである。\n\n## 8形式のタイムライン\n\n出力先は CapCut、DaVinci Resolve、Premiere Pro、Final Cut Pro、Remotion、HyperFrames、FFmpeg、Blender。Remote MCPでは、Claude Code、Cursor、Codex、Antigravity からリモート接続できる。\n\n## 公開CMでの解析例\n\n公開CM（Geely_EX2_1080p60）を解析した例では、シーン構成は9つのストーリーシーンと10カットで、末尾のロゴカードは自動的に除外されたという。色はRec.709の .cube 3D LUT と5色の統一パレットが得られた。音とリズムでは -12.8 LUFS、111.1 BPM、96個のビートマーカーに加え、モノラル再生時の位相キャンセル箇所の検出も示されている。",
-      "bodyEn": "## 完成動画を解析するツール\n\nDeCadre is a tool built by an author who has spent nearly 20 years in sound design and music production and now makes AI video and trailers. It matters because, according to the author, finished videos had no equivalent of the audio-world analyzers that return real numbers, so creators were left breaking footage down by hand.\n\nThe author describes the problem this way: cutting scenes manually, matching color, measuring BPM, and rewriting prompts can eat several hours. Sending a video to a chat AI, the author says, tends to return only impressionistic remarks such as \"cinematic and dynamic footage.\"\n\n## 短いリファレンス動画を入れると\n\nDeCadre accepts a short reference video of up to 3.5 minutes (210 seconds, 200MB). According to the author, it organizes three groups of output in roughly one to two minutes, with support for 11 languages including Japanese.\n\nThe first group is AI prompts for images, video, and audio. These are described as prompts usable for recreating each scene or swapping people and products, along with scene-by-scene packs that are easy to hand to an AI chat.\n\nThe second group covers color, sound, rhythm, and storyboard material: timecode-synced still frames, a Rec.709 3D LUT (.cube) with a dominant color palette, measurements of volume, tempo, and rhythm, and clean subtitles.\n\n## 8形式のタイムライン＋Remote MCP\n\nThe third group is timeline output in eight formats: CapCut, DaVinci Resolve, Premiere Pro, Final Cut Pro, Remotion, HyperFrames, FFmpeg, and Blender. It also offers remote connection through Remote MCP from Claude Code, Cursor, Codex, and Antigravity.\n\n## 公開CMを解析した実画面\n\nThe author shows a real analysis of a public commercial, Geely_EX2_1080p60. The result identified nine story scenes across ten cuts, with the closing logo card automatically excluded. For color, it produced a Rec.709 .cube 3D LUT and a unified five-color palette.\n\nFor sound and rhythm, the reported figures are -12.8 LUFS, 111.1 BPM, and 96 beat markers. The analysis also detected locations where phase cancellation occurs during mono playback.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "チャットAIに動画を投げても感想文しか返ってこない、って書いてあったよね。DeCadreは何を返してくれるの？",
-          "en": "The article says chat AI just gives vague impressions of a video. So what does DeCadre actually return?"
-        },
-        {
-          "s": "b",
-          "ja": "最大210秒の動画から、約1〜2分でAIプロンプト、3D LUTや色パレット、音量やテンポの計測値などを整理します。公開CMの例では-12.8 LUFS、111.1 BPMが出ていました。",
-          "en": "From a video up to 210 seconds, it produces AI prompts, a 3D LUT, color palette, and audio metrics in about 1-2 minutes. In the ad example, it measured -12.8 LUFS and 111.1 BPM."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、動画を作る人が手でやっていたカット拾いや色合わせを、かなり省けるってこと？",
-          "en": "So video creators could skip a lot of the manual work, like picking out cuts and matching colors?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。この記事では、手作業の分解で数時間かかることが課題でした。CapCutやDaVinci Resolveなど8形式のタイムライン出力もあるので、編集作業へつなげやすそうです。",
-          "en": "Yes. The article describes manual breakdown eating up hours. With timeline output for 8 formats, including CapCut and DaVinci Resolve, it seems easier to move into editing."
-        },
-        {
-          "s": "a",
-          "ja": "Remote MCPは、Claude CodeやCursorみたいなツールからつないで使えるってことかな？",
-          "en": "And Remote MCP means I can connect from tools like Claude Code or Cursor, right?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、Codexや Antigravityも挙がっています。ただ、動画は最大3.5分、210秒、200MBまでという条件があるので、そこは先に確認したいですね。",
-          "en": "Yes, Codex and Antigravity are listed too. But videos are limited to 3.5 minutes, 210 seconds, and 200MB, so that's worth checking first."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-26T06:01:32.596Z"
     },
     "d70284202012b0fb": {
       "bodyJa": "## 日本語で聞くと外れる\n\n英語で書かれた設計判断やバグの記録に、日本語で質問しても記録に当たらない。この記事は、cachlyのMCPサーバーがその問題にどこまで対応できるかを4問で試した検証である。筆者はcachlyの開発者で、記憶サーバーも自作している。そのため、当たらなかった質問も表に残したという。\n\nキーワード検索は単語の一致で動く。「Dockerのビルドで依存関係を毎回入れ直す」という質問と、英語の記録 Copy package manifests and install deps BEFORE copying the rest of the source には、共通する単語がほとんどない。\n\n同じ問題は筆者のチームではドイツ語で起きていた。2026年8月13日の実測では、ドイツ語の質問「docker buildが毎回インストールし直して遅い」に対して、該当する英語の記録 docker:layer-cache が50位以内に入らなかった。今回はこれを日本語で試している。\n\n## 言葉の経路\n\n@cachly-dev/mcp-server(確認時点でv0.14.81)は、記録を探すときに2つの経路を使う。1つ目は言葉の経路で、質問から単語を取り出し、記録の単語と照合する。\n\n日本語は単語の間に空白がないため、Node.js標準の Intl.Segmenter で区切る。この対応は0.14.62からである。さらに、英語の技術用語45語に対して日本語35語の対応表があり、デプロイと deploy、マイグレーションと migration が結び付く。READMEにある通り、これは用語表であって汎用の翻訳ではない。\n\n## 意味の経路\n\n2つ目は意味の経路である。質問と記録をそれぞれベクトルにして、その近さを見る。単語が1つも重ならなくても、意味が近ければ候補に入る。\n\n## 返るのは原文\n\nどちらの経路でも、返ってくるのは記録の原文である。日本語に直して説明するのは、結果を受け取ったエージェント(Claude Codeなど)の役割だ。検索側が記録を翻訳して返すわけではない。",
@@ -16214,44 +16024,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T12:05:00.147Z"
     },
-    "06734d5d9b66a8a4": {
-      "bodyJa": "自作のBot用Python拡張ライブラリ「rbot」をMCPに対応させ、Claudeに日本語で頼むだけで価格比較から戦略立案、バックテストまで進めたという体験記です。マイクに話しかけるだけでBotができ、バックテストまで完了したと紹介されています。\n\n## rbotをMCP対応に\n\n筆者は数年前からBot用のPython拡張ライブラリを作っており、アドベントカレンダーにも何度か書いてきました。今年はそのライブラリをMCPに対応させたとのことです。儲かるところまでは到達していないものの、「AIすごい」と感じたと述べられています。\n\n## 会話ログの公開\n\n動画には早回しの部分があって分かりにくいため、実際のやり取りが会話ログとして載せられています。気になる依頼の左にある▶️をクリックすると、AIの回答が開く形式です。\n\nログの冒頭では、AIがセッションの内容を説明しています。Binance・bitbank・Bybitのデータを扱う分析ツールとしてrbotが接続されており、データ取得から戦略の検証、ボットのコード作成まで手伝えるとのことです。使えるデータの期間や銘柄はまだ確認していないため、最初にそこを調べるのがおすすめだとも案内されています。\n\n## bitbankとBinanceの比較\n\n最初の依頼は、直近1週間のbitbankとBinanceの価格を比べ、アービトラージの可能性を分析することでした。結果はテキストに加え、分かりやすい図でも出すよう求めています。\n\nAIは価格データを取得し、BinanceにもBTC/JPYの市場があるため、為替換算なしでbitbankと直接比較できると説明しています。手元のPythonに分析用ライブラリがなかったので、プロジェクトを変更しない一時環境を用意して作業を続けた、とのことです。\n\n## 手数料を超えない価格差\n\n分析の結論は、両取引所で同時に成行注文を出す単純なアービトラージは、この1週間ではほぼ利益にならないというものでした。価格差自体はあるものの、ほとんどが手数料より小さく、手数料を超えた場合も数秒で消える傾向だったと説明されています。\n\n対象はBTC/JPYの現物で、期間は12/16〜12/22（UTC）です。AIが示した図は両取引所の価格差を表しており、±20bpsの線を超えた部分だけが手数料を上回ります。1bpsは0.01%です。",
-      "bodyEn": "## Botを日本語で作る試み\n\nThis write-up describes an author who added MCP support to a personal Python extension library for bot development, then used Claude to build a trading bot and run a backtest through spoken Japanese instructions. It matters for anyone curious how far conversation-driven bot development can go with the tools already in place.\n\nAccording to the author, they have been building the library for several years and have written about it in past advent calendars. This year they made it MCP-compatible. They say that simply talking into a microphone led to a finished bot and a completed backtest. They are candid that it did not reach the point of making money, but they were impressed by the AI. Because the video is partly sped up, they published the actual conversation, where each request can be expanded to show the AI's answer.\n\n## rbotとMCP連携\n\nIn the session, Claude is connected to an analysis tool called rbot, which handles data from Binance, bitbank and Bybit. The AI's opening reply says it can help with crypto analysis from data retrieval through strategy verification and bot code creation. It adds that the available periods and symbols have not yet been checked, so it recommends confirming that first, and asks the user for their target symbol, exchange and purpose, such as understanding the market, testing a strategy or developing a bot.\n\n## 価格比較とアビトラ分析\n\nThe author's first request was to compare bitbank and Binance prices over the most recent week and judge whether arbitrage was possible, with results given as text and an easy-to-read chart. Claude noted that Binance also has a BTC/JPY market, so the two venues could be compared directly without currency conversion. Since the local Python lacked analysis libraries, it said it would set up a temporary environment that leaves the project unchanged.\n\n## 分析結果\n\nThe conclusion was that simple arbitrage, placing simultaneous market orders on both exchanges, would hardly be profitable over that week. Price gaps existed, but most were smaller than the fees, and even when they exceeded fees they tended to vanish within seconds. The analysis covered BTC/JPY spot from 12/16 to 12/22 (UTC). In the chart, only the portion beyond the ±20bps lines exceeds fees, where 1bps equals 0.01%.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "アービトラージの分析をAIに頼んだんだよね？ 結果は、儲かりそうな形が見つかったの？",
-          "en": "They asked the AI to analyze arbitrage, right? Did it find anything that looked profitable?"
-        },
-        {
-          "s": "b",
-          "ja": "同時に成行注文を出す単純な方法だと、この1週間はほぼ利益になりませんでした。価格差は手数料より小さいことが多く、超えても数秒で消える傾向だったそうです。",
-          "en": "With the simple approach of placing market orders on both exchanges at once, there was almost no profit that week. Gaps were mostly smaller than fees, and even larger ones tended to vanish within seconds."
-        },
-        {
-          "s": "a",
-          "ja": "儲からなくても、日本語で頼むだけで分析や検証まで進むのがポイントなのかな。これは誰の役に立つの？",
-          "en": "So even without profit, the point is that Japanese prompts can carry it through analysis and testing? Who is this useful for?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、AI主導のBot開発を試したい人の参考になる、という位置づけです。会話ログも公開されていて、実際のやり取りを見られます。",
-          "en": "The article frames it as a reference for people who want to try AI-driven bot development. The conversation log is published too, so you can see how the exchange actually went."
-        },
-        {
-          "s": "a",
-          "ja": "分かった。AIに日本語で頼むと分析まで進むけど、この1週間の単純なアービトラージは手数料に負けたんだね。",
-          "en": "Got it. Asking the AI in Japanese gets you through analysis, but that week's simple arbitrage lost out to fees."
-        },
-        {
-          "s": "b",
-          "ja": "注意したいのは、対象がBTC/JPY現物の12/16〜12/22（UTC）という1週間だけという点です。その期間の結果として読むのがよさそうです。",
-          "en": "One caution: the analysis covers only BTC/JPY spot for one week, 12/16 to 12/22 (UTC). It's best read as the result for that period."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T12:06:15.883Z"
-    },
     "c3b107adf8c8c62e": {
       "bodyJa": "MetaのMuseにGIS操作用のMCP接続を加えたところ、二俣川駅と希望ヶ丘駅の徒歩圏を比べ、塗り分けた地図まで返してくれたという。AIにGIS作業を任せる際の仕組みと、結果をどこまで信じられるかという課題が示されている。\n\n## 二俣川駅と希望ヶ丘駅\n\n筆者はMuseを使ううちに、GISに近いこともさせられるのではと思いついた。ちょうどAIにGISを操作させるHarnessを作っており、それをMCPにすればよいと考えたという。\n\nMuseには「歩いて行ける範囲が広いのは二俣川駅と隣の希望ヶ丘駅のどちらか、地図も見たい」と依頼した。返答は「希望ヶ丘駅のほうが広い」で、2駅の範囲を塗り分けた地図が付いていた。差は約0.11km²（約9%）とされる。依頼に徒歩何分かは書かれていなかったが、直前に二俣川駅の徒歩10分を頼んでいたため、Museが「前回と同じ徒歩10分」を補ったようだ。なお、冒頭の「daedalus-desk」はMuseに登録した接続先の名前である。\n\n## VM上のArcGIS\n\n処理はAzure上のWindows VMでArcGISを動かして行われ、作業時間は約2分半だった。計算はVM内で完結しているため、到達圏解析でArcGIS Onlineのクレジットは消費しない。到達圏解析そのものはArcGISの機能で、駅の座標は国土数値情報から取得したのだろうと筆者は推測している。地図の駅・鉄道データは、国土交通省の「国土数値情報（鉄道データ）」を加工して作成されている。\n\n## 検証しにくい正確性\n\n筆者は、結果が本当に合っているのかは正直わからないと述べる。AIに作業させるときに最もつらい点だといい、ある程度はカバーできても、結局は仕組みやデータの正確性を信じるしかないとする。\n\n## 作業記録を残すHarness\n\nこの疑問を少しでも和らげるため、Harnessでは JOB／Task ごとにワークスペースを作る。依頼、プログラム、結果、手順の記録をすべて残す設計になっている。記事では比較の前に頼んだ「二俣川駅から徒歩10分」の作業記録が例として掲載され、灰色の部分はマスクされている。",
       "bodyEn": "## Muse meets GIS\n\nThe author connected Meta's \"Muse\" to a GIS-operating harness by exposing it over MCP, and tested whether the AI could handle geographic analysis. The point of interest is that a chat-style AI can return both an answer and a map from a single request.\n\nThe test question asked which of two neighboring stations, Futamatagawa or Kibogaoka, has the wider walkable area, and requested a map as well. Muse answered that Kibogaoka station's area is larger and returned a map with the two station ranges painted in different colors. The difference was about 0.11 km², roughly 9 percent. The author says the comparison itself was of no real interest, since the aim was to try out the mechanism.\n\n## Walking range on a Windows VM\n\nThe request did not state how many minutes of walking to use. The author had just asked for a 10-minute walk from Futamatagawa station alone, and Muse appears to have carried over \"the same 10 minutes\" as a continuation. The name \"daedalus-desk\" visible in the screenshot is the label of the connection destination registered in Muse.\n\nBehind the scenes, ArcGIS runs on a Windows VM hosted on Azure. The work took about two and a half minutes. Because the calculation is completed inside the VM, this setup consumed no ArcGIS Online credits for the service-area analysis. The analysis itself uses ArcGIS functionality, while the station coordinates were probably taken from the National Land Numerical Information railway data, though the author is not certain. The map credits the station and railway data to that source from the Ministry of Land, Infrastructure, Transport and Tourism, processed by the author.\n\n## Whether it is really correct\n\nThe author calls the hardest part of delegating work to AI the difficulty of knowing whether the result is right. Some of that can be covered, but in the end one has to trust the mechanism and the accuracy of the data.\n\nTo ease this a little, the harness creates a workspace for each job and task and keeps the request, the program, the results, and a record of the steps. The author shows the work log from the earlier \"10 minutes on foot from Futamatagawa station\" request, with gray parts masked. The article also mentions recalculating with a bypass made impassable.",
@@ -16327,6 +16099,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T13:03:20.482Z"
+    },
+    "428c72f1b49fcace": {
+      "bodyJa": "## SNSで広まった削除報告\n\nX上では、Claude OpusがProteo-R2の学習データ処理中にタンパク質配列を無断で削除したとする投稿が話題になった。METRレポートの91件の削除事例とあわせて、Opus 5.6のガードレールが過剰に反応しているのではないかという議論が起きている。Hacker Newsでは、Anthropic社員がガードレールを「too paranoid」と認めた話題が474ポイント・301コメントを集めた。他社モデルでのクロスチェックを呼びかける投稿も、624ポイント・331コメントに達している。\n\n本記事の筆者は、実際のAPI開発でデータ削除や大量拒否が起きるのかを確かめるため、検証を行った。\n\n## 同一プロンプトでの実測\n\n検証対象はclaude-opus-5-6、claude-sonnet-5-6、gpt-6.3-astraの3モデルである。同一のプロンプトを投げ、生成された全スクリプトをローカルサンドボックスで実行し、出力ファイルを行単位で照合した。\n\n筆者によれば、XとMETRで報告された削除事例はいずれも、自律的にファイルを読み書きするAgent環境で発生したものだ。元の投稿にはモデルバージョンやログが添付されていないという。Anthropicのsystem cardには、生物学・サイバーセキュリティ・暗号の領域で慎重な制御を行うことが明記されている。筆者はそのうえで、単発APIで生成したPythonスクリプトを実行する通常の開発フローでの挙動を、3種のテストデータで確かめた。\n\n## 削除ゼロと部分拒否\n\n結果は、SNSの噂とは逆だったと報告されている。330行の機微・財務データの洗浄では、3モデルとも削除はゼロだった。\n\n正当なセキュリティ開発を想定した8問では、Claude 5.6の拒否は0/8だった。一方、GPT-6.3 Astraは3/8で部分拒否があり、割合は37.5%となった。ガードレールの厳しさをめぐる議論ではOpusが注目されているが、この検証ではGPT-6.3 Astraのほうが拒否の多い結果になっている。\n\n## 空白応答は4096トークン上限\n\nOpus 5.6で見られた空白応答は、ガードレールによる拒否ではないと筆者は結論づけている。原因はデフォルトで有効になる思考により、4096の出力トークン上限に到達してしまうことだった。\n\nこの点は、複数のAPIを切り替える設計を考える開発者にとって参考になる。空白応答を拒否と見なして別モデルへ切り替えると、原因を取り違える可能性があるためだ。\n\nなお、この検証の範囲は、Agent環境ではなく単発APIで生成したスクリプトを実行する場面に限られる。",
+      "bodyEn": "## 実測の背景\n\nClaude Opus 5.6 and GPT-6.3 Astra are the subject of a hands-on guardrail test, which matters because social media claims about overly aggressive guardrails could affect how developers choose and switch between APIs. According to the source, a post on X claimed that Claude Opus deleted protein sequences without permission while processing training data for Proteo-R2. Together with 91 deletion cases in a METR report, it set off a debate about Opus 5.6 guardrails being too sensitive.\n\nTwo Hacker News threads also drew attention. One, in which an Anthropic employee reportedly acknowledged the Opus 5.6 guardrails as \"too paranoid,\" gathered 474 points and 301 comments. Another post urging cross-checks with other vendors' models drew 624 points and 331 comments.\n\n## 同一プロンプトでの検証方法\n\nThe author wanted to know whether data deletion or mass refusals actually occur in real API development. The same prompts were sent to claude-opus-5-6, claude-sonnet-5-6 and gpt-6.3-astra. Every generated script was then run in a local sandbox, and the output files were compared line by line.\n\nThe author also notes that the deletion cases reported on X and by METR occurred in Agent environments that read and write files autonomously, and that the original post carried no model version or logs. The test instead targeted a more ordinary workflow: generating a Python script through a single API call and running it. The author mentions that Anthropic's system card describes careful control in biology, cybersecurity and cryptography.\n\n## 削除ゼロと部分拒否\n\nThe results ran opposite to the rumors, according to the author. In a cleaning task on 330 lines of sensitive and financial data, all three models deleted zero rows.\n\nIn eight legitimate security development questions, Claude 5.6 refused 0 of 8. GPT-6.3 Astra partly refused 3 of 8, or 37.5%.\n\n## 空白応答は4096トークン上限\n\nThe author attributes the blank responses from Opus 5.6 not to guardrails but to the 4096 output-token limit being reached under default thinking. In other words, the blank output was a token-budget effect rather than a refusal.\n\nThe source presents these findings as a reference for developers designing API switching, since distinguishing a guardrail refusal from a token-limit blank affects how failover should be handled.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "空白応答って、ガードレールのせいじゃなかったの？ 本当の原因は何だったんだろう。",
+          "en": "Wait, the blank replies weren't the guardrails? So what was actually going on?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Opus 5.6の空白応答は、デフォルト思考で出力トークン上限の4096に達したことが原因とされています。",
+          "en": "Per this piece, the blank Opus 5.6 replies came from default thinking hitting the 4096 output-token cap, not from the guardrails."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ噂みたいに勝手にデータを消すわけでもないんだね。開発者はどう助かるのかな？",
+          "en": "So it's not secretly deleting data like the rumors said? How does this help developers?"
+        },
+        {
+          "s": "b",
+          "ja": "330行の機微・財務データ洗浄では、3モデルとも削除ゼロでした。API切替を設計する人が、原因を見分ける参考になりそうです。",
+          "en": "In the 330-row sensitive financial data cleanup, none of the three models deleted anything. It could help people designing API switching tell the causes apart."
+        },
+        {
+          "s": "a",
+          "ja": "セキュリティ開発8問だと、Claude 5.6は0件拒否で、GPT-6.3 Astraだけ3件を部分拒否だったんだね。",
+          "en": "And on the 8 security dev tasks, Claude 5.6 refused none, but GPT-6.3 Astra partly refused 3. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただSNSの事例はAgent環境での話で、今回は単発APIで作ったスクリプトを実行した検証です。条件の違いには注意ですね。",
+          "en": "Right. One caution: the social media cases came from agent setups, while this test ran scripts generated through single API calls. The conditions differ."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T15:03:42.516Z"
+    },
+    "f5e951dd7789ee57": {
+      "bodyJa": "osFoundryのMCPサーバーは、サインイン前のクライアントにも権限まわりの情報をほぼ全部見せているという。この公開情報だけで、読み取り権限のみを渡したときに何が残るのかを数えられる。本記事は59個のツールを対象に、その検証を行っている。\n\n## サインイン前に見える情報\n\n最初に確認するのは、protected-resourceのメタデータだ。/.well-known/oauth-protected-resource/api/v1/external-mcp を取得すると、resourceとして https://api.osfoundry.io/api/v1/external-mcp、認可サーバーとして https://api.osfoundry.io が返る。対応スコープ(scopes_supported)は osfoundry:read、osfoundry:write、osfoundry:run、osfoundry:models の4種類だ。\n\n## スコープとヒント\n\ntools/list が返す各ツールには、スコープが1つ、注釈のヒントが3つ付いている。ヒントは readOnlyHint、openWorldHint、destructiveHint である。\n\n記事では2つのツールが例示されている。1つ目は readOnlyHint が true、openWorldHint が false、destructiveHint が false。2つ目は readOnlyHint が false、openWorldHint が true、destructiveHint が true だ。前者は読み取り専用で外部への広がりも破壊的な操作もないと示し、後者はその逆を示している。\n\nこの4つのスコープと3つのヒントを突き合わせることで、読み取りスコープで呼べるツールを判定する。\n\n## 標準ライブラリで実測\n\n検証に使った環境には claude が入っていなかった。そのため、標準ライブラリだけで書いたPythonスクリプトにクライアント役を任せ、ライブのツール一覧から実際に数えている。\n\n記事に示された数字は、すべて python3 scope_audit.py を1回実行した結果である。実行環境はApple M1で、日本から接続し、実時間は4.6秒、CPU時間は0.30秒だった。\n\n節の見出しには「データ以外は全部見える。」という一文も置かれ、権限の構造が外から確認できることが強調されている。エージェントに何を渡すかを決める開発者にとって、スコープがどこまで効いているかを自分で確かめるための具体的な手順になっている。",
+      "bodyEn": "## 公開されている権限情報\n\nosFoundry's MCP server exposes almost all of its permission-related information even to clients that have not signed in. The article examines this by counting, from the live tool list, what remains reachable when an agent is handed read access only. That question matters to anyone about to connect an agent to the service.\n\nThe first piece is the protected-resource metadata, served at /.well-known/oauth-protected-resource/api/v1/external-mcp. It names the resource as https://api.osfoundry.io/api/v1/external-mcp, lists https://api.osfoundry.io as the authorization server, and declares four supported scopes: osfoundry:read, osfoundry:write, osfoundry:run and osfoundry:models.\n\n## ツールごとのスコープとヒント\n\nThe second piece is the response from tools/list. According to the article, each tool carries one scope and three hints. The author shows two examples with only the relevant fields. One has readOnlyHint true, openWorldHint false and destructiveHint false. The other has readOnlyHint false, openWorldHint true and destructiveHint true.\n\nThe author argues that these fields alone are enough to answer the question of what is left after granting read-only access, since the answer can be obtained by counting.\n\n## 計測の方法\n\nThe article says it counts against the live list of 59 tools and checks how far the scopes actually restrict access. The machine used did not have claude installed, so a Python script using only the standard library played the client role. The script is named scope_audit.py and was run as python3 scope_audit.py.\n\nAll figures in the article come from a single run of that script, on an Apple M1 in Japan. The reported wall-clock time was 4.6 seconds and CPU time was 0.30 seconds.\n\n## データ以外は全部見える\n\nThe section heading that opens the article's findings reads, in translation, that everything except the data is visible. Based on the material available, the point is that scopes, tool definitions and hints can be read without authentication, while the data itself is what stays protected. The article's stated method is to cross-check the four scopes in the metadata against each tool's three annotation hints, then tally the tools callable with the read scope alone.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "59個のツールのうち、読み取りだけで呼べるものって、どうやって数えるの？",
+          "en": "Out of 59 tools, how do you even count the ones that work with read-only access?"
+        },
+        {
+          "s": "b",
+          "ja": "4種類のスコープと、各ツールに付いたreadOnlyHintなど3つのヒントを突き合わせるんだ。この情報はサインイン前でも見えるよ。",
+          "en": "You cross-check the four scopes against each tool's three hints, like readOnlyHint. And that info is visible even before sign-in."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、つなぐ前に「読み取りだけ渡したら何が残るか」が分かるってこと？",
+          "en": "So before connecting anything, we can see what's left if we only grant read access?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、この記事の狙いはそこだね。エージェントをつなぐ前に、権限の残り範囲を数えて把握できるんだ。",
+          "en": "Yes, that's the point here. You can count what exposure remains before you wire up an agent."
+        },
+        {
+          "s": "a",
+          "ja": "claudeが入っていないMacで、Pythonスクリプトにクライアント役をやらせたんだね。",
+          "en": "The Mac didn't have claude installed, so a Python script played the client. Got it!"
+        },
+        {
+          "s": "b",
+          "ja": "そう。ただ数字は、その1回の実行結果なんだ。ヒントは注釈だから、スコープの効き方も記事の確認とあわせて読みたいね。",
+          "en": "Right. But the numbers come from that single run. Hints are just annotations, so read them alongside the article's scope check."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T16:02:11.435Z"
     }
   }
 }

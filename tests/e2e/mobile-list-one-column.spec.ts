@@ -111,6 +111,9 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 430, height: 932 },
   { width: 592, height: 900 },
+  // The row runs up to 720px since 2026-12-28 (592px before).
+  { width: 656, height: 900 },
+  { width: 720, height: 1024 },
 ]) {
   test(`phone lists keep one card per row with a readable title line at ${viewport.width}px`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -154,7 +157,7 @@ for (const viewport of [
 }
 
 // The phone bar and the page still fit the viewport at the widest width that
-// has the bar (720px), where the lists are no longer the phone card.
+// has the bar (720px), the widest width of the phone row since 2026-12-28.
 test("lists do not scroll sideways at 720px and the tab bar stays on the bottom edge", async ({ page }) => {
   test.setTimeout(120_000);
   const paths = await listPaths(page);

@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 // the layout it first guarded (the picture-led card of 2026-12-26).
 //
 // 2026-12-27, site-owner decision after the comparison shots: "F, the
-// horizontal list". Contract of the one-column phone row (`@container hd-days
-// (max-width: 560px)` in hybrid.css):
+// horizontal list". Contract of the one-column phone row (the `@media
+// (max-width: 720px)` block of hybrid.css that sets `--hd-cols: 1`; a
+// container query at a 560px column, i.e. a 592px viewport, until 2026-12-28):
 //   - one article = one row without a box, a 1px line under each row
 //   - left: a category line (12px / 16px), then the full title (16px / 24px)
 //   - right: a 96x72 picture (4:3, 12px radius); a card without a picture, or
@@ -27,10 +28,13 @@ const hybrid = withoutComments(read("web/src/styles/hybrid.css"));
 const portal = withoutComments(read("web/src/styles/portal.css"));
 const card = read("web/src/components/HybridCard.astro");
 
-/** Body of the first `@container hd-days (max-width: 560px)` block. */
+/** First rule of the phone row block; hybrid.css has other 720px blocks. */
+const PHONE_BLOCK_START = "@media (max-width: 720px) {\n  .hd-grid { --hd-cols: 1; }";
+
+/** Body of the `@media (max-width: 720px)` block that holds the phone row. */
 function phoneBlock(): string {
-  const start = hybrid.indexOf("@container hd-days (max-width: 560px)");
-  if (start < 0) throw new Error("the phone card container query is missing from hybrid.css");
+  const start = hybrid.indexOf(PHONE_BLOCK_START);
+  if (start < 0) throw new Error("the phone row media query is missing from hybrid.css");
   const open = hybrid.indexOf("{", start);
   let depth = 0;
   for (let index = open; index < hybrid.length; index += 1) {
@@ -242,6 +246,8 @@ describe("phone list row (Home timeline)", () => {
     expect(titleChars(320)).toBe(11);
     expect(titleChars(390)).toBeGreaterThanOrEqual(15);
     expect(titleChars(592)).toBe(28);
+    // 720px, the widest viewport of the row since 2026-12-28.
+    expect(titleChars(720)).toBe(36);
   });
 
   it("does not display the summary of a summarized card and keeps the pending badge", () => {
@@ -274,7 +280,11 @@ describe("phone list row (Home timeline)", () => {
     expect(outside).toMatch(/\.hd-card \.hd-media,\s*\.hd-card \.hd-media\.hd-cover-art\s*\{[^}]*height:\s*var\(--hd-media-h\)/);
     expect(outside).not.toMatch(/\.hd-text\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.hd-over\s*\{[^}]*display:\s*contents/);
-    // The phone block is the only container query at 560px.
-    expect(hybrid.match(/@container hd-days \(max-width: 560px\)/g) ?? []).toHaveLength(1);
+    // One phone row block, on the viewport. No container query sets the
+    // column count: at 688px (720px minus the gutters) one would also match
+    // the 661px desktop column of a 1181px viewport with both rails open.
+    expect(hybrid.split(PHONE_BLOCK_START)).toHaveLength(2);
+    expect(hybrid.match(/--hd-cols:\s*1\s*;/g) ?? []).toHaveLength(1);
+    expect(hybrid.match(/@container hd-days \(max-width: (?:560|688)px\)/g) ?? []).toHaveLength(0);
   });
 });

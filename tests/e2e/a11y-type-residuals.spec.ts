@@ -6,9 +6,9 @@ import { expect, test } from "./hermetic-test.ts";
 //   1. no interface text under 12px, in Japanese and in English
 //   2. the card tags are 44px touch targets and the targets of neighbours do
 //      not overlap; the category filter is 44px for a touch pointer above
-//      768px and keeps 30px rows (34px targets) in the folded phone panel
+//      768px and, in the folded phone panel, 44px rows for every pointer
 //   3. the list card title is 16px at every width, under the section heading
-//      and above the summary
+//      and above the summary (above the meta row on the list row, <=720px)
 //   4. raising the lettering did not push any page sideways
 // Measured before the change at 1440px: badges 9.5-9.8px, tab bar label
 // 10.5px, filter chips 28px (30px on phones), card tags 21.5px (30.6px on
@@ -33,10 +33,8 @@ async function expectNoSidewaysScroll(page: Page, label: string): Promise<void> 
  *   - text set relative to the sentence it sits in: a citation number
  *     (`.ed-cite`), the arrow of an external link, inline `code`
  *   - `font-size: 0`, which hides the name behind a colour dot
- * And one exception that IS interface lettering, left as it was (8-10.5px):
- * the two lane links of the Research card on /categories/. At 12px the card
- * is 249px (1280px, English) and 269px (390px), over the 220px and 230px
- * that tests/e2e/smoke.spec.ts allows it.
+ * No interface lettering is excepted: the two lane links of the Research
+ * card on /categories/ (8-10.5px, the one exception at first) are 12px too.
  */
 async function smallText(page: Page): Promise<{ checked: number; small: string[] }> {
   return page.evaluate((floor) => {
@@ -49,7 +47,7 @@ async function smallText(page: Page): Promise<{ checked: number; small: string[]
       const element = walker.currentNode.parentElement;
       if (!text || !element || seen.has(element)) continue;
       seen.add(element);
-      if (element.closest("svg, .ed-cite, .external-link-hint-icon, code, script, style, noscript, .research-lane-link")) continue;
+      if (element.closest("svg, .ed-cite, .external-link-hint-icon, code, script, style, noscript")) continue;
       if (element.getClientRects().length === 0) continue;
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
@@ -166,10 +164,11 @@ for (const viewport of [
   { name: "390px phone", width: 390, height: 844 },
   { name: "720px tablet", width: 720, height: 900 },
 ]) {
-  // The folded phone panel keeps 30px rows: it may take 300px of a 390px
-  // phone (tests/e2e/smoke.spec.ts) and 7 rows of 44px do not fit. What is
-  // required here: 12px names shown in full, and a tap in the gap above or
-  // below a chip still reaches that chip (30px chip + 2px on each side).
+  // The folded phone panel has 44px rows, 8px apart (30px rows, 4px apart
+  // until 2026-12-28; the opened panel is 421px and may take 425px,
+  // tests/e2e/smoke.spec.ts). Required here: 44px chips, 12px names shown in
+  // full, and a tap in the gap above or below a chip still reaches that chip
+  // (44px chip + 4px on each side).
   test(`category filter chips show 12px names in full and take the taps around them (${viewport.name})`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     for (const path of ["/", "/en/"]) {
@@ -182,7 +181,7 @@ for (const viewport of [
       const label = `${path} ${viewport.name}`;
       expect(chips.length, `${label}: the filter lists its categories`).toBeGreaterThanOrEqual(10);
       for (const chip of chips) {
-        expect(chip.height, `${label}: chip height`).toBeGreaterThanOrEqual(30);
+        expect(chip.height, `${label}: chip height`).toBeGreaterThanOrEqual(44);
         expect(chip.width, `${label}: chip width`).toBeGreaterThanOrEqual(44);
         expect(chip.font, `${label}: chip lettering`).toBeGreaterThanOrEqual(FLOOR);
         expect(chip.clipped, `${label}: category name is shown in full`).toBe(false);
@@ -194,9 +193,15 @@ for (const viewport of [
           chip.scrollIntoView({ block: "center" });
           const rect = chip.getBoundingClientRect();
           const x = rect.left + rect.width / 2;
-          // 1px into the 2px band: hit testing works on whole pixels and the
-          // chips sit at fractional offsets, so the band's outer edge is not probed.
-          for (const [where, y] of [["above", rect.top - 1], ["below", rect.bottom + 1]] as const) {
+          // 1px and 3px into the 4px band: hit testing works on whole pixels
+          // and the chips sit at fractional offsets, so the band's outer edge
+          // is not probed.
+          for (const [where, y] of [
+            ["1px above", rect.top - 1],
+            ["3px above", rect.top - 3],
+            ["1px below", rect.bottom + 1],
+            ["3px below", rect.bottom + 3],
+          ] as const) {
             if (document.elementFromPoint(x, y)?.closest(".cat-filter-chip") !== chip) {
               out.push(`${(chip.textContent ?? "").trim().slice(0, 16)} ${where}`);
             }
@@ -204,7 +209,7 @@ for (const viewport of [
         }
         return out;
       });
-      expect(missed, `${label}: a tap 1px above or below a chip reaches it`).toEqual([]);
+      expect(missed, `${label}: a tap in the gap above or below a chip reaches it`).toEqual([]);
       await expectNoSidewaysScroll(page, label);
     }
   });
@@ -394,14 +399,24 @@ for (const viewport of [
       const label = `${path} ${viewport.name}`;
       expect(sizes.titles.length, `${label}: titles are rendered`).toBeGreaterThan(0);
       expect(sizes.section.length, `${label}: the section heading is rendered`).toBeGreaterThan(0);
-      expect(sizes.summaries.length, `${label}: summaries are rendered`).toBeGreaterThan(0);
       for (const title of sizes.titles) expect(title, `${label}: title size`).toBe(16);
       for (const leading of sizes.leading) expect(leading, `${label}: title leading`).toBe(24);
       expect(sizes.clipped, `${label}: no title is cut sideways`).toBe(0);
       expect(Math.min(...sizes.section), `${label}: section heading is above the title`).toBeGreaterThan(16);
-      expect(Math.max(...sizes.summaries), `${label}: summary is under the title`).toBeLessThan(16);
-      expect(Math.min(...sizes.summaries), `${label}: summary lettering`).toBeGreaterThanOrEqual(FLOOR);
-      expect(Math.max(...sizes.meta), `${label}: meta is not above the summary`).toBeLessThanOrEqual(Math.min(...sizes.summaries));
+      expect(sizes.meta.length, `${label}: meta rows are rendered`).toBeGreaterThan(0);
+      if (viewport.width <= 720) {
+        // The list row (up to 720px since 2026-12-28) does not display the
+        // summary: the level under the title is the meta row.
+        const shown = await page.locator('main article.card[data-summary-state="ready"] .summary .s-text')
+          .evaluateAll((nodes) => nodes.filter((node) => node.getClientRects().length > 0).length);
+        expect(shown, `${label}: a summarized row shows no summary`).toBe(0);
+        expect(Math.max(...sizes.meta), `${label}: meta is under the title`).toBeLessThan(16);
+      } else {
+        expect(sizes.summaries.length, `${label}: summaries are rendered`).toBeGreaterThan(0);
+        expect(Math.max(...sizes.summaries), `${label}: summary is under the title`).toBeLessThan(16);
+        expect(Math.min(...sizes.summaries), `${label}: summary lettering`).toBeGreaterThanOrEqual(FLOOR);
+        expect(Math.max(...sizes.meta), `${label}: meta is not above the summary`).toBeLessThanOrEqual(Math.min(...sizes.summaries));
+      }
       expect(Math.min(...sizes.meta), `${label}: meta lettering`).toBeGreaterThanOrEqual(FLOOR);
       await expectNoSidewaysScroll(page, label);
     }

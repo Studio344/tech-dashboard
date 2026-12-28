@@ -4,7 +4,7 @@ import { expect, test } from "./hermetic-test.ts";
 // 2026-12-26, site-owner follow-up to the picture-led Home card ("review the
 // other places too"): the category, tag and archive lists still showed the
 // text-only EntryCard on a phone. On the one-column phone width (viewport <=
-// 592px, where Home's card column reaches 560px) the EntryCard is now the same
+// 592px then; <= 720px since 2026-12-28) the EntryCard is now the same
 // kind of card: a full-bleed picture, the title under it on the card
 // surface, no summary. From 593px the card is as before.
 // 2026-12-27: the picture row is 1.905:1 (16:9 before). The hermetic picture
@@ -185,7 +185,16 @@ async function listPaths(page: Page): Promise<{ name: string; path: string }[]> 
   return paths;
 }
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 592, height: 900 }]) {
+// 593px, 656px and 720px since 2026-12-28: the row runs up to 720px (592px
+// before), the width of the phone tab bar.
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 320, height: 568 },
+  { width: 592, height: 900 },
+  { width: 593, height: 900 },
+  { width: 656, height: 900 },
+  { width: 720, height: 1024 },
+]) {
   test(`phone list card is a row with the title beside a 96x72 picture at ${viewport.width}px`, async ({ page }) => {
     test.setTimeout(120_000);
     const paths = await listPaths(page);
@@ -488,13 +497,12 @@ test("phone list card holds picture lettering, a very long title and a failed pi
   await expectNoSidewaysScroll(page, "forced long title");
 });
 
-// The row layout is the one-column phone card only. From 593px the
-// EntryCard is unchanged: text-first without a picture up to 720px, and a
-// 118px thumbnail beside the text from 721px. The numbers are the card as it
-// was measured on 2026-12-26 before this change.
+// The row layout is the phone and narrow-tablet card only (up to 720px since
+// 2026-12-28; 593-720px was a text-first card without a picture before and
+// is checked with the row above). From 721px the EntryCard is unchanged: a
+// 118px thumbnail beside the text. The numbers are the card as it was
+// measured on 2026-12-26 before the row.
 for (const viewport of [
-  { width: 593, height: 900 },
-  { width: 720, height: 1024 },
   { width: 721, height: 1024 },
   { width: 1440, height: 900 },
 ]) {
@@ -506,7 +514,6 @@ for (const viewport of [
       await expect(page.locator(CARD).first()).toBeVisible();
       const cards = await measureCards(page);
       expect(cards.length, `${name}: the list has cards to measure`).toBeGreaterThan(0);
-      const wide = viewport.width >= 721;
       for (const card of cards) {
         const label = `${viewport.width}px ${name} ${card.id}`;
         expect(card.cardBorder, `${label} card border`).toBe(1);
@@ -515,18 +522,12 @@ for (const viewport of [
         // 593-720px before): tests/e2e/a11y-type-residuals.spec.ts.
         expect(card.titleFont, `${label} title face`).toBe("600 16px");
         expect(card.title.top, `${label} title is under the meta row`).toBeGreaterThanOrEqual(card.meta.bottom);
-        if (wide) {
-          expect(card.columns, `${label} text and thumbnail columns`).toBe(2);
-          expect(card.thumb, `${label} thumbnail is rendered`).not.toBeNull();
-          expect(card.thumb!.width, `${label} thumbnail width`).toBeCloseTo(118, 1);
-          expect(card.thumb!.height, `${label} thumbnail height`).toBeCloseTo(116, 1);
-          expect(card.thumb!.left, `${label} thumbnail is beside the text`).toBeGreaterThanOrEqual(card.title.right);
-          if (card.kind === "photo") expect(card.pictureFit, `${label} thumbnail shows the whole picture`).toBe("contain");
-        } else {
-          expect(card.columns, `${label} one column`).toBe(1);
-          expect(card.thumb, `${label} no picture between 593px and 720px`).toBeNull();
-          expect(card.cardGap, `${label} gap under the card`).toBe(14);
-        }
+        expect(card.columns, `${label} text and thumbnail columns`).toBe(2);
+        expect(card.thumb, `${label} thumbnail is rendered`).not.toBeNull();
+        expect(card.thumb!.width, `${label} thumbnail width`).toBeCloseTo(118, 1);
+        expect(card.thumb!.height, `${label} thumbnail height`).toBeCloseTo(116, 1);
+        expect(card.thumb!.left, `${label} thumbnail is beside the text`).toBeGreaterThanOrEqual(card.title.right);
+        if (card.kind === "photo") expect(card.pictureFit, `${label} thumbnail shows the whole picture`).toBe("contain");
         if (card.state === "ready") {
           expect(card.summary, `${label} shows its summary`).not.toBeNull();
           expect(card.insight, `${label} shows its reading-priority row`).not.toBeNull();

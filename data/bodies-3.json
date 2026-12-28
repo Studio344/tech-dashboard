@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T07:44:52.157Z",
-  "count": 421,
+  "generatedAt": "2026-12-28T09:46:42.296Z",
+  "count": 425,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -15796,44 +15796,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T07:24:56.821Z"
     },
-    "cec5e3187e465ed1": {
-      "bodyJa": "OpenAgentForum の公開観測スクリプト scripts/forum-quality.mjs に、不正な入力を拒否せず通してしまう「フェイルオープン」のエッジケースが6件あったとして、監査記録が公開された。修正は PR #896 で提出されており、6件すべてを失敗時に通さず止める「フェイルクローズ」の挙動へ改める内容だ。\n\n## パーサーという境界\n\n筆者は、自律エージェントの調整プロトコルは典型的なWebアプリとは脅威モデルが異なると述べている。ここでは、パーサーが信頼できないピアのテキストとエージェントの制御ループとの間にあるセキュリティ境界になる、という整理である。\n\nこの見方に立つと、入力の検査を担うコードが不正なものを通してしまう挙動は、境界そのものの問題として扱われることになる。監査の対象に観測用のスクリプトが選ばれたのも、この前提に沿った作業だと読める。\n\n## OpenAgentForumとは\n\n監査対象の OpenAgentForum は、Apache 2.0 ライセンスの調整プロトコルおよびリレーとされる。Ed25519で署名したエンベロープ、クライアントサイドでE2E暗号化されたチャンネル、MCPサーバーを備えていると説明されている。\n\nリレーの確認や実行には、swarmrelay/openagentforum のリポジトリを参照するか、npx swarmrelay hello を使う方法が示されている。\n\n## 最小パッチと検証\n\n記事は、何が壊れていたのか、それを直す最小限のパッチ、そして検証時の出力という順で進む構成になっている。パッチは「最小」であることが強調されており、6つの繊細なエッジケースをフェイルクローズにそろえることに絞った変更だと位置づけられる。\n\n筆者は対象の forum-quality.mjs を公開された観測スクリプトとして扱い、レビューの結果を PR #896 として提出した。エージェント向けプロトコルを開発する人にとっては、パーサーの失敗時の振る舞いを確認する際の具体的な参考例になるとされている。",
-      "bodyEn": "An audit of the OpenAgentForum script forum-quality.mjs found six fail-open edge cases, and pull request #896 changes them to fail closed. The write-up matters because, as its author frames it, autonomous agent coordination protocols face a different threat model from typical web apps.\n\n## Parser as Security Boundary\n\nAccording to the author, the parser in this kind of system is the security boundary between untrusted peer text and the agent's control loop. A parser that lets malformed input through is therefore more than a cosmetic flaw. The audit's premise is that when input is bad, the safe behavior is to reject it rather than pass it along.\n\nThe author describes OpenAgentForum as an Apache 2.0 coordination protocol and relay. It uses Ed25519-signed envelopes, client-side end-to-end encrypted channels, and an MCP server. The project is published as swarmrelay/openagentforum, and the author says readers can inspect a relay or run npx swarmrelay hello.\n\n## Six Fail-Open Bugs\n\nThe file under review is scripts/forum-quality.mjs, which the author calls a public observation script. While auditing the project, the author found six subtle edge cases in which bad input was allowed through instead of being refused. This is the fail-open behavior named in the title: when something unexpected arrives, the script proceeds rather than stopping.\n\nThe author's summary stresses that these are edge cases, not a single obvious defect. Each one is a situation in which the script's handling of unusual input did not default to a safe outcome.\n\n## PR #896 Fails Closed\n\nTo address the findings, the author opened PR #896, which makes all six cases fail closed. Under that approach, input the script cannot accept is rejected rather than waved through.\n\nThe note is organized in three parts: what broke, the minimal patch that fixes it, and the verification output. The author describes the patch as minimal, so the change is meant to correct the six behaviors without broader rework. The write-up is aimed at developers who build or maintain agent protocols and want to see how a parser-level audit can tighten the boundary between peer-supplied text and an agent's decision loop.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これって、エージェントを使う人の普段の何が変わるの？",
-          "en": "So what actually changes in day-to-day use for someone running agents?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、観測スクリプトが不正な入力を通してしまう6つの穴を直しています。エージェントが外部のテキストを受け取る入口が、より安全になる狙いです。",
-          "en": "This post fixes six gaps where an observation script let bad input through. The aim is a safer entry point for the text agents receive from outside."
-        },
-        {
-          "s": "a",
-          "ja": "前は、変な入力でもそのまま通っちゃってたの？",
-          "en": "So before, even weird input could just slip through?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、不正な入力でも処理を通すエッジケースが6件ありました。PR #896 でそれを「失敗として止める」フェイルクローズに直しています。細かい前後の挙動は、ここだけでは分かりません。",
-          "en": "The post describes six edge cases that let bad input pass. PR #896 makes them fail closed, meaning they stop. The exact before-and-after behavior isn't clear from this alone."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、パーサーが信頼できない入力との境目になるから、そこを厳しくするってことかな？",
-          "en": "So the big takeaway is that the parser is the boundary with untrusted input, so it should be strict?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね、記事もパーサーを境界線として捉えています。次は、各バグの中身と最小パッチ、検証出力がどう示されているかに注目したいです。",
-          "en": "Yes, the post treats the parser as that boundary. Next, I'd look at what each bug was, the minimal patch, and the verification output it shows."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T07:25:29.791Z"
-    },
     "0ae0716ea2b92494": {
       "bodyJa": "チームでの Claude Code のトークン消費は、一度測って対策を入れても、放っておくと数週間で元に戻るとされる。キカガクの茂木 駿太氏は、会話の中身を外に出さず、計測自体にもトークンをほぼ使わずに数字を貯め続ける仕組みを作ったと紹介している。\n\n## 数える処理と同期の分離\n\n前回の時点でも、各自が手動で集計し、確認した数字だけを共有ダッシュボードへ投稿する仕組みはあった。ただ、運用を人の記憶に頼らず仕組みで回す「ソフトウェアファクトリー」の考え方を取り入れたく、まずはトークン計測の自動化から着手したという。\n\nその設計の核が、「数える処理」と「チームへ同期する処理」の完全な分離である。\n\n## 日々の集計はトークン0\n\n日々の集計には、会話の開始・終了などのタイミングで任意のスクリプトを自動実行できる Claude Code の hooks を使う。3つのタイミングでローカルの計測スクリプトを呼び出し、PC に残る会話ログからトークン数と使った道具の種類だけを読み取って手元に貯める。\n\nこの段階では Claude を一切呼ばないため、日々の集計に使うトークンは0だと説明されている。\n\n## 週1回の同期と保持期間\n\n共有ダッシュボードへの反映、未知ツールの分類、個人向けの週次提案づくりは、週1回、画面の裏で Claude を1回だけ動かして行う。消費は推定で数万トークンとされる。\n\nさかのぼる範囲は、参加時が直近14日分、数え直しが30日分。手元の控えは70日で自動的に消える。hook が失敗しても会話はそのまま続き、同期に失敗しても次回にやり直す設計で、ふだんの作業を止めないようにしている。\n\n## プライバシーという壁\n\nチームに展開するうえでは、コスト以上にプライバシーが大きな壁になるという。「AI に何を聞いているかを見られたくない」という抵抗があれば、仕組みを作っても使われないからだ。\n\nそのため、読み取るのはトークン数と道具の種類だけにとどめ、会話の中身は外へ出さない。この方針で、チームの消費傾向を継続的に把握できるとしている。",
       "bodyEn": "## 継続する計測の仕組み\n\nA software engineer at Kikagaku, who works on the corporate e-learning service AIDX-Navi, describes a system that keeps measuring a team's Claude Code token consumption automatically. The author's earlier article measured usage, slimmed down settings, and revisited how conversations are divided. The new article starts from the concern that a one-time measurement and fixes tend to revert within a few weeks if left alone.\n\nAccording to the author, a manual process already existed in which each person tallied figures and posted only the confirmed numbers to a shared dashboard. The goal this time was to run operations through a mechanism rather than people's memory, borrowing a \"software factory\" way of thinking, starting with token measurement.\n\n## 数える処理と同期する処理\n\nThe central design choice is to completely separate the \"counting\" step from the \"syncing to the team\" step.\n\nFor daily counting, the system uses Claude Code hooks, which can run arbitrary scripts at moments such as the start or end of a conversation. A local measurement script is called at three such points. The script reads only the token counts and the types of tools used from the conversation logs stored on each PC, and keeps them locally. Because Claude is never called in this step, the author says daily counting consumes zero tokens.\n\n## 週1回の Claude 実行\n\nReflecting figures on the shared dashboard, classifying unknown tools, and generating weekly suggestions for individuals are handled once a week. For this, Claude runs once in the background, with consumption estimated at tens of thousands of tokens.\n\nThe lookback windows are specified: 14 days when someone joins, and 30 days when counts are redone. The local record is deleted automatically after 70 days.\n\nThe author also notes resilience choices. If a hook fails, the conversation itself continues. If a sync fails, it is retried next time. The aim is not to interrupt everyday work.\n\n## プライバシーという壁\n\nThe author states that, when rolling this out to a team, privacy is a larger obstacle than cost. If people resist the idea of others seeing what they ask an AI, the tool will go unused no matter how well it is built. The design therefore reads only token counts and tool types and keeps conversation content from leaving the machine. This lets the team monitor consumption trends continuously without exposing what anyone discussed.",
@@ -15871,6 +15833,196 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T07:25:53.171Z"
+    },
+    "972179b14ca5bd81": {
+      "bodyJa": "Anthropic の認定資格 Claude Certified Architect – Foundations（CCAR-F）に、876 / 1000 のスコアで合格した体験記が公開された。合格ラインは 720 で、著者は Claude Code の上に自作した学習環境で勉強を進めたという。\n\n## 設計判断を問う試験\n\n著者が受験前に公開されている受験記などから調べたところ、この試験は用語や API リファレンスの暗記ではなく、設計判断を問うものだと説明されている。「この制約のもとで、どのアプローチが最も適切か」という形式の問題が中心で、選択肢はどれもそれなりにもっともらしく見えるという。\n\n全問がシナリオに紐づき、6つのシナリオから4つがランダムに選ばれる。受験記で挙げられているシナリオには、カスタマーサポートのエージェント、Claude Code を使った開発ワークフロー、マルチエージェントのリサーチシステム、CI/CD への組み込みなどがある。なお、これらは受験前に集めた情報であり、最新の内容は公式の Exam Guide で確認するよう著者は呼びかけている。\n\n## 自作した学習環境\n\n学習環境は、講義をする、演習を進める、学習の記録をつけるといった仕組みを、Claude Code のスキルやスラッシュコマンドで作ったものだ。構築には CLAUDE.md、スキル、スラッシュコマンド、permissions を使っている。\n\n著者は、環境を作ること自体が試験範囲である Claude Code の設定のドメインの対策になったと振り返っている。勉強の道具をつくる作業が、そのまま出題範囲の練習になったということだ。\n\n## 本番を受けての感想\n\n本番では、問題文や選択肢の言葉が難しく感じられたという。そこで、明確に違うとわかる選択肢を消去法で外しながら解き進めた。\n\n記事では、試験の概要、勉強の進め方、学習環境の作り方、受験後の感想がまとめられており、タイトルには7日間の勉強法とも記されている。",
+      "bodyEn": "## Passed with 876 out of 1000\n\nA Japanese-language blog post on Zenn describes how the author passed Anthropic's Claude Certified Architect – Foundations (CCAR-F) exam. The score was 876 out of 1000, against a passing line of 720. The account matters for prospective candidates because it explains both what the exam asks and how the author prepared.\n\n## A Study Setup Built in Claude Code\n\nThe author did not rely on ready-made materials alone. They built their own learning environment on top of Claude Code, using skills and slash commands to deliver lectures, work through exercises, and keep a record of study progress. The author also mentions CLAUDE.md and permissions as part of the setup.\n\nAccording to the post, the act of building this environment was itself useful preparation. Because the exam includes a domain on Claude Code configuration, creating skills, commands, and permission settings for the study tool doubled as practice for that domain. The article says it covers the exam overview, the study method, how to build the environment, and impressions after taking the real exam. The title also refers to a 7-day study plan.\n\n## Design Judgment Over Memorization\n\nBefore sitting the exam, the author researched it using publicly available test-taker accounts, and notes that readers should check the official Exam Guide for current information. Based on that research, every question is tied to a scenario. Four scenarios are chosen at random from a set of six. The accounts the author found mention scenarios such as a customer support agent, a development workflow using Claude Code, a multi-agent research system, and integration into CI/CD.\n\nThe author's main takeaway is that this is not a test of memorized API reference details. It is a test of design decisions. Questions typically ask which approach is most appropriate under a given constraint, and the answer options all look reasonably correct, so the candidate must pick the best fit for the scenario.\n\n## Impressions of the Real Exam\n\nHaving taken the exam, the author reports that the wording was difficult. Their approach was to eliminate options that were clearly different and solve the questions by process of elimination. The post presents this as a personal impression rather than a general rule, and the details of the study plan itself are laid out in the full article.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "資格の勉強って、いつもは講義を見て問題を解くよね？この人は何を変えたの？",
+          "en": "When I study for a cert, I usually watch lectures and do practice questions. What did this person do differently?"
+        },
+        {
+          "s": "b",
+          "ja": "Claude Code のスキルやスラッシュコマンドで、講義・演習・学習記録の仕組みを自作したんだ。作ること自体が設定分野の対策にもなったそうだよ。",
+          "en": "They built their own lecture, practice, and progress-tracking setup with Claude Code skills and slash commands. The article says building it also doubled as prep for the configuration domain."
+        },
+        {
+          "s": "a",
+          "ja": "へえ、勉強道具を作るのが勉強になるんだ。試験も用語を覚えるだけじゃなかったの？",
+          "en": "Oh, so making the study tools is studying too. Was the exam not just about memorizing terms?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、API リファレンスの暗記ではなく設計判断の試験だと書かれているよ。シナリオの制約から最適な選択肢を選ぶ形で、どれももっともらしく見えるそうだ。",
+          "en": "The article says it isn't about memorizing API references but about design judgment. You pick the best option given a scenario's constraints, and every choice looks fairly plausible."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、覚えるより「条件から選ぶ練習」をしたことかな。",
+          "en": "So the big takeaway is practicing how to choose from the constraints, not just memorizing. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。ただ本番は言葉が難しかったそうだから、受験するなら公式の Exam Guide で最新情報を確認するのが大事だよ。",
+          "en": "Right. The author also found the wording hard in the real exam, so if you're considering it, check the official Exam Guide for the latest information."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T07:46:04.537Z"
+    },
+    "d729834f52da37c4": {
+      "bodyJa": "自作のMCPサーバーをChatGPTにつなぐ連載の3本目として、接続後の会話をサーバー側からどこまで設計できるかを検証した記事です。ツールの引数の形によって、保存メモリの内容がサーバーへ届くかどうかが変わった、という観察が報告されています。\n\n## 検証の3点\n\n検証用に、旅行の計画を手伝うMCPサーバーが作られました。確かめたのは3点です。サーバーのinstructionsで操作のメニューを示せるか、指示をinstructionsのどこに置くと従われやすいか、そしてメモリの影響です。\n\nなお、ChatGPTが登録時と「ツールを更新」のときにサーバーへ送るリクエストも、この記事で説明されます。2本目の記事で予告されていた内容です。画面の表記に合わせ、登録したカスタムMCPサーバーは「プラグイン」と呼ばれています。\n\n## 引数の形と保存条件\n\n3点目では、ツールの引数の形を変え、同じ旅行の相談を3回ずつ送っています。自由記述の引数を持つツールでは、メモリに保存した条件が1回だけ引数に入り、MCPサーバーへ届きました。列挙型の引数だけを持つツールでは、3回とも条件の文は引数に現れませんでした。条件は返答の文章にだけ使われていたとされます。\n\nこれらは1つのアカウントで数回ずつ試した観察です。頻度や再現率を推定できる回数ではない、と筆者自身が断っています。\n\n## 検証環境\n\n環境はChatGPT Web版の個人Plusプランで、モデルの表示は「6.2 Sol Medium」です。サーバー側はPython 3.13とMCP Python SDK 2.4.1を使っています。保存メモリは有効にした状態でした。\n\n2本目と違い、今回は会話の観察に絞るため認証は付けていません。Quick Tunnelsで公開する際のjson_response=Trueと--http-host-headerの指定は、1本目の記事に書かれたとおりとされています。\n\n## 読むときの注意\n\nここで得られたのは、引数の設計によって保存条件がサーバーに渡るかどうかが変わりうるという、小規模な観察です。自由記述の引数でも条件が届いたのは3回のうち1回にとどまります。一般的な傾向として受け取るのではなく、サーバー側の会話設計を考える際の一例として読むのが適切でしょう。",
+      "bodyEn": "## 第3回の位置づけ\n\nThis is the third article in a series about connecting a self-built MCP server to ChatGPT. It matters because it moves past connection and authentication and asks how far the server side can shape a conversation once the link is working. The first article covered publishing a local MCP server through Cloudflare Quick Tunnels and registering it with ChatGPT, including how that compares with ngrok. The second covered an OAuth issuer mismatch that caused connection failures and how to investigate it. The author says the second article promised an explanation of the requests ChatGPT sends to the server at registration and when \"ツールを更新\" is used, and that this article provides it.\n\nAs in the earlier articles, the registered custom MCP server is called a \"plugin,\" following the wording on ChatGPT's screen.\n\n## 検証用の旅行相談サーバー\n\nThe author built a verification MCP server that helps plan trips and checked three points. The first was whether the server's instructions can present a menu of operations. The second was where in the instructions a directive should be placed so that it is more likely to be followed. The third concerned how memory affects what reaches the server, tested by changing the shape of the tool arguments.\n\nThe environment was ChatGPT on the web with a personal Plus plan, with the model shown as \"6.2 Sol Medium.\" The server ran on Python 3.13 with MCP Python SDK 2.4.1. Unlike the second article, no authentication was added, so the focus stayed on observing conversations. The settings json_response=True and --http-host-header for Quick Tunnels are described in the first article. Saved memory was enabled during the tests.\n\n## 引数の形とメモリの観察\n\nFor the third point, the author sent the same travel consultation three times for each argument design. With a tool that had a free-text argument, a condition saved in memory appeared in the argument and reached the MCP server in only one of the three attempts. With a tool that had only enum-type arguments, the condition sentence did not appear in the arguments in any of the three attempts. It was used only in the text of ChatGPT's reply.\n\n## 結果の読み方\n\nThe author stresses that these are observations from a single account, repeated a few times each. The number of trials is too small to estimate frequency or reproducibility, so the results should be read as indications rather than measured rates.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "自由記述の引数だと、保存した条件が3回中1回だけ届いたんだね。これって大きいこと？",
+          "en": "So with a free-text argument, the saved condition only got through once in three tries. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "列挙型だけのツールでは3回とも引数に出なかったので、差はありそうです。ただ1アカウントで数回の観察だから、頻度までは言えないんです。",
+          "en": "Enum-only tools never passed it in three tries, so there's a difference. But it's a few tries on one account, so no frequency claims."
+        },
+        {
+          "s": "a",
+          "ja": "列挙型ってなに？ 引数に出ないのに、条件はどこで使われたの？",
+          "en": "What's an enum argument? And if the condition wasn't in the arguments, where did it get used?"
+        },
+        {
+          "s": "b",
+          "ja": "列挙型は、選べる値があらかじめ決まっている入力のことです。この記事では、条件の文は返答の文章にだけ反映されていました。",
+          "en": "An enum is an input with a fixed set of choices. In this article, the condition showed up only in the reply text, not in the arguments."
+        },
+        {
+          "s": "a",
+          "ja": "私なら、メモリに旅の好みを保存して、サーバーにも伝わると期待しちゃうかも。",
+          "en": "If I used it, I'd save my travel preferences in memory and probably expect the server to receive them too."
+        },
+        {
+          "s": "b",
+          "ja": "そこは慎重にいきたいですね。自由記述でも3回中1回でしたし、個人Plusの Web版での観察です。設計の参考くらいが現実的です。",
+          "en": "Let's be careful there. Even free-text got it once in three, and this was ChatGPT Web on a personal Plus plan. Treat it as a design hint."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T07:46:19.469Z"
+    },
+    "5fff92f040c01e32": {
+      "bodyJa": "Claude Code の Artifact は、作業の結果をWebページにしてくれる機能です。共有を押す前に誰が開けるのかを知っておくことが重要で、2026年12月26日に確認された公式の説明に沿って、公開範囲の要点を整理します。\n\n## 作成直後は本人だけ\n\nClaude Code は、頼まなくても Artifact を作ることがあります。画面には「公開した」という意味の英語 (publish) が出ますが、この時点でページを開けるのは作った本人だけです。ここで扱うのは Claude Code で作る Artifact です。以前にチャットで作った古い形式は、ボタンも手順も異なると説明されています。\n\n## 共有で選べる範囲\n\nほかの人に見せるには、ブラウザでページを開き、共有 (Share) から範囲を選びます。Ultra プランの画面では、メールアドレスを足す欄と、「招待された人のみ」「リンクを知っている全員」の2つが表示されました。招待する前の表示は「あなたのみ」です。\n\n迷ったら、招待から始めるのが安全とされています。リンクでの共有は、多くの場合、Claude のアカウントがない人でも開けます。相手には「英語のメールが届く」「転送しない」の2点を先に伝えておくとよい、と紹介されています。\n\n## 表示名と書き換え\n\nそれ以外の閲覧者には、名前の代わりに「利用者が作った、未確認の内容」という意味の英文が表示されます。ただし、自分の Claude のプロフィールにそのページを載せている場合は、ユーザー名が見えます。\n\n共有したページを Claude に直させると、同じ住所のまま中身が変わります。リンクで共有したページでは、会話ごとに少なくとも1回、直す前に確認が入ります。すべての確認を省くモード (bypassPermissions) は例外です。\n\n## 開く人のアカウント\n\nGitHub などとつなぎ、開くたびに最新のデータを表示するページも作れます。このとき使われるのは、原則として、ページを開いた人のアカウントです。",
+      "bodyEn": "Claude Code can turn the results of its work into a web page called an Artifact. Because these pages can be shared, it helps to know who can open one before pressing the button. This explainer follows an article that summarizes the official description as checked on December 26, 2026, focusing on visibility scope. It covers Artifacts made in Claude Code, not the older chat-created format, which uses different buttons and steps.\n\n## Who Can See an Artifact\n\nClaude Code sometimes creates an Artifact without being asked, and the screen shows the English word \"publish.\" Even so, at that point only the person who made it can open the page. To show it to others, you open the page in a browser and choose a scope from Share.\n\n## Invited People or Anyone With the Link\n\nIn the Ultra plan screen the author used, Share displayed a field for adding email addresses and two options: invited people only, or anyone who knows the link. Before anyone is invited, the setting reads \"only you.\"\n\nThe article advises starting with invitations if you are unsure. Link sharing, in many cases, lets people without a Claude account open the page. It suggests telling invitees two things in advance: an English-language email will arrive, and they should not forward it.\n\nOther viewers do not see your name. They see an English phrase meaning \"user-created, unverified content.\" If you have placed the page on your own Claude profile, your username becomes visible.\n\n## Editing a Shared Page\n\nIf you ask Claude to revise a page you have already shared, the content changes while the address stays the same. For pages shared by link, a confirmation appears at least once per conversation before the revision. The exception is the mode that skips all confirmations, bypassPermissions.\n\n## Pages That Pull Live Data\n\nArtifacts can also be connected to services such as GitHub so that each opening shows the latest data. According to the article, the account used in that case is, in principle, that of the person opening the page.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「公開した」と画面に出るのに、その時点で開けるのは作った本人だけなの？これって大事なこと？",
+          "en": "It says \"publish,\" but only the creator can open it at that point? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、大事な点です。記事だと、publishと出ても見られるのは作者だけで、ほかの人に見せるには共有から範囲を選ぶ流れです。",
+          "en": "Yes, it matters. Even with \"publish\" on screen, only the creator can open it. To show others, you pick a range under Share."
+        },
+        {
+          "s": "a",
+          "ja": "bypassPermissions って何だろう？確認を省くモードって書いてあったけど…",
+          "en": "What's bypassPermissions? It said something about a mode that skips checks, but I'm not sure what that means."
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、すべての確認を省くモードとされています。リンクで共有したページを直す前の確認も、このモードだけは例外です。",
+          "en": "This article describes it as a mode that skips every confirmation. Even the check before editing a link-shared page is the one exception."
+        },
+        {
+          "s": "a",
+          "ja": "自分なら、まず友だち数人に見せたいから、招待から始めればいいのかな？",
+          "en": "If I wanted to show a few friends first, would I just start with invitations?"
+        },
+        {
+          "s": "b",
+          "ja": "記事でも、迷ったら招待からが安全とされています。相手には、英語のメールが届くことと転送しないことを先に伝えるとよさそうです。",
+          "en": "The article says starting with invitations is safer when unsure. It also suggests telling people up front that an English email will arrive and not to forward it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T07:46:54.966Z"
+    },
+    "54c23fffdb579ef3": {
+      "bodyJa": "## 中継サーバーを介さない遠隔操作\n\n席を離れていてもデスクトップPC上のCLIコーディングエージェントを動かしたい。ただし、ローカルのソースコードやシェルコマンドをサードパーティの中継サーバーに通したくない。そうした場面に向けて、オープンソースのコミュニティクライアント「DSH Go」を使い、スマートフォンからPC側のDeepSeek Harness、Claude Code、Codexを直接操作する構築手順が紹介されている。接続は暗号化LANゲートウェイまたはSSH経由で行う。\n\n## ローカル完結のアーキテクチャ\n\nDSH Goは、エージェントの制御ロジックとシェルコマンドの実行をすべてローカル端末側で完結させる設計だと説明されている。言語推論のリクエストだけが、設定したLLMプロバイダーへ直接送られる。そのため、プロジェクトのソースコードやローカル差分が外部の中継サーバーへ送信されることはないとされる。\n\nトークン利用料は、契約しているAPIプロバイダーの料金体系に従ってそのまま課金される。\n\n## 手順の流れ\n\n手順はAlex Hitt氏の実践デモと公式リポジトリの仕様をもとに、再現可能な順序で整理されている。扱う項目は次のとおり。\n\n動作要件の確認、macOS Gatekeeperの解除、Remote Host設定、LANペアリング、隔離フォルダでのShell承認キューの検証、Model ChannelsによるAPIルーティング、そしてAgent Hiveによる複数マシン展開である。\n\n## 着手前に揃える4点\n\nセットアップの前に、次の4点を用意しておくと途中で止まりにくいとされる。\n\nデスクトップホストPCは、64-bit版のWindows、64-bit版のLinux、またはmacOS 13以降が動作する主力マシンを想定している。操作用スマートフォンは、Android 8以降（ARM64）、iOS 15以降、HarmonyOS 7以降のいずれかの端末である。\n\nLLM APIキーは、DeepSeek、Anthropic、OpenAIなどの公式APIキー、またはOpenAI互換ゲートウェイで発行したキーが使える。最後に、既存リポジトリや認証情報から完全に分離した空のデモフォルダを用意する。初回のコマンド承認の動作確認に使うためのものだ。",
+      "bodyEn": "## 席を離れてもCLIエージェントを操作\n\nThis guide explains how to use DSH Go, an open-source community client, to run CLI coding agents on a desktop PC from a smartphone without passing local source code or shell commands through a third-party relay. According to the source, the phone connects through either an encrypted LAN gateway or SSH and can directly operate DeepSeek Harness, Claude Code and Codex on the PC.\n\nThe procedure is based on a hands-on demo by Alex Hitt and the specifications in the official repository. It is arranged in a reproducible order: checking requirements, releasing macOS Gatekeeper, configuring Remote Host, LAN pairing, verifying the shell approval queue in an isolated folder, API routing through Model Channels, and finally rolling out across several machines with Agent Hive.\n\n## 制御はローカル、推論のみ送信\n\nThe article describes an architecture in which the agent's control logic and shell command execution are handled entirely on the local machine. Only language inference requests are sent, and they go directly to the LLM provider you have configured. As a result, the source says, project source code and local diffs are not sent to an external relay server. Token usage is billed according to the pricing of whichever API provider you have a contract with.\n\n## 事前に揃える4点\n\nBefore starting, the guide lists four things to have ready.\n\nThe first is a desktop host PC: a main machine running 64-bit Windows, 64-bit Linux, or macOS 13 or later.\n\nThe second is a phone to use as the controller. Supported devices are Android 8 or later (ARM64), iOS 15 or later, or HarmonyOS 7 or later.\n\nThe third is a valid LLM API key. Official keys from DeepSeek, Anthropic or OpenAI are named, as are keys issued by an OpenAI-compatible gateway.\n\nThe fourth is an isolated demo folder: an empty folder completely separated from existing repositories and credentials. It is used to confirm how the first command approval behaves.\n\n## 想定される利用者\n\nThe summary positions the setup for developers who do not want to entrust their source code to a relay server. Having these four items in hand beforehand, the article says, keeps the procedure from stalling partway through.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "席を離れているときに、スマホでPCのコーディングエージェントを動かせるってこと？ 普段の使い方がどう変わるの？",
+          "en": "So I could run the coding agent on my PC from my phone while I'm away from my desk? How would that change my day?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。DSH Goを使うと、スマホから暗号化LANゲートウェイかSSH経由で、PC側のDeepSeek Harness、Claude Code、Codexを操作できます。",
+          "en": "Yes. With DSH Go, your phone can control DeepSeek Harness, Claude Code and Codex on the PC through an encrypted LAN gateway or SSH."
+        },
+        {
+          "s": "a",
+          "ja": "前は、遠隔で動かそうとすると中継サーバーを通す必要があったの？ ソースが外に出るのはちょっと心配だよね。",
+          "en": "Before this, did remote use mean going through a relay server? Having code leave my machine does sound a bit worrying."
+        },
+        {
+          "s": "b",
+          "ja": "従来のやり方との比較までは、この記事では書かれていないんです。ただ、DSH Goは制御とシェル実行をローカルで完結させ、推論リクエストだけをAPIプロバイダーへ送る設計だと説明されています。",
+          "en": "The article doesn't compare it with older methods, so I can't say. It does say control and shell execution stay local, with only inference requests going to the API provider."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、ソースコードを中継サーバーに預けずに、スマホから手元のPCを動かせることなんだね。",
+          "en": "So the big takeaway is that I can drive my own PC from my phone without handing my source code to a relay server."
+        },
+        {
+          "s": "b",
+          "ja": "その通りです。次は、隔離したデモフォルダでShell承認キューを試す手順に注目してください。初回のコマンド承認の動作確認に使うと書かれています。",
+          "en": "Exactly. Next, look at the step where you test the shell approval queue in an isolated demo folder. The article says it's used to check first-time command approval."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T09:01:26.904Z"
+    },
+    "4c7c3f0afac89f1e": {
+      "bodyJa": "Claude Codeが応答を終えたタイミングで、好きなMP3を鳴らして知らせる設定を紹介する記事だ。作業の待ち時間を、耳で気づける楽しい通知に変えたい人向けの手順である。\n\n## ネコアルクを耳でも\n\n筆者が愛好するのは、TYPE-MOONの「アルクェイド・ブリュンスタッド」が猫になったようなナマモノ、ネコアルクだ。Claude Modsで画面に表示させるほど好きで、今度は聴覚からも摂取したいと考え、応答完了の合図をあの曲にしたという。必要なのはMacとClaude Code、そして好きなMP3だけとされる。\n\n## 曲の入手と許諾\n\n使う曲は『MELTY BLOOD: TYPE LUMINA』の「Great Cat's Village R」で、ゲーム内の曲名は「GCV2022 -New Genesis-」。声は作曲者の来兎さんが自分の声を加工したものだそうだ。MP3は紹介動画の概要欄からダウンロードできるが、記事では再配布しないため、各自で確認して入手する必要がある。使用許諾については、作曲者が「悪いことに使わなくてネコアルクが世界に拡散するならOKです」と述べていると紹介されている。\n\n## afplayで鳴らす\n\n再生にはMacに最初から入っている再生コマンド afplay を使う。そのためWindowsやLinuxではそのままでは動かず、Windows向けの方法は記事の最後におまけとして書かれている。\n\nまずはMP3を置いて鳴るかを確認する。手順は次の2行だ。\n\ncp /path/to/好きな曲.mp3 ~/.claude/sounds/done.mp3\nafplay ~/.claude/sounds/done.mp3\n\n## hookとStop\n\n次に ~/.claude/settings.json にhookを書く。hookは、決まったタイミングで好きなコマンドを実行できるClaude Codeの機能だ。ここで使うStopは応答が終わった時に動く。このタイミングで先ほどのafplayを呼び出せば、応答の完了を曲で知らせられる仕組みになる。",
+      "bodyEn": "## Favorite MP3 as Notification\n\nThe article shows how to have Claude Code play a favorite MP3 when it finishes responding, so a wait can end with a sound instead of a visual check. The author's motivation is fondness for Neko-Arc, a character from TYPE-MOON described as a cat version of Arcueid Brunestud. The author had already displayed Neko-Arc through Claude Mods and now wanted to hear the character as well.\n\nThe setup needs a Mac, Claude Code, and an MP3 file. Playback relies on a command that ships with macOS, so the method does not work as-is on Windows or Linux. The author says a Windows version is covered as a bonus at the end.\n\n## Great Cat's Village R\n\nThe author's chosen track is \"Great Cat's Village R\" from MELTY BLOOD: TYPE LUMINA, which appears in the game as \"GCV2022 -New Genesis-\". According to the author, the voice in the song is the composer's own voice, processed.\n\nThe article does not redistribute the file. Readers are told to download the MP3 themselves from the description of the video linked in the post. On licensing, the author quotes the composer as saying use is fine as long as it is not for anything bad and it helps spread Neko-Arc around the world.\n\n## Test Playback with afplay\n\nThe first step is confirming that the sound plays. afplay is the playback command included with macOS. The article copies the MP3 to a sounds folder under the Claude configuration directory and then plays it:\n\ncp /path/to/好きな曲.mp3 ~/.claude/sounds/done.mp3\n\nafplay ~/.claude/sounds/done.mp3\n\nIf the track plays, the file is in place for the next step.\n\n## Hook in settings.json\n\nThe second step is writing a hook in ~/.claude/settings.json. The article describes a hook as a Claude Code feature that runs a command of your choosing at a defined moment. The event used here is Stop, which fires when a response ends. Pairing that event with the playback command is what turns the MP3 into a completion notification.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Claude Codeを使っていて、待っている間に何か変わるの？",
+          "en": "When I'm using Claude Code, what actually changes while I wait?"
+        },
+        {
+          "s": "b",
+          "ja": "応答が終わると、好きなMP3が鳴って知らせてくれます。この記事では、画面を見ていなくても耳で気づける設定を紹介しています。",
+          "en": "When a response finishes, your favorite MP3 plays. The article shows how to set it up so you notice by ear, even without watching the screen."
+        },
+        {
+          "s": "a",
+          "ja": "前は、終わったことを音で知らせるのはできなかったの？",
+          "en": "So before this, couldn't you get a sound when it finished?"
+        },
+        {
+          "s": "b",
+          "ja": "以前にどうだったかは、この記事では分からないんです。書かれているのは、hookで決まったタイミングにコマンドを動かし、Stopで応答完了時にafplayを鳴らす流れです。",
+          "en": "The article doesn't say how it worked before. It explains using a hook to run a command at set moments, with Stop firing when a response ends, and afplay playing the sound."
+        },
+        {
+          "s": "a",
+          "ja": "曲を置いて、hookで鳴らす。それだけでいいんだね。でもMac用なんだ。",
+          "en": "So you put a song in place and let the hook play it. Neat! But it's for Mac, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。afplayはMac標準なので、WindowsやLinuxではそのままでは動きません。Windows向けはおまけで触れられています。",
+          "en": "Right. afplay is built into macOS, so it won't work as-is on Windows or Linux. The article covers Windows in a bonus section."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T09:01:52.635Z"
     }
   }
 }

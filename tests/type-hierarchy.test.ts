@@ -118,7 +118,7 @@ describe("headings take their size from the scale", () => {
     // size, which is what this file orders, is unchanged. Since the list row
     // of 2026-12-27 the phone title states both lengths itself (the band
     // tokens size the desktop title band only), single and double width alike.
-    const phoneStart = hybrid.indexOf("@container hd-days (max-width: 560px)");
+    const phoneStart = hybrid.indexOf("@media (max-width: 720px) {\n  .hd-grid { --hd-cols: 1; }");
     expect(phoneStart).toBeGreaterThan(0);
     expect(hybrid.slice(phoneStart))
       .toMatch(/\.hd-card \.hd-t,\s*\.hd-card\.hd-w2 \.hd-t\s*\{[^}]*font-size:\s*16px;[^}]*line-height:\s*24px;/);

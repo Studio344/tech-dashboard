@@ -2,9 +2,9 @@
 
 export const ENTRY_ID_REDIRECTS_SOURCE = {
   "ref": "origin/main",
-  "sha": "489e61802746b72825e58affc09b0982d0c523e7",
-  "since": "2026-05-07",
-  "indexCommits": 2854
+  "sha": "539500d1b4973dd4514bec3a2fd2d568c8b76512",
+  "since": "2026-11-20",
+  "indexCommits": 635
 } as const;
 
 export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url: string }>> = {
@@ -475,6 +475,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "5a2d819181fce7fc": {
     "to": "19b6dcac1a640d8e",
     "url": "blog.github.com/news-insights/company-news/these-are-the-gifts-developers-will-actually-want"
+  },
+  "5c86aa63c9dea9bd": {
+    "to": "8278a05cb4aa146b",
+    "url": "zenn.dev/3tainfo/articles/87bf134b8b667f"
   },
   "5c8b0f49a79d8b1c": {
     "to": "382d83c23cfe3447",

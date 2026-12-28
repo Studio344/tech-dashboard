@@ -4486,10 +4486,12 @@ test.describe("TECH Dashboard smoke", () => {
     );
     expect(g.allChipsVisible, "no chip is clipped out of the panel").toBe(true);
     expect(g.railScrollsHorizontally, "the chip grid does not scroll sideways").toBe(false);
-    expect(g.panelHeight, "filter panel stays well under half the viewport").toBeLessThanOrEqual(300);
-    // WCAG 2.2 target-size minimum, the floor this repo holds secondary
-    // controls to (see the 24px tap-size test below).
-    expect(g.minChipHeight).toBeGreaterThanOrEqual(24);
+    // 425px since 2026-12-28 (300px before): 7 rows of 44px, 8px apart, are
+    // 420.7px with the header. The panel is folded until the reader opens it.
+    expect(g.panelHeight, "opened filter panel stays within 425px").toBeLessThanOrEqual(425);
+    // 44px touch target (Apple HIG 44pt, WCAG 2.5.5); 24px, the WCAG 2.2
+    // minimum, until 2026-12-28.
+    expect(g.minChipHeight).toBeGreaterThanOrEqual(44);
     expect(g.withinViewport).toBe(true);
     expect(g.documentOverflow).toBeLessThanOrEqual(0);
 
@@ -6801,10 +6803,16 @@ test.describe("TECH Dashboard smoke", () => {
     const desktopBox = await directory.boundingBox();
     expect(desktopBox, "category directory desktop box").not.toBeNull();
     expect(desktopBox!.height, "category directory stays scannable on desktop").toBeLessThan(480);
-    const desktopCardBoxes = await page.locator(".category-card").evaluateAll((cards) =>
+    const desktopCardBoxes = await standardCategoryCards.evaluateAll((cards) =>
       cards.map((card) => card.getBoundingClientRect().height),
     );
+    expect(desktopCardBoxes.length, "standard category cards are measured").toBe(CATEGORY_COUNT - 1);
     expect(Math.max(...desktopCardBoxes), "category panels stay dense on desktop").toBeLessThan(220);
+    // The Research card has two 12px lane links instead of a footer line
+    // (8-10.5px until 2026-12-28) and may take 250px.
+    const researchCardBox = await page.locator(".category-card[data-research-overview]").boundingBox();
+    expect(researchCardBox, "Research card box").not.toBeNull();
+    expect(researchCardBox!.height, "Research card stays compact on desktop").toBeLessThan(250);
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -7006,7 +7014,10 @@ test.describe("TECH Dashboard smoke", () => {
       expect(
         geometry.card.height,
         `${viewport.width}px Research card stays compact`,
-      ).toBeLessThan(viewport.width <= 640 ? 230 : 220);
+        // 270px / 250px since the lane links are 12px (230px / 220px with
+        // 8-10.5px lettering until 2026-12-28). Measured in English, the
+        // longer copy: 251px at 390px, 217px at 1280px.
+      ).toBeLessThan(viewport.width <= 640 ? 270 : 250);
     }
 
     const copilotCard = page.locator('.category-card[data-category="copilot"]');

@@ -141,11 +141,12 @@ for (const viewport of VIEWPORTS) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.locator("main article.card:visible").first()).toBeVisible();
       const label = `${path} ${viewport.name}`;
-      // 2026-12-26 (picture-led phone list card, viewport <= 592px): the
+      // 2026-12-26 (picture-led phone list card, viewport <= 592px; the list
+      // row up to 720px since 2026-12-28): the
       // one-column phone card does not display a summary once it exists, so
       // there the summary level is asserted to be absent instead of measured,
       // and the level under the title is the card's time and source row.
-      const pictureLed = viewport.width <= 592;
+      const pictureLed = viewport.width <= 720;
       if (pictureLed) {
         const shown = await page.locator('main article.card[data-summary-state="ready"] .summary .s-text')
           .evaluateAll((nodes) => nodes.filter((node) => node.getClientRects().length > 0).length);

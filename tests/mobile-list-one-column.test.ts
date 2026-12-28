@@ -68,8 +68,11 @@ const PAGE_GUTTER = 16;
 const BOXED_CARD_INSET = 16;
 
 describe("phone article lists stay in one column", () => {
-  const homePhone = block(hybrid, "@container hd-days (max-width: 560px)");
-  const listPhone = block(portal, "@media (max-width: 592px)");
+  // The row blocks (<=720px since 2026-12-28; 592px and a 560px container
+  // before), found with their first rule: both stylesheets have other
+  // `@media (max-width: 720px)` blocks.
+  const homePhone = block(hybrid, "@media (max-width: 720px) {\n  .hd-grid { --hd-cols: 1; }");
+  const listPhone = block(portal, "@media (max-width: 720px) {\n  .card.has-thumb,\n  .card.has-thumb:hover,");
 
   it("keeps the Home timeline grid at one column inside the phone container", () => {
     expect(declarations(homePhone, ".hd-grid")).toMatch(/--hd-cols:\s*1\s*;/);
@@ -89,7 +92,8 @@ describe("phone article lists stay in one column", () => {
     expect(listPhone).not.toMatch(/float:/);
     // The rows are not turned into inline or flex items of a shared line.
     expect(declarations(listPhone, ".card.has-thumb")).not.toMatch(/(?:^|[;\s])display:/);
-    // From 593px to 720px the card keeps its single track (unchanged).
+    // The single track of the 720px mobile block is still in the stylesheet;
+    // the row block comes after it.
     expect(portal).toMatch(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.card\.has-thumb\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\);/);
   });
 
@@ -112,10 +116,9 @@ describe("phone article lists stay in one column", () => {
     // The Home row has the same picture width and gap, so the same title line.
     expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
     expect(declarations(homePhone, ".hd-card .hd-media")).toMatch(/column-gap:\s*16px/);
-    // 592px is the widest viewport of the phone row (portal.css) and of the
-    // Home phone container (560px + both gutters).
-    expect(560 + PAGE_GUTTER * 2).toBe(592);
-    for (const viewport of [320, 360, 390, 430, 592]) {
+    // 720px is the widest viewport of the phone row (portal.css) and of the
+    // Home row (hybrid.css) since 2026-12-28; 592px was until then.
+    for (const viewport of [320, 360, 390, 430, 592, 656, 720]) {
       expect(row(viewport), `${viewport}px: the row holds more of a title line than two columns`)
         .toBeGreaterThan(twoColumns(viewport) * 1.5);
     }

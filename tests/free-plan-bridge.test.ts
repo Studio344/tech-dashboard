@@ -263,8 +263,10 @@ describe("Free-plan publisher bridge", () => {
     expect(kvPut).not.toHaveBeenCalled();
 
     // The publisher reads both consumers' failure markers for
-    // health.summaryFailures and health.bodyFailures. An absent marker is 404.
-    for (const markerKey of ["summarizer.issue.v1", "body.issue.v1"]) {
+    // health.summaryFailures and health.bodyFailures, and the body consumer's
+    // feature-outcome record for health.featureOutcomes. An absent key is 404.
+    const markerKeys = ["summarizer.issue.v1", "body.issue.v1", "body.feature-outcomes.v1"];
+    for (const markerKey of markerKeys) {
       const encoded = Buffer.from(markerKey, "utf8").toString("base64url");
       const read = await handleFreePlanBridgeRequest(
         new Request(`https://bridge.example/v1/kv/${encoded}`, {
@@ -276,6 +278,6 @@ describe("Free-plan publisher bridge", () => {
       expect(read.status).toBe(404);
       expect(kvGet).toHaveBeenLastCalledWith(markerKey, "stream");
     }
-    expect(kvGet).toHaveBeenCalledTimes(2);
+    expect(kvGet).toHaveBeenCalledTimes(markerKeys.length);
   });
 });

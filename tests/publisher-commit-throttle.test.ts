@@ -561,6 +561,64 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.index().health).toHaveProperty("summaryFailures");
   });
 
+  // Why an importance-3 article got the standard format instead of a feature
+  // was in Workers Logs only. The body consumer keeps one line per article
+  // (worker/src/feature-outcomes.ts) and the committed index counts them.
+  const featureOutcomes = () =>
+    (main.index().health as unknown as { featureOutcomes?: Record<string, unknown> }).featureOutcomes;
+
+  it("publishes how editorial stage 2 ended in the last seven days, per reason", async () => {
+    const at = (agoMs: number) => new Date(T0 + 3 * HOUR - agoMs).toISOString();
+    main.state.kv.set("body.feature-outcomes.v1", {
+      recent: [
+        { url: "https://example.com/feature", status: "applied", at: at(5 * MINUTE) },
+        { url: "https://example.com/blocked", status: "fallback", reason: "full-text-unavailable", at: at(HOUR) },
+        { url: "https://example.com/blocked-2", status: "fallback", reason: "full-text-unavailable", at: at(2 * HOUR) },
+        { url: "https://example.com/too-long", status: "fallback", reason: "unusable-feature-ja:body-length", at: at(26 * HOUR) },
+        { url: "https://example.com/unsupported", status: "fallback", reason: "verification-rejected", at: at(3 * 24 * HOUR) },
+        { url: "https://example.com/capped", status: "fallback", reason: "feature-monthly-cap", at: at(6 * 24 * HOUR) },
+        { url: "https://example.com/again", status: "skipped", reason: "redelivery", at: at(10 * MINUTE) },
+        { url: "https://example.com/too-old", status: "fallback", reason: "full-text-short", at: at(7 * 24 * HOUR + 1) },
+      ],
+    });
+
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+
+    expect(featureOutcomes()).toEqual({
+      windowHours: 168,
+      requested: 7,
+      applied: 1,
+      fallback: 5,
+      skipped: 1,
+      reasons: {
+        "fallback:feature-monthly-cap": 1,
+        "fallback:full-text-unavailable": 2,
+        "fallback:unusable-feature-ja:body-length": 1,
+        "fallback:verification-rejected": 1,
+        "skipped:redelivery": 1,
+      },
+    });
+    // Counts only: no article URL of the record reaches the committed index.
+    expect(JSON.stringify(main.index().health)).not.toContain("example.com/blocked");
+  });
+
+  it("publishes zero feature outcomes for an absent record, and no count at all when it cannot be read", async () => {
+    expect(featureOutcomes()).toEqual({
+      windowHours: 168, requested: 0, applied: 0, fallback: 0, skipped: 0, reasons: {},
+    });
+
+    const cache = main.env.SUMMARY_CACHE as unknown as { get(key: string): Promise<unknown> };
+    const read = cache.get;
+    cache.get = async (key) => {
+      if (key === "body.feature-outcomes.v1") throw new Error("KV GET failed");
+      return read(key);
+    };
+    expect((await main.runAt(3 * HOUR)).changed).toBe(true);
+    // Unknown is not zero, and the run is published all the same.
+    expect(main.index().health).not.toHaveProperty("featureOutcomes");
+    expect(main.index().health).toHaveProperty("bodyFailures");
+  });
+
   it("merges stored summaries at once while their URLs are still marked as failed, also outside the lookup window", async () => {
     const slugs = ["delta", "gamma", "beta", "alpha"];
     main.env.KV_LOOKUP_CAP = "1";
@@ -853,6 +911,21 @@ describe("finished summaries reach main with the next data commit", () => {
       },
       summaryJaMedianChars: null,
     });
+    // The committed index says which image rule `complete` follows and keeps
+    // the real-image count next to the cover-card count (plan 4.1.1).
+    const published = main.index().health as unknown as {
+      editorialReadiness: {
+        completeImageBasis: string;
+        all: Bucket & { coverCardReady: number; imageOrCoverReady: number; completeWithRealImage: number };
+      };
+    };
+    expect(published.editorialReadiness.completeImageBasis).toBe("image-or-cover-card");
+    const all = published.editorialReadiness.all;
+    const stored = main.index().entries as unknown as Array<{ image?: { src?: string } }>;
+    expect(all.imageReady).toBe(stored.filter((entry) => Boolean(entry.image?.src?.trim())).length);
+    expect(all.coverCardReady).toBe(burst.length - all.imageReady);
+    expect(all.imageOrCoverReady).toBe(burst.length);
+    expect(all.completeWithRealImage).toBe(0);
 
     expect((await runAndSummarize(HOUR)).changed).toBe(false);
     expect((await runAndSummarize(3 * HOUR)).changed).toBe(true);

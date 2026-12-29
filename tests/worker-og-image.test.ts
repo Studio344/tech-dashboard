@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { NormalizedEntry } from "../harness/types.ts";
 import {
@@ -154,6 +158,75 @@ describe("fetchOgImage failure kinds", () => {
     expect(await fetchOgImage(url, og.impl)).toEqual({ ok: true, src: "https://example.com/img/hero.png" });
     const tw = stubFetch({ [url]: () => htmlResponse(html('<meta name="twitter:image" content="https://cdn.example.com/a.jpg">')) });
     expect(await fetchOgImage(url, tw.impl)).toEqual({ ok: true, src: "https://cdn.example.com/a.jpg" });
+  });
+
+  // Regression (2026-12-29): share-image tags the old quoted-attribute regex
+  // missed or cut short. Each shape is what a publisher's own <head> declares;
+  // none of them is an image taken from the article body.
+  it("reads unquoted attribute values (minified HTML)", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html("<meta property=og:image content=https://cdn.example.com/min.png><meta name=viewport content=width=device-width>")),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src: "https://cdn.example.com/min.png" });
+  });
+
+  it("keeps an apostrophe inside a double-quoted URL instead of cutting the URL there", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(`<meta property="og:image" content="https://cdn.example.com/what's-new.png">`)),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src: "https://cdn.example.com/what's-new.png" });
+  });
+
+  it.each([
+    ['<meta property="og:image:secure_url" content="https://cdn.example.com/secure.png">', "https://cdn.example.com/secure.png"],
+    ['<meta property="og:image:url" content="https://cdn.example.com/url.png">', "https://cdn.example.com/url.png"],
+    ['<meta name="twitter:image:src" content="https://cdn.example.com/tw-src.png">', "https://cdn.example.com/tw-src.png"],
+    ['<META CONTENT="https://cdn.example.com/upper.png" PROPERTY="OG:IMAGE">', "https://cdn.example.com/upper.png"],
+  ])("reads the share-image variant %s", async (meta, src) => {
+    const f = stubFetch({ [url]: () => htmlResponse(html(meta)) });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src });
+  });
+
+  it("prefers og:image over the other share-image tags, whatever their order", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta name="twitter:image" content="https://cdn.example.com/tw.png"><meta property="og:image:secure_url" content="https://cdn.example.com/secure.png"><meta property="og:image" content="https://cdn.example.com/og.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src: "https://cdn.example.com/og.png" });
+  });
+
+  it("falls through an unusable or placeholder og:image to the next declared share image", async () => {
+    const unusable = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content="javascript:alert(1)"><meta name="twitter:image" content="https://cdn.example.com/tw.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, unusable.impl)).toEqual({ ok: true, src: "https://cdn.example.com/tw.png" });
+    const placeholder = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content="https://blog.github.com/changelog-social/improvements.jpg"><meta name="twitter:image" content="https://cdn.example.com/real.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, placeholder.impl)).toEqual({ ok: true, src: "https://cdn.example.com/real.png" });
+  });
+
+  it("stays low-quality when every declared share image is a placeholder", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content="https://blog.github.com/changelog-social/improvements.jpg"><meta name="twitter:image" content="https://blog.github.com/changelog-social/improvements.jpg">',
+      )),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: false, failure: "low-quality" });
+  });
+
+  it("ignores a share-image tag without a content value and an image tag of another property", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content=""><meta property="og:image:width" content="1200"><meta property="article:og:image" content="https://cdn.example.com/other.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: false, failure: "no-image" });
   });
 
   it.each([401, 403, 429, 451])("classifies HTTP %i as blocked", async (status) => {
@@ -380,5 +453,67 @@ describe("enrichOgImages", () => {
       now: NOW,
     });
     expect(input[0]!.image).toBe(avatar);
+  });
+});
+
+// scripts/backfill-og.mjs used to carry its own copy of the <meta> parsing
+// (quoted attributes and og:image / twitter:image only), which fell behind the
+// lane. It now calls fetchOgImage, and these tests keep the two from parting.
+describe("scripts/backfill-og.mjs reads a page the way the lane does", () => {
+  const SCRIPT = join(process.cwd(), "scripts/backfill-og.mjs");
+  const CARD = "https://cdn.example.com/card.png";
+  const PLACEHOLDER = "https://blog.github.com/changelog-social/improvements.jpg";
+  const PAGES: Array<[label: string, html: string]> = [
+    ["a quoted og:image", `<meta property="og:image" content="${CARD}">`],
+    ["unquoted attribute values", `<meta property=og:image content=${CARD}>`],
+    ["og:image:secure_url alone", `<meta property="og:image:secure_url" content="${CARD}">`],
+    ["twitter:image:src alone", `<meta name="twitter:image:src" content="${CARD}">`],
+    ["an apostrophe inside a double-quoted URL", `<meta property="og:image" content="https://cdn.example.com/it's.png">`],
+    [
+      "a placeholder og:image followed by a usable twitter:image",
+      `<meta property="og:image" content="${PLACEHOLDER}"><meta name="twitter:image" content="${CARD}">`,
+    ],
+    ["only a placeholder", `<meta property="og:image" content="${PLACEHOLDER}">`],
+    ["no share image", "<title>nothing</title>"],
+  ];
+  const respond = (html: string) =>
+    (async () => new Response(html, { headers: { "content-type": "text/html" } })) as typeof fetch;
+
+  function runScript(html: string): string | null {
+    const root = mkdtempSync(join(tmpdir(), "backfill-og-parity-"));
+    try {
+      mkdirSync(join(root, "data"));
+      const indexPath = join(root, "data/index.json");
+      writeFileSync(indexPath, JSON.stringify({ entries: [{ url: "https://example.com/post", title: "Post" }] }));
+      const stub =
+        `globalThis.fetch = async () => new Response(${JSON.stringify(html)}, { headers: { "content-type": "text/html" } });`;
+      const result = spawnSync(
+        process.execPath,
+        ["--import", `data:text/javascript,${encodeURIComponent(stub)}`, SCRIPT],
+        { cwd: root, encoding: "utf8", timeout: 30_000 },
+      );
+      expect(result.status, result.stderr).toBe(0);
+      const { entries } = JSON.parse(readFileSync(indexPath, "utf8")) as { entries: Array<{ image?: { src: string } }> };
+      return entries[0]!.image?.src ?? null;
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it.each(PAGES)("stores what fetchOgImage returns for %s", async (_label, html) => {
+    const lane = await fetchOgImage("https://example.com/post", respond(html));
+    expect(runScript(html)).toBe(lane.ok ? lane.src : null);
+  });
+
+  it("covers hits and misses, so the comparison above is not null against null", async () => {
+    const results = await Promise.all(PAGES.map(([, html]) => fetchOgImage("https://example.com/post", respond(html))));
+    expect(results.map((result) => result.ok)).toEqual([true, true, true, true, true, true, false, false]);
+    expect(results[6]).toEqual({ ok: false, failure: "low-quality" });
+  });
+
+  it("has no <meta> parsing of its own", () => {
+    const source = readFileSync(SCRIPT, "utf8").replace(/^\s*\/\/.*$/gm, "");
+    expect(source).toContain('import { fetchOgImage } from "../worker/src/og-image.ts";');
+    expect(source).not.toMatch(/<meta|og:image|twitter:image|new RegExp|\.match\(/);
   });
 });

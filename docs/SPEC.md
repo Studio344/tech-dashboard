@@ -218,6 +218,7 @@ interface NormalizedEntry {
 | KV `s:{sha256(url)}` | Worker / Queue 要約キャッシュ (per-URL key) | summarizer Worker 実行時 |
 | KV `summarizer.issue.v1` | 直近の要約失敗1件と、過去6時間に失敗したURLの一覧 `recentFailures` (最大250件、TTL 6時間)。Publisherは失敗から2時間以内のURLを再投入しない | summarizer Worker の失敗時と、直近に失敗した記事の要約が保存済みになった時 |
 | KV `body.issue.v1` | 直近の本文生成の失敗1件と、過去6時間に失敗したURLの一覧 `recentFailures` (最大250件、TTL 6時間。`retry` / `rejected` / `deadLettered`)。Publisherは件数だけを読み `health.bodyFailures` に書く (再投入の抑止には使わない) | body Worker の失敗時と、直近に失敗した記事の本文が保存済みになった時 |
+| KV `body.feature-outcomes.v1` | 編集品質 段階 2 (読み物型記事) を依頼された本文 job の結果を 1 記事 1 行で持つ一覧 `recent` (直近 7 日、最大 200 行、TTL 8 日。`applied` / `fallback` / `skipped` と理由)。Publisherは理由ごとの件数だけを読み `health.featureOutcomes` に書く ([09-editorial-quality-plan.md](09-editorial-quality-plan.md) 6.6) | body Worker が段階 2 を依頼された job を処理した時 (依頼の無い job では読み書きしない) |
 | KV `cache.v1` | 旧 Worker 要約キャッシュ (read-only fallback) | migration 期間のみ |
 | `data/_runs/audit-*.md` | 品質監査レポート | `quality-audit` Skill 実行時 |
 

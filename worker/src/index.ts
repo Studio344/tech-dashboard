@@ -58,6 +58,11 @@ import {
   type SummaryFailureCounts,
 } from "./summary-cooldown.ts";
 import { BODY_ISSUE_KEY, countBodyFailures, type BodyFailureCounts } from "./body-failures.ts";
+import {
+  countFeatureOutcomes,
+  FEATURE_OUTCOME_KEY,
+  type FeatureOutcomeCounts,
+} from "./feature-outcomes.ts";
 import { type BodyJob } from "./body-generate.ts";
 import { editorialStage2Request } from "./editorial-stage2.ts";
 import {
@@ -430,6 +435,22 @@ async function readSummaryFailureMarker(
   } catch (err) {
     console.warn(`[worker] summarizer retry cooldown read failed: ${err}`);
     return { cooldownUrls: new Set(), failures: null };
+  }
+}
+
+/**
+ * How editorial stage 2 ended in the body jobs of the last seven days, per
+ * reason, for `health.featureOutcomes`: why an importance-3 article got the
+ * standard format instead of a feature is otherwise only in Workers Logs. One
+ * KV read a run. Null when the record could not be read: unknown is not zero.
+ */
+async function readFeatureOutcomeCounts(env: PublisherEnv): Promise<FeatureOutcomeCounts | null> {
+  try {
+    const record = await env.SUMMARY_CACHE.get<unknown>(FEATURE_OUTCOME_KEY, "json");
+    return countFeatureOutcomes(record, Date.now());
+  } catch (err) {
+    console.warn(`[worker] feature outcome record read failed: ${err}`);
+    return null;
   }
 }
 
@@ -1693,6 +1714,12 @@ export async function runHarness(
     );
   }
   const bodyFailures = await readBodyFailureCounts(env);
+  const featureOutcomes = await readFeatureOutcomeCounts(env);
+  if (featureOutcomes && featureOutcomes.requested > 0) {
+    console.log(
+      `[worker] feature outcomes in the last ${featureOutcomes.windowHours}h: requested=${featureOutcomes.requested} applied=${featureOutcomes.applied} fallback=${featureOutcomes.fallback} skipped=${featureOutcomes.skipped} reasons=${JSON.stringify(featureOutcomes.reasons)}`,
+    );
+  }
   if (bodyFailures && bodyFailures.total > 0) {
     console.log(
       `[worker] body failures in the last ${bodyFailures.windowHours}h: retry=${bodyFailures.retry} rejected=${bodyFailures.rejected} deadLettered=${bodyFailures.deadLettered}`,
@@ -2039,7 +2066,9 @@ export async function runHarness(
       + ` newSummaryReady=${editorialReadiness.newEntries.summaryReady}`
       + ` heldNew=${editorialReadiness.gateShadow.heldNewEntries}`
       + ` heldNewWithoutGrounding=${editorialReadiness.gateShadow.heldNewEntriesWithoutGrounding}`
-      + ` complete=${editorialReadiness.all.complete}/${editorialReadiness.all.total}`,
+      + ` complete=${editorialReadiness.all.complete}/${editorialReadiness.all.total}`
+      + ` completeWithRealImage=${editorialReadiness.all.completeWithRealImage}`
+      + ` realImage=${editorialReadiness.all.imageReady} coverCard=${editorialReadiness.all.coverCardReady}`,
   );
   // Stage 3 shadow (docs/09-editorial-quality-plan.md 5.3): list the articles
   // that report the same thing. Nothing is merged; every entry stays as it is.
@@ -2070,6 +2099,8 @@ export async function runHarness(
     ...(summaryFailures ? { summaryFailures } : {}),
     // The same for the body consumer's marker.
     ...(bodyFailures ? { bodyFailures } : {}),
+    // The same for the body consumer's feature-outcome record.
+    ...(featureOutcomes ? { featureOutcomes } : {}),
     kvLookupCap: KV_LOOKUP_CAP,
     kvLookupCount: needsKvLookup.length,
     queueMode,

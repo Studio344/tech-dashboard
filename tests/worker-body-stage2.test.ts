@@ -133,6 +133,7 @@ type CallKind =
   | "body-ja" | "body-en" | "chat";
 
 const FEATURE_COUNT_KEY = /^body\.feature-count\.v1:\d{4}-\d{2}$/;
+const OUTCOME_KEY = "body.feature-outcomes.v1";
 
 interface Scenario {
   /** undefined: a normal page. null: HTTP 404. */
@@ -144,6 +145,10 @@ interface Scenario {
   attempts?: number;
   /** What KV holds as this month's count of feature attempts; an Error makes the read fail. */
   featureCount?: string | Error;
+  /** What KV holds as the feature-outcome record; an Error makes the read fail. */
+  outcomeRecord?: unknown;
+  /** Makes the write of the feature-outcome record fail. */
+  outcomeWriteError?: Error;
 }
 
 /** A verifier answer for the prompt: every sentence examined, the given sections flagged. */
@@ -180,8 +185,14 @@ function classify(system: string, prompt: string): CallKind {
 async function deliver(scenario: Scenario = {}) {
   const ack = vi.fn();
   const retry = vi.fn();
-  const put = vi.fn(async (_key: string, _value: string, _options?: { expirationTtl?: number }) => {});
+  const put = vi.fn(async (key: string, _value: string, _options?: { expirationTtl?: number }) => {
+    if (key === OUTCOME_KEY && scenario.outcomeWriteError) throw scenario.outcomeWriteError;
+  });
   const get = vi.fn(async (key: string) => {
+    if (key === OUTCOME_KEY) {
+      if (scenario.outcomeRecord instanceof Error) throw scenario.outcomeRecord;
+      return scenario.outcomeRecord ?? null;
+    }
     if (!FEATURE_COUNT_KEY.test(key)) return null;
     if (scenario.featureCount instanceof Error) throw scenario.featureCount;
     return scenario.featureCount ?? null;
@@ -275,6 +286,14 @@ async function deliver(scenario: Scenario = {}) {
       featureCountWrites: put.mock.calls
         .filter(([key]) => FEATURE_COUNT_KEY.test(key))
         .map(([, value, options]) => [value, options?.expirationTtl] as const),
+      /** Reads and writes of the feature-outcome record: the written lines and the TTL. */
+      outcomeReads: get.mock.calls.filter(([key]) => key === OUTCOME_KEY).length,
+      outcomeWrites: put.mock.calls
+        .filter(([key]) => key === OUTCOME_KEY)
+        .map(([, value, options]) => ({
+          recent: (JSON.parse(value) as { recent: { url: string; status: string; reason?: string; at: string }[] }).recent,
+          ttl: options?.expirationTtl,
+        })),
       record: records[0] as {
         event: string; url: string; entryId: string; source: string; delivery: number; outcome: string;
         stage2: { status: string; reason?: string; writer?: string; fullTextChars?: number; sentences?: number; flagged?: number; divergence?: { tokenOnly: number; verifierOnly: number } };
@@ -622,6 +641,150 @@ describe("editorial stage 2 is not run when it must not be", () => {
     );
     expect(broken.status).toBe(503);
     expect(((await broken.json()) as { configError: string }).configError).toContain("different model");
+  });
+});
+
+// Why an importance-3 article got the standard format was in Workers Logs
+// only. The consumer now keeps one line per article in KV
+// (worker/src/feature-outcomes.ts), and /health counts the lines per reason.
+describe("the feature-outcome record of the body consumer", () => {
+  const line = (result: Awaited<ReturnType<typeof deliver>>) => {
+    expect(result.outcomeWrites).toHaveLength(1);
+    expect(result.outcomeWrites[0]!.ttl).toBe(8 * 86_400);
+    expect(result.outcomeWrites[0]!.recent).toHaveLength(1);
+    const { at, ...rest } = result.outcomeWrites[0]!.recent[0]!;
+    expect(Number.isFinite(Date.parse(at))).toBe(true);
+    return rest;
+  };
+
+  it("records an applied feature article", async () => {
+    expect(line(await deliver())).toEqual({ url: entry.url, status: "applied" });
+  });
+
+  it.each<[string, Scenario, string]>([
+    ["the page cannot be read", { articleHtml: null }, "full-text-unavailable"],
+    ["the full text is short", { articleHtml: SHORT_ARTICLE_HTML }, "full-text-short"],
+    ["the month's ceiling is reached", { featureCount: "60" }, "feature-monthly-cap"],
+    ["the counter cannot be read", { featureCount: new Error("KV unavailable") }, "feature-budget-unavailable"],
+    ["the article breaks a rule of the format", { answers: { "feature-ja": STANDARD_JA } }, "unusable-feature-ja:markers"],
+    ["the English text is unusable", { answers: { "stage2-body-en": STANDARD_EN } }, "unusable-stage2-body-en"],
+    [
+      "the independent check does not support a sentence",
+      { answers: { "stage2-verify": (prompt: string) => verifierAnswer(prompt, { flagSections: ["feature-ja"] }) } },
+      "verification-rejected",
+    ],
+    ["the check cannot be read", { answers: { "stage2-verify": "All sentences look supported." } }, "verification-unreadable"],
+  ])("records the reason of the fallback when %s", async (_name, scenario, reason) => {
+    const result = await deliver(scenario);
+    // The line says what the usage record says: one reason, from one place.
+    expect(result.record.stage2).toMatchObject({ status: "fallback", reason });
+    expect(line(result)).toEqual({ url: entry.url, status: "fallback", reason });
+  });
+
+  it("records a failed call under the code of the failure, not under its text", async () => {
+    const result = await deliver({ answers: { "feature-ja": new Error("connection reset by peer at 10.0.0.1") } });
+    const recorded = line(result);
+    expect(recorded.reason).toBe(result.record.stage2.reason);
+    expect(recorded.reason).toMatch(/^call-failed:[a-z0-9-]+$/);
+  });
+
+  it.each<[string, Scenario, string]>([
+    ["stage 2 is switched off", { env: { BODY_EDITORIAL_STAGE2: "0", BODY_VERIFY_MODEL: "" } }, "disabled"],
+    ["another build of the publisher enqueued the job", { job: { publisherContractFingerprint: `sha256:${"e".repeat(64)}` } }, "job-fingerprint-mismatch"],
+    ["the delivery is a redelivery of an article without a line", { attempts: 2 }, "redelivery"],
+  ])("records a skip when %s", async (_name, scenario, reason) => {
+    expect(line(await deliver(scenario))).toEqual({ url: entry.url, status: "skipped", reason });
+  });
+
+  it("neither reads nor writes the record for a job that did not ask for stage 2", async () => {
+    for (const job of [{ editorial: undefined }, { editorial: { stage: 3, related: [] } as never }]) {
+      const result = await deliver({ job });
+      expect(result.record.stage2).toEqual({ status: "skipped", reason: "not-requested" });
+      expect(result.outcomeReads).toBe(0);
+      expect(result.outcomeWrites).toEqual([]);
+    }
+  });
+
+  it("keeps the lines of other articles, and the first delivery's reason across a redelivery", async () => {
+    const at = new Date(Date.now() - 3_600_000).toISOString();
+    const other = { url: "https://example.com/other", status: "fallback", reason: "full-text-short", at };
+    const added = await deliver({ outcomeRecord: { recent: [other] } });
+    expect(added.outcomeWrites[0]!.recent).toEqual([
+      { url: entry.url, status: "applied", at: expect.any(String) },
+      other,
+    ]);
+
+    const first = { url: entry.url, status: "fallback", reason: "verification-rejected", at };
+    const redelivered = await deliver({ attempts: 2, outcomeRecord: { recent: [first, other] } });
+    expect(redelivered.record.stage2).toEqual({ status: "skipped", reason: "redelivery" });
+    expect(redelivered.outcomeWrites[0]!.recent).toEqual([first, other]);
+  });
+
+  it.each<[string, Scenario]>([
+    ["read", { outcomeRecord: new Error("KV GET failed") }],
+    ["written", { outcomeWriteError: new Error("KV put() limit exceeded") }],
+  ])("stores the body and acks all the same when the record cannot be %s", async (_name, scenario) => {
+    const result = await deliver(scenario);
+    expect(result.ack).toHaveBeenCalledOnce();
+    expect(result.retry).not.toHaveBeenCalled();
+    expect(result.writes).toHaveLength(1);
+    expect(result.writes[0]!.writer).toBeDefined();
+    expect(result.record.outcome).toBe("stored");
+    expect(result.recordCount).toBe(1);
+  });
+
+  it("counts the lines per reason on /health, and says null when the record cannot be read", async () => {
+    const at = new Date(Date.now() - 3_600_000).toISOString();
+    const recent = [
+      { url: "https://example.com/a", status: "applied", at },
+      { url: "https://example.com/b", status: "fallback", reason: "full-text-unavailable", at },
+      { url: "https://example.com/c", status: "fallback", reason: "full-text-unavailable", at },
+      { url: "https://example.com/d", status: "fallback", reason: "verification-rejected", at },
+      { url: "https://example.com/e", status: "skipped", reason: "redelivery", at },
+    ];
+    const health = async (get: (key: string) => Promise<unknown>) => {
+      const response = await bodyWorker.fetch!(
+        new Request("https://body.example/health") as never,
+        { SUMMARY_CACHE: { get } as unknown as KVNamespace, ANTHROPIC_API_KEY: "k", BODY_MODEL: WRITER },
+        {} as ExecutionContext,
+      );
+      return { status: response.status, body: (await response.json()) as { featureOutcomes: unknown } };
+    };
+
+    const counted = await health(async (key) => (key === OUTCOME_KEY ? { recent } : null));
+    expect(counted.status).toBe(200);
+    expect(counted.body.featureOutcomes).toEqual({
+      windowHours: 168,
+      requested: 5,
+      applied: 1,
+      fallback: 3,
+      skipped: 1,
+      reasons: {
+        "fallback:full-text-unavailable": 2,
+        "fallback:verification-rejected": 1,
+        "skipped:redelivery": 1,
+      },
+    });
+    // Counts only: the URLs stay in KV.
+    expect(JSON.stringify(counted.body)).not.toContain("example.com");
+
+    const empty = await health(async () => null);
+    expect(empty.body.featureOutcomes).toEqual({
+      windowHours: 168, requested: 0, applied: 0, fallback: 0, skipped: 0, reasons: {},
+    });
+
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const unreadable = await health(async (key) => {
+        if (key === OUTCOME_KEY) throw new Error("KV GET failed");
+        return null;
+      });
+      // Unknown is not zero, and the worker's own health does not depend on it.
+      expect(unreadable.status).toBe(200);
+      expect(unreadable.body.featureOutcomes).toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

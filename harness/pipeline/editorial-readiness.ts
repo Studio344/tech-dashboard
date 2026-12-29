@@ -9,6 +9,16 @@
  * summary (web/src/lib/entry-publication.ts isListableEntry); body and image
  * are still measured only.
  *
+ * Image, two rates (docs/09-editorial-quality-plan.md 4.1.1):
+ *   - real image: the entry stores a picture of its own (`image.src`).
+ *   - cover card: the entry stores none, and the site draws its own cover in
+ *     that place, from the category colour and the title (HybridCard and the
+ *     article hero, web/src/lib/hybrid-design.ts). No third-party picture is
+ *     involved, and no picture from the article text is used.
+ * `complete` counts either one since 2026-12-29 ("image-or-cover-card").
+ * `completeWithRealImage` keeps the earlier definition, so snapshots from
+ * before the change stay comparable with it.
+ *
  * "Summary ready" reuses the queue's own predicate (`needsSummaryGeneration`),
  * so the reported backlog and this report can never disagree about what a
  * real summary is.
@@ -27,18 +37,34 @@ export interface EditorialReadinessEntry extends SummaryQualityInput {
 export interface EditorialReadiness {
   summary: boolean;
   body: boolean;
+  /** The entry stores a picture of its own. */
   image: boolean;
-  /** Summary, body and image are all in place. */
+  /** No stored picture, and the site's own cover card stands in its place. */
+  coverCard: boolean;
+  /** Summary and body are in place, with a real image or a cover card. */
   complete: boolean;
+  /** Summary, body and a real image: the definition of `complete` before 2026-12-29. */
+  completeWithRealImage: boolean;
 }
 
 export interface EditorialReadinessBucket {
   total: number;
   summaryReady: number;
   bodyReady: number;
+  /** Entries with a real image. Unchanged by the cover-card rule. */
   imageReady: number;
+  /** Entries without a real image whose place the site's cover card takes. */
+  coverCardReady: number;
+  /** Real image or cover card: `imageReady + coverCardReady`. */
+  imageOrCoverReady: number;
+  /** Summary + body + (real image or cover card). */
   complete: number;
+  /** Summary + body + real image: what `complete` counted before 2026-12-29. */
+  completeWithRealImage: number;
 }
+
+/** What `complete` requires of the image. Snapshots without this field used a real image only. */
+export const COMPLETE_IMAGE_BASIS = "image-or-cover-card";
 
 /**
  * Counts of entries without a real summary. The name dates from the shadow
@@ -65,6 +91,8 @@ export interface EditorialReadinessReport {
    * index. (Snapshots written before stage 1 carry "shadow".)
    */
   stage: "summary-gate";
+  /** The image rule behind `complete` in every bucket of this report. */
+  completeImageBasis: typeof COMPLETE_IMAGE_BASIS;
   all: EditorialReadinessBucket;
   byImportance: Record<"1" | "2" | "3", EditorialReadinessBucket>;
   /** Entries that were not in the baseline index of this run. */
@@ -87,11 +115,31 @@ export function assessEditorialReadiness(
 ): EditorialReadiness {
   const summary = !needsSummaryGeneration(entry);
   const image = Boolean(entry.image?.src?.trim());
-  return { summary, body: hasBody, image, complete: summary && hasBody && image };
+  // The cover prints the title; category colour and label have defaults in the
+  // Web components, so a title is all the card needs.
+  const hasTitle = [entry.titleJa, entry.titleEn, entry.title].some((title) => Boolean(title?.trim()));
+  const coverCard = !image && hasTitle;
+  return {
+    summary,
+    body: hasBody,
+    image,
+    coverCard,
+    complete: summary && hasBody && (image || coverCard),
+    completeWithRealImage: summary && hasBody && image,
+  };
 }
 
 function emptyBucket(): EditorialReadinessBucket {
-  return { total: 0, summaryReady: 0, bodyReady: 0, imageReady: 0, complete: 0 };
+  return {
+    total: 0,
+    summaryReady: 0,
+    bodyReady: 0,
+    imageReady: 0,
+    coverCardReady: 0,
+    imageOrCoverReady: 0,
+    complete: 0,
+    completeWithRealImage: 0,
+  };
 }
 
 function addToBucket(bucket: EditorialReadinessBucket, readiness: EditorialReadiness): void {
@@ -99,7 +147,10 @@ function addToBucket(bucket: EditorialReadinessBucket, readiness: EditorialReadi
   if (readiness.summary) bucket.summaryReady += 1;
   if (readiness.body) bucket.bodyReady += 1;
   if (readiness.image) bucket.imageReady += 1;
+  if (readiness.coverCard) bucket.coverCardReady += 1;
+  if (readiness.image || readiness.coverCard) bucket.imageOrCoverReady += 1;
   if (readiness.complete) bucket.complete += 1;
+  if (readiness.completeWithRealImage) bucket.completeWithRealImage += 1;
 }
 
 function median(values: number[]): number | null {
@@ -155,6 +206,7 @@ export function summarizeEditorialReadiness<T extends EditorialReadinessEntry>(
 
   return {
     stage: "summary-gate",
+    completeImageBasis: COMPLETE_IMAGE_BASIS,
     all,
     byImportance,
     newEntries,

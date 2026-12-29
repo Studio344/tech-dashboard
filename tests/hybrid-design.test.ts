@@ -98,6 +98,28 @@ describe("home lead photo priority", () => {
     expect(img).toContain('loading="eager"');
     expect(img).not.toContain("fetchpriority");
   });
+
+  // 2026-12-29: putting fetchpriority="high" on the lead <img> was weighed and
+  // not done. Above 720px the head preload already requests the photo at high
+  // priority and the <img> takes that response, so the attribute adds nothing
+  // there; an attribute cannot be limited by a media query, so at 720px and
+  // below it would only raise the 100px thumb above the stylesheets.
+  it("requests exactly one image at high priority on the home page: the conditional preload", () => {
+    const markup = page.replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+    expect(markup.match(/fetchpriority/g)).toHaveLength(1);
+    expect(markup.match(/rel="preload"/g)).toHaveLength(1);
+    const preload = markup.match(/<link rel="preload"[^>]*\/>/)?.[0] ?? "";
+    expect(preload).toContain('fetchpriority="high"');
+    expect(preload).toContain('media="(min-width: 721px)"');
+  });
+
+  it("preloads the URL the lead <img> uses, so the preloaded response is the one displayed", () => {
+    // Different URLs would download the photo twice above 720px.
+    expect(page).toContain('href={feat.image!.src} fetchpriority="high"');
+    expect(page).toContain('const featImg = featPhoto ? feat.image!.src : "";');
+    expect(page).toMatch(/<img\s+src=\{featImg\}/);
+    expect(page).toContain("const featPhoto = isLeadPhoto(feat);");
+  });
 });
 
 describe("dayNumeral", () => {

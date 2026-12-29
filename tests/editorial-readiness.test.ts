@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   assessEditorialReadiness,
@@ -36,19 +37,49 @@ const PENDING = {
 };
 
 describe("editorial readiness of one entry", () => {
-  it("is complete only with a real summary, a body and an image", () => {
+  it("is complete only with a real summary, a body and an image or the site's cover card", () => {
     expect(assessEditorialReadiness(entry({ id: "a" }), true)).toEqual({
       summary: true,
       body: true,
       image: true,
+      coverCard: false,
       complete: true,
+      completeWithRealImage: true,
     });
-    expect(assessEditorialReadiness(entry({ id: "a" }), false).complete).toBe(false);
-    expect(assessEditorialReadiness(entry({ id: "a", image: undefined }), true)).toMatchObject({
-      image: false,
+    expect(assessEditorialReadiness(entry({ id: "a" }), false)).toMatchObject({
       complete: false,
+      completeWithRealImage: false,
     });
-    expect(assessEditorialReadiness(entry({ id: "a", image: { src: "  " } }), true).image).toBe(false);
+    // No stored picture: the cover card takes its place. The real-image
+    // definition of before 2026-12-29 still says "not complete".
+    expect(assessEditorialReadiness(entry({ id: "a", image: undefined }), true)).toEqual({
+      summary: true,
+      body: true,
+      image: false,
+      coverCard: true,
+      complete: true,
+      completeWithRealImage: false,
+    });
+    expect(assessEditorialReadiness(entry({ id: "a", image: { src: "  " } }), true)).toMatchObject({
+      image: false,
+      coverCard: true,
+    });
+  });
+
+  it("counts no cover card for an entry with a picture, without a title, or without a body", () => {
+    // A picture: the card is not what the reader sees.
+    expect(assessEditorialReadiness(entry({ id: "a" }), true).coverCard).toBe(false);
+    // No title in any language: there is nothing to print on the cover.
+    const untitled = entry({ id: "a", image: undefined, title: "", titleJa: "  ", titleEn: null });
+    expect(assessEditorialReadiness(untitled, true)).toMatchObject({
+      image: false,
+      coverCard: false,
+      complete: false,
+      completeWithRealImage: false,
+    });
+    // A cover card does not stand in for a body or a summary.
+    expect(assessEditorialReadiness(entry({ id: "a", image: undefined }), false).complete).toBe(false);
+    expect(assessEditorialReadiness(entry({ id: "a", image: undefined, ...PENDING }), true).complete).toBe(false);
   });
 
   it("treats the deterministic fallback and a title echo as no summary", () => {
@@ -92,11 +123,57 @@ describe("editorial readiness report", () => {
   it("counts each part for all entries, per importance and for new entries", () => {
     const report = summarizeEditorialReadiness(entries, context);
     expect(report.stage).toBe("summary-gate");
-    expect(report.all).toEqual({ total: 7, summaryReady: 3, bodyReady: 2, imageReady: 6, complete: 2 });
-    expect(report.byImportance["3"]).toEqual({ total: 1, summaryReady: 1, bodyReady: 1, imageReady: 1, complete: 1 });
-    expect(report.byImportance["2"]).toEqual({ total: 2, summaryReady: 2, bodyReady: 1, imageReady: 1, complete: 1 });
-    expect(report.byImportance["1"]).toEqual({ total: 4, summaryReady: 0, bodyReady: 0, imageReady: 4, complete: 0 });
-    expect(report.newEntries).toEqual({ total: 4, summaryReady: 2, bodyReady: 1, imageReady: 3, complete: 1 });
+    expect(report.completeImageBasis).toBe("image-or-cover-card");
+    expect(report.all).toEqual({
+      total: 7, summaryReady: 3, bodyReady: 2,
+      imageReady: 6, coverCardReady: 1, imageOrCoverReady: 7,
+      complete: 2, completeWithRealImage: 2,
+    });
+    expect(report.byImportance["3"]).toEqual({
+      total: 1, summaryReady: 1, bodyReady: 1,
+      imageReady: 1, coverCardReady: 0, imageOrCoverReady: 1,
+      complete: 1, completeWithRealImage: 1,
+    });
+    expect(report.byImportance["2"]).toEqual({
+      total: 2, summaryReady: 2, bodyReady: 1,
+      imageReady: 1, coverCardReady: 1, imageOrCoverReady: 2,
+      complete: 1, completeWithRealImage: 1,
+    });
+    expect(report.byImportance["1"]).toEqual({
+      total: 4, summaryReady: 0, bodyReady: 0,
+      imageReady: 4, coverCardReady: 0, imageOrCoverReady: 4,
+      complete: 0, completeWithRealImage: 0,
+    });
+    expect(report.newEntries).toEqual({
+      total: 4, summaryReady: 2, bodyReady: 1,
+      imageReady: 3, coverCardReady: 1, imageOrCoverReady: 4,
+      complete: 1, completeWithRealImage: 1,
+    });
+  });
+
+  // The two image rates stay apart: an entry without a stored picture adds to
+  // `complete` through its cover card and never to the real-image counts.
+  it("records the real-image rate and the cover-card rate side by side", () => {
+    const withBodies = { ...context, bodyIds: new Set(["photo", "cover", "untitled"]) };
+    const untitled = { image: undefined, title: " ", titleJa: "", titleEn: null };
+    const report = summarizeEditorialReadiness(
+      [
+        entry({ id: "photo", importance: 3 }),
+        entry({ id: "cover", importance: 3, image: undefined }),
+        entry({ id: "cover-no-body", importance: 3, image: null }),
+        // Its summary is real (it does not echo a title), but no card can be drawn.
+        entry({ id: "untitled", importance: 3, ...untitled }),
+      ],
+      withBodies,
+    );
+    expect(report.byImportance["3"]).toEqual({
+      total: 4, summaryReady: 4, bodyReady: 3,
+      imageReady: 1, coverCardReady: 2, imageOrCoverReady: 3,
+      complete: 2, completeWithRealImage: 1,
+    });
+    const bucket = report.all;
+    expect(bucket.imageOrCoverReady).toBe(bucket.imageReady + bucket.coverCardReady);
+    expect(bucket.completeWithRealImage).toBeLessThanOrEqual(bucket.complete);
   });
 
   it("separates what a summary gate would hold from what is already published without a summary", () => {
@@ -131,7 +208,11 @@ describe("editorial readiness report", () => {
 
   it("returns zeroes and no median for an empty index", () => {
     const report = summarizeEditorialReadiness([], context);
-    expect(report.all).toEqual({ total: 0, summaryReady: 0, bodyReady: 0, imageReady: 0, complete: 0 });
+    expect(report.all).toEqual({
+      total: 0, summaryReady: 0, bodyReady: 0,
+      imageReady: 0, coverCardReady: 0, imageOrCoverReady: 0,
+      complete: 0, completeWithRealImage: 0,
+    });
     expect(report.newEntries.total).toBe(0);
     expect(report.summaryJaMedianChars).toBeNull();
   });
@@ -142,5 +223,29 @@ describe("editorial readiness report", () => {
     expect(report.all.total).toBe(2);
     expect(report.byImportance["3"].total).toBe(1);
     expect(report.byImportance["1"].total + report.byImportance["2"].total).toBe(0);
+  });
+});
+
+// The cover-card count stands on what the site draws for an entry without a
+// picture. If a page stopped drawing its cover, the count would name a card
+// that no reader sees: these keep the measurement and the display together.
+describe("the cover card the count refers to", () => {
+  const source = (path: string) => readFileSync(new URL(`../web/src/${path}`, import.meta.url), "utf8");
+
+  it("is drawn by the listing card for every entry without a usable photo", () => {
+    const card = source("components/HybridCard.astro");
+    expect(card).toContain("const photo = hasUsablePhoto(entry);");
+    expect(card).toContain('data-card-kind={photo ? "photo" : "cover"}');
+    expect(card).toContain('"hd-cover-art": !photo');
+    // The cover carries the category and the title, in the same overlay as a photo card.
+    expect(card).toContain("<span>{catLabel}</span>");
+    expect(card).toContain('<h3 class="title hd-t">');
+  });
+
+  it("is drawn by the article hero for every entry without a usable photo", () => {
+    const page = source("pages/e/[id].astro");
+    expect(page).toContain("const heroPhoto = hasUsablePhoto(entry);");
+    expect(page).toContain('heroPhoto ? "hd-ahero-photo" : "hd-ahero-cover"');
+    expect(page).toContain('data-hero={heroPhoto ? "photo" : "cover"}');
   });
 });

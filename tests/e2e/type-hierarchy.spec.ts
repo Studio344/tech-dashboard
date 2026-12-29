@@ -171,12 +171,18 @@ for (const viewport of VIEWPORTS) {
       const empty = (await page.locator(".md-item").count()) === 0;
       test.skip(empty, "the digest has no stories for this build's data");
       const label = `${path} ${viewport.name}`;
+      // The meta level is the category and source row, which every story has.
+      // The flag row above a headline exists only on a late or recap row and
+      // on a High story, so a day of ordinary stories has none (first hit by
+      // the pinned main data of 2026-12-28: ten rows, none of them High). It
+      // joins the level whenever the page has one, and must then be rendered.
+      const flagged = (await page.locator(".md-flags").count()) > 0;
       await expectOrder(page, label, [
         ["page title", [".page-hero h1"]],
         ["section headings", [".md-section h2"]],
         ["headlines", [".md-title"]],
         ["summaries", [".md-summary"]],
-        ["meta", [".md-flags"]],
+        ["meta", flagged ? [".md-meta", ".md-flags"] : [".md-meta"]],
       ]);
       // The row numeral is a marker, not a heading above the page title.
       const [title, numeral] = await measure(page, [".page-hero h1", ".md-number"]);

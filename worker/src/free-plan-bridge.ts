@@ -306,6 +306,7 @@ function canReadKvKey(key: string): boolean {
     key === "heartbeat.v1" ||
     key === "summarizer.issue.v1" ||
     key === "body.issue.v1" ||
+    key === "body.feature-outcomes.v1" ||
     key.startsWith("s:") ||
     key.startsWith("b:")
   );

@@ -106,6 +106,13 @@ import {
   MAX_BODY_FAILURES,
   readBodyFailures,
 } from "../../worker/src/body-failures.ts";
+import {
+  countFeatureOutcomes,
+  FEATURE_OUTCOME_KEY,
+  FEATURE_OUTCOME_TTL_SECONDS,
+  featureOutcomeFrom,
+  withFeatureOutcome,
+} from "../../worker/src/feature-outcomes.ts";
 import { UNVERSIONED_JOB_FINGERPRINT } from "../../worker/src/kv-cache.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../../worker/src/publisher-contract.ts";
 import {
@@ -802,6 +809,28 @@ async function clearIssue(env: Env, url: string): Promise<void> {
   }
 }
 
+/**
+ * Adds what became of stage 2 in this delivery to the feature-outcome record
+ * (worker/src/feature-outcomes.ts). Nothing is read or written for a job that
+ * did not ask for stage 2. Never throws: the record is a measurement, and the
+ * delivery is already acked or handed back when this runs.
+ */
+async function recordFeatureOutcome(env: Env, url: string, stage2: Stage2Report): Promise<void> {
+  const nowMs = Date.now();
+  const outcome = featureOutcomeFrom(url, stage2, new Date(nowMs).toISOString());
+  if (!outcome) return;
+  try {
+    const existing = await env.SUMMARY_CACHE.get<unknown>(FEATURE_OUTCOME_KEY, "json");
+    await env.SUMMARY_CACHE.put(
+      FEATURE_OUTCOME_KEY,
+      JSON.stringify(withFeatureOutcome(existing, outcome, nowMs)),
+      { expirationTtl: FEATURE_OUTCOME_TTL_SECONDS },
+    );
+  } catch (err) {
+    console.warn(`[body] feature outcome record failed for ${url}:`, err);
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -814,6 +843,19 @@ export default {
       // Counts only: the URLs stay in KV. The same shape as the summarizer's
       // /health and as `health.bodyFailures` of data/index.json.
       const recentFailures = countBodyFailures(marker, Date.now());
+      // How stage 2 ended in the last seven days, per reason. Null when the
+      // record could not be read: unknown is not zero.
+      let featureOutcomes: ReturnType<typeof countFeatureOutcomes> | null = null;
+      if (cache) {
+        try {
+          featureOutcomes = countFeatureOutcomes(
+            await cache.get<unknown>(FEATURE_OUTCOME_KEY, "json"),
+            Date.now(),
+          );
+        } catch (err) {
+          console.warn("[body] feature outcome record read failed:", err);
+        }
+      }
       // The latest failure only; a marker without one just carries the list.
       const { recentFailures: _list, ...latest } = marker ?? {};
       const issue = Object.keys(latest).length > 0 ? latest : null;
@@ -868,6 +910,7 @@ export default {
           issueSeverity,
           issueScope,
           recentFailures,
+          featureOutcomes,
           issue,
         },
         {
@@ -917,6 +960,7 @@ export default {
       }
       // After the ack or retry, so that logging cannot change either.
       console.log(buildBodyUsageRecord(msg.body, msg.attempts ?? 1, outcome, trace.calls, trace.stage2));
+      await recordFeatureOutcome(env, msg.body.url, trace.stage2);
     }
   },
 } satisfies ExportedHandler<Env, BodyJob>;

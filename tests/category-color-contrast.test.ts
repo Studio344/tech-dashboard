@@ -54,6 +54,43 @@ describe("category colours as lettering", () => {
   }
 });
 
+// --muted-2 is the quietest text tone (dates, counts, source types, notes). At
+// #9f9993 it measured 4.51:1 on --surface-2, 0.01 above the WCAG 1.4.3 floor;
+// since 2026-12-29 it is #a8a29c (5.03:1 there). It must stay the darkest of
+// the four text tones, so the order of the tones is fixed here as well.
+describe("muted text tones", () => {
+  const token = (name: string): string => {
+    const value = portal.match(new RegExp(`:root\\s*\\{[^}]*${name}:\\s*(#[0-9a-fA-F]{6});`))?.[1];
+    if (!value) throw new Error(`${name} is not a six-digit hex colour in :root`);
+    return value;
+  };
+  const muted2 = token("--muted-2");
+
+  it("--muted-2 is #a8a29c", () => {
+    expect(muted2).toBe("#a8a29c");
+  });
+
+  it.each([
+    ["--bg", 6.87],
+    ["--bg-2", 6.26],
+    ["--surface", 5.65],
+    ["--surface-2", 5.03],
+  ])("--muted-2 on %s measures %f:1, above 4.5:1", (background, measured) => {
+    const ratio = contrast(muted2, token(background));
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+    expect(Math.round(ratio * 100) / 100).toBe(measured);
+  });
+
+  it("keeps the order of the text tones: text > text-2 > muted > muted-2", () => {
+    const tones = ["--text", "--text-2", "--muted", "--muted-2"].map((name) => luminance(token(name)));
+    expect([...tones].sort((a, b) => b - a)).toEqual(tones);
+    expect(new Set(tones).size).toBe(4);
+    // The step between the two muted tones stays visible (1.34 before, 1.20 now).
+    expect(contrast(token("--muted"), muted2)).toBeGreaterThanOrEqual(1.2);
+    expect(contrast(token("--muted"), token("--surface-2"))).toBeGreaterThan(contrast(muted2, token("--surface-2")));
+  });
+});
+
 describe("category line of the phone list rows", () => {
   // The phone row blocks (<=720px since 2026-12-28), found by their first rule:
   // both stylesheets have other `@media (max-width: 720px)` blocks.

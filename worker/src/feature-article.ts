@@ -67,8 +67,15 @@ const FEATURE_JA_FLOOR_CHARS = 1_200;
 const FEATURE_BAND_LOWER_RATIO = 3_500 / 4_500;
 /** An article shorter than this share of the band's lower end is not one. */
 const FEATURE_ACCEPT_LOWER_RATIO = 0.6;
-/** Nothing longer is stored, whatever the band: it also bounds what a page shows. */
-export const FEATURE_JA_HARD_MAX_CHARS = 6_000;
+/**
+ * Nothing longer is stored, whatever the band: it also bounds what a page shows.
+ * Counted as parseFeature counts: the body without source numbers and without
+ * whitespace, heading lines included. 6,000 until 2026-12-29, when the first
+ * article of the format came out at 5,729 by this count against a 4,500 band;
+ * an article over the limit gets the standard format instead (tryStage2 in
+ * worker-body/src/index.ts), so the entry still has a body.
+ */
+export const FEATURE_JA_HARD_MAX_CHARS = 5_000;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -97,6 +104,15 @@ export function featureLengthPlan(fullText: string, lang: BodyPromptEntry["lang"
     minSections: maxSections - 1,
     maxSections,
   };
+}
+
+/**
+ * What one section may take when the article fills its band with the most
+ * sections allowed: a size the writing model can hold to while it writes,
+ * which a total it would have to count at the end is not.
+ */
+export function featureSectionChars(plan: FeatureLengthPlan): number {
+  return roundToTen(plan.jaMaxChars / plan.maxSections);
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +196,11 @@ export function buildFeaturePromptJa(
     `(要点を ${FEATURE_SUMMARY_POINTS} 行。1 行に 1 文で、各 40〜90 文字。記事情報にある事実だけを書き、考察は書かない。出典番号、行頭の記号、番号は付けない。)`,
     MARK_FEATURE_BODY,
     `(本文。${plan.jaMinChars}〜${plan.jaMaxChars} 文字。)`,
+    "",
+    "本文の分量 (守れなかった出力は破棄されます):",
+    `・本文は見出し行を含めて ${plan.jaMaxChars} 文字以内に収める。これは目安ではなく上限である。${FEATURE_JA_HARD_MAX_CHARS} 文字を超えた本文は、内容が正しくても破棄されます。`,
+    `・1 つのセクションは ${featureSectionChars(plan)} 文字前後までにする。材料が多いときは、全部を書こうとせず、読み手にとって重要な事実と、それに対する考察を選んで書く。`,
+    "・書き終える前に全体の分量を見直し、上限を超えそうなら、文を足すのではなく、重複する説明と重要度の低い事実から削る。",
     "",
     "本文の書式:",
     "・複数の段落に分け、段落の区切りは空行 (改行2つ) のみ。",

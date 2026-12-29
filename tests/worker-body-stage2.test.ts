@@ -406,6 +406,8 @@ describe("editorial stage 2 in the body consumer (importance-3 jobs)", () => {
     ["lists its points as fewer than three sentences", FEATURE_JA.replace(`${FEATURE_POINTS[2]}\n`, ""), "summary-points"],
     ["splits the text into list items", FEATURE_JA.replace("無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI", "- 無料枠は 1 日あたり 10000 ニューロンで、超過分は Workers AI"), "list-markup"],
     ["is far shorter than its band", FEATURE_JA.split("\n").slice(0, 8).join("\n"), "body-length"],
+    // 26 characters x 190 = 4,940 on top of the fixture: over the 5,000 limit.
+    ["is longer than 5,000 characters", FEATURE_JA + "編集部としては、この点を続けて確かめたいと考えます。".repeat(190), "body-length"],
     ["lacks its markers", STANDARD_JA, "markers"],
   ])("rejects an article that %s before any further call is paid for", async (_name, answer, reason) => {
     const result = await deliver({ answers: { "feature-ja": answer } });

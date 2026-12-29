@@ -137,7 +137,9 @@ describe("image writers store the published shape", () => {
       const indexPath = join(root, "data/index.json");
       mkdirSync(join(root, "data"));
       writeFileSync(indexPath, JSON.stringify({ entries: [withoutKeys(entry(), "image")] }));
-      const fetchStub = `globalThis.fetch = async () => new Response('<meta property="og:image" content="${SRC}">');`;
+      // Served as HTML, as a real article page is: the script reads the page
+      // through the lane's fetchOgImage, which skips a non-HTML response.
+      const fetchStub = `globalThis.fetch = async () => new Response('<meta property="og:image" content="${SRC}">', { headers: { "content-type": "text/html; charset=utf-8" } });`;
       const result = spawnSync(
         process.execPath,
         [

@@ -1,66 +1,23 @@
-// One-shot backfill: fetch og:image for entries lacking entry.image.
-// Usage: node scripts/backfill-og.mjs
+// One-shot backfill: fetch the share image for entries lacking entry.image.
+// Usage: node --experimental-strip-types scripts/backfill-og.mjs
+//
+// The page is read by the Publisher's own og:image lane (fetchOgImage in
+// worker/src/og-image.ts), so this script and the hourly run agree on which
+// <meta> tags count (SHARE_IMAGE_META_KEYS), how their attributes are parsed,
+// which images are placeholders, and how the fetch identifies itself. Do not
+// copy the extraction here again: tests/worker-og-image.test.ts fails when
+// this file parses <meta> tags on its own.
 import fs from "node:fs";
+import { fetchOgImage } from "../worker/src/og-image.ts";
 
 const PATH = "data/index.json";
 const CONCURRENCY = 12;
 const TIMEOUT_MS = 7000;
-const READ_LIMIT = 96 * 1024;
 
-function matchMetaContent(html, prop) {
-  const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    new RegExp(`<meta[^>]+property\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']+)["']`, "i"),
-    new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']+)["'][^>]*property\\s*=\\s*["']${escaped}["']`, "i"),
-    new RegExp(`<meta[^>]+name\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']+)["']`, "i"),
-    new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']+)["'][^>]*name\\s*=\\s*["']${escaped}["']`, "i"),
-  ];
-  for (const re of patterns) {
-    const m = html.match(re);
-    if (m && m[1]) return m[1].trim();
-  }
-  return null;
-}
-
-function absolutize(src, base) {
-  try { return new URL(src, base).toString(); } catch { return null; }
-}
-
+/** The image URL, or null for every typed failure of the lane. */
 async function fetchOg(url) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, {
-      headers: {
-        "user-agent": "Mozilla/5.0 (compatible; tech-dashboard-bot/0.1; +https://techdb.studio344.net)",
-        "accept": "text/html,application/xhtml+xml",
-      },
-      redirect: "follow",
-      signal: ctrl.signal,
-    });
-    if (!res.ok || !res.body) return null;
-    const reader = res.body.getReader();
-    const chunks = [];
-    let total = 0;
-    while (total < READ_LIMIT) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      total += value.byteLength;
-    }
-    try { await reader.cancel(); } catch {}
-    const buf = new Uint8Array(total);
-    let off = 0;
-    for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
-    const html = new TextDecoder("utf-8", { fatal: false }).decode(buf);
-    const og = matchMetaContent(html, "og:image") ?? matchMetaContent(html, "twitter:image");
-    if (!og) return null;
-    return absolutize(og, url);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+  const result = await fetchOgImage(url, fetch, TIMEOUT_MS);
+  return result.ok ? result.src : null;
 }
 
 async function runWithConcurrency(items, fn, concurrency) {

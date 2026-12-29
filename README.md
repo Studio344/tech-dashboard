@@ -37,7 +37,7 @@ Status と `/metrics.json.bodyQueueDrainEstimateHours` の本文の消化見込�
 | (緊急) cache 済み要約の再反映 | `npm run summaries:apply-cache` | `data/_summary-cache.json` に有効な bilingual summary があるのに `data/index.json` 側が未反映の時 |
 | (緊急) 不足要約のバルク補充 | `SUMMARIZE_MAX_NEW=400 npx tsx --env-file-if-exists=.env.local scripts/resummarize.mjs` | 過去エントリの `summaryJa` / `summaryEn` がまとめて欠けている時 |
 | (migration) 旧 index 本文の sidecar 移行 | `npm run body:migrate` | **4 shard導入前だけ**。導入後は旧単一ファイルへの書戻しを拒否 |
-| (緊急) og:image バックフィル | `node scripts/backfill-og.mjs` | `image.source = "fallback"` が大量に残る時 |
+| (緊急) og:image バックフィル | `node --experimental-strip-types scripts/backfill-og.mjs` | `image.source = "fallback"` が大量に残る時 |
 | (緊急) リリースタイトル整形バックフィル | `node --experimental-strip-types scripts/backfill-release-titles.mjs` | バージョン番号のみのタイトルを補正したい時 |
 
 ### 構成情報の SoT (Source of Truth)

@@ -17,9 +17,11 @@ import {
   featureFocusItems,
   featureLengthPlan,
   featureSentences,
+  featureSectionChars,
   featureSourceCount,
   featureSummaryText,
   FEATURE_HARD_RULES,
+  FEATURE_JA_HARD_MAX_CHARS,
   parseFeature,
   withoutCitations,
 } from "../worker/src/feature-article.ts";
@@ -218,6 +220,30 @@ describe("feature article: length plan and prompt", () => {
     expect(prompt).toContain(FULL_TEXT.slice(0, 80));
   });
 
+  // 2026-12-29: the first article of the format was 5,729 characters by
+  // parseFeature's count against a 3,500-4,500 band. The band alone, stated
+  // once in the output format, did not hold the writing model to it.
+  it("states the band as a limit, with the size of a section and what is discarded", () => {
+    const prompt = buildFeaturePromptJa(entry, "x".repeat(8000), RELATED, WRITERS.machida);
+    expect(prompt).toContain("(本文。3500〜4500 文字。)");
+    expect(prompt).toContain("本文の分量 (守れなかった出力は破棄されます):");
+    expect(prompt).toContain("本文は見出し行を含めて 4500 文字以内に収める。これは目安ではなく上限である。");
+    expect(prompt).toContain(`${FEATURE_JA_HARD_MAX_CHARS} 文字を超えた本文は、内容が正しくても破棄されます。`);
+    expect(prompt).toContain("1 つのセクションは 750 文字前後までにする。");
+    expect(prompt).toContain("文を足すのではなく、重複する説明と重要度の低い事実から削る");
+    // The limit comes before the material, which is the long part of the prompt.
+    expect(prompt.indexOf("本文の分量")).toBeLessThan(prompt.indexOf("記事情報 (出典番号 [1]):"));
+  });
+
+  it("sizes a section from the band of the article, so a short source is not told 750", () => {
+    expect(featureSectionChars(featureLengthPlan("x".repeat(8000), "en"))).toBe(750);
+    expect(featureSectionChars(featureLengthPlan("x".repeat(4000), "en"))).toBe(600);
+    expect(featureSectionChars(featureLengthPlan("x".repeat(200), "en"))).toBe(300);
+    const short = buildFeaturePromptJa(entry, "x".repeat(200), [], WRITERS.kairo);
+    expect(short).toContain("本文は見出し行を含めて 1200 文字以内に収める。");
+    expect(short).toContain("1 つのセクションは 300 文字前後までにする。");
+  });
+
   it("tells the writer to weave commentary into the flow and to mark fact and view apart", () => {
     const prompt = buildFeaturePromptJa(entry, FULL_TEXT, [], WRITERS.kairo);
     expect(prompt).toContain("本文の流れの中で織り込む");
@@ -270,6 +296,29 @@ describe("feature article: parse and deterministic checks", () => {
     ["experience-claim", RAW.replace("筆者は、この注意書きが", "筆者の経験では、この注意書きが")],
   ])("rejects %s", (reason, raw) => {
     expect(rejection(raw)).toBe(reason);
+  });
+
+  // The count is the body without source numbers and whitespace, headings
+  // included (what parseFeature measures). BODY is padded with a sentence of
+  // commentary, then with single characters, to land on an exact count.
+  function rawOfLength(chars: number): string {
+    const count = (text: string) => withoutCitations(text).replace(/\s+/g, "").length;
+    const filler = "編集部としては、この点を続けて確かめたいと考えます。";
+    let body = BODY;
+    while (count(body) + filler.length <= chars) body += filler;
+    const last = body.lastIndexOf("。");
+    body = body.slice(0, last) + "あ".repeat(chars - count(body)) + body.slice(last);
+    expect(count(body)).toBe(chars);
+    return ["@@SUMMARY", ...POINTS, "@@BODY", body].join("\n");
+  }
+
+  it("stores nothing longer than 5,000 characters, whatever the band", () => {
+    expect(FEATURE_JA_HARD_MAX_CHARS).toBe(5000);
+    expect(rejection(rawOfLength(4500))).toBe("ok");
+    expect(rejection(rawOfLength(5000))).toBe("ok");
+    expect(rejection(rawOfLength(5001))).toBe("body-length");
+    // The length of the article that prompted the limit (2026-12-28, by this count).
+    expect(rejection(rawOfLength(5729))).toBe("body-length");
   });
 
   it("rejects a citation of a past article when there is none", () => {

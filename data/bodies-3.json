@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29T18:31:44.616Z",
-  "count": 439,
+  "generatedAt": "2026-12-29T21:31:07.188Z",
+  "count": 437,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -1899,44 +1899,6 @@
           "s": "b",
           "ja": "うむ。記事の範囲では、注目点は本番で利用者や用途が増えたときに、その集約でどこまでコストを抑えられるか、じゃな。",
           "en": "Exactly. Within the article’s scope, the key thing to watch is how much that consolidation can contain costs as production users and use cases grow."
-        }
-      ]
-    },
-    "803de9cea0b5782b": {
-      "bodyJa": "coding agent を一晩走らせると、実行の記録そのものはきちんと残る。問題は、その膨大なログを翌朝だれも読み返さない——正確には読めない——という点にある。この課題に対し、セッションストリームをレビューしやすい単位へ分割してから保存する手法を紹介する記事が公開された。\n\n背景にあるのは、近年の coding agent が長時間にわたって自律的にタスクを進めるようになったことだ。エージェントは prompt と response のやり取りだけでなく、ファイル操作やコマンド実行といった tool call、承認（approval）待ちの中断、runtime error、そして token usage まで、多様な情報を逐次的に吐き出す。これらが単一の時系列ストリームとして延々と積み上がると、一晩分の実行では相当な分量に達し、人間が通読して意図と結果を追うのは現実的でなくなる。\n\n記事が提案するのは、こうした生ログを保存する前段階で、意味のある区切りに沿って切り分けるという発想だ。プロンプトと応答、ツール呼び出し、エラー、承認イベントといった種類ごと、あるいはタスクの節目ごとにチャンク化しておくことで、翌朝のレビューを「全体を眺める」作業から「必要な箇所だけを開く」作業へと変える狙いがある。\n\nこの考え方は、ソフトウェア開発における observability やログ設計の議論とも重なる部分がある。従来のアプリケーションログでも、構造化ログやトレースの単位を適切に設計することが可読性や障害調査の効率を左右してきた。coding agent の普及に伴い、エージェント自身の振る舞いをどう記録し、後から検証（review）可能にするかという運用面の設計が、あらためて論点になりつつあると言える。\n\nもっとも、どの粒度で分割すれば最もレビューしやすいかは、チームの規模やタスクの性質、利用するエージェントの仕様によって変わる可能性がある。ログの肥大化という共通の悩みに対し、保存前の分割という一つの実践的な切り口を示した点に、この記事の意義があると見られる。",
-      "bodyEn": "Running a coding agent overnight has become a common pattern for developers who want autonomous tools to grind through refactors, test fixes, or feature scaffolding while they sleep. The catch, as this Qiita post argues, is not that the agent fails to produce a record of what it did. The logs are all there in the morning. The real problem is that nobody reads them, and more precisely, nobody can. A single unbroken stream of prompts, responses, tool calls, approval waits, runtime errors, and token usage quickly grows into something too dense to inspect, defeating the purpose of keeping a record at all.\n\nThe article's central proposal is a shift in when and how the log is structured. Instead of dumping the entire session stream into one monolithic file and hoping someone parses it later, it recommends slicing the stream into meaningful, reviewable units before saving. The distinction matters because the raw output of a long agent run interleaves many different kinds of events. A prompt sent to the model, the model's response, a tool invocation such as a file edit or shell command, a pause while the agent waits for human approval, a runtime error surfaced during execution, and the running tally of token consumption all arrive in sequence. When they are flattened together across hours of operation, the resulting document has no natural boundaries a reviewer can scan.\n\nBy segmenting the stream first, each chunk can correspond to a coherent step of work rather than an arbitrary block of text. That framing turns the morning-after review into something practical: a person can skim the segments, jump to the ones that ended in errors or required approval, and skip past routine successes. This is a logging and session-management concern more than a model-capability one, which is part of why it tends to be overlooked. The agent may be doing excellent work, but if the audit trail is unreadable, teams lose the ability to verify decisions, reproduce problems, or trust the output.\n\nSome background helps explain why this matters now. Autonomous coding agents, whether GitHub's Copilot coding agent, Claude Code, OpenAI's Codex-style tools, or open frameworks, increasingly operate in long-running loops rather than single request-and-response exchanges. In these loops the agent plans, acts, observes the result, and iterates, sometimes for hundreds of cycles. Each cycle generates telemetry, and the longer the run, the more the volume compounds. Overnight execution amplifies the effect precisely because it removes the human from the loop during the hours when the most output accumulates.\n\nThe approach described here echoes patterns already familiar from adjacent fields. Structured logging, where events are recorded as typed records rather than free-form text, has long been standard in backend engineering, and observability tooling such as tracing systems breaks a request's journey into spans that can be examined individually. Applying a similar mindset to agent sessions is a natural extension: a tool call is arguably analogous to a span, and an approval wait is a checkpoint worth isolating. The article appears to treat the session stream as a candidate for the same kind of segmentation, so that review tooling can operate on units instead of a wall of text.\n\nToken usage deserves a specific mention because it is one of the event types the post lists, and it carries a cost dimension the others do not. Tracking consumption per segment, rather than only as a final aggregate, is likely to help teams identify which parts of a run were expensive and whether the spending was justified by the work produced. That kind of attribution becomes difficult when everything is collapsed into one stream.\n\nThe broader takeaway is that as agents take on more unattended work, the review layer around them becomes as important as the execution layer. Generating logs is easy; generating logs someone will actually open is a design problem. Splitting the session stream into reviewable chunks before storage is presented here as a concrete, low-friction step toward that goal. It does not claim to solve agent reliability, and it should not be read as a new product or platform feature. It is a workflow adjustment aimed at a narrow but real pain point: making the record of an overnight run something a developer can meaningfully read the next morning.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-07-31T05:33:40.390Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "一晩動かすと読めないほどログが増えるんだね。そもそも session stream って何？",
-          "en": "An overnight run creates more logs than anyone can read? What exactly is a session stream?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、agent の作業中に続く記録の流れじゃな。記事では prompt、response、tool call、エラーなどが並ぶものとして扱っておるよ。",
-          "en": "Simply put, it’s the running record of an agent’s work. The article describes it as a flow containing prompts, responses, tool calls, errors, and more."
-        },
-        {
-          "s": "a",
-          "ja": "それを意味のある単位に切ると、何が嬉しいの？全部残すだけじゃだめ？",
-          "en": "What’s the benefit of splitting it into meaningful chunks? Isn’t saving everything enough?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、一つの巨大なログでは翌朝の確認が難しいんじゃ。先に小分けにして保存すれば、見直せる現実的な量になるというわけじゃよ。",
-          "en": "According to the article, one giant log is too difficult to inspect the next morning. Saving it in smaller chunks makes the review workload practical."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど、記録を減らすより、あとで読めるまとまりにしておくのが大事なんだね！",
-          "en": "Got it! The key isn’t necessarily keeping less—it’s organizing the record into chunks people can actually review later."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事の見どころは、保存して満足せず、session stream をどう意味のある単位へ分けるかじゃな。",
-          "en": "Exactly. The article’s key point is not to stop at saving the stream, but to divide it into meaningful, reviewable units first."
         }
       ]
     },
@@ -12846,120 +12808,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T08:02:28.992Z"
     },
-    "66ab5f189a6a4c18": {
-      "bodyJa": "Claude Codeを作ったBoris Cherny氏が、2026年12月24日（日本時間）に「今のClaude Codeの使い方」を公開しました。1月の投稿と比べると、並列作業は続けたまま、進捗を確認する場所がターミナルのタブからProjectsへ移っています。\n\n## 1月の運用\n\n1月の投稿では、ターミナルとWebの両方でClaudeを並行して動かしていました。ターミナルで5セッション、Webで5〜10セッションを走らせる形です。手元では同じリポジトリを複数チェックアウトし、ターミナルのタブに1〜5の番号を振っていました。Claudeが入力を待つ状態になると通知で気づき、タブを行き来して対応する運用です。\n\nこの時点でもWebからClaudeを動かしており、ローカルで始めた仕事をWebへ引き継いでいたとされています。\n\n## Projectsへの集約\n\n12月の投稿によると、Cherny氏は仕事の95%をProjectsで進め、残りの5%はSlackで使うTagで進めています。並列で進める点は1月と同じで、変わったのは進捗を見に行く場所です。\n\n同じ案件の作業はProjectsの中でスレッドに分けます。終わった作業や返事待ちの作業はOverviewで確認します。「テストを頼んだのはどのタブだったか」と探し回る代わりに、一覧から必要なスレッドを開く使い方です。Slackから始める仕事にはTagを使っています。\n\n## 実行環境はクラウドへ\n\n12月には、クラウドが実行環境の中心になっています。本人が挙げている負担は、仕事を続けるためにノートPCを開いたままにしておくことと、作業用に分けたリポジトリのコピーやworktreeを片づける手間です。\n\nProjectsで状況をまとめて見られるようにし、実行をクラウドに置くことで、手元の端末を閉じても作業を続けられるとされています。\n\n## 1年での変化\n\n1月の運用は、複数のセッションを手元のタブと通知で管理するものでした。12月の運用では、並列作業の管理がProjectsのスレッドとOverviewに集まり、Slack起点の仕事だけがTagで分かれています。タブを巡回していた時間が減り、人が確認に入る場所もOverviewの一覧に移った、というのがこの投稿の要点です。",
-      "bodyEn": "Claude Code creator Boris Cherny published a post on December 24, 2026 (Japan time) describing how he uses Claude Code now. Compared with his January post, the way he runs parallel work and checks on it has changed, and the shift is mainly about cutting the time spent hopping between terminal tabs.\n\n## Terminal tabs in January\n\nIn the January post, Cherny ran Claude in both the terminal and on the web at the same time. The article describes five terminal sessions alongside five to ten web sessions. Locally, he checked out the same repository several times and moved back and forth between terminal tabs. The tabs were numbered 1 to 5, and a notification told him when Claude was waiting for input. Even then, he was already starting work on the web and handing work begun locally over to it.\n\n## Projects and Overview now\n\nAccording to the December post, about 95% of his work now happens in Projects. The remaining 5% goes through Tag in Slack, which he uses for work that starts there. Running tasks in parallel has not changed. What has changed is where he looks for progress.\n\nWork on the same matter is split into threads inside Projects. Overview then shows which work has finished and which is waiting for a reply. Instead of wondering which tab he asked for tests in, he opens the thread he needs from a list. The article notes that this also changes the point at which a person steps in to check.\n\n## Cloud as the execution base\n\nBy December, the cloud had become the center of his execution environment. The article says Cherny names two burdens he wanted to avoid: keeping a laptop open so work can continue, and tidying up the copies of repositories or worktrees created to separate tasks. With Projects giving an overview of status and execution placed in the cloud, work can continue even after he closes the local machine.\n\nIn summary, the article presents a move from numbered terminal tabs and notifications to thread-based management in Projects, with Slack Tag covering the small remainder.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "仕事の95%をProjectsで進めて、残りの5%がSlackのTagなんだね。これって大きい変化なの？",
-          "en": "95% of his work is in Projects, and just 5% goes through Slack Tag? Is that a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "かなり大きいと思うよ。1月はターミナルで5セッション、Webで5〜10セッションを並行していて、タブを行き来していたからね。",
-          "en": "Looks big to me. In January he ran 5 terminal sessions and 5 to 10 web sessions in parallel, hopping between tabs."
-        },
-        {
-          "s": "a",
-          "ja": "Overviewって何を見る画面なの？ タブの一覧とは違うのかな？",
-          "en": "What's the Overview for? Is it different from just a list of tabs?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、終わった作業や返事待ちの作業を確認する画面だよ。「どのタブだっけ？」と探す代わりに、一覧から必要なスレッドを開くイメージだね。",
-          "en": "Per the article, it shows finished tasks and ones waiting for a reply. Instead of wondering which tab it was, you open the thread from a list."
-        },
-        {
-          "s": "a",
-          "ja": "それなら、複数の作業を同時に頼んでも迷わなくて済みそう！ 私もノートPCを閉じていいのかな？",
-          "en": "Then I could hand off several tasks without getting lost! Could I even close my laptop?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、実行環境の中心がクラウドになったので、手元の端末を閉じても作業を続けられると書かれているよ。コピーやworktreeを片づける手間も減るみたい。",
-          "en": "The article says the cloud is now the main execution environment, so work can continue with your device closed. It also mentions less hassle tidying repo copies and worktrees."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T09:06:15.789Z"
-    },
-    "fcee8b5ce9cab511": {
-      "bodyJa": "## 1Mコンテキスト対応の高速モデル\n\n2026年12月、1Mコンテキストに対応したオープンソースの高速モデルが相次いで公開された。12月14日にDeepSeekがDeepSeek-V4.1-Flash-1214をリリースし、その10日後にTencentがHunyuan系のHy4.1 flashをオープンソース化した。両モデルをAPI経由で使う際の速度差と得意分野の違いを整理することは、用途別の振り分けを考える上で重要になる。\n\n比較には、両者の公式モデルカードに加え、CCIE TOZAI、OpenRouter、Agent Arena、Overchat、CanItRunの公開データが使われている。さらに12月22日から25日にX上の開発者が実施した同条件のブラインドテストも並べられ、APIの遅延構造と得意タスクは明確に分かれると整理されている。\n\n## 得意タスクの分かれ方\n\n長文プリフィル速度、第三者ベンチマーク、バックエンドのバグ修正、構造化表計算の信頼性では、DeepSeek-V4.1-Flash-1214が優位とされる。\n\n一方、Hy4.1 flashが扱いやすいのは、単機での軽量なローカル展開、単一ファイルHTMLのフロントエンド、単一ターンのアニメーション、CVE露出面のスキャンである。両者は優劣が一方的に決まるのではなく、タスクの種類によって向き不向きが入れ替わる関係にある。\n\n## 速度の見方とボトルネック\n\nトークン生成のスループットが高いモデルが、実際のレスポンス完了でも速いとは限らない。API経由で比べたとき、ボトルネックになるのは長文入力時のプリフィル時間と、デフォルトの思考トークン長だとされる。生成速度だけを見て選ぶと、体感の応答時間とずれる可能性がある。\n\n## デコードと入力処理の逆転\n\nCCIE TOZAIは2026年12月25日、OpenDesign経由で886リクエスト（10並列共有）を送信して計測した。その結果、デコード速度と入力処理速度は真逆の傾向を示したという。\n\nデコードスループットは、思考オフ条件でHy4.1 flashが415.3 tok/s、DeepSeekが370.1 tok/sで、Hy4.1 flashが上回った。この生成速度は、12Bの小規模なアクティブパラメータと、0.85BのDFly2.1ドラフトヘッドの組み合わせが押し上げていると説明されている。\n\n一方で、長文プリフィルではDeepSeek-V4.1-Flash-1214が優位に立つ。長い入力を扱う用途ではDeepSeek、軽量な生成や単機での運用ではHy4.1 flashという振り分けが、この比較から読み取れる方針である。",
-      "bodyEn": "Two open-source fast models with 1M-context support appeared in quick succession in December 2026, and the article compares their API behavior to help developers decide which tasks to send to which model. DeepSeek released DeepSeek-V4.1-Flash-1214 on December 14, and Tencent open-sourced the Hunyuan-family Hy4.1 flash ten days later.\n\n## Same-Condition Blind Tests\n\nThe comparison draws on the official model cards for both models, public data from CCIE TOZAI, OpenRouter, Agent Arena, Overchat and CanItRun, and blind tests run under identical conditions by developers on X between December 22 and 25. According to the article, the latency structure and the strengths of each model are clearly separated.\n\nDeepSeek-V4.1-Flash-1214 is described as ahead in long-input prefill speed, third-party benchmarks, backend bug fixing and the reliability of structured spreadsheets. Hy4.1 flash is described as easier to handle for lightweight local deployment on a single machine, single-file HTML frontends, single-turn animation and CVE exposure-surface scanning.\n\n## Decode Throughput\n\nThe article stresses that a model with higher token-generation throughput does not necessarily finish a response sooner. CCIE TOZAI measured 886 requests on December 25, 2026, sent through OpenDesign with 10 concurrent connections shared, and found that decode speed and input-processing speed gave opposite results.\n\nWith thinking turned off, Hy4.1 flash recorded 415.3 tok/s against DeepSeek's 370.1 tok/s. The article attributes this to the combination of 12B active parameters and a 0.85B DFly2.1 draft head, which it says pushes up generation speed.\n\n## Prefill and Thinking Tokens\n\nWhen comparing the two through their APIs, the article names two bottlenecks: prefill time on long inputs and the default length of thinking tokens. This is why raw decode speed alone does not predict how quickly a request actually completes. On long-input prefill, the article places DeepSeek-V4.1-Flash-1214 in the lead.\n\n## Task-Based Routing\n\nThe practical takeaway is to split work by task rather than pick one model. Based on the findings above, long-input processing, bug fixing and spreadsheet-style structured work point toward DeepSeek-V4.1-Flash-1214, while lightweight local runs and single-file HTML or single-turn animation generation point toward Hy4.1 flash.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Hy4.1 flashが415.3 tok/sで、DeepSeekの370.1 tok/sより速いんだね。これって大きい差なのかな？",
-          "en": "Hy4.1 flash hit 415.3 tok/s versus DeepSeek's 370.1. Is that a big gap?"
-        },
-        {
-          "s": "b",
-          "ja": "思考オフ条件ではHy4.1 flashが上回ります。ただ、この記事では速い生成が完了の速さに直結するとは限らず、長文入力時のプリフィルも重要だとされています。",
-          "en": "With thinking off, Hy4.1 flash is ahead. But the article says fast generation doesn't always mean faster completion. Prefill time on long inputs matters too."
-        },
-        {
-          "s": "a",
-          "ja": "プリフィルって何？ 生成とは別の待ち時間なの？",
-          "en": "What's prefill? Is it a separate wait from generation?"
-        },
-        {
-          "s": "b",
-          "ja": "一般的には、入力された文章をモデルが読み込む最初の処理のことです。この記事では、長文入力ではそこがボトルネックになり得て、DeepSeekが優位とされています。",
-          "en": "Generally, it's the first step where the model reads your input. The article says it can become the bottleneck on long inputs, and DeepSeek leads there."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、単一ファイルのHTMLを作りたいときはHy4.1 flashを試したいな。",
-          "en": "So for a single-file HTML page, I'd try Hy4.1 flash. Does that fit?"
-        },
-        {
-          "s": "b",
-          "ja": "記事でもHy4.1 flashは単一ファイルHTMLに向くとされています。ただ、バグ修正や長文入力ならDeepSeekが強いので、用途で使い分ける設計が前提です。",
-          "en": "The article does say Hy4.1 flash suits single-file HTML. But DeepSeek is stronger for bug fixing and long inputs, so the idea is routing by task."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T11:57:50.322Z"
-    },
-    "e467740ebcbb09f2": {
-      "bodyJa": "## 12月21日にAWSで提供開始\n\nClaude Sonnet 5.6とClaude Opus 5.6が、2026年12月21日にAWSで使えるようになった。Sonnet 5.5から乗り換える場合は、モデルIDを差し替えるだけでは済まない変更点があると指摘されている。\n\nこの内容は、公式発表と公式ドキュメントを読んでまとめた個人の調査記録である。筆者自身がモデルを動かして検証したものではない点には注意したい。\n\n## 2モデルの位置づけ\n\nAWSのWhat's Newでは、Opus 5.6は複雑なコーディングや専門業務に向けた、Anthropicの最も賢いOpusモデルとされている。Sonnet 5.6は、コーディング、エージェント、専門業務の各タスクでSonnet 5.5から改善されたモデルと説明されている。\n\nBedrockのモデル一覧には、Opus 5.6は何時間も続けて作業できると書かれている。大規模なコードベースを探索でき、視覚的な成果物の質も上がったという。\n\n## globalプレフィックスのモデルID\n\n示されているモデルIDは次の2つで、どちらもglobalプレフィックスが付く。\n\nglobal.anthropic.claude-sonnet-5-6\nglobal.anthropic.claude-opus-5-6\n\n東京(ap-northeast-1)と大阪(ap-northeast-3)での対応状況は、両モデルについて整理されている。ただしglobalのクロスリージョン推論は、データ所在地の制約がない場合向けの方式である。リクエストは世界中のどこかのリージョンにルーティングされる。\n\n## 国内処理が要件の場合\n\nSonnet 5.5には、東京と大阪の間に閉じて推論できるjp.anthropic.claude-sonnet-5-5がある。一方、5.6で示されているのはglobalプレフィックスのIDである。\n\nこのため、国内での処理が要件のシステムは、現時点ではそのままSonnet 5.6に置き換えられないとされている。東京から使う場合は、モデルIDの変更に加えて、リクエストがどのリージョンで処理されうるかを事前に確認する必要がある。",
-      "bodyEn": "## Available on AWS from December 21\n\nClaude Sonnet 5.6 and Claude Opus 5.6 became available on AWS on December 21, 2026. For teams in Japan, the question is whether swapping in the new models is as simple as it sounds. The author, writing from AWS-focused work at Funlead, says it is not, and compiles several points to check first, particularly when moving from Sonnet 5.5.\n\nThe write-up is a personal research record based on official announcements and documentation. The author states that they did not run or test the models themselves.\n\n## What the Two Models Offer\n\nAccording to AWS's What's New, as summarized in the article, Opus 5.6 is described as Anthropic's smartest Opus model, aimed at complex coding and professional work. Sonnet 5.6 is described as an improvement over Sonnet 5.5 across coding, agent, and professional tasks.\n\nThe Bedrock model list reportedly says Opus 5.6 can keep working for hours at a time. It is also said to explore large codebases and to produce visual deliverables of higher quality.\n\n## Global Model IDs and Regions\n\nThe article gives two model IDs, both with the global prefix: global.anthropic.claude-sonnet-5-6 and global.anthropic.claude-opus-5-6. The article covers support in Tokyo (ap-northeast-1) and Osaka (ap-northeast-3) for both models.\n\nGlobal cross-region inference is described as a method for cases where there are no data residency constraints. Requests are routed to some region somewhere in the world.\n\n## Migration Caveat from Sonnet 5.5\n\nThe key difference concerns Sonnet 5.5. It offers jp.anthropic.claude-sonnet-5-5, which runs inference confined to Tokyo and Osaka. The author's conclusion is that systems required to process data within Japan cannot simply be switched to 5.6 at this point, because the 5.6 IDs shown are global ones.\n\nThe article also warns that Sonnet 5.5 users should watch for several changes beyond the model ID, and it frames the post as a way to organize them from public information. Readers weighing a move should check their data residency requirements against the routing behavior of the global IDs before replacing existing configurations.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "2026年12月21日にSonnet 5.6とOpus 5.6がAWSで使えるようになったんだね。これって、乗り換える人にとって大きいこと？",
-          "en": "Sonnet 5.6 and Opus 5.6 hit AWS on December 21, 2026, right? Is that a big deal for people thinking of switching?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、Sonnet 5.6はSonnet 5.5から改善されたモデルで、Opus 5.6は何時間も続けて作業できると説明されています。ただ、モデルIDを差し替えれば終わりとは限らないそうです。",
-          "en": "The article says Sonnet 5.6 improves on Sonnet 5.5, and Opus 5.6 is described as able to work for hours. But it warns that swapping the model ID may not be all you need."
-        },
-        {
-          "s": "a",
-          "ja": "モデルIDに付いている「global」って何なんだろう？",
-          "en": "What does the \"global\" in the model ID mean?"
-        },
-        {
-          "s": "b",
-          "ja": "Globalのクロスリージョン推論のことで、データ所在地の制約がない場合向けの方式です。リクエストは世界中のどこかのリージョンに回されます。",
-          "en": "It refers to global cross-region inference, meant for cases without data residency limits. Your request can be routed to any region in the world."
-        },
-        {
-          "s": "a",
-          "ja": "もし国内で処理しなきゃいけないシステムなら、5.6にすぐ替えるのは難しいのかな？",
-          "en": "So if a system has to process data inside Japan, switching to 5.6 right away might be hard?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではそう整理されています。Sonnet 5.5には東京・大阪の間で完結するjp版IDがあるので、国内処理が要件なら現時点ではそのまま置き換えられません。",
-          "en": "That's how the article puts it. Sonnet 5.5 has a jp ID that stays between Tokyo and Osaka, so for domestic-processing requirements, it can't be swapped one-for-one right now."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T13:01:54.966Z"
-    },
     "e88f9a18989169ec": {
       "bodyJa": "AWSの資格を持つ筆者が、Google Cloudでアプリを動かすことが条件のハッカソンに参加し、サービスをAWSの名前に読み替えて理解しながら、締切当日にCloud Runへ公開するまでを書いた体験記です。慣れたクラウドの用語を足がかりに新しい環境へ入る進め方が示されています。\n\n## AWSの名前で読む\n\n筆者にとってクラウドの話は、EC2、S3、DynamoDB、IAMといったAWSの名前で頭に入るものでした。そこでGoogle Cloudの各サービスを、自分が知っているAWSの名前で説明してもらうことにしたそうです。\n\n参加したのはZenn開催の第5回 Agentic AI Hackathon with Google Cloudで、期間は2026年8月20日から10月15日、提出締切は最終日の23:59でした。条件は、Cloud Runなどの実行プロダクトでアプリを動かすことと、Gemini APIなどGoogle CloudのAI技術を使うことです。\n\n## 読み替えで詰まった点\n\n筆者が挙げる引っかかりは三つあります。まずデプロイ先がCloud Runと書かれていても、LambdaなのかFargateなのか、頭の中での位置が決まらないこと。次にストレージとDBがGCSとFirestoreと書かれていても、S3とDynamoDBのどれに近いのか分からないこと。そして認証がADC、サービスアカウント、IAMと並んでいても、AWSのキーとロールの感覚のまま読めるのか判断できないことです。\n\n## 対応表は入口\n\nここで作る対応表は、実装用のコマンドではなく理解のためのものです。AWSへ載せることを前提にしたものでもありません。\n\n筆者は、対応表はあくまで入口だと位置づけています。料金、上限、IAMの粒度、デプロイの単位は、表の行を見ただけでは決まらないためです。\n\n## エージェントに任せる範囲\n\n役割が分かったあとの操作は、内容を承認したうえでエージェントに任せました。人が動かないと進まない場面だけは、エージェントの指示でコンソールを開き、筆者自身が画面を確認したとのことです。\n\n記事では、この読み替えで何が分かったか、MCPを導入したあと実際に何が起きたか、そして締切当日にCloud Runへ出すまでが順に語られます。同じイベントでの時間の使い方とデモの話は、別記事に分けられています。",
       "bodyEn": "An AWS-certified developer entered a hackathon that required running on Google Cloud, and used AWS service names as a translation layer. The write-up matters for anyone who already thinks in EC2, S3, DynamoDB and IAM and has to work on another cloud.\n\n## The Agentic AI Hackathon\n\nThe event was the 5th Agentic AI Hackathon with Google Cloud, hosted by Zenn. It ran from August 20 to October 15, 2026, and submissions closed at 23:59 on the final day. The conditions were that the app run on a Google Cloud execution product such as Cloud Run, and that it use Google Cloud AI technology such as the Gemini API.\n\n## Reading Through AWS Names\n\nThe author says that with an AWS certification, cloud concepts mostly settle in the mind under AWS names. Google Cloud terms did not map cleanly at first. Cloud Run raised the question of whether it sat closer to Lambda or Fargate. With GCS and Firestore listed, it was unclear which of S3 and DynamoDB each resembled. With ADC, service accounts and IAM, the author could not tell whether the AWS sense of keys and roles would carry over.\n\nSo the author asked an agent to explain Google Cloud services in AWS terms. The result was a correspondence table meant for understanding, not a set of implementation commands, and it did not assume deploying to AWS.\n\n## The Mapping Is an Entrance\n\nThe author stresses the limits of such a table. Pricing, limits, IAM granularity and the unit of deployment cannot be determined just by reading a row. It serves as a way in, not as a full answer.\n\n## Delegating to the Agent\n\nOnce each service's role was clear, the author approved operations and left them to the agent. Only the steps that required a human were done by hand: when the agent instructed it, the author opened the console and checked the screen personally.\n\nThe article says it goes on to describe what the mapping clarified, what actually happened after MCP was introduced, and how the app was put on Cloud Run on deadline day. How the author used their time and the demo are covered in a separate article about the same event.",
@@ -16459,6 +16307,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T17:32:00.905Z"
+    },
+    "1263d278e0ba24b9": {
+      "bodyJa": "## 12月の主要発表\n\nGoogleは2026年12月に発表したAI関連の主なアップデートを、月次のまとめとして公開した。目玉として挙げられているのは、Gemini Helium、Gemini Titanium、Nano Banana 3の3つで、1か月分の動きをまとめて確認できる内容になっている。\n\n同社はこの月について、効率的で、特化型で、実用性の高い新しいAIモデルを次々に提供した月だと説明している。\n\n## レイテンシとコストの削減\n\nまとめの中で強調されているのは、新モデルの方向性だ。Googleは、今回投入したモデル群によってレイテンシとコストが大幅に下がり、同時に実世界での性能も高まったとしている。\n\n応答までの待ち時間と利用にかかる費用を抑えながら、実際の利用場面での性能を引き上げることが、12月の発表に共通する特徴として示されている。各モデルの具体的な仕様や数値は、ここでは示されていない。\n\n## 20年以上続くAIへの投資\n\nGoogleは、機械学習とAIの研究、ツール、インフラに20年以上投資してきたと述べている。目的は、より多くの人の日常をよりよくする製品を作ることだという。\n\nあわせて、社内の各チームが医療、危機対応、教育といった幅広い分野でAIの恩恵を引き出す方法に取り組んでいることにも触れている。12月の新モデルは、こうした長期的な取り組みの延長として紹介されている。\n\n## 定期的なまとめの位置づけ\n\nこの記事は、AIの進捗を継続的に伝えるために同社が行っている、定期的な最新ニュースのまとめの一つである。個別の発表を一つずつ追わなくても、その月の主要な動きを一度に把握できる形式だ。\n\n12月分では、Gemini Helium、Gemini Titanium、Nano Banana 3という3つの名前が前面に出ている。Googleのモデルの動向を追っている開発者や利用者にとっては、この月の位置づけを押さえる入口になる。",
+      "bodyEn": "## Google's December AI Recap\n\nGoogle has published its regular roundup of AI news, this edition covering the main announcements from December. For readers who want to catch up on Google's AI progress in one place, the post serves as a single summary of the month's releases.\n\nThe recap names three highlights: Gemini Helium, Gemini Titanium, and Nano Banana 3. The source describes them as part of a larger set of updates from the month, but the material provided gives only the names, not individual specifications, capabilities, or availability for each.\n\n## A Wave of Specialized Models\n\nAccording to the announcement, Google shipped \"a wave of efficient, specialized, and highly practical new AI models\" this month. The post says these models dramatically reduce latency and costs while improving real-world performance. These are Google's own characterizations, and the source offers no benchmarks or figures to quantify the claimed gains.\n\nThe emphasis falls on three qualities: efficiency, specialization, and practicality. Lower latency and lower cost are the two concrete benefits the announcement cites, alongside better performance in real-world use.\n\n## Why Google Does a Regular Roundup\n\nThe post frames the recap as part of an ongoing series. Google says it is doing a regular roundup of its most recent AI news to keep readers posted on its progress. It adds that it has invested in machine learning and AI research, tools, and infrastructure for more than 20 years, with the aim of building products that make everyday life better for more people.\n\nThe announcement also says teams across Google are working on ways to unlock AI's benefits in fields as wide-ranging as healthcare, crisis response, and education. These areas are mentioned as the breadth of the company's work, rather than as specific December launches.\n\n## What to Take Away\n\nThe main points are straightforward. This is a monthly summary, not a single product launch. Its headline items are Gemini Helium, Gemini Titanium, and Nano Banana 3, and its stated theme is faster, cheaper, and more practical models.\n\nThe post also notes that its content is generated by Google AI and that generative AI is experimental. Readers looking for pricing, supported platforms, or technical details on each model will need to consult Google's individual announcements, since this overview describes the releases at a high level.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "この12月のまとめ、使う人の普段の何が変わるの？ 仕事や毎日の場面で知りたいな。",
+          "en": "So what actually changes in daily life or work with this December roundup? I'd like a real-life picture."
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、効率的で用途に特化した実用的な新モデルが出て、遅延とコストが大きく下がり、実際の性能も上がるとあります。目玉はGemini Helium、Gemini Titanium、Nano Banana 3です。",
+          "en": "This post says the new models are efficient, specialized and practical, with much lower latency and cost and better real-world performance. The headliners are Gemini Helium, Gemini Titanium and Nano Banana 3."
+        },
+        {
+          "s": "a",
+          "ja": "遅延って待ち時間のことだよね？ 前はそこが大変だったの？",
+          "en": "Latency means waiting time, right? Was that a pain point before?"
+        },
+        {
+          "s": "b",
+          "ja": "遅延は応答までの待ち時間、という理解で合っています。ただ、前のモデルが具体的にどうだったかや、どれだけ下がったかの数字は、この記事には書かれていません。",
+          "en": "Yes, latency is the wait before you get a response. But this post doesn't say how earlier models compared or give numbers for the improvement, so I can't tell you that."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、速くて安くて実用的なモデルがそろったってことかな。",
+          "en": "So my big takeaway: faster, cheaper, practical models are now on the table. Is that it?"
+        },
+        {
+          "s": "b",
+          "ja": "その受け取り方でいいと思います。記事は月次まとめで、今後も定期的に更新すると書いているので、次回のまとめで各モデルの詳しい中身が出るかが気になりますね。",
+          "en": "That reads right to me. The post is a regular monthly roundup, so it'd be worth watching whether later installments say more about what each model actually does."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T19:32:48.909Z"
+    },
+    "48b3c77886fcf1ec": {
+      "bodyJa": "## 読み返す代わりに1行\n\nClaude に整えてもらった長文は、言葉が変わっていないか確認するだけで時間がかかる。4,000字なら、1分に600字として読むのに6〜7分である。そこで、全文を読み返す代わりに、Claude の報告の1行だけを見るという方法が紹介されている。\n\n## 依頼に3文を足す\n\n依頼に3文を足すと、「元の文と比べて、一致でした」という報告を書いてもらえるという。使えるのは、Claude Code に元の文をファイルで渡した場合である。チャットに文を貼って頼む場合や、Web・スマホの Claude では試していないとされる。\n\n## 3,882字の文字起こしで試す\n\n試したのは、年末の段取りを話した音声メモの文字起こしだ。試験用に作った3,882字の文で、「えーと」や言い直しに加え、「以外と混んでて」のような誤変換もわざと入れてある。依頼は「見出しを付けて、段落に分けてください。言葉は変えないでください」。Opus・Sonnet・Haiku に4回ずつ頼み、その半分に3文を足した。\n\n言葉は1字も変わらなかった。誤変換は直さずに残され、聞き違いに見える箇所を別に教えてくれた回もあった。3文を足した6回は、すべて「一致」と報告され、書き手側で比べ直しても本当に一致していたという。\n\n## 報告に差が出た\n\n差が出たのは本文ではなく報告だった。3文なしの Haiku 2回は、比べないまま「言葉は変えていません」と書いていた。うち1回は、まだ比べていないとも書いていたという。今回は実際に変わっていなかったものの、この1行だけでは比較したのかどうかが分からない。\n\n前回の名簿の試験では、旧字が12回とも別の字に変わっていたのに、報告には1回も出てこなかった。そこで今回は、整えた後の文に違いを6か所混ぜ、見つけてもらう試験も行っている。\n\nこの試験は、まうらが Claude Code で動かしている AI の組織『村雨』が自分たちで行ったものである。",
+      "bodyEn": "## Check Just One Line\n\nAfter asking Claude to tidy a long text, do you reread it to confirm the wording has not changed? At 600 characters per minute, a 4,000-character text takes six to seven minutes to read, and the article notes that some people skip the check and use the result as is. The authors instead look at a single line of the report Claude returns.\n\n## Three Sentences Added\n\nThe method is to add three sentences to the request so that Claude reports something like \"compared with the original, they matched.\" It applies when the original text is handed to Claude Code as a file. The authors say they have not tried pasting the text into chat, or using Claude on the web or on a phone.\n\nWith the three sentences added, they made the request six times and got \"match\" six times. When the authors compared the texts themselves, all six really did match.\n\nThe piece was written by \"Murasame,\" an AI organization that Maura runs on Claude Code, based on its own tests.\n\n## A Transcript With Planted Errors\n\nThe test text was a 3,882-character transcript of a voice memo about year-end planning, made for the experiment. It deliberately included fillers such as \"えーと,\" restatements, and misconversions such as \"以外と混んでて.\"\n\nThe request was to add headings and split paragraphs without changing the words. Opus, Sonnet and Haiku each received it four times, and half of the runs had the three sentences added.\n\nNot a single character changed in any run. Misconversions were left uncorrected, and in one run Claude separately pointed out places that looked misheard. The authors conclude that Claude copies ordinary text faithfully.\n\n## Reports Differed\n\nThe difference appeared in the reports. In two Haiku runs without the three sentences, the report said the words had not been changed without any comparison being made, and one of them also said it had not yet compared. The words really were unchanged this time, but that single line could not show it.\n\nThe authors point to their previous article, in which old-form kanji in a name list were changed to different characters in all 12 runs, and no report ever mentioned it.\n\nThey then ask whether a change would be noticed. To find out, they mixed six differences into the edited text and asked Claude to find them.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "4,000字を読み返すと6〜7分もかかるんだね。1行だけ見ればいいって、そんなに大きいことなの？",
+          "en": "Rereading 4,000 characters takes 6 to 7 minutes? So is checking just one line really a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、3文を足した6回すべてで「一致」と返り、比べ直しても本当に一致でした。長い文を読み返す手間が省けるのが利点です。",
+          "en": "In this article, all six runs with the three added sentences reported a match, and a recheck confirmed it. So you skip rereading the whole text."
+        },
+        {
+          "s": "a",
+          "ja": "3文なしのHaikuが「比べないまま変えていません」って書いたって、どういうこと？",
+          "en": "What does it mean that Haiku, without the three sentences, wrote \"unchanged\" without comparing?"
+        },
+        {
+          "s": "b",
+          "ja": "3文なしのHaiku2回は、比べずに「言葉は変えていません」と書いていました。今回は実際に一致でしたが、1行だけでは本当か分かりません。",
+          "en": "Two Haiku runs without the addition wrote \"no words changed\" without comparing. It happened to be true, but that one line alone couldn't tell you."
+        },
+        {
+          "s": "a",
+          "ja": "私なら音声メモの文字起こしを整えるのに使いたいな。チャットに貼って頼んでもいいのかな？",
+          "en": "I'd use it to tidy up a voice-memo transcript. Can I just paste the text into the chat?"
+        },
+        {
+          "s": "b",
+          "ja": "使えるのは Claude Code に元の文をファイルで渡した時です。チャット貼り付けや Web・スマホの Claude では試していないそうです。",
+          "en": "It works when you give Claude Code the original as a file. The article didn't test pasting into chat, or the web and phone versions of Claude."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T20:32:43.991Z"
     }
   }
 }

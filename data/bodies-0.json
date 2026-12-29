@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T18:31:44.616Z",
+  "generatedAt": "2026-12-29T21:31:07.188Z",
   "count": 422,
   "bodies": {
     "17f496c665a12174": {
@@ -2013,44 +2013,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。誤検知は「減る」のであってゼロとは書かれておらず、実際にフォールバックがどれだけ減るかが見どころじゃな。",
           "en": "Exactly. The article says false positives will be reduced, not eliminated, so the key thing to watch is how much less often users encounter fallbacks."
-        }
-      ]
-    },
-    "0a47857f30be52dd": {
-      "bodyJa": "同じ8Bパラメータのモデルを同じマシンで動かしても、エージェントのツール呼び出し成功率が7%から83%超まで変わる——。Qiitaに投稿された比較検証は、ローカルLLMの信頼性を左右するのがモデルの性能ではなく「配信層(サービング層)」の設計だと指摘している。\n\n検証では、同一の重みを使いながらツール呼び出しの成否が大きく分かれた。一方は7%、もう一方は「Forge」と呼ばれる配信構成で83%を超え、記事タイトルでは84%に達したとされる。モデルの賢さが同じなら、この差はモデルを外部に届ける仕組みの作り込みから生じている、というのが論旨だ。\n\nツール呼び出し(tool calling / function calling)は、LLMが外部APIや関数を構造化された形式で指定する仕組みで、エージェントの中核をなす。モデルが出力するJSONが崩れたり、想定した関数名や引数のスキーマから外れたりすると、実行側でパースに失敗して処理が止まる。ローカルでエージェントを組んだ経験がある人なら、途中でツール呼び出しのJSONが壊れて動かなくなる場面に覚えがあるだろう。\n\n配信層とは、モデルの重みを受け取り、プロンプトの整形や出力の解釈、APIとしての応答を担う推論サーバーの部分を指す。ここでの実装、たとえば出力を特定の文法に沿わせる制約付きデコーディングや、チャットテンプレートの適用、ツール定義の受け渡し方法などが、構造化出力の安定性を大きく変える可能性がある。\n\n背景として、ローカルLLMの実行環境は近年多様化している。llama.cppやOllama、vLLMといったランタイムが普及し、OpenAI互換のAPIを通じて既存のエージェント枠組みと接続する構成も一般的になった。今回の検証は、同じモデルでも配信側の設計次第で実用性が大きく変わり得ることを、具体的な数値で示した事例と位置づけられる。\n\n小型モデルをローカルで運用する動機には、コストやプライバシー、レイテンシなどがある。ただし8B級のモデルは大規模モデルに比べて出力の安定性で不利になりやすい。だからこそ、モデル選定だけでなく配信層の作り込みが信頼性の鍵になるという指摘は、ローカルエージェントを検討する開発者にとって示唆に富むと言えそうだ。",
-      "bodyEn": "Running an agent on a local large language model often comes down to a frustrating question: why does the same model behave so differently from one setup to the next? A recent comparison published on Qiita puts a striking number on that problem, reporting that identical 8-billion-parameter weights running on the same machine produced tool-call success rates ranging from roughly 7 percent to more than 83 percent, depending entirely on the software layer responsible for serving the model.\n\nThe tool built to demonstrate the higher end of that range is called Forge, which the author positions as an inference-serving layer rather than a new model. The headline figure, a tool-call success rate lifted to around 84 percent, is attributed not to a smarter or larger model but to how the serving side formats prompts, constrains output, and parses the results.\n\nFor anyone who has built an agent on a local LLM, the failure mode will be familiar. The model is asked to call a tool and is expected to emit a structured payload, usually JSON, describing the function name and its arguments. When that payload is malformed—an unescaped quote, a trailing comma, a hallucinated field, or prose wrapped around the JSON—the agent's execution loop breaks. The model may be perfectly capable of choosing the right action, but if the surrounding infrastructure cannot reliably extract a valid call, the agent fails anyway.\n\nThe serving layer influences this in several concrete ways. Chat templates determine how the system prompt, tool definitions, and conversation history are assembled into the exact token sequence the model was trained to expect; a mismatch here can quietly degrade behavior. Constrained decoding, sometimes implemented through grammars or JSON schemas, can force the model to produce only tokens that keep the output syntactically valid. Tool-call parsing then has to map the raw text back into a structured object, handling the many small formatting variations that models produce in practice. Differences in any of these stages appear to explain much of the gap the comparison describes.\n\nThis framing aligns with a broader trend in the local LLM ecosystem, where the serving stack has become as important as the model checkpoint. Projects such as llama.cpp, Ollama, vLLM, and Hugging Face's Text Generation Inference each make different choices about templating, sampling, and structured output support. Function calling and JSON mode, popularized by hosted APIs, have pushed open-source servers to add features like guided decoding and schema enforcement, and libraries such as Outlines and XGrammar exist specifically to constrain generation. The Qiita comparison can be read as a practical illustration of why those features matter, especially for smaller models.\n\nThe emphasis on 8B models is notable because that size class is a common target for local deployment. Models in this range fit on a single consumer or prosumer GPU and run at usable speeds, making them attractive for privacy-sensitive or cost-sensitive agent workloads. But smaller models are also less forgiving; they are more prone to formatting slips than the largest frontier models, which means the serving layer's guardrails carry proportionally more weight. The claim that reliability hinges on infrastructure design rather than model capability is likely most true in exactly this regime.\n\nSome caution is warranted in reading the numbers. The 7-to-83 percent spread comes from a single author's benchmark, and success rates for tool calling depend heavily on the specific tasks, prompts, and tools tested, as well as on how a success is defined. A different workload could narrow or widen the gap, and the figures should be treated as illustrative rather than definitive. The underlying point, however, is consistent with widely reported experience: for local agents, mundane engineering details in the delivery path often determine whether a capable model is usable in practice.\n\nFor practitioners, the takeaway is a reminder to profile the serving layer before concluding that a model is inadequate. Checking whether the chat template matches the model, enabling constrained or schema-guided decoding, and hardening the tool-call parser can matter more than swapping in a larger checkpoint. Whether Forge specifically is the right tool will depend on a given stack, but the comparison it anchors makes a useful argument about where reliability actually comes from. As agent frameworks increasingly assume dependable structured output, the quality of the layer that delivers the model may prove to be the difference between a demo and a system that holds up under real use.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-08T03:35:50.633Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "同じ8Bモデルなのに、ツール呼び出しが7%と83%超に分かれるの？「配信層」って何？",
-          "en": "The same 8B model gets 7% in one setup and over 83% in another? What exactly is the “serving layer”?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、同じ重みとマシンでもその差が出たんじゃ。配信層とは、モデルを動かして結果を返す仕組みのことじゃよ。",
-          "en": "According to the article, that gap appeared with the same weights and machine. Put simply, the serving layer is the system that runs the model and returns its output."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、すごい！それって、モデルを替えなくてもツール呼び出しを安定させられるかもしれないってこと？",
-          "en": "Wow! So does that mean tool calls might become more reliable without replacing the model itself?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとそうじゃな。記事は、ローカルLLMエージェントの信頼性には、モデル自体より配信側の設計が鍵だと論じておる。",
-          "en": "In plain terms, yes. The article argues that serving-layer design, rather than the model itself, is key to making local LLM agents reliable."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、同じローカル8Bでも、どう配信するかでツール呼び出しの成功率が大きく変わるんだね。",
-          "en": "So even with the same local 8B model, tool-call success can vary dramatically depending on how it’s served."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。ただし記事が示すのは配信層で大差が出た点じゃから、成功率だけでモデルの賢さと決めつけないことじゃな。",
-          "en": "Exactly. But the article’s key finding is the large serving-layer gap, so we shouldn’t treat the success rate as a simple measure of model intelligence."
         }
       ]
     },
@@ -12796,44 +12758,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T13:35:00.888Z"
     },
-    "f8696bda3a753802": {
-      "bodyJa": "## Rattleとは何か\n\nAnthropicが12月17日に公開した新しいプログラミング言語「Rattle」を、筆者がClaudeで試した記録である。Rust風の書き方でプログラムを書き、そのプログラムが正しいことを実行ファイルのバイト列まで証明できる点が特徴とされる。AIが書いたコードをテスト以外の方法で保証したい開発者にとって、注目しやすい題材だ。\n\n## 試した動機\n\n筆者は長岡技術科学大学の修士1年で、研究室のSlackでRattle公開の投稿を見かけたという。普段からAIにコードを書いてもらう機会が多く、そのコードの正しさをテスト以外の方法で言えるなら望ましい、と考えて関心を持ったそうだ。\n\nただし言語の性質自体を知らなかったため、まず何のための言語で何が得意なのかを調べた。そのうえで、AIが書いた低レベルのコードを、テストではなく機械語まで正しいと証明できるのか、今のClaudeでどこまで可能かを試している。題材は二分探索と並べ替えである。\n\n## 言語の位置づけ\n\nRattleは、LLMがコードの大半を書くようになった状況を見据え、OSのカーネルやドライバ、言語のランタイムのように速さが求められるプログラムを、証明付きで作れるようにすることを狙っているようだと筆者は説明している。\n\nまた、賢いモデルが証明を手伝うことを前提に作られているとされる。AI向けのスキルとして skills/rattle と skills/antt がリポジトリに含まれている点も、その方針を示すものだ。\n\n## 二つの層の関係\n\n筆者はLeanと比較して整理している。Rattleは「Rust風に書く層」、AnTTは「Lean風に証明する層」にあたるという。コードを書く部分と、その正しさを証明する部分が別の層として分かれている、という理解になる。\n\nなお、この記事は筆者のアドベントカレンダー25日目にあたる。",
-      "bodyEn": "## Rattle, a new language from Anthropic\n\nA university student writing for an advent calendar series tests Anthropic's new programming language Rattle with Claude. The interest is in whether AI-written code can be shown correct by means other than testing, which matters as more code is generated by AI.\n\nAccording to the author, Anthropic released Rattle on December 17. The author saw the announcement in a lab Slack post and did not know what the language was for or what it did well, so the first step was to research its nature before experimenting.\n\n## Proofs down to the bytes\n\nThe author describes Rattle as a language in which programs are written in a Rust-like style, and their correctness can be proved all the way down to the bytes of the executable. In other words, the guarantee is meant to reach machine code rather than stop at the source level.\n\nThe author reads the aim as making it possible to build speed-critical programs, such as OS kernels, drivers, and language runtimes, with proofs attached, for a time when LLMs write most of the code.\n\n## Built for model-assisted proofs\n\nThe author says Rattle is designed on the premise that capable models will help write the proofs. The repository includes skills intended for AI use, named skills/rattle and skills/antt.\n\nFor orientation, the author compares it with Lean. In that comparison, Rattle corresponds to the layer where you write code in a Rust-like manner, while AnTT corresponds to the layer where you prove things in a Lean-like manner.\n\n## What the author tried\n\nThe article's experiment asks how far current Claude can go in proving that low-level code written by AI is correct down to machine code, rather than merely tested. The author uses binary search and sorting as the examples, and the title says Claude wrote proofs for both.\n\nThe opening of the piece also reflects on the author's own project. This is day 25 of a one-person advent calendar planned to total 75 posts. The author says it was a considerable effort, with various troubles along the way, and that they may do it again next year at a more moderate pace.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "実行ファイルのバイト列まで正しいって証明できるの？これって大きいことなのかな？",
-          "en": "It can prove correctness down to the executable's bytes? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "筆者はAIが書いたコードを、テスト以外でも正しいと言えたらと考えていたよ。Rattleはその狙いに近い言語として試されているんだ。",
-          "en": "The author wanted a way to trust AI-written code beyond testing. Rattle is tried here as a language that fits that goal."
-        },
-        {
-          "s": "a",
-          "ja": "AnTTって何？Leanと比べて、Rattleとどう分かれてるの？",
-          "en": "What's AnTT? And how does it split the work with Rattle, compared to Lean?"
-        },
-        {
-          "s": "b",
-          "ja": "Rattleが「Rust風に書く層」で、AnTTが「Lean風に証明する層」だって。書く役と証明する役に分かれてる感じだね。",
-          "en": "Rattle is the layer where you write Rust-style code, and AnTT is the layer where you prove things Lean-style. Kind of a writing role and a proving role."
-        },
-        {
-          "s": "a",
-          "ja": "たとえばAIにドライバを書いてもらって、証明も付けてもらう、みたいに使えるのかな？",
-          "en": "So could I have AI write a driver and attach a proof too?"
-        },
-        {
-          "s": "b",
-          "ja": "狙いはカーネルやドライバのような速さが要るプログラムみたい。ただ賢いモデルが証明を手伝う前提で、この記事の題材は二分探索と並べ替えだよ。",
-          "en": "That's the target: speed-critical programs like kernels and drivers. But it assumes a capable model helps with proofs, and this article's examples are binary search and sorting."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T14:31:58.157Z"
-    },
     "e4fcdd32f0bf4cb9": {
       "bodyJa": "GMとGoogle Cloudが協力し、車内向けの新しい会話型アシスタントを開発した。GMの新しい「OnStar AI Assistant」は、自然な会話で車両の情報と幅広い世界知識を結びつけることを狙ったものだ。\n\n## 会話型アシスタント\n\nOnStar AI Assistantは、運転席から使える直感的で文脈を踏まえた対話と、深い世界知識を提供するとされている。ドライバーが話しかけるだけで必要な情報や操作にたどり着ける点が特徴だ。単に質問に答えるだけでなく、車両そのものと連動して動く。\n\n## GCXとGemini\n\nこのアシスタントは、Google CloudのGemini for customer experience(GCX)に含まれるAutomotive agentを使って構築された。応答の基盤には、Geminiのフロンティアモデルが用いられている。自然な会話を実現しつつ、車両の状況に関する文脈と広い世界知識を組み合わせるのが、この構成の役割だと説明されている。\n\n## 車両システムとの統合\n\nGMの車両エンジニアリングチームとソフトウェアチームは、アシスタントを車両システムと統合した。これにより、質問への回答にとどまらない動作が可能になっている。会話の相手として使えるだけでなく、車の機能に直接働きかける仕組みが組み込まれたことになる。\n\n## 運転中にできること\n\nドライバーは、空調や車両設定の操作を手軽に行える。新しい目的地を見つけることもでき、エンターテインメントの管理も可能だ。これらは、ハンドルから手を離さず、視線を道路に向けたまま使えるよう設計されているという。\n\nGMとGoogle Cloudの取り組みは、Geminiを使った自然な対話と、GMが手がけた車両側の統合を組み合わせて、車内での操作や情報探索を会話で完結させようとするものだ。",
       "bodyEn": "## A New Conversational Assistant\n\nGoogle Cloud and General Motors have teamed up to bring a new conversational assistant into the car. The result is GM's OnStar AI Assistant, which the announcement says is meant to deliver natural conversation to GM customers while they are on the road.\n\nAccording to the source, the assistant offers intuitive, context-aware dialogue and deep world knowledge, available from the driver's seat. The goal it describes is to connect vehicle context with broad world knowledge, so that a driver can speak naturally rather than work through menus or rigid commands.\n\n## Built with Gemini for GCX\n\nThe assistant is built with Google Cloud's Automotive agent in Gemini for customer experience, abbreviated GCX. The announcement says OnStar AI Assistant uses Gemini frontier models as its foundation. In this setup, Google Cloud supplies the automotive agent and the Gemini models, while GM delivers the assistant under the OnStar name.\n\nThe source frames the pairing as a way to combine two kinds of knowledge: what the vehicle itself is doing, and general information about the world beyond the car.\n\n## Integrated with Vehicle Systems\n\nThe announcement stresses that the assistant does more than answer questions. GM's vehicle engineering and software teams integrated it with vehicle systems, which is what allows it to act on requests as well as respond to them.\n\nAccording to the source, drivers can control climate and vehicle settings, discover new destinations, and manage entertainment. These functions are described as designed to keep drivers' hands on the wheel and eyes on the road.\n\nThe source does not give details on which vehicles will receive the assistant, when it will be available, or how it will be priced, so those points remain open. What it does establish is the partnership, the Gemini-based foundation, and the set of in-car tasks the assistant is meant to handle through natural conversation.",
@@ -15885,6 +15809,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T18:31:30.627Z"
+    },
+    "5db57389b9075803": {
+      "bodyJa": "Agent開発で表示される承認ボタンを、私たちはどこまで確認して押しているのか。この記事は、手元のMacにある本番権限と承認頼みの運用との間にあるリスクを指摘し、Kubernetes上にAIエージェントの実行環境を隔離する方向でローカル開発の安全性を高める方法を扱っている。\n\n## npm testの中身\n\nAIが実行の承認を求めてきたとき、npm test の中身まで確かめている人は少ないはずだと記事は述べる。確認するには、package.json の scripts.test を読み、そこから呼ばれるテストランナーの設定を読み、セットアップ処理とそこから読み込まれる依存パッケージも追う必要がある。実際にそこまで見ることはまずなく、見ていてもAIが述べる目的が不自然でないかを確かめる程度だろう、という指摘である。\n\n一方で普段使いのMacには、仕事用の認証情報がある。例として挙げられるのは、テックリードとしてAWSの本番インスタンスを止められる権限だ。AIがインジェクションを受けたり勘違いをしたりして、npm test の中で aws cli を実行すれば、本番リソースを操作されかねない。記事はこれを、確率分布に依存した安全性のまま開発を続けることに意味があるのか、という問いとして提示している。\n\n## Providerの実行\n\n具体例の一つがTerraformだ。Agentが terraform.tf に見覚えのないProviderを使うリソースを追加した場合を考える。Providerは手元で動く実行ファイルである。terraform init が設定に従って新しいProviderをインストールし、terraform plan が差分を計算するためにそのProviderを起動する。\n\nつまり apply を一度も実行しなくても、この時点で自分のMac上で第三者のコードが動いている。Terraformには、Provider以外にも任意のスクリプトを実行できるリソースが標準関数として備わっているとも説明されている。\n\n## findと-exec\n\nもっと身近な例として挙げられるのが find コマンドだ。ファイルを探すだけに見えるが、-exec を使うと、見つけたファイルごとに別のコマンドを実行できる。\n\nそこで記事は「引数まで固定すればいいのか」と問いかける。コマンド名を許可するだけでは足りないことを、この例が示している。\n\n## k8sで隔離する\n\nこうした問題に対して実際に取られている解決策を見ていくのが、記事の流れである。ねらいは、承認ボタンを押す人間の注意力や、AIの振る舞いの確率に安全性を預けることをやめ、実行環境そのものを分けることにある。手段として、Kubernetes上にAIエージェントの実行環境を隔離する方法が扱われる。",
+      "bodyEn": "## Approveを押す時、何を確認しているか\n\nThis article, from a Zenn MCP-related blog, asks how developers handle the approval prompts that AI agents raise during development. It matters because approving a command is often a formality, while the machine running it may hold real work credentials.\n\nThe author's example is npm test. Before approving it, a careful reviewer would have to read the test script in package.json, then the test runner configuration it calls, then the setup code and the dependency packages that code loads. The article suggests that most people check none of this, and that those who look at all only judge whether the purpose the AI states seems odd.\n\n## 本番を壊すポテンシャル\n\nThe article contrasts this habit with what sits on an everyday Mac: credentials used for work. It imagines a tech lead whose permissions are enough to stop production AWS instances. If the AI suffered some kind of injection, or simply misunderstood the task, it could run the aws CLI inside npm test and operate on real resources.\n\nThe author argues that an AI with a plausible excuse has the potential to break production, and that this has not happened yet only by chance. The piece questions whether it makes sense to keep developing within safety that depends on a probability distribution. It then promises to look at solutions that are actually used in practice.\n\n## Providerは手元で動く実行ファイル\n\nThe article uses Terraform as a second example. If an agent adds a resource to terraform.tf that uses an unfamiliar provider, the risk is real. A Terraform provider is an executable that runs locally. According to the article, terraform init installs a new provider according to the configuration, and terraform plan launches that provider to calculate differences. Third-party code therefore runs on the user's own Mac even if apply is never executed.\n\nThe author adds that Terraform also ships standard functions and resources capable of executing arbitrary scripts. A more familiar case is find, which appears to only locate files but can run another command for each file it finds through -exec. The text then asks whether fixing the arguments in advance would be enough, leaving that question open in the portion available.\n\nThe overall direction, as summarized for the piece, is to isolate the agent's execution environment on Kubernetes. The aim is real isolation rather than reliance on clicking Approve.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIの「実行していい？」にいつもApproveを押してるけど、これって何が危ないの？",
+          "en": "I always just hit Approve when the AI asks to run something. What's actually risky about that?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、npm testの中身まではたいてい見ていない、という前提だよ。Macに本番AWSの権限があると、注入攻撃や勘違いで操作されかねないんだ。",
+          "en": "The article assumes most of us don't check what npm test actually does. If your Mac holds production AWS permissions, an injection or a mistake could end up using them."
+        },
+        {
+          "s": "a",
+          "ja": "承認ボタンで守れてるつもりだったのに、足りなかったの？",
+          "en": "I thought the approval button was protecting me. Wasn't that enough?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、見ていても「AIの目的が変じゃないか」程度だと言ってるよ。Terraformもplanの時点でProviderが動くから、applyしなくても第三者のコードが動き得るんだ。",
+          "en": "The article says even careful checks usually stop at \"does the AI's stated goal look odd?\" And Terraform runs a provider at plan time, so third-party code can run even without apply."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、人の確認に頼るより、実行する場所ごと隔離することなのかな？",
+          "en": "So the big takeaway is to isolate where things run instead of relying on people checking, right?"
+        },
+        {
+          "s": "b",
+          "ja": "その方向だと思うよ。Kubernetes上で隔離するのが記事の軸だね。あとは「引数を固定すれば足りるのか」という問いが、find -execの例とあわせて気になるところかな。",
+          "en": "That's the direction, I think. The article centers on isolating things in Kubernetes. I'd also watch its question of whether fixing the arguments is enough, given the find -exec example."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T18:33:02.193Z"
+    },
+    "980fc87093632c0b": {
+      "bodyJa": "2026年12月28日、国立情報学研究所 大規模言語モデル研究開発センター（NII LLMC）のLLM-jpが、sci-llm-jp-4-8b-thinkingを公開した。LLM-jpとして初の学術分野特化の公開モデルで、日本語と英語に対応した8Bの推論モデルである。\n\n## 日本語で点が下がらない\n\n想定用途は、科学の問題解決、研究向けのコーディング、データ解析とされる。注目点は、大学院レベルの科学の多肢選択問題GPQA Diamondの結果だ。英語68.5、日本語68.6と、日本語で解かせても点が下がらないと報告されている。同じ規模のQwen3-8Bは英語59.6、日本語54.9であり、日本語で科学の質問をしたい研究者には魅力的な選択肢と筆者は見ている。\n\n筆者はこのモデルを、DatabricksのAI Runtime（サーバーレスGPU）とModel Servingで実際に動かし、科学の問題を解かせている。\n\n## Llama系の8B構成\n\nモデルはllm-jp-4-8b-baseと同じLlama系のdenseな8B（8.59B）で、32層、hidden size 4,096、KV head 8、context 65,536 tokensを備える。語彙は196,608で、tokenizerは独自のものだ。\n\n## 3段階の学習\n\n学習は3段階で進められた。まず、学術論文と抄録が80%を占める150B tokensで継続事前学習を行った。続いて、長い推論過程のSFT（43.6B tokens）と、tool useやターミナル操作のSFT（10B tokens）を実施している。最後に、正解を検証できる問題での強化学習（RLVR）を、32Kと64Kのcontextで2段階にわたって行った。\n\n出力の形式はLLM-jp-4と同じで、OpenAIのHarmony形式と互換とされる。reasoning、回答、toolの呼び出しを書き分ける。",
+      "bodyEn": "## sci-llm-jp-4-8b-thinking の公開\n\nLLM-jp has released sci-llm-jp-4-8b-thinking, its first public model specialized for academic fields. According to the announcement, the National Institute of Informatics' Research and Development Center for Large Language Models (NII LLMC) published it on December 28, 2026. The author of the article then tried the model on Databricks.\n\nThe model is an 8B reasoning model that supports Japanese and English. It is intended for scientific problem solving, research-oriented coding, and data analysis.\n\n## GPQA Diamond の日本語評価\n\nThe result the author found most notable is the Japanese evaluation. On GPQA Diamond, a set of graduate-level multiple-choice science questions, the model is reported to score 68.5 in English and 68.6 in Japanese, so asking in Japanese does not lower the score. Qwen3-8B, a model of the same size, is listed at 59.6 in English and 54.9 in Japanese.\n\nThe author says this makes the model attractive to researchers who want to ask science questions in Japanese. To check it in practice, the author ran it on Databricks AI Runtime (serverless GPU) and Model Serving.\n\n## 構成 and training\n\nPer the official materials (the Model Card, an NII notice, and a technical blog), the model is a dense Llama-family 8B (8.59B parameters), the same family as llm-jp-4-8b-base. It has 32 layers, a hidden size of 4,096, 8 KV heads, and a context length of 65,536 tokens. The vocabulary holds 196,608 entries, and the tokenizer is original to the model.\n\nTraining has three stages. First, continued pretraining used 150B tokens, 80% of them academic papers and abstracts. Second, supervised fine-tuning (SFT) covered long reasoning traces (43.6B tokens) and tool use and terminal operation (10B tokens). Finally, reinforcement learning on problems with verifiable answers (RLVR) was run in two stages, at 32K and 64K context.\n\n## 出力の形式\n\nThe output format is the same as LLM-jp-4 and is compatible with OpenAI's Harmony format. The model separates its reasoning, its final answer, and its tool calls in the output.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "GPQA Diamondが英語68.5、日本語68.6って、ほぼ同じだよね。これって大きいこと？",
+          "en": "English 68.5 and Japanese 68.6 on GPQA Diamond, almost the same. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "日本語で解かせても点が下がらないのがポイントです。同じ規模のQwen3-8Bは英語59.6、日本語54.9で、差が出ています。",
+          "en": "Yes, the point is that the score doesn't drop in Japanese. Qwen3-8B, a similar size, gets 59.6 in English and 54.9 in Japanese, so it shows a gap."
+        },
+        {
+          "s": "a",
+          "ja": "RLVRって何だろう？名前だけだと想像がつかないよ。",
+          "en": "What's RLVR? I can't guess from the name alone."
+        },
+        {
+          "s": "b",
+          "ja": "正解を確かめられる問題で、答え合わせをしながら学ばせる強化学習、くらいの意味です。この記事では32Kと64Kのcontextで2段階行っています。",
+          "en": "Roughly, it's reinforcement learning on problems whose answers can be checked, learning by verifying results. The article says it ran in two stages, at 32K and 64K context."
+        },
+        {
+          "s": "a",
+          "ja": "研究者なら、日本語で科学の質問をそのまま投げてみたいな。どこで動かしたの？",
+          "en": "If I were a researcher, I'd want to ask science questions in Japanese as they are. Where did they run it?"
+        },
+        {
+          "s": "b",
+          "ja": "DatabricksのサーバーレスGPUとModel Servingで動かしています。想定用途は科学の問題解決、研究向けコーディング、データ解析で、contextは65,536 tokensです。",
+          "en": "On Databricks serverless GPU with Model Serving. The intended uses are scientific problem solving, research coding, and data analysis, with a 65,536-token context."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T18:33:07.042Z"
     }
   }
 }

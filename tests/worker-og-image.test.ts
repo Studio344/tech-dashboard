@@ -156,6 +156,75 @@ describe("fetchOgImage failure kinds", () => {
     expect(await fetchOgImage(url, tw.impl)).toEqual({ ok: true, src: "https://cdn.example.com/a.jpg" });
   });
 
+  // Regression (2026-12-29): share-image tags the old quoted-attribute regex
+  // missed or cut short. Each shape is what a publisher's own <head> declares;
+  // none of them is an image taken from the article body.
+  it("reads unquoted attribute values (minified HTML)", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html("<meta property=og:image content=https://cdn.example.com/min.png><meta name=viewport content=width=device-width>")),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src: "https://cdn.example.com/min.png" });
+  });
+
+  it("keeps an apostrophe inside a double-quoted URL instead of cutting the URL there", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(`<meta property="og:image" content="https://cdn.example.com/what's-new.png">`)),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src: "https://cdn.example.com/what's-new.png" });
+  });
+
+  it.each([
+    ['<meta property="og:image:secure_url" content="https://cdn.example.com/secure.png">', "https://cdn.example.com/secure.png"],
+    ['<meta property="og:image:url" content="https://cdn.example.com/url.png">', "https://cdn.example.com/url.png"],
+    ['<meta name="twitter:image:src" content="https://cdn.example.com/tw-src.png">', "https://cdn.example.com/tw-src.png"],
+    ['<META CONTENT="https://cdn.example.com/upper.png" PROPERTY="OG:IMAGE">', "https://cdn.example.com/upper.png"],
+  ])("reads the share-image variant %s", async (meta, src) => {
+    const f = stubFetch({ [url]: () => htmlResponse(html(meta)) });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src });
+  });
+
+  it("prefers og:image over the other share-image tags, whatever their order", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta name="twitter:image" content="https://cdn.example.com/tw.png"><meta property="og:image:secure_url" content="https://cdn.example.com/secure.png"><meta property="og:image" content="https://cdn.example.com/og.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: true, src: "https://cdn.example.com/og.png" });
+  });
+
+  it("falls through an unusable or placeholder og:image to the next declared share image", async () => {
+    const unusable = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content="javascript:alert(1)"><meta name="twitter:image" content="https://cdn.example.com/tw.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, unusable.impl)).toEqual({ ok: true, src: "https://cdn.example.com/tw.png" });
+    const placeholder = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content="https://blog.github.com/changelog-social/improvements.jpg"><meta name="twitter:image" content="https://cdn.example.com/real.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, placeholder.impl)).toEqual({ ok: true, src: "https://cdn.example.com/real.png" });
+  });
+
+  it("stays low-quality when every declared share image is a placeholder", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content="https://blog.github.com/changelog-social/improvements.jpg"><meta name="twitter:image" content="https://blog.github.com/changelog-social/improvements.jpg">',
+      )),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: false, failure: "low-quality" });
+  });
+
+  it("ignores a share-image tag without a content value and an image tag of another property", async () => {
+    const f = stubFetch({
+      [url]: () => htmlResponse(html(
+        '<meta property="og:image" content=""><meta property="og:image:width" content="1200"><meta property="article:og:image" content="https://cdn.example.com/other.png">',
+      )),
+    });
+    expect(await fetchOgImage(url, f.impl)).toEqual({ ok: false, failure: "no-image" });
+  });
+
   it.each([401, 403, 429, 451])("classifies HTTP %i as blocked", async (status) => {
     const f = stubFetch({ [url]: () => htmlResponse("denied", status) });
     expect(await fetchOgImage(url, f.impl)).toEqual({ ok: false, failure: "blocked", status });

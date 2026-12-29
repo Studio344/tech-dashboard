@@ -8,7 +8,8 @@
  *   3. resolves GitHub Releases entries to the repository's own og:image
  *      (social card) instead of the release author's avatar, one fetch per
  *      repository shared by every release of it;
- *   4. fetches <meta property="og:image"> (twitter:image fallback) for the
+ *   4. fetches the share image the page declares in its <head>
+ *      (SHARE_IMAGE_META_KEYS: og:image first, twitter:image fallback) for the
  *      rest, bounded per run and per host, and records typed failures in the
  *      KV `og.v1` blob with a retry time instead of never retrying.
  *
@@ -165,20 +166,54 @@ export function isOgRetryDue(record: OgCacheRecord, nowMs: number): boolean {
 
 // ---------- Fetch ------------------------------------------------------------
 
-export function matchMetaContent(html: string, prop: string): string | null {
-  const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const patterns = [
-    new RegExp(`<meta[^>]+property\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']+)["']`, "i"),
-    new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']+)["'][^>]*property\\s*=\\s*["']${escaped}["']`, "i"),
-    new RegExp(`<meta[^>]+name\\s*=\\s*["']${escaped}["'][^>]*content\\s*=\\s*["']([^"']+)["']`, "i"),
-    new RegExp(`<meta[^>]+content\\s*=\\s*["']([^"']+)["'][^>]*name\\s*=\\s*["']${escaped}["']`, "i"),
-  ];
-  for (const re of patterns) {
-    const m = html.match(re);
-    if (m && m[1]) return m[1].trim();
+const META_TAG_RE = /<meta\b[^>]*>/gi;
+// name = "double" | 'single' | unquoted. A quoted value ends at ITS quote, so
+// an apostrophe inside a double-quoted URL stays part of the URL.
+const META_ATTR_RE = /([^\s"'<>/=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+
+function metaAttributes(tag: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  for (const m of tag.matchAll(META_ATTR_RE)) {
+    const name = m[1]!.toLowerCase();
+    // The first occurrence wins, as it does in an HTML parser.
+    if (!attrs.has(name)) attrs.set(name, m[2] ?? m[3] ?? m[4] ?? "");
   }
-  return null;
+  return attrs;
 }
+
+/**
+ * `content` of the first <meta> whose `property` (preferred) or `name` is
+ * `prop`, compared without case. Attribute values may be double-quoted,
+ * single-quoted or unquoted, in either order. Null when there is none or its
+ * content is empty.
+ */
+export function matchMetaContent(html: string, prop: string): string | null {
+  const wanted = prop.toLowerCase();
+  let byName: string | null = null;
+  for (const m of html.matchAll(META_TAG_RE)) {
+    const attrs = metaAttributes(m[0]);
+    const content = attrs.get("content")?.trim();
+    if (!content) continue;
+    if (attrs.get("property")?.trim().toLowerCase() === wanted) return content;
+    if (byName === null && attrs.get("name")?.trim().toLowerCase() === wanted) byName = content;
+  }
+  return byName;
+}
+
+/**
+ * The share-image tags a publisher's <head> may declare, in the order they are
+ * tried. All of them name the page's own social card: `og:image:secure_url`
+ * and `og:image:url` are the structured spellings of `og:image`, and
+ * `twitter:image:src` is the older spelling of `twitter:image`. Images inside
+ * the article body are deliberately not read.
+ */
+export const SHARE_IMAGE_META_KEYS = [
+  "og:image",
+  "og:image:secure_url",
+  "og:image:url",
+  "twitter:image",
+  "twitter:image:src",
+] as const;
 
 function absoluteHttpUrl(src: string, base: string): string | null {
   try {
@@ -248,11 +283,21 @@ export async function fetchOgImage(
       return { ok: false, failure: "no-image" };
     }
     const html = await readPrefix(res.body, OG_READ_LIMIT_BYTES);
-    const og = matchMetaContent(html, "og:image") ?? matchMetaContent(html, "twitter:image");
-    const src = og ? absoluteHttpUrl(og, res.url || url) : null;
-    if (!src) return { ok: false, failure: "no-image" };
-    if (isLowQualityImageSrc(src)) return { ok: false, failure: "low-quality" };
-    return { ok: true, src };
+    // The first declared share image that is a real http(s) URL and not a
+    // known placeholder. A page whose only declared images are placeholders
+    // stays "low-quality" (30-day back-off) rather than "no-image".
+    let sawPlaceholder = false;
+    for (const key of SHARE_IMAGE_META_KEYS) {
+      const declared = matchMetaContent(html, key);
+      const src = declared ? absoluteHttpUrl(declared, res.url || url) : null;
+      if (!src) continue;
+      if (isLowQualityImageSrc(src)) {
+        sawPlaceholder = true;
+        continue;
+      }
+      return { ok: true, src };
+    }
+    return { ok: false, failure: sawPlaceholder ? "low-quality" : "no-image" };
   } catch {
     // fetch rejects for aborts, DNS/TLS/connection errors and stream errors;
     // our own abort signal is the only timeout source.

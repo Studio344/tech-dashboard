@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29T05:14:58.129Z",
-  "count": 443,
+  "generatedAt": "2026-12-29T07:30:51.777Z",
+  "count": 445,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -16611,6 +16611,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T01:33:23.842Z"
+    },
+    "9e9422a32bdebbb0": {
+      "bodyJa": "## 5コンテナの構成\n\nポートフォリオサイト作成の第1回として、AIを使ってローカル環境を構築し、コンテナを非rootで動かす設計にした過程をまとめた記事です。「なぜこの設計にしたか」を自分の言葉で説明できるようにすることが狙いとされています。\n\n構築が進んだのは10月中旬から11月末にかけてで、Proxy、Portfolio、Pinwheel、BookStack、MySQLの5コンテナがローカル環境で動く状態になりました。筆者は経験が浅いとして、内容の不足点についてコメントを求めています。\n\n## ClaudeとCursorの役割\n\n作業にはClaudeとCursorを併用しています。Claudeは設計内容の相談と、Cursorへの指示文の生成に使われました。CursorはDockerの環境構築とサイトの構築を担当しています。\n\n筆者は手探りの設計・構築で知識も足りず、AIの提案に頼る場面が多かったと率直に述べています。そのうえで、この取り組みから得た学びは「自分の判断の大事さ」だとしています。\n\n## 例外を許容する判断\n\n判断が必要になる場面として、筆者は三つを挙げています。目的に対してこの設計で良いのか、例外をどこまで許容するのか、何を確認できたら完了とするのか、の三点です。この記事で取り上げるのは、そのうち例外の許容です。\n\nAIの提案に頼りながらも、例外をどこまで認めるかを決める場面では、判断を自分で引き受けたと説明されています。\n\n## BookStackはroot起動\n\nコンテナを非rootで動かす設計の例外として、BookStackコンテナの起動と管理のプロセスは、rootのままにしています。詳しい理由は、次章の「非機能要件」で述べるとされています。\n\nきっかけは、Claudeと設計を相談する中で受けた、BookStackコンテナの作成に関するコメントでした。LinuxServer.ioのイメージは既定ではrootで起動し、その後PUID / PGIDで指定したユーザーに切り替える作りだという内容です。一方で、「user: で最初から非rootにできる」と書かれているものもあるとも触れられています。",
+      "bodyEn": "## Five Containers, Built Locally\n\nThis article records the first stage of a portfolio-site project: building a local environment in which containers run as non-root users. According to the author, who describes themselves as inexperienced, the goal is to be able to explain \"why this design\" in their own words. Between mid-October and the end of November, the work reached a local setup of five containers: Proxy, Portfolio, Pinwheel, BookStack, and MySQL.\n\n## Claude and Cursor Roles\n\nThe author used two AI tools with distinct jobs. Claude handled design consultation and generated instruction prompts for Cursor. Cursor was used to build the Docker environment and the site itself. The author admits that the design and build were largely trial and error, with knowledge gaps, and that they leaned on AI suggestions.\n\nThe main lesson the author draws is the importance of their own judgment. Examples include whether a design fits its purpose, how far exceptions should be tolerated, and what must be confirmed before work counts as finished. This article focuses on the question of tolerating exceptions.\n\n## The BookStack Root Exception\n\nThe basic design runs containers as non-root. The one exception is BookStack, whose startup and management processes were left running as root. The author says they made this decision themselves, even though they otherwise relied on AI input. A later section on non-functional requirements is said to cover the details.\n\nThe trigger was a comment from Claude during design discussions about creating the BookStack container. As quoted in the article, the LinuxServer.io image by default starts as root and then switches to the user specified by PUID and PGID. The comment also noted that some sources claim you can run it as non-root from the start by using the \"user:\" setting.\n\nThe article presents this as the context for deciding to keep BookStack as a root exception, rather than forcing it into the non-root pattern used elsewhere.\n\n## Author's Stated Aim\n\nThe author invites comments pointing out anything missing in the write-up. The stated purpose of the series entry is to organize the reasoning behind the design, especially why BookStack was treated differently, so the author can articulate the decisions behind the setup.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "10月中旬から11月末で、5つのコンテナをローカルに作ったんだね。これって初心者には大きいことなのかな？",
+          "en": "Five containers built locally between mid-October and the end of November. Is that a big deal for someone who's still learning?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Proxy・Portfolio・Pinwheel・BookStack・MySQLまで進めたと書かれています。経験が浅いと自己紹介しつつ、AIと組んで形にした記録です。",
+          "en": "The post says they got Proxy, Portfolio, Pinwheel, BookStack, and MySQL running. The author calls themselves a beginner and built it together with AI."
+        },
+        {
+          "s": "a",
+          "ja": "「非root」ってなんだろう？rootだと何がちがうの？",
+          "en": "What does \"non-root\" mean? How is it different from running as root?"
+        },
+        {
+          "s": "b",
+          "ja": "rootは何でもできる管理者権限、非rootはそれを持たない普通のユーザーで動かす、くらいの意味だよ。記事ではこの非root運用を基本方針にしています。",
+          "en": "Root is the all-powerful admin account; non-root runs as a regular user without that. The article makes non-root its default approach for the containers."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分が作るなら、AIの提案をそのまま採用しちゃいそう。例外も任せていいのかな？",
+          "en": "If I built this, I'd probably just accept whatever the AI suggests. Is it okay to leave exceptions to it too?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、AIに頼りつつも、例外をどこまで許すかは自分で引き受けたと書かれています。BookStackだけrootのままにした判断が、その例です。",
+          "en": "The author relied on AI but took on the call about exceptions personally. Leaving only BookStack as root is the example they give."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T05:17:24.011Z"
+    },
+    "a4096e7ddad6f5aa": {
+      "bodyJa": "コーディングエージェント向けのスキル集 pstack が流行するなか、新たに TanStack Oracles というツールも登場しました。両者を比べた記事では、人間の判断をどこに置くかが最大の違いだと整理されています。\n\n## pstack の進め方\n\npstack は、エージェントの働き方を決める Markdown のスキル集です。2026 年 12 月時点の v0.15.51 が対象とされています。開始のコマンドは /poteto-mode に集約されており、やりたいことに合った手順（プレイブック）を選んで進める形です。\n\n## Oracles の仕組み\n\n@tanstack/oracles は v0.0.7 の early preview 段階にあり、Google Trends では 2026 年 12 月 3 日から検索され始めていたとされます。ソフトウェアが守るべきルール（law）を、実行できる形で書くツールです。Vitest と fast-check をベースにしたテストツールで、fast-check はランダムな入力を大量に作って試すライブラリです。エージェント用のスキルも付属します。\n\nここで書くテストは「オラクル」と呼ばれます。実装の結果が正しいかを判定する、答え合わせ役のことです。\n\n## 判断の置き場所\n\nどちらも、言葉で頼むだけでなく、実際に動かして確かめる方向にある点は共通しています。\n\nそのうえで筆者が一番大きな違いとして挙げるのが、人間の判断をどこに入れるかです。pstack は作業の進め方を先に決めておき、あとはエージェントに任せます。一方 Oracles は「何が正しいか」を一件ずつ人間が決め、それをエージェントに機械的に守らせます。\n\n## LRU キャッシュでの比較\n\n比較のために、AI に LRU キャッシュ（満杯になると、最も長く使っていないデータを捨てる仕組み）へバグを 2 つ仕込んでもらう試みも行われています。this.map.get(key) で値を取り出すコードが題材として示されています。\n\nなお、記事は 2026 年 12 月時点の版に基づいており、Oracles は初期プレビューの段階です。",
+      "bodyEn": "## pstack と Oracles の違い\n\nThis piece compares two tools for coding agents: pstack, a skill set that has been gaining popularity, and TanStack Oracles, which appeared more recently. The comparison is based on pstack v0.15.51 and @tanstack/oracles v0.0.7, described as an early preview, as of December 2026. The author says Oracles began showing up in Google Trends searches on December 3, 2026.\n\n## /poteto-mode と Markdown スキル\n\nAccording to the article, pstack is a Markdown skill set that defines how an agent works. Its entry point is consolidated into a single command, /poteto-mode. From there, the user picks a procedure, called a playbook, that matches what they want to do, and proceeds along it.\n\n## Laws, Vitest, and fast-check\n\nThe article describes @tanstack/oracles as a testing tool built on Vitest and fast-check. Fast-check is explained as a library that generates large numbers of random inputs and tries them. With Oracles, the user writes the rules a piece of software must obey in an executable form, which the article calls a law. Agent skills come bundled with it.\n\nThe tests written in Oracles are called oracles. An oracle is the part that checks the answer, judging whether the result of an implementation is correct.\n\n## 人間の判断をどこに入れるか\n\nThe author notes that both tools go beyond simply asking an agent in words and instead lean toward actually running things to verify them. The biggest difference, in the author's view, is where human judgment is placed.\n\nWith pstack, the way of working is decided in advance and the rest is handed to the agent. With Oracles, a human decides what is correct case by case, and the agent is made to follow that mechanically.\n\nTo try this out, the author had an AI plant two bugs in an LRU cache, which the article defines as a mechanism that discards the least recently used data when the cache is full. The excerpted code fragment reads a value from an internal map by key, but the article text breaks off there, so the outcome of the experiment is not covered here.\n\nThe article positions this comparison as material for deciding which tool to adopt.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "pstackとOraclesって、一番の違いはどこなの？",
+          "en": "So what's the biggest difference between pstack and Oracles?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、人間の判断を入れる場所が違うと整理しているよ。pstackは進め方を先に決めて、あとはエージェントに任せるんだ。",
+          "en": "The article says it's where human judgment goes. pstack sets the way of working up front, then leaves the rest to the agent."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあOraclesは、人が「何が正しいか」を決める側ってこと？",
+          "en": "So with Oracles, a person decides what counts as correct?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだよ。記事だと、正しさを一件ずつ人が決めて、エージェントに機械的に守らせる形だね。テストは「オラクル」と呼ぶ答え合わせ役だよ。",
+          "en": "Right. The article describes people deciding correctness case by case, and the agent following it mechanically. Those tests are called oracles, the answer-checkers."
+        },
+        {
+          "s": "a",
+          "ja": "手順を任せたいならpstack、正しさを自分で決めたいならOracles、かな？",
+          "en": "So pstack if I want to hand off the workflow, Oracles if I want to define correctness myself?"
+        },
+        {
+          "s": "b",
+          "ja": "その見立てで読めるよ。ただOraclesはv0.0.7のearly previewで、記事も2026年12月時点の話だと断っているよ。",
+          "en": "That's a fair reading. Just note Oracles is v0.0.7, early preview, and the article is based on December 2026."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T06:33:09.035Z"
     }
   }
 }

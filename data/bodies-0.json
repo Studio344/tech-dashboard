@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29T16:31:02.364Z",
-  "count": 418,
+  "generatedAt": "2026-12-29T18:31:44.616Z",
+  "count": 422,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -15733,6 +15733,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T14:32:38.044Z"
+    },
+    "aaee08817bee563c": {
+      "bodyJa": "vLLM のチューニングに「入れれば速くなる魔法のフラグ」はなく、目標を決めて測り、ボトルネックに効く設定を1つずつ変えるという手順があるだけだと、このガイドは説明している。指標の読み方から、メモリ・同時実行数・トークン予算・キャッシュ・量子化・並列化までを、効く順に整理した内容である。\n\n## 目標とデフォルト\n\n最初に「速くしたい」ではなく、守る指標と攻める指標を分けて目標を定める。例として挙げられているのは「同時32接続で TTFT p99 が1秒以内、出力スループット最大」という形だ。\n\nまた、デフォルトはかなり強いとされる。V1 では Chunked Prefill と Prefix Caching が既定で有効で、CUDA/ROCm では GPU メモリの使い方も自動で詰められる。古い記事の定番設定をそのまま足すと、かえって遅くなることがあると注意している。変更は1回に1つにする。3つ同時に変えると、どれが効いたか分からず、条件が変わったときに再現できないためだ。\n\n## ワークロードで決まる\n\nチューニングの方向は、ワークロードでほぼ決まる。チャットで体感を良くしたいのか、夜間バッチで総量を捌きたいのかによって、最適な設定は正反対になる。前者はレイテンシを、後者はスループットを優先する。\n\n## 指標の読み方\n\nTTFT（Time to First Token）は、リクエスト送信から最初のトークンが返るまでの時間で、待ち行列と prefill が支配的とされる。体感の「反応の速さ」に当たる。ITL（Inter-Token Latency）は連続するトークンの間隔で、ストリーミングの滑らかさを表す。\n\nTPOT（Time per Output Token）は (E2Eレイテンシ − TTFT) ÷ (出力トークン数 − 1) で求める。ITL と近いが、推測デコーディングで複数トークンがまとめて返る場合に差が出る。\n\n総量の指標はスループットで、出力トークン/秒やリクエスト/秒で見る。さらに goodput は、SLO（例：TTFT p99 < 1秒）を満たしたリクエストだけを数えたスループットである。",
+      "bodyEn": "## No Magic Flag for vLLM\n\nThis guide to vLLM tuning argues that no single flag makes everything faster. According to the article, the only reliable procedure is to set a goal, measure, and change one setting at a time based on the bottleneck. It says it organizes topics in order of impact: memory, concurrency, token budget, caching, quantization, and parallelism, beginning with how to read the metrics.\n\n## Set the Goal First\n\nThe article says the goal should not be a vague \"make it faster.\" It gives an example of separating the metric to protect from the metric to push: \"TTFT p99 within one second at 32 concurrent connections, with output throughput maximized.\"\n\nIt also stresses that the defaults are strong. In V1, Chunked Prefill and Prefix Caching are enabled by default, and on CUDA/ROCm GPU memory usage is tuned automatically. The article warns that adding standard settings from older posts can make things slower. It also advises changing only one thing at a time, because if three settings change together and performance improves, you cannot tell which one helped, and you cannot reproduce the result when conditions change.\n\nThe article adds that the direction of tuning is largely determined by the workload. Optimizing chat responsiveness and processing a large overnight batch call for opposite settings: the former prioritizes latency, the latter throughput.\n\n## Reading the Metrics\n\nThe article defines the following metrics, illustrating latency breakdown in a schematic figure.\n\nTTFT (Time to First Token) is the time from sending a request until the first token returns. The article says queueing plus prefill dominate it, and it corresponds to perceived responsiveness.\n\nITL (Inter-Token Latency) is the interval between consecutive tokens, which determines how smooth streaming feels.\n\nTPOT (Time per Output Token) is calculated as (end-to-end latency − TTFT) ÷ (output tokens − 1). It is close to ITL, but the two can differ when speculative decoding returns several tokens at once.\n\nThroughput is measured in output tokens per second or requests per second, and indicates total volume handled.\n\nGoodput is the throughput of only those requests that meet the SLO, for example TTFT p99 under one second.\n\n## Takeaway\n\nThe guide's summary is that a goal-first, one-change-at-a-time process applies to both chat and batch use. Understanding which metric matters for the workload is the starting point for deciding which setting to adjust.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "vLLMを自分で動かすとき、普段の何が変わるの？チューニングって、速くなる設定を入れるだけじゃないの？",
+          "en": "If I run vLLM myself, what changes day to day? Isn't tuning just adding the settings that make it faster?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では魔法のフラグはないと言っています。目標を決めて、測って、設定を1回に1つだけ変える手順が中心です。",
+          "en": "This guide says there's no magic flag. The core routine is: set a goal, measure, and change just one setting at a time."
+        },
+        {
+          "s": "a",
+          "ja": "古い記事の定番設定を足すのは、前は普通だったの？今はどう違うの？",
+          "en": "Was adding the usual settings from older articles normal before? What's different now?"
+        },
+        {
+          "s": "b",
+          "ja": "前の状況までは書かれていません。ただV1ではChunked PrefillとPrefix Cachingが初期から有効で、足すとかえって遅くなることがあるそうです。",
+          "en": "It doesn't cover how things were before. But V1 enables Chunked Prefill and Prefix Caching by default, so adding old recipes can actually slow things down."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、まず「速く」じゃなく守る指標と攻める指標を決めることなんだね。",
+          "en": "So the big takeaway is to first pick what to protect and what to push, not just say \"make it fast.\" Right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次はTTFTやITL、スループットの読み方に注目です。チャット向けか夜間バッチ向けかで、優先する指標が正反対になります。",
+          "en": "Right. Next, look at how to read TTFT, ITL, and throughput. Chat and overnight batch work call for opposite priorities."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T17:32:14.445Z"
+    },
+    "b040d950a82f5d90": {
+      "bodyJa": "## vLLMが速い理由\n\nvLLMが速いのは、モデルの計算そのものを速くしているからではなく、LLMサービングで最も無駄の多かったKVキャッシュのメモリ管理とバッチの組み方を徹底的に見直したからだと説明されている。ChatGPTのようなサービスを自前で立ち上げる際、GPUは高価なのに遊んでいる時間が生まれる。その原因の多くは計算能力ではなく、メモリの使い方とリクエストのさばき方にあるという。\n\n## 三つの仕組み\n\nvLLMは、大規模言語モデルの推論を高速かつメモリ効率よく実行・配信するためのオープンソースライブラリである。学習用ではなく、推論・配信専用の「エンジン」と位置づけられている。仕組みは次の三つに集約される。PagedAttention、連続バッチング、Prefix Cachingである。\n\n出発点は2023年の論文「Efficient Memory Management for Large Language Model Serving with PagedAttention」（SOSP 2023）だ。UC BerkeleyのSky Computing Labで生まれ、現在は2,000人以上のコントリビューターが参加する活発なOSSのひとつになっているとされる。\n\n## prefillとdecode\n\nLLMの生成は二つの段階に分かれる。入力プロンプト全体を一度に処理するprefill（プリフィル）と、その後トークンを1個ずつ生成するdecode（デコード）である。\n\nこのうちdecodeで重要になるのがKVキャッシュである。vLLMが最も無駄が大きかったと指摘するメモリ管理の対象がまさにこれであり、PagedAttentionをはじめとする各仕組みを理解する土台になる。\n\n## 図解から実行まで\n\n元の記事では、PagedAttention、連続バッチング、Prefix Cachingを図で分解して説明し、最後に実際に動かすところまで進む構成になっている。自前でチャット型のサービスを構築したい開発者にとっては、vLLMが速い理由を仕組みの面から理解し、手元で試すための入口になる内容だ。",
+      "bodyEn": "## vLLM が速い理由\n\nThis article explains why vLLM is fast, and the answer it gives is not faster model computation. According to the author, the gains come from removing waste in KV cache memory management and in how requests are batched. That matters for anyone running a ChatGPT-style service on their own hardware, where an expensive GPU can still sit idle for part of the time.\n\nThe source says the cause of that idle time is usually not raw compute but how memory is used and how requests are handled. vLLM was built to eliminate that waste, and its approach comes down to three mechanisms: PagedAttention, continuous batching, and prefix caching. The article breaks each one down with diagrams and ends by running vLLM in practice.\n\n## 2,000 人以上のコントリビューター\n\nvLLM is an open-source library for running and serving large language models quickly and with good memory efficiency. It originated at UC Berkeley's Sky Computing Lab. The article, citing the official documentation, says it now has more than 2,000 contributors and is one of the more active open-source projects.\n\nIts starting point is a 2023 paper, \"Efficient Memory Management for Large Language Model Serving with PagedAttention,\" presented at SOSP 2023. In one line, the author describes vLLM as an \"engine\" for launching your own AI service, using the GPU without waste and handling a large volume of requests. It is meant only for inference and serving, not for training.\n\n## prefill と decode\n\nThe article lays groundwork by splitting LLM generation into two stages. The first is prefill, in which the whole input prompt is processed at once. The second is decode, in which tokens are generated one at a time after that.\n\nThe source says the KV cache becomes important during decode. This is the memory the article identifies as the biggest source of waste in LLM serving before vLLM, and it is where PagedAttention is aimed. The visible text introduces the KV cache at this point and does not go further into how PagedAttention, continuous batching, or prefix caching work internally.\n\n## 実際に動かす\n\nThe article's stated aim is to take readers from the concepts through to a working setup. For developers who want to stand up a chat-style service themselves, it offers both an explanation of where the speedups come from and a hands-on step to try vLLM. The claim running through the piece is that careful memory handling and batching, rather than any change to the model's arithmetic, are what keep the GPU busy.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "自分でChatGPTみたいなサービスを動かすとき、vLLMだと何が変わるの？",
+          "en": "If I run my own ChatGPT-style service, what changes with vLLM?"
+        },
+        {
+          "s": "b",
+          "ja": "GPUが遊んでしまう時間を減らせる、という話だよ。原因は計算力より、メモリの使い方とリクエストのさばき方にあるんだって。",
+          "en": "It cuts the time your GPU sits idle. The article says the cause is mostly how memory is used and how requests are handled, not raw compute."
+        },
+        {
+          "s": "a",
+          "ja": "前は、その無駄をどうにもできなかったの？",
+          "en": "So before this, nobody could fix that waste?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、KVキャッシュの管理とバッチの組み方が一番もったいなかった、と書いてあるよ。他の方式との細かい比較は載っていないから、そこは分からないな。",
+          "en": "The article calls KV cache management and batching the biggest waste. It doesn't compare in detail with other approaches, so I can't say more than that."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ速いのは、計算が魔法みたいに速いからじゃなくて、無駄をなくしたからなんだね！",
+          "en": "So it's fast not because the math got magically quicker, but because the waste is gone. Got it!"
+        },
+        {
+          "s": "b",
+          "ja": "そう、記事もそう書いてるよ。このあと PagedAttention、連続バッチング、Prefix Caching の三つを図で見て、実際に動かすところまで進むんだ。",
+          "en": "Right, that's how the article frames it. Next come PagedAttention, continuous batching and prefix caching with diagrams, and then actually running it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T17:32:23.514Z"
+    },
+    "5a7c4386ddc94a7b": {
+      "bodyJa": "秘密情報を検知するモデルを自前で学習し、MITライセンスのOSSツールで本番稼働させた事例が報告されている。モデルの全体がBase64文字列と4つの定数を合わせてわずか160バイトに収まっており、誤検知を減らす軽量な検知器の実例として注目できる。\n\n## 160バイトの全体像\n\nモデル本体はコード中にそのまま埋め込まれている。重みはBase64文字列として持ち、Uint8Arrayに展開したあと、同じバッファをInt8Arrayとして読み直して使う。これに _S1、_SB1、_S2、_B2 という4つの浮動小数点の定数が加わる。この文字列と定数の合計が160バイトで、2層MLPの全体にあたるとされる。\n\n## 16→8→1の構成\n\n構成は、16入力、ReLUを使う隠れ層8ユニット、Sigmoidを使う出力1つの2層MLPである。重みをint8に量子化して持たせる仕組みだ。\n\n出力側のSigmoidでは、値zを-30から30の範囲に制限してから 1 / (1 + exp(-z)) を計算している。\n\n筆者自身、この構成は学術的に新しい技術ではないと認めている。最近話題の32バイト級MNISTのようなコードゴルフと比べても、サイズだけを見れば素直な実装だという。\n\n## コードゴルフとの違い\n\n乱数シードとビット展開デコーダで無理に32バイトまで縮める方法もある。しかし筆者によると、その場合はデコーダ側のコードが数百バイト膨らみ、監査もしづらくなる。\n\n今回の実装は、重みと定数をコード上で確認できる形のまま本番に載せている。小さなモデルを実際のツールに組み込み、誤検知をつぶしていく過程が実録としてまとめられている。",
+      "bodyEn": "Training a tiny neural network and shipping it in a real tool is the subject of this write-up, which is framed as a record of eliminating false positives. The author says the whole secret-detection model is only 160 bytes and already runs in production inside an MIT-licensed open-source tool.\n\n## The 160-Byte Model Body\n\nThe article opens with its conclusion by pasting the model itself. According to the author, a Base64 string plus four constants, 160 bytes in total, make up the complete secret-detection model. The pasted code decodes the string into a Uint8Array and then reads the same buffer as an Int8Array, which holds the quantized weights. The four constants are named _S1, _SB1, _S2 and _B2, with values such as 6.99947462e-2 and 9.60232556e-1. The output stage is a sigmoid, and the input is clamped to the range from -30 to 30 before the exponential is computed.\n\n## 16 Inputs, 8 Hidden Units\n\nThe architecture is a two-layer MLP. It takes 16 inputs, passes them through a hidden layer of 8 units with ReLU activation, and produces one output through a sigmoid. The author trained the model in-house rather than adopting an existing one, and the title presents the work as a way to cut false positives from secret detection.\n\n## Not New, and Not Code Golf\n\nThe author is candid that int8 quantization of a small two-layer MLP is not academically new. Compared with the recently discussed code-golf examples, such as a 32-byte MNIST model, the author calls the size a plain, straightforward implementation.\n\nThe article also explains why the model was not squeezed further. Shrinking it to 32 bytes with a random seed and a bit-expansion decoder would, according to the author, inflate the decoder code by several hundred bytes. That would also make the result harder to audit. Keeping the weights as a readable Base64 string and a few constants avoids this trade-off.\n\nFor developers who want a lightweight detector that reduces false positives, the piece offers a concrete, fully inspectable example of a model small enough to paste directly into an article.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "160バイトでモデルが丸ごと入ってるの？ これって大きいこと？",
+          "en": "The whole model fits in 160 bytes? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、Base64の文字列と4つの定数で合計160バイト。それがMITライセンスのOSSツールで本番稼働している秘密情報検知モデルの全体です。",
+          "en": "In this piece, a Base64 string plus four constants add up to 160 bytes. That's the entire secret-detection model, running in production in an MIT-licensed OSS tool."
+        },
+        {
+          "s": "a",
+          "ja": "コードゴルフって何？ 記事に出てきたけど、よく分からなくて。",
+          "en": "What's code golf? It came up in the article, but I'm not sure what it means."
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、できるだけ短いコードで動かす遊びのことです。記事では32バイト級MNISTがその例として挙がっていて、こちらのモデルは素直な実装だと書かれています。",
+          "en": "Generally, it means making something work in as little code as possible. The article cites 32-byte MNIST as an example, and calls this model a straightforward implementation by comparison."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ誤検知を減らしたい時、32バイトまで縮めたほうがいいのかな？",
+          "en": "So if I want fewer false positives, should I shrink it all the way to 32 bytes?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、乱数シードとビット展開デコーダで32バイトに縮めると、デコーダが数百バイト膨らんで監査もしづらくなるそうです。小さければ良いとは限らないかもね。",
+          "en": "The article says forcing it to 32 bytes with a random seed and bit-unpacking decoder bloats the decoder by hundreds of bytes and makes auditing harder. Smaller isn't always better, maybe."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T17:32:44.840Z"
+    },
+    "66e9d9693921db99": {
+      "bodyJa": "buzzmacのランキング日報を題材に、AIの失敗を運用ルールへ戻すとき、日報のどこを読み、何を失敗として記録できるかを検討する事例である。冒頭の記述と末尾の「元の記録」を突き合わせると、言えることと言えないことの境目が見えてくる。\n\n## 冒頭と末尾のずれ\n\n2026年12月27日分のライブランキング日報を末尾まで読むと、「元の記録」という見出しがある。その下には、日本のライブカメラ、世界のライブカメラ、日本の配信者と、日付の付いた見出しが並ぶ。一方、日報の冒頭にはスカイツリーが1位を維持したと書かれており、配信者の欄には視聴者数が前日比で10％増加したという記述もある。\n\nこの日報が作成されたのは翌28日の午前1時10分で、作成欄にはMacローカルのOllamaとモデル名のqwen3:14bが記載されている。\n\n## 追えるものと追えないもの\n\n作成欄には、元データとしてランキングを記録するデータベースの名前もある。ただ、名前が分かっても、日報に載った数字の出どころまではたどれない。\n\nたとえば日本のカメラの欄には、スカイツリーへのアクセスが12時間にわたって安定していたとある。1位だったことを確かめるには、同じ集計対象に含まれるほかのカメラとの順位関係が要る。アクセスが安定していたかどうかを読むには、時間の経過に沿った視聴数の変化が要る。\n\n## 失敗と言い切れない範囲\n\n日報に記録が載っていないからといって、データベースにも記録がなかったとまでは言えない。日報の作成時にどんな内容がモデルに渡ったのかも、確認できていない。\n\nそのため、この段階で振り返りに残せるのは、日報に書かれた順位や視聴数を、同じ日報の「元の記録」から照合できないというところまでとされる。\n\n## 「維持」という言葉\n\n12月26日分の日報にも、末尾に同じ区分の見出しが並び、その下にランキングの明細はない。日本のカメラの欄で1位を維持したと書かれているのは東京湾の夜景で、12時間にわたって視聴数が150万回を超えたという記述もある。\n\n筆者は、翌日のスカイツリーの記述と並べたとき、両方の日報で気になるのが「維持」という短い言葉だとしている。",
+      "bodyEn": "## 元の記録 と日報の冒頭\n\nThe article looks at a daily ranking report from buzzmac, a live-camera site run by the author, and asks what can legitimately be recorded as an AI failure when feeding lessons back into operating rules. It matters because the report's claims and its supporting records do not line up, and the author wants to separate what is confirmed from what is only suspected.\n\nThe report covers December 27, 2026. Read to the end, it has a heading \"元の記録\" (original records), under which sit dated headings for Japanese live cameras, world live cameras, and Japanese streamers. Back at the top, however, the report says Tokyo Skytree kept first place, and the streamer section states that viewer counts rose 10 percent from the previous day.\n\n## 作成欄 が示すもの\n\nAccording to the author, the creation field lists local Ollama on a Mac and the model name qwen3:14b. The report was created at 1:10 a.m. on the 28th, and the field also names the database that records the rankings as its source data.\n\nThe trouble, the author notes, is that the database name is known but the origin of the figures in the report cannot be traced. The Japanese cameras section says Skytree access was stable for 12 hours. Confirming first place would require the rank relationship with other cameras in the same tally. Judging stability would require viewing counts over time.\n\n## 日報から言えること\n\nThe author is careful about what not to conclude. The absence of records in the report does not mean the database held none. What content was passed to the model when the report was generated is also unconfirmed.\n\nSo the most that can be kept for the review is narrow: the ranks and viewing counts written in the report cannot be checked against the \"元の記録\" in that same report.\n\n## 「維持」という言葉\n\nThe December 26 report shows a similar pattern. Its closing headings of the same type have no ranking details beneath them. In the Japanese cameras section, the camera said to have held first place that day is the Tokyo Bay night view, with a statement that views exceeded 1.5 million over 12 hours.\n\nPlacing the two days side by side, the author points to the short word \"維持\" (maintained) as the part worth attention in both reports. The article frames this as a way for operators to decide what can truly be called an AI failure, without over-reading missing records.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIに日報を書かせている人は、これで普段の何が変わるの？",
+          "en": "If someone has AI write their daily reports, what changes in their routine?"
+        },
+        {
+          "s": "b",
+          "ja": "冒頭の順位や視聴数の記述を、末尾の「元の記録」と突き合わせて読む、という見方が示されているよ。",
+          "en": "The article suggests reading the opening ranking and viewer claims against the \"original records\" at the end of the report."
+        },
+        {
+          "s": "a",
+          "ja": "前は、日報の数字がどこから来たのか追えなかったの？",
+          "en": "Before this, couldn't you trace where the report's numbers came from?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との違いは、この記事からは分からないんだ。今回の日報では、元データのDB名は分かっても、数字の出どころやモデルに渡った入力までは追えないとあるよ。",
+          "en": "The article doesn't say how it differed before. In this report, the source database is named, but each figure's origin and what the model received can't be traced."
+        },
+        {
+          "s": "a",
+          "ja": "記録が載っていないだけでは、AIの失敗とは言い切れないんだね。",
+          "en": "So a missing record alone doesn't let us call it an AI failure, right?"
+        },
+        {
+          "s": "b",
+          "ja": "うん、記事でもそこは慎重だよ。26日と27日の日報に出てくる「維持」という言葉が、気になる点として挙げられているね。",
+          "en": "Right, the article stays careful there. It flags the word \"maintained,\" which shows up in both the 26th and 27th reports, as something worth a closer look."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T18:31:30.627Z"
     }
   }
 }

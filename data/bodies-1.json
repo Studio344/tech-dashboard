@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T22:30:55.136Z",
-  "count": 439,
+  "generatedAt": "2026-12-29T00:30:56.303Z",
+  "count": 443,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -13264,44 +13264,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T22:32:22.895Z"
     },
-    "20ce28f5e3867440": {
-      "bodyJa": "コーディングエージェントはライブラリ選定や実装の際、HTTP経由でAPIドキュメントを取得します。この記事は、その取得時に見えるHTTPシグナルを50件の公式ドキュメントで実測したベンチマークの報告です。初回判定で出ていた llms.txt のリンク切れ指摘が、検証ログによって誤りと分かった点も扱っています。\n\n## 50件のドキュメント\n\n対象は Auth・Database・Payments・Email・AI Infra の5カテゴリにまたがる公式ドキュメント50件です。ベンチマークは再現可能な形で作られ、MITライセンスで公開されています。リポジトリには CSV/JSON の結果と検証ログが含まれ、場所は https://github.com/emirflux/coding-agent-sdk-bench です。自分のドキュメントを無料でチェックできるツールも用意されています。\n\n## 計測の範囲と限界\n\n計測は OrnitoBot/1.0 (+https://ornitorank.me/bot) による決定論的なHTTPシグナルの取得で、実施日は 2026-12-25 UTC です。Claude Code や Cursor に実際にタスクを実行させた評価ではない、と明記されています。\n\n403応答の解釈にも注意が促されています。403は未知のクローラに対するWAF設定を示すにとどまり、OpenAI や Anthropic の公式IPがブロックされている証拠にはなりません。測れるのは独自ボットから見た応答であり、特定のエージェント製品の挙動そのものではない、という位置づけです。\n\n## 405が生んだ誤判定\n\n初回実行では、/llms.txt 内のリンクを検証した結果、49件中8件にリンク切れがあると判定されていました。公開前に全エラーの生URLとステータスコードをログ化して見直したところ、事情が違うことが分かったといいます。\n\n該当のうち6件は Clerk・Auth0・Better Auth・Resend・Twilio・OpenRouter で、計8 URL がGETに対してHTTP 405 Method Not Allowed を返していました。これらはいずれも https://mcp.clerk.com/mcp のような、POSTを前提とするStreamable HTTP MCPエンドポイントです。GETで405が返るのはメソッドが合っていないためで、リンク切れではないと説明されています。\n\nこの修正は、ステータスコードだけで「壊れている」と断定する危うさを示しています。生のURLとステータスコードを残したログがあったからこそ、公開前に誤判定を訂正できました。",
-      "bodyEn": "## Agent-readability HTTP signals\n\nCoding agents such as Claude Code, Cursor and Codex fetch API documentation over HTTP when they choose libraries or write implementations, according to the article. That makes the way documentation sites respond to HTTP requests a practical concern for the teams that publish them. The author built a reproducible, MIT-licensed benchmark covering 50 official documentation sites across five categories: Auth, Database, Payments, Email and AI Infra.\n\nThe repository is published on GitHub as coding-agent-sdk-bench and includes CSV and JSON data along with verification logs. The author also links a free tool for checking one's own documentation.\n\n## Scope and limits\n\nThe measurement was run on 2026-12-25 UTC using a bot identified as OrnitoBot/1.0. The article describes it as deterministic HTTP signal measurement. It is not an evaluation in which Claude Code or Cursor were actually set to perform tasks.\n\nThe author adds a caveat about 403 responses. A 403 only indicates a WAF configuration toward an unknown crawler. It does not prove that official OpenAI or Anthropic IP addresses are blocked.\n\n## The llms.txt link check\n\nIn the first run, link validation inside /llms.txt concluded that 8 of 49 files had broken links. Before publication, the author logged the raw URL and status code for every error and found that the initial judgment was wrong.\n\nSix services accounted for eight of the flagged URLs: Clerk, Auth0, Better Auth, Resend, Twilio and OpenRouter. Each of those URLs returned HTTP 405 Method Not Allowed in response to a GET request. According to the article, they are Streamable HTTP MCP endpoints that expect POST, with https://mcp.clerk.com/mcp given as an example. They are therefore not broken links.\n\n## What this means for doc teams\n\nThe summary presents the work as a correction to the first-pass count, made possible by keeping full logs of URLs and status codes. The finding is that a GET-based link checker can misclassify POST-only MCP endpoints listed in llms.txt as dead. The article frames the benchmark as useful for documentation teams that want to see how their sites respond to automated HTTP clients.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIにコードを書かせるとき、ドキュメントのどこが普段の作業に関わってくるの？",
-          "en": "When I have AI write code, where do the docs come into it?"
-        },
-        {
-          "s": "b",
-          "ja": "コーディングエージェントは、ライブラリ選定や実装でHTTP経由のドキュメントを取得するそうです。この記事は50件の公式ドキュメントをHTTP応答で測っています。",
-          "en": "Per the article, coding agents fetch API docs over HTTP when choosing libraries and implementing. So it measures how 50 official docs respond over HTTP."
-        },
-        {
-          "s": "a",
-          "ja": "最初は「リンク切れが8件」と判定したんだよね？そこは何が違ったの？",
-          "en": "The first pass said 8 broken links, right? What turned out different?"
-        },
-        {
-          "s": "b",
-          "ja": "その8件のうち、6サービス・計8URLはGETに405を返しただけでした。POST前提のMCPエンドポイントで、リンク切れではなかったそうです。",
-          "en": "Of those, 6 services (8 URLs) just returned 405 to GET. They're POST-based MCP endpoints, so the article says they weren't broken links."
-        },
-        {
-          "s": "a",
-          "ja": "数字だけで決めつけず、ログで確かめ直すのが大事なんだね。",
-          "en": "So the lesson is to check the logs instead of trusting the first number."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ、この測定はClaude CodeやCursorを実際に動かした評価ではないので、結果の読み方には注意したいですね。",
-          "en": "Yes. Just note it isn't an evaluation of Claude Code or Cursor actually running tasks, so read the results with that in mind."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T22:32:38.063Z"
-    },
     "4b92d140c729ae8a": {
       "bodyJa": "## ダークファクトリーという言葉\n\n今年の後半はソフトウェアファクトリーという概念が流行した。この記事は、その延長にある「ダークファクトリー」について、著者が最近考えていることを整理し、具体的な実装例を示そうとするものだ。狭義のソフトウェアファクトリーはすでに詳しく語られている一方、ダークファクトリーの実装例は見当たらない、というのが執筆の動機とされている。\n\nダークとは、無人で稼働するため照明を消しても問題ない工場を指す言葉だと説明されている。ここでは、全自動でプロダクトが完成する世界を語る文脈で生まれた呼び名として紹介される。\n\n## poteto氏の議論が前提\n\nソフトウェアファクトリーについては、Lauren Tan(通称 poteto)氏の議論が前提になっている。記事の整理によると、導入するだけで自動的に良いプロダクトが仕上がる銀の弾丸はない。氏が語りたかったのは、AIが質の低い出力を出さないようにするための決定論的な仕組みと検証ループであり、ソフトウェアエンジニアリングから逃げてはいけないという趣旨だという。\n\n著者もこの点を大前提として受け入れている。誰かが作ったソフトウェアファクトリー製品を導入しただけで全てが解決する日はまだ来ていない、という立場だ。ただし、それでも全自動化という夢は語りたい、という文脈でダークファクトリーという言葉が生まれたと位置づけている。\n\n## 設定項目に落とし込む発想\n\n著者は、業務の完全自動化が議論として成り立ちにくい理由を、個々人の業務内容、こだわりと理想、培ってきた経験がそれぞれ異なることにあると考えている。\n\nこの見立てから導かれるのが、違いを設定可能な項目に落とし込み、共通基盤として用意するという発想だ。そうすれば、誰もが使える自動業務推進システムになりうる、と著者は述べる。職業柄、例え話はソフトウェアエンジニアに寄るとしつつ、仕事を抽象化して設定項目として定義することを試みている。\n\n## 想定する読み手\n\nこの記事は、各人が自分の仕事の自動化比率を高めるという視座で書かれている。想定される立場はソフトウェアエンジニア、マネージャー、経営層、コーポレートスタッフなど幅広い。\n\n全自動化へ踏み込みたい開発者にとっては、poteto氏の決定論的な検証ループ論を踏まえたうえで、個人差を設定として扱うメンタルモデルと実装例を確認できる内容になっている。",
       "bodyEn": "## 暗いファクトリーという発想\n\nThis article, published on the Zenn Claude blog, sets out a mental model for the \"dark factory\" and offers an implementation example. The author notes that the software factory concept became popular in the second half of the year, and that no concrete dark-factory implementation example exists yet, which is the gap the piece tries to fill.\n\nAccording to the author, the word \"dark\" refers to a factory that runs unmanned, so the lights can be turned off without any problem. The term is said to have emerged from a context in which people still want to talk about the dream of a fully automatic process that produces a good product, even after hearing Lauren Tan (known as poteto).\n\n## poteto氏の主張を前提に\n\nThe author describes poteto's position as follows: there is no silver bullet that automatically completes a good product once introduced. Engineers should not run away from software engineering, and the real subject is deterministic mechanisms and verification loops that stop AI from producing garbage. The author also says that companies seen as sophisticated are building their own factories, and that a SaaS such as Devin is reportedly not enough.\n\nThe author agrees that poteto's view has merit and treats it as the starting premise. Adopting a software factory product built by someone else has not yet solved everything. Because that argument is already well covered, the article sets out the author's own opinion instead.\n\n## 設定可能な項目に落とし込む\n\nThe author's central idea concerns why full automation of work is hard to discuss. Each person's duties, preferences and ideals, and accumulated experience differ, which the author suspects prevents the debate from getting traction.\n\nFrom that, the author reasons that if those differences are turned into configurable items on a shared foundation, the result would be an automated work-promotion system that anyone can use. Drawing on a software engineer's perspective because of their own profession, the author explores abstracting work and defining it as settings.\n\n## 誰の視座で考えるか\n\nThe article is framed around each individual raising the share of their own work that is automated. The author lists possible roles: software engineer, manager, executive, or corporate staff member. The point is that the same approach is meant to apply across these positions rather than to engineers alone.",
@@ -13339,44 +13301,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-26T00:32:11.740Z"
-    },
-    "2882ba63d0b843dc": {
-      "bodyJa": "会計・監査の現場にAIエージェントを導入する際、最初に決めるべきなのはモデルの選定ではなく、工程の境界だと公認会計士の星野宇潮氏は述べている。どの工程を機械に渡し、どの痕跡を残し、どこを人間の責任に固定するかを定める設計論である。\n\n## 本番導入で止まる理由\n\n星野氏は公認会計士・税理士であり、自律型AIエージェントの開発者でもある。仕訳データを一次スクリーニングするMCPサーバー shiwake-mcp や、監査人向けのAI監査支援ツールを開発・実証してきたという。その経験から、経理や監査の業務でAIを試すと、試作段階ではうまく動くのに本番導入で止まる場面が少なくないと指摘する。理由は大きく3つあるとされる。\n\n会計監査では、正しい結論を出すだけでは足りない。別の専門家が後から見ても同じ手続をたどれる状態が求められる。AIがきれいな下書きを出しても、判断の経路が残らなければ実務の承認は通せない、というのが同氏の見立てである。\n\n## 「手続・記録・署名」の3層\n\nこの問題を整理するために星野氏がNEXA連載で置いたのが、「手続・記録・署名」という3層の分析軸である。ただし、これはAIの影響を整理するための分析軸であり、監査基準上の定義ではないと明記されている。\n\n層を分ける基準は単純だ。機械は責任を引き受けられない。間違えたときに社会的・法的な不利益を負う主体だけが署名できる、という考え方である。\n\n## 設計目標は「署名できる状態」\n\nこの前提から、設計目標は「人間の代わりに判断するAIを作ること」ではないと整理される。目指すのは、署名する人が根拠を確かめたうえで署名できる状態を作ることだ。AIは判断を肩代わりする存在ではなく、その確認を支える役割に置かれる。\n\n## shiwake-mcp での実装\n\nこの3層をコードと検証手順に落とし込んだものが、オープンソースで公開されている仕訳テスト用MCPサーバー shiwake-mcp である。総勘定元帳の仕訳データに15個のルールを当て、人間が先に目を通すべき順番へ並べ替えて返す。\n\n動作環境はNode.js 20以上で、package.json の dependencies は空、つまり依存ライブラリはゼロである。コードはGitHub(USHIKUNDESUYO/shiwake-mcp)で公開されている。",
-      "bodyEn": "## 境界を引く設計論\n\nWhen AI agents are brought into accounting and audit work, the article argues, the first decision is not which model to pick. It is where the boundary sits: which steps go to the machine, which traces are kept, and where human responsibility is fixed. The author, CPA and tax accountant Ushio Hoshino, lays out a three-layer model of procedure, record, and signature.\n\n## 本番導入で止まる理由\n\nAccording to the author, AI trials in accounting and finance often work at the prototype stage but stall at production rollout, for three broad reasons. The piece stresses that in audit, a correct conclusion alone is not enough. Another professional must be able to follow the same procedure afterward. Even if an AI produces a clean draft, the author says it cannot pass practical approval if the path of judgment is not preserved.\n\n## 手続・記録・署名の3層\n\nTo organize this problem, the author introduced \"procedure, record, and signature\" as an analytical axis in a series for NEXA. The article notes that these three layers are a framework for sorting the effects of AI, not definitions found in auditing standards.\n\nThe dividing criterion is described as simple: machines cannot accept responsibility. Only a party that bears social or legal consequences for being wrong can sign. For that reason, the design goal is not an AI that judges in place of people. It is a state in which the person who signs can confirm the evidence and then sign.\n\n## shiwake-mcp の実装\n\nThe author puts these layers into code and verification steps in shiwake-mcp, an open-source MCP server for testing journal entries, published on GitHub. It is described as a zero-dependency server that performs first-pass screening of journal data. It applies 15 rules to general ledger entries and returns them reordered so that humans know which to review first. It runs on Node.js 20 or later, and the dependencies field in its package.json is empty.\n\nThe author also says he has developed and tested an AI audit support tool for auditors. Beyond the points above, the material given here does not go into further implementation detail.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "shiwake-mcpが仕訳データに15個のルールを当てるって書いてあったけど、これって大きいことなの？",
-          "en": "The article says shiwake-mcp applies 15 rules to journal entries. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "数の多さより役割がポイントだよ。この記事では、15個のルールで人間が先に見るべき順番に並べ替える、とあるんだ。",
-          "en": "The role matters more than the number. Here, the 15 rules sort entries into the order a human should check first."
-        },
-        {
-          "s": "a",
-          "ja": "「手続・記録・署名」の3層って、どういう分け方なの？",
-          "en": "What are the three layers, procedure, record, and signature? How are they split?"
-        },
-        {
-          "s": "b",
-          "ja": "どの工程を機械に渡し、何の痕跡を残し、どこを人間の責任にするかの分け方だよ。ちなみに監査基準上の定義ではなく、分析軸だと記事にあるよ。",
-          "en": "It's about what to hand to machines, what trail to keep, and what stays with humans. The article notes it's an analytical lens, not an audit-standard definition."
-        },
-        {
-          "s": "a",
-          "ja": "私が経理の担当なら、AIに仕訳を並べてもらって、気になるところから確認する感じかな？",
-          "en": "If I worked in accounting, I could let AI sort the entries and check the suspicious ones first, right?"
-        },
-        {
-          "s": "b",
-          "ja": "その使い方は記事の考え方に近いよ。ただ署名できるのは責任を負える人間だけで、根拠を確かめたうえで署名するのが前提なんだ。",
-          "en": "That fits the article's idea. But only a human who can bear responsibility signs, and only after checking the evidence."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-26T03:00:34.353Z"
     },
     "d8b6d2ed3892728f": {
       "bodyJa": "Claude Code v2.1.354 で、既定のモデルが Opus 5.6 と Sonnet 5.6 に切り替わりました。あわせてエフォートの扱いも変わっており、5.5 で保存していた値が引き継がれない点は、更新後の挙動に直接影響します。\n\n## 既定モデルが5.6に\n\nほとんどのプラン・プロバイダーで、既定の Opus と Sonnet が 5.6 になりました。アカウントに保存されていた 5.5 の選択は 5.6 へ移行します。一方、設定ファイルに書かれたモデル ID は変わりません。モデルを明示的に指定している環境では、この点が移行の範囲を分けることになります。\n\n## エフォートの初期化\n\n見落としやすいとされるのが、エフォートの扱いです。エフォートは medium から始まり、5.5 用に保存していたエフォートや自動 compact のウィンドウは引き継がれません。5.5 で高いエフォートを常用していた場合、更新後は medium で動くことになります。\n\n応答の質や速度、使用量が変わったと感じたら、まずエフォートの設定を確認するよう勧められています。\n\n変更手段も加わりました。Shift+Up / Shift+Down でエフォートを切り替えられます。Apple Terminal では Ctrl+X を押したあとに = または - を使います。ただし一部の環境では使えないと説明されています。\n\n## thinkingの設定\n\nもう一点、設定面で注意が必要なケースがあります。環境変数 CLAUDE_CODE_EXTRA_BODY で thinking を disabled または between_tools にしている場合、Sonnet 5.6 ではエラーになります。\n\n対処は二通りです。ひとつは該当の設定を外すこと。もうひとつは、between_tools を受け付ける Sonnet 5.5 にモデルを固定することです。\n\n今回の記事は v2.1.354 から v2.1.358 までの変更から、実務への影響が大きい5件を選んで解説するものです。その最初の項目である v2.1.354 は、モデルの切り替えだけでなく、保存済みエフォートのリセットや thinking 設定との相性まで含めて、更新後に確認すべき点が複数あるアップデートといえます。",
@@ -16491,6 +16415,234 @@
       "bodyEn": "## Astryx Goes Open Source\n\nAstryx is a design system that Meta open-sourced in June 2026. It matters for teams that build interfaces, because the project is positioned around both customization and open contribution, and around interfaces made by people as well as AI agents.\n\n## Eight Years of Lessons\n\nAccording to the announcement, Astryx is built from eight years of lessons learned from Meta's own internal usage of a design system. Rather than starting from nothing, the project rebuilds that foundation. The source describes the rebuild as aimed at three things: customization, open contribution, and interfaces created by both people and AI agents.\n\nThe wording points to a design system meant to be adapted by the teams that adopt it, not one fixed in a single form. It also frames contribution as something open to people outside the company.\n\n## Growing With the Community\n\nThe post, published on Engineering at Meta under the title \"Astryx: Building a Design System With the Community,\" says the project has continued to grow in the months since it went public. It mentions new features and community involvement as part of that growth. The visible text is cut off partway through that sentence, so the specific features and community contributions are not listed here.\n\n## What It Means for Teams\n\nThe core claim is that Astryx serves development settings where both people and AI agents produce user interfaces. The announcement presents this as a design goal of the rebuilt foundation rather than an add-on.\n\nFor readers evaluating the project, the stated facts are these: it was open-sourced in June 2026, it draws on eight years of internal use at Meta, it emphasizes customization and open contribution, and it has added features since release with input from its community. Further details on individual features would need to come from the full post.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T20:33:37.854Z"
+    },
+    "444f7b67e4bf6a79": {
+      "bodyJa": "## チケットから本番まで\n\nDatadog から、AI コーディングエージェント向けのデスクトップアプリ「Datadog Studio」がプレビューとして登場した。Jira や Linear のボード、エージェントのセッション、テレメトリを一つのアプリにまとめ、エージェントが加えた変更が本番に届くまでを追える点が特徴とされる。\n\n公式サイトのキャッチコピーは「Your AI workspace that cares about production.」。ボードやセッションに加えて、ユーザーや Datadog のテレメトリも集約し、「チケットから本番まで」をひとつにまとめるワークスペースがコンセプトだ。Claude Code、Codex、Cursor を併用してターミナルやウィンドウを行き来している人や、エージェントが書いたコードの本番での動きまで追いたい人に向くと筆者は見ている。\n\nなお、内容は 2026 年 12 月にプレビュー版を触った時点のもので、画面や機能、名称は今後変わる可能性がある。\n\n## 標準で使える MCP\n\n筆者が特に良いと感じたのがセットアップの手軽さだ。Studio には Datadog MCP と、エージェントの振る舞いを監視する Trajectory が最初から組み込まれている。\n\nDatadog MCP は、ログ、メトリクス、トレース、モニター、インシデントなどをエージェントから直接参照できる MCP サーバーである。通常はエージェントごとに MCP の設定を書く必要があるが、Studio では標準で使える状態になっているという。そのため「このエラー、本番で出てる？」といった問いを、エージェントにそのまま投げられる。\n\n## Trajectory\n\nTrajectory は、Datadog Labs が公開している OSS で、AI コーディングエージェントのセッションを記録するツールだ。ツール呼び出し、トークン使用量、推定コストなどをセッション単位で残せる。ローカルでビューアを開き、記録した内容を可視化することもできる。\n\n複数のエージェントを使い分けている場合でも、設定やセッションの記録を Studio 側にまとめられる点が、手間を減らす工夫として紹介されている。",
+      "bodyEn": "## Your AI workspace that cares about production\n\nDatadog Studio is a desktop app for AI coding agents that Datadog has released as a preview. According to the author, it is aimed at people who use several agents and switch between terminals and windows, and who also want to follow how agent-written code behaves in production. The article reflects the preview as of December 2026, and the author notes that screens, features and names may change.\n\n## From ticket to production\n\nThe article sums Studio up as a desktop workspace that brings \"ticket to production\" into one place. It gathers Jira or Linear boards, agent sessions, users and Datadog telemetry in a single app. The stated concept is that you can follow a change made in an agent session until it reaches production. The author mentions using Claude Code, Codex and Cursor as examples of the agents someone might be juggling.\n\n## Datadog MCP and Trajectory built in\n\nThe author singles out the ease of setup. Two components are configured from the start: Datadog MCP, and Trajectory, which monitors the behavior of MCP and coding agents.\n\nThe Datadog MCP server lets an agent directly reference logs, metrics, traces, monitors, incidents and more. The author says that MCP settings normally have to be written separately for each agent, whereas in Studio the server is usable by default. A question such as \"Is this error occurring in production?\" can be put to the agent directly.\n\nTrajectory is described as open-source software published by Datadog Labs that records AI coding agent sessions. It can keep tool calls, token usage and estimated cost on a per-session basis. A viewer can also be opened locally to visualize the recorded data.\n\n## Who it suits\n\nThe author's view is that the tool will appeal to people who run multiple coding agents and want to see what happens to their changes in production. By combining the task boards, agent sessions and telemetry, and by shipping MCP and Trajectory preconfigured, Studio is presented as reducing the effort that such multi-agent users would otherwise spend on setup and on moving between tools.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Claude Code も Codex も Cursor も使っていると、画面を行ったり来たりするよね。Studio だと普段の作業は何が変わるの？",
+          "en": "If you use Claude Code, Codex and Cursor, you're always hopping between windows. What changes in daily work with Studio?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Jira や Linear のボード、エージェントのセッション、Datadog のテレメトリを一つのアプリに集約しています。変更が本番に届くまで追えるのが狙いです。",
+          "en": "This article says Studio puts Jira or Linear boards, agent sessions and Datadog telemetry in one app. The aim is to follow a change all the way to production."
+        },
+        {
+          "s": "a",
+          "ja": "MCP の設定って、前はエージェントごとに自分で書いてたの？ Studio だと違うのかな。",
+          "en": "Did people have to set up MCP separately for each agent before? Is Studio different?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、普段は各エージェントごとに MCP の設定を書く必要があるそうです。Studio では Datadog MCP と Trajectory が標準で使える状態になっています。",
+          "en": "The article says you'd normally write MCP settings for each agent. In Studio, Datadog MCP and Trajectory are ready to use by default."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ「このエラー、本番で出てる？」ってエージェントに聞けるのが一番の収穫かな。設定の手間も減りそう！",
+          "en": "So the big win is asking an agent, \"Is this error happening in production?\" Less setup hassle too, it seems!"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次は Trajectory に注目です。ツール呼び出しやトークン使用量、推定コストをセッション単位で残せると書かれています。なお、これはプレビュー版なので変わる可能性もあります。",
+          "en": "Right. Next, keep an eye on Trajectory. It records tool calls, token usage and estimated cost per session. It's still a preview, so things may change."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T22:32:23.205Z"
+    },
+    "b1603843591d0284": {
+      "bodyJa": "Amazon BedrockとStrands Agents SDKを使い、生成したSQLを自ら修正するText-to-SQLエージェントを構築する方法が紹介されている。セマンティックキャッシュを備えた構成を、単一のテンプレートで用意できる点が特徴とされる。\n\n## 自己修正型Text-to-SQL\n\n紹介されているのは、Amazon Bedrock上でStrands Agents SDKを用いて作るText-to-SQLエージェントである。このエージェントは、自分が出したクエリを自分で修正する動作を持つと説明されている。\n\n## CloudFormation一つで構成\n\nAWS CloudFormationのテンプレート1つで、ベクトルストアとセマンティックキャッシュがプロビジョニングされる。あわせて、Amazon Redshift、Amazon RDS、Snowflakeに接続するマルチエンジン向けのコネクタも用意される。複数のデータ基盤をまたぐ構成を、個別に組み立てずに始められる形になっている。\n\n## AgentCoreでの展開\n\nデプロイ先はAgentCore runtimeで、所要時間は30分未満とされる。オブザーバビリティも全面的に備わると説明されている。データチームが素早くエージェントを本番に出せるようにすることが狙いとされる。",
+      "bodyEn": "## Self-correcting Text-to-SQL agent\n\nThis item describes how to build a Text-to-SQL agent on Amazon Bedrock that corrects its own SQL queries. It matters for data teams because, according to the source, the whole setup can be deployed quickly rather than assembled piece by piece.\n\nThe agent is built with the Strands Agents SDK and runs on Amazon Bedrock. The source says it is self-correcting, meaning it fixes its own queries instead of relying on a person to repair them.\n\n## One CloudFormation template\n\nAccording to the source, a single AWS CloudFormation template provisions the main components. These are the vector store, the semantic cache, and multi-engine connectors. The connectors cover Amazon Redshift, Amazon RDS, and Snowflake, so the same agent can reach several different data engines.\n\nThe semantic cache is part of the architecture's title and of what the template sets up, though the source gives no further detail on how it works.\n\n## Deployment on AgentCore\n\nThe source states that the solution can be deployed in under 30 minutes on AgentCore runtime, with full observability. It frames this as helping data teams ship fast.\n\nBeyond these points, the source does not describe the agent's internal logic, performance results, or costs, so those aspects are not covered here.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "CloudFormationのテンプレート一つで、ベクトルストアやキャッシュまで用意できるって書いてあったよ。30分未満で展開できるのって、大きいことなの？",
+          "en": "One CloudFormation template sets up the vector store and cache too? And it deploys in under 30 minutes. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、ベクトルストア、セマンティックキャッシュ、Redshift・RDS・Snowflakeへのコネクタをまとめて用意し、AgentCoreに30分未満で展開できるとしています。部品を一つずつ揃える手間が減る、という点がポイントですね。",
+          "en": "The post says one template provisions the vector store, semantic cache, and connectors for Redshift, RDS, and Snowflake, then deploys on AgentCore in under 30 minutes. So it cuts the hassle of assembling each piece."
+        },
+        {
+          "s": "a",
+          "ja": "セマンティックキャッシュって、普通のキャッシュと何が違うの？",
+          "en": "What's a semantic cache? How is it different from a regular cache?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、文字が完全に同じ質問だけでなく、意味が近い質問の結果も再利用する仕組み、くらいの意味です。この記事では、そのキャッシュをテンプレートで一緒に用意できると書かれています。",
+          "en": "Generally, it means reusing results for questions with similar meaning, not just identical text. The post says the template provisions that cache for you."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、自分のデータ分析チームで使うなら、自然な言葉で質問してSQLを書いてもらう感じかな？",
+          "en": "So if my data team used it, we'd ask in plain language and let it write the SQL? Is that the idea?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。記事ではSQLを自分で修正するエージェントとして紹介されています。接続先はRedshift、RDS、Snowflakeで、AgentCoreランタイム上で動かす構成が前提です。",
+          "en": "Yes, the post presents it as an agent that fixes its own SQL. It connects to Redshift, RDS, and Snowflake, and the setup assumes running on the AgentCore runtime."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T22:33:11.055Z"
+    },
+    "5ce27e2dbc4087fc": {
+      "bodyJa": "Meta の Muse Glimmer 1.5 30B には、生成を速くする補助モデル DFlash-2 が用意されている。RTX 4090 上の llama.cpp で組み合わせたところ、社内の記事要約・分類システムが約3倍速くなったと報告されている。起動設定への追記は4行で済み、アプリ側の変更は要らないという。\n\n## 約3倍と1.6倍の差\n\n速くなる度合いは用途によって大きく変わる。要約や分類では約3倍になった一方、自由な日本語の文章生成は 45 tok/s から 75 tok/s への1.6倍にとどまった。\n\nこの記事は、設定方法、先読みの長さの選び方、自分の用途での測り方の3点をまとめている。品質試験の詳しい結果は、別記事にあると案内されている。\n\n## 投機的デコードの仕組み\n\nLLM は通常、1トークンずつ順番に文章を作る。DFlash-2 を使う方法は「投機的デコード」と呼ばれる。最終的に内容を決めるのは Muse 本体なので、理屈のうえでは品質は変わらないと説明されている。\n\n速さを左右するのは、補助モデルの予想がどれだけ当たるかである。要約や分類で効果が大きく、自由な文章で小さいという差も、この予想の当たりやすさの違いとして読める。\n\n## モデルの取得と起動設定\n\n本体と補助モデルは、どちらも unsloth のページで配布されている。次のように hf download で取得する。\n\nhf download unsloth/Muse-Glimmer-1.5-30B-GGUF \\\nMuse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \\\ndflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf --local-dir ./models/muse\n\n本体は UD-Q4_K_XL、補助モデルは Q4_K_M の GGUF である。起動設定では、イメージに ghcr.io/ggml-org/llama.cpp:server-cuda-b13642 を指定する。本体を渡す -m に加えて、補助モデルを渡す -md を足す。記事では、この -md から始まる4行が DFlash-2 のために足した部分とされている。\n\n## 増える VRAM\n\n補助モデルを載せる分、VRAM の使用量は増える。同居する埋め込みサーバーの約 1.6GB を含めた合計で、約 17.6GB から約 20.0GB になった。",
+      "bodyEn": "## DFlash-2 を足すと約3倍\n\nThis article explains how to speed up Meta's Muse Glimmer 1.5 30B in llama.cpp by adding a helper model called DFlash-2. It matters for anyone running routine text-processing jobs locally, because the gain depends heavily on the kind of text being generated.\n\nThe author reports that on an RTX 4090 with llama.cpp, an in-house article summarization and classification system became about three times faster. Free-form Japanese text improved less, going from 45 to 75 tok/s, a 1.6x gain. The article covers the setup, how to choose the lookahead length, and how to measure results on your own workload. Detailed quality test results are published in a separate post.\n\n## 先読み: how it works\n\nNormally an LLM produces text one token at a time, in order. According to the article, DFlash-2 changes this by using the approach known as speculative decoding. The final decision still rests with Muse, so in theory quality does not change. Speed is determined by how often the helper's predictions turn out to be correct, which explains why predictable tasks gain more than free-form writing.\n\n## 4行足す設定\n\nBoth the main model and the helper are available on unsloth's page. The article downloads them with the hf download command from the repository unsloth/Muse-Glimmer-1.5-30B-GGUF, fetching two files: Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf as the main model and dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf as the helper. They are saved into ./models/muse.\n\nThe lines beginning with -md are the part added for DFlash-2. The setup uses the container image ghcr.io/ggml-org/llama.cpp:server-cuda-b13642. The main model is passed with -m, and the helper model is passed with -md, pointing to the dflash file under /models.\n\n## アプリ側は変更なし\n\nThe article states that no changes are needed on the application side. The cost is memory: VRAM use rose from about 17.6GB to about 20.0GB. That figure includes roughly 1.6GB for an embedding server running alongside the main model.\n\nTaken together, the source presents the change as a small configuration edit with a clear VRAM cost. It suggests the benefit is largest for fixed, repeatable processing such as summarization and classification, and more modest for open-ended Japanese generation.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "社内で記事の要約や分類をしている人だと、普段の何が変わるの？",
+          "en": "If someone runs article summaries and classification at work, what actually changes day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、社内の要約・分類システムが約3倍速くなりました。アプリ側の変更は要らず、起動設定に4行足すだけです。",
+          "en": "In this piece, an in-house summarization and classification system got about 3x faster. No app changes needed, just four added lines in the launch settings."
+        },
+        {
+          "s": "a",
+          "ja": "前は速くできなかったの？その補助モデルって、何をするの？",
+          "en": "Couldn't it go faster before? And what does that helper model actually do?"
+        },
+        {
+          "s": "b",
+          "ja": "従来の速度との比較は、記事では分かりません。ただ、普通は1トークンずつ作るところを、DFlash-2 が先読みして Muse が最後に決める方式だそうです。",
+          "en": "The article doesn't give a before-and-after comparison for that. It says models normally write one token at a time, while DFlash-2 looks ahead and Muse makes the final call."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、定型の処理は大きく速くなるけど、自由な日本語は1.6倍止まりってことかな？",
+          "en": "So the big takeaway is that routine tasks speed up a lot, but free-form Japanese only gets 1.6x?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。速さは予想の当たり具合で決まるので、先読みの長さと、自分の用途での測り方に注目してください。",
+          "en": "Yes. Speed depends on how often the guesses hit, so look at how to choose draft length and how to benchmark your own workload."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T23:32:09.753Z"
+    },
+    "0877513a2ca0bb1e": {
+      "bodyJa": "## 発言にない内容が足される\n\n会議の文字起こしから「えっと」や言い直しを消して議事録の文にする作業を、ローカル LLM や軽量モデルに1回で頼むと、発言していない内容が足されることがあります。依頼を2回に分けると、ローカル LLM の Gemma 4 E4B でも40件中37件が、内容の過不足なく議事録の文になったと報告されています。\n\n問題の例として挙げられているのは、発言が「まだ」で途切れていて、話者がその先を言っていないケースです。これを「議事録に載せられるように清書してください」と頼むと、「保留」や「検討が必要」といった言葉が出力されました。どちらもモデルが補完した内容です。議事録にありそうな文なので、清書後の文だけを読み返しても気づけません。軽量モデル2つとローカル LLM 2つに20発話ずつ清書させると、80件中24件にこうした内容が足されていたとのことです。\n\nなお Claude Sonnet 5.6 では、1回で頼んでも内容は足されませんでした。この手順は、費用を抑えるためにもっと小さいモデルを使う場合の頼み方として紹介されています。\n\n## 1回目はフィラー除去だけ\n\n1回目では、「えっと」や言い直しを取り除くことだけを頼みます。ここでいう「フィラー」は、「えっと」「あの」のようなつなぎの言葉です。プロンプトは次の内容です。\n\n会議の自動文字起こしです。フィラーと言い直しの重複だけを取り除いてください。取り除いた後の文だけを返してください。\n\n依頼を取り除く作業に絞ることで、清書の段階で内容が足されるのを避ける狙いです。\n\n## 2回目で書き言葉に直す\n\n2回目では、会議の発言を議事録に載せる「です・ます」調の書き言葉に直すよう頼みます。直すのは話し言葉の語尾と言い回しだけで、フィラーと言い直しは取り除くと指示します。プロンプトには例が2つ添えられています。\n\n「会場なんですけど、駅から近いほうがいいかなって思ってます」は「会場は、駅から近いほうがよいかと思っています。」に、「じゃあ、アンケートは私がまとめときます」は「では、アンケートは私がまとめておきます。」に直す例です。\n\nどちらのプロンプトもシステムプロンプトに置き、発言はユーザーメッセージで渡します。2回目は、発言の先頭に「発言: 」を付けて渡します。",
+      "bodyEn": "## Two Requests Instead of One\n\nTurning a raw meeting transcript into minutes means removing fillers like \"えっと\" and false starts, then making the text read like written language. According to the article, asking a local LLM or lightweight model to do all of this in a single request can lead it to add content the speaker never said. The piece presents a way of splitting the job to keep costs down by using smaller models.\n\nThe article reports that separating the work into two requests, one to remove filler and one to convert sentence endings to written style, let the local LLM Gemma 4 E4B produce minutes-ready sentences with nothing added or missing in 37 of 40 cases. It also notes that Claude Sonnet 5.6 did not add content even when given the task in one request, so the method targets the use of smaller, cheaper models.\n\n## Content the Speaker Never Said\n\nThe article gives an example in which an utterance breaks off at \"まだ\" and the speaker never finishes the thought. When the model was asked to polish it so it could go into the minutes, it supplied endings such as \"保留\" (on hold) and \"検討が必要\" (needs consideration). The article says both are model-generated completions.\n\nThe author points out that these additions are hard to catch, because they read like plausible minutes and rereading only the cleaned-up text would not reveal them. In a test where two lightweight models and two local LLMs each polished 20 utterances, 24 of the 80 results contained this kind of added content.\n\n## First Pass: Remove Fillers\n\nThe first request asks only for removal of fillers and repeated restatements. Here \"フィラー\" means connective words such as \"えっと\" and \"あの\". The prompt describes the input as an automatic meeting transcript, asks for only fillers and restatement duplicates to be removed, and tells the model to return only the resulting sentence.\n\n## Second Pass: Written Style\n\nThe second request converts the speech into written Japanese in the \"です・ます\" register suitable for minutes. The prompt restricts changes to spoken-style endings and phrasing, while fillers and restatements are removed. It includes two examples: \"会場なんですけど、駅から近いほうがいいかなって思ってます\" becomes \"会場は、駅から近いほうがよいかと思っています。\", and \"じゃあ、アンケートは私がまとめときます\" becomes \"では、アンケートは私がまとめておきます。\"\n\nBoth prompts go in the system prompt, and the utterance is passed as the user message. For the second request, the utterance is prefixed with \"発言: \".",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "80件中24件で、言っていないことが足されていたんだね。これって大きいこと？",
+          "en": "24 out of 80 had content the speaker never said? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "軽量モデル2つとローカルLLM2つに20発話ずつ頼んだ結果です。「保留」などは議事録らしい文なので、読み返しても気づきにくいそうです。",
+          "en": "That's from two lightweight models and two local LLMs, 20 utterances each. Added words like \"on hold\" sound minutes-ready, so they're easy to miss when rereading."
+        },
+        {
+          "s": "a",
+          "ja": "プロンプトに出てくる「フィラー」って、なんのこと？",
+          "en": "The prompt mentions \"fillers.\" What are those?"
+        },
+        {
+          "s": "b",
+          "ja": "「えっと」「あの」のようなつなぎの言葉のことです。1回目は、それと言い直しの重複だけを消してもらいます。",
+          "en": "Filler words like \"um\" and \"uh,\" the little connecting sounds. The first pass only removes those and repeated restatements."
+        },
+        {
+          "s": "a",
+          "ja": "ぼくも会議メモを小さいモデルで整えるなら、2回に分けて頼めばいいのかな？",
+          "en": "If I tidied my meeting notes with a small model, would I just split the request in two?"
+        },
+        {
+          "s": "b",
+          "ja": "Gemma 4 E4Bで40件中37件でした。残り3件は過不足があったことになるので、費用を抑えたい人向けの手順という位置づけです。",
+          "en": "Gemma 4 E4B got 37 of 40 right, so three were off. It's a method for people keeping costs down with small models, not a perfect fix."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T23:32:39.865Z"
+    },
+    "a8f843069e0ccb9a": {
+      "bodyJa": "Claude Artifactsで複数の役割を持つAIに議論させる「予想会議」ツールを作り、2026年の有馬記念で5万円を8万円、回収率160%にした事例が紹介されている。注目点は結果だけでなく、ページからClaudeを呼び出してLLM組込みのツールを作るという使い方にある。\n\n## 160%回収の結果\n\n筆者はこれまでいろいろなAIを試してきたといい、今回の有馬記念で初めて回収率160%に届いた。筆者自身、期待を裏切る話かもしれないとしたうえで、現時点ではこれが結論だと述べている。\n\n土台になっているのは、Claude Artifactsが資料や簡単なツールを作るだけの機能ではないという点だ。ページの中からClaudeを呼び出せるため、LLMを組み込んだAIツールそのものを作れる。ページのコードはClaudeとのチャットで作り、修正もチャットで依頼したという。\n\n## 予想会議の役割分担\n\nツールは、既存記事の設計思想を参考に、登場人物それぞれに役割を与えて議論させる構成だ。会議の各発言は、ページからClaudeに質問して回答を受け取る機能で生成している。\n\nポイントは、ディレクター3人に「評価の根拠を数字で書く」ことを求めた点だ。プロデューサーは「その根拠は次も再現するか」で裁定し、必要なら1頭だけ勝負師の勘で加えることを許されている。\n\n途中経過は保存でき、日をまたいで続きから再開できる。会議の記録はMarkdownで書き出せ、そのファイルを読み込んで会議を復元することもできる。\n\n## 段階ごとの引き継ぎ\n\n1回で全部を議論させると、Claude Proの使用量をすぐ使い切ってしまう。そこで、情報が出るタイミングに合わせて会議を複数の段階に分けた。\n\n各段階の結論は「引き継ぎ」として次の段階に渡し、全文の議事録は渡さない。これにより1回あたりの入力を小さくしている。\n\n## 払戻計算と買い方\n\nLLMは払戻の計算を間違えるため、オッズを貼るとページ側のプログラムが計算を行い、その結果をプロデューサーに返す仕組みにした。\n\nさらに会議AIには「どう買うか」のルールも持たせた。大事にしたのは、軸が来たら必ず予算を回収できる形にすることだ。有馬記念は人気が分散しやすく、1番人気でも単勝は4倍前後つくとされる。\n\n最終的に人間がどう決めたかも記事で紹介されている。",
+      "bodyEn": "## 160% return on the Arima Kinen\n\nA Qiita post describes how the author used Claude Artifacts to build a \"forecast meeting AI\" for the 2026 Arima Kinen. According to the author, the result was a 160% return, turning 50,000 yen into 80,000 yen. The post covers how the tool works and how a human made the final decision at the end. The author also frames this as the conclusion so far, not a guaranteed method.\n\n## Building an LLM tool in Artifacts\n\nThe author stresses that Claude Artifacts is not only for producing documents or simple tools. Because Claude can be called from inside the page, it is possible to build an AI tool with an LLM embedded in it. The post lists three functions it relies on. The first, \"sample,\" asks Claude a question from the page and receives the answer; every statement in the meeting is generated this way. The second, \"db,\" saves the progress of the meeting so it can be resumed on another day. The third, \"downloads,\" exports the meeting record as Markdown, and the exported file can be loaded to restore the meeting. The page code was created through chat with Claude, and fixes were also requested in chat.\n\n## Roles and staged meetings\n\nFollowing the design approach of another article the author references, each character in the meeting is given a role and made to debate. A key point is that three directors are required to write the basis of their evaluations in numbers. The producer then rules on whether that basis would be reproducible next time, and may add one horse based on a gambler's intuition if needed.\n\nRunning the whole discussion at once would quickly exhaust Claude Pro usage. The author therefore split the meeting to match the timing at which information becomes available. Each stage's conclusion is passed to the next as a handoff, without the full minutes, which keeps the input for each run small.\n\n## Payout math and buying rules\n\nThe author notes that LLMs make mistakes when calculating payouts. When odds are pasted in, a program on the page performs the calculations and returns the results to the producer. The meeting AI was also given rules for how to buy. The author prioritized a structure that recovers the whole budget whenever the axis horse comes in. The post adds that the Arima Kinen tends to have spread-out popularity, with even the favorite paying around 4x in win odds.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "このツール、普段の何が変わるの？ AIに予想を聞くだけじゃないの？",
+          "en": "What does this change in everyday use? Isn't it just asking an AI for a prediction?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、役割を持つ複数のAIが会議で議論する形です。ページの中からClaudeを呼び出して、各発言を作っています。",
+          "en": "In this piece, several AIs with different roles hold a meeting. The page calls Claude to generate each statement."
+        },
+        {
+          "s": "a",
+          "ja": "前は、1回で全部まとめて議論させていたのかな？ 何が困ったの？",
+          "en": "Before, did they just have it all discussed at once? What went wrong?"
+        },
+        {
+          "s": "b",
+          "ja": "1回で全部だとClaude Proの使用量をすぐ使い切る、と書かれています。そこで情報が出る段階ごとに会議を分け、結論だけを引き継ぎました。",
+          "en": "The article says doing it all at once burns through Claude Pro usage fast. So meetings were split by stage, passing only conclusions forward."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、全部の議事録を渡さず結論だけ渡す工夫なのかな？",
+          "en": "So the big takeaway is passing only conclusions, not the whole transcript?"
+        },
+        {
+          "s": "b",
+          "ja": "その工夫は大きいね。入力を小さくできるそうだよ。あと、払戻の計算はページ側のプログラムに任せている点も注目したいな。",
+          "en": "That's a big one. It keeps each input small. I'd also watch how payout math is left to the page's program, since the article says LLMs get it wrong."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T23:32:36.393Z"
+    },
+    "8fe94f38adffa472": {
+      "bodyJa": "## 水を覚える動物のように\n\n動物は水を見つけた場所を覚えており、喉が渇くとそこへ戻る。この行動には、外界の情報と体の内部状態を統合する働きが必要になる。モデルフリー強化学習エージェントがこうした相互作用する表現を自発的に獲得するかどうかは、ほとんど検証されてこなかった。本研究はこの問いに取り組み、最小限の世界モデルが生まれる可能性を探っている。\n\n## 再帰状態の解析と編集\n\n対象は、部分観測の複数エージェント環境で、恒常性報酬のもとに生き残るよう訓練されたエージェントである。研究では、このエージェントの再帰状態を解析するだけでなく、内容を書き換える編集も行った。\n\nその結果、再帰状態には体の状態、位置、直近の経路、視界外にある資源の情報が符号化されていた。エージェントは観測に映るものだけでなく、見えていない資源についての情報も内部に保持していたことになる。\n\n## 経路の除去と回転\n\n符号化された経路の情報を取り除くと、前方への移動が乱れた。経路を回転させると、移動の向きもそれに応じて変わった。これは、経路の表現が単なる記録ではなく、行動の決定に実際に使われていることを示す結果である。\n\n## 慣れた水場の表現を弱める\n\nさらに、慣れ親しんだ水場の表現を弱めると、次にそこで水を飲む確率が下がった。ここでも、内部表現への介入が行動の変化として現れている。\n\nなお、提供された原文はこの箇所で途切れており、「逆に」で始まる続きの実験内容は確認できない。したがって、表現を逆方向に操作した場合の結果については、ここでは述べない。\n\n## 研究の位置づけ\n\n体の内部状態と外界の情報が結びついた表現が、モデルフリーの学習だけで形づくられうることを、観察と介入の両面から示した研究である。世界モデルの自発的な出現を探るうえでの手がかりになるとされる。",
+      "bodyEn": "## Remembering Where Water Is\n\nA new arXiv paper asks whether model-free reinforcement learning agents spontaneously develop internal representations that combine information about the outside world with the body's internal state. The abstract frames the question with animal behavior: animals remember where they found water and return when thirsty, which requires integrating external information with bodily condition. According to the authors, whether model-free agents develop such interacting representations has remained largely unexplored.\n\n## Probing and Editing the Recurrent State\n\nThe researchers trained agents to survive in a partially observable multi-agent environment under a homeostatic reward. They then probed and edited the agents' recurrent state, the internal memory the agent carries from step to step. The abstract reports that this state encoded the agent's bodily condition, its position, its recent path and resources that were out of view.\n\nBecause the work involved editing the state as well as reading it, the authors could test whether these encoded variables actually influence behavior rather than merely being present.\n\n## Edits That Change Behavior\n\nThe abstract describes several effects of these interventions. Removing the encoded path disrupted the agent's forward movement, while rotating the encoded path redirected its movement. Weakening the representation of a familiar water source reduced the likelihood that the agent would drink there next. The abstract text provided breaks off at the word \"Conversely,\" so the result that follows is not available here.\n\nTaken together, the reported results indicate that the recurrent state carries information the agent uses for movement and for choosing where to drink, and that this information can be manipulated directly.\n\n## Why It Matters\n\nThe paper's title says a minimal world model emerges in model-free agents and is shaped by the body that it regulates. The reported findings give researchers a way to examine whether world models can arise on their own, without being built into the agent. The agents were trained only to survive under a homeostatic reward, yet their internal state came to encode both bodily and spatial information, with edits to that information producing corresponding changes in behavior.\n\nThe source is an arXiv computer science machine learning paper, announced as a new submission (arXiv:2612.37772v1).",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "動物が「水のある場所を覚えて、喉が渇いたら戻る」みたいなことを、AIでも見られたってこと？",
+          "en": "So animals remember where water is and go back when thirsty. Did this study see something like that in AI?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、そういう振る舞いの土台になる内部表現を調べています。体の状態、位置、直近の経路、視界の外の資源が、エージェントの再帰状態に符号化されていたそうです。",
+          "en": "The paper looks at the internal representations behind that. The agents' recurrent state encoded body condition, position, recent path, and out-of-view resources."
+        },
+        {
+          "s": "a",
+          "ja": "モデルフリーって、世界のモデルを作らない方式じゃなかった？前はそこまでできないと思われてたのかな。",
+          "en": "Wait, isn't model-free supposed to skip building a world model? Was this not expected before?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、そうした交わる表現が自然に育つかは「ほとんど未検証」とされています。ただ、従来の見方との細かい比較は書かれていないので、違いの大きさまでは分かりません。",
+          "en": "The paper says whether such interacting representations emerge on their own is largely unexplored. It doesn't detail older views, so I can't say how big the difference is."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、中身を見るだけじゃなく、編集したら動きも変わったことなんだね。",
+          "en": "So the big takeaway is that they didn't just look inside. Editing it changed the movement too."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。経路情報を消すと前進が乱れ、回すと進む向きが変わり、よく知る水場の表現を弱めるとそこで飲む可能性が下がりました。次は、この手がかりが世界モデルの自発的な出現の研究にどう使われるかですね。",
+          "en": "Right. Removing path info disrupted forward movement, rotating it redirected movement, and weakening a water-source memory reduced drinking there. Next is how this informs research on emergent world models."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T21:33:43.996Z"
     }
   }
 }

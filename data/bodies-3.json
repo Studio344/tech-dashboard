@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T22:30:55.136Z",
-  "count": 436,
+  "generatedAt": "2026-12-29T00:30:56.303Z",
+  "count": 442,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -16441,6 +16441,138 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T16:03:45.015Z"
+    },
+    "952f37c5ce0efe00": {
+      "bodyJa": "FlashData が提供するホステッド YouTube MCP は、Streamable HTTP の URL を1行設定するだけで、AI コーディングアシスタントから YouTube の字幕や動画情報、Google 検索を呼び出せる構成です。ローカルでスクレイパーを保守せずに済む点が、この構成の中心にあります。\n\n## ローカル運用という前提\n\n多くのオープンソース YouTube MCP サーバーは、リポジトリをクローンし、ローカルに Python や Node.js の実行環境を用意することを前提にしています。そのうえで、子プロセスのクラッシュやデータセンター IP 制限への対処も自前で担う必要があるとされます。ホステッドの URL を使う構成は、こうした運用の手間を避けたい場合に向く、という位置づけです。\n\n## 1行設定で呼べるもの\n\nエンドポイントは https://data.flashdata.dev/mcp です。ここからタイムスタンプ付き字幕、チャンネルの最新動画、メタデータ、Google 検索、権限確認済みのクラウド配信をそのまま呼び出せると説明されています。設計はステートレスなホステッド MCP で、Cursor、Claude Code、Claude Desktop それぞれについて、すぐ使える設定例が示されています。\n\n## 配布前の疎通プローブ\n\nチームに配る前の確認手段として、標準ライブラリのみで動く Python 3.9 以上の疎通プローブが紹介されています。2025-11-25 のハンドシェイクを検証するもので、設定を各メンバーに展開する前に接続できるかを確かめる用途です。\n\n## 開示と利用上の注意\n\n筆者は、このエンドポイントの提供元である FlashData のエンジニアリングチームに所属していると明記しています。そのため記事では、オープンソース MCP の自前運用や、公式の YouTube Data API v3 が適しているケースとの境界もあわせて整理しています。\n\nまた、メディアの自動取得やクラウド配信は、必要な権利または許諾を持つコンテンツにのみ適用するよう注意が促されています。",
+      "bodyEn": "## ホステッド MCP の位置づけ\n\nThis article explains how to add a hosted YouTube MCP endpoint to AI coding assistants without running anything locally. It matters because, according to the author, many open-source YouTube MCP servers expect users to clone a repository, prepare a local Python or Node.js runtime, and handle child-process crashes and data-center IP restrictions themselves.\n\nThe author discloses belonging to FlashData's engineering team, the provider of the hosted endpoint used throughout: https://data.flashdata.dev/mcp. The piece also says it covers where self-hosting an open-source MCP or using the official YouTube Data API v3 is the better fit.\n\n## Streamable HTTP の 1 行設定\n\nThe setup relies on a Streamable HTTP hosted MCP URL. According to the article, configuring that single URL gives access to timestamped transcripts, the latest videos from a channel, metadata, Google search, and cloud delivery of media whose permissions have been checked. With this arrangement, the article says, maintaining a local scraper is unnecessary.\n\nThe article describes FlashData's MCP as stateless and hosted, and it discusses the design along with the criteria for choosing it over alternatives.\n\n## Cursor・Claude Code・Desktop\n\nReady-to-use configurations are provided for three clients: Cursor, Claude Code, and Claude Desktop. The stated goal is that each client can point at the same hosted URL instead of launching a local server process.\n\n## 2025-11-25 ハンドシェイク検証\n\nBefore distributing the configuration to a team, the article offers a connectivity probe for checking the 2025-11-25 handshake. The probe uses only the standard library and requires Python 3.9 or later, so no extra dependencies are needed to run it.\n\nThe author also includes a usage caution: automated media retrieval and cloud delivery should be applied only to content for which the user holds the necessary rights or permission.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T22:31:59.433Z"
+    },
+    "c0c76a74ed627aff": {
+      "bodyJa": "OpenAIが紹介したSkydiveは、話すか入力するだけで、言葉をパソコン上の実際の操作に変える新しいインターフェースです。ChatGPTの従来のコンピューター操作より10倍超高速とされ、「思考の速さでコンピューターを使う」ことを掲げています。\n\n## 言葉を操作に変える\n\nSkydiveでは、やりたいことを音声または文字で伝えると、それが実行されていく様子をリアルタイムで見られます。音声で使う場合は、パソコン上のどんな作業でも話しかけるだけで行えると説明されています。\n\n## 画面を見て操作する\n\nSkydiveは画面に表示されている内容を把握し、デスクトップ上のアプリでクリック、入力、移動を行います。ユーザーはその動きを見守りながらフィードバックを返したり、途中で方向を変えたりできます。\n\n役割分担については、創造的な判断はユーザーが行い、実行はSkydiveが担うとされています。\n\n## 10倍超の速さ\n\n速度面では、ChatGPTの既存のコンピューター操作機能と比べて10倍を超えると説明されています。この速さによって、アイデアのペースで作業を進められるとされています。\n\n## Windows版にも対応\n\nSkydiveは、まずmacOS向けのChatGPTデスクトップアプリから利用できるようになりました。その後、2026年12月18日の更新で、Windows向けのChatGPTデスクトップアプリでも利用可能になったと案内されています。",
+      "bodyEn": "## Skydive turns words into actions\n\nSkydive is a new interface for your computer that, according to the announcement, turns words into actions. It matters because it aims to let people direct their desktop by speaking or typing, rather than operating each app by hand. The announcement describes it as a way to \"use your computer at the speed of thought.\"\n\n## Speed over 10× faster\n\nThe announcement says Skydive runs at speeds over 10× faster than ChatGPT's existing computer use capabilities. You tell it what you want, by voice or text, and watch it happen in real time. The source frames this speed as letting you work at the pace of your ideas: you make the creative decisions while Skydive handles the execution.\n\n## What it can do on screen\n\nAccording to the announcement, Skydive can see what is on your screen and click, type, and navigate through your apps on the desktop. Users can watch what it is doing, give feedback, and change direction as the task goes on. When you use it with your voice, the source says you can perform any task on your computer just by talking to it.\n\n## Availability in the desktop app\n\nSkydive is accessed through the ChatGPT desktop app. The original announcement named the macOS version of the app as the way to use it. An update dated December 18, 2026 states that Skydive is now also available in the ChatGPT desktop app for Windows.\n\nThe announcement was published on December 14, 2026, and the Windows update followed four days later. No pricing, plan requirements, or regional availability are given in the material, so those details remain unspecified.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "10倍超高速って書いてあったけど、これって大きいこと？",
+          "en": "It says over 10x faster. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "ChatGPTのこれまでのコンピューター操作と比べての話だよ。記事だと、考えるのと同じ速さで使える、というのが狙いみたい。",
+          "en": "It's compared with ChatGPT's earlier computer use. The article frames the goal as using your computer at the speed of thought."
+        },
+        {
+          "s": "a",
+          "ja": "画面を見てクリックや入力をするって、どういうことなの？",
+          "en": "It sees the screen and clicks and types? What does that mean?"
+        },
+        {
+          "s": "b",
+          "ja": "人が画面を見ながらマウスやキーボードで操作するのを、代わりにやってくれるイメージだね。途中で見守って、指示を変えることもできるよ。",
+          "en": "Think of it doing what you'd do with mouse and keyboard while looking at the screen. You can watch, give feedback, and change direction as it goes."
+        },
+        {
+          "s": "a",
+          "ja": "私なら声で頼んでみたいな。決めるのは自分で、作業はおまかせ、って感じ？",
+          "en": "I'd try asking by voice. I decide, and it handles the work?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね、記事もその分担を描いているよ。使えるのはChatGPTのデスクトップアプリで、macOS版に続いて2026年12月18日の更新でWindows版にも対応したよ。",
+          "en": "That's the split the article describes. It runs in the ChatGPT desktop app, on macOS first, and the December 18, 2026 update added Windows."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T18:39:12.885Z"
+    },
+    "aba1b955aef97505": {
+      "bodyJa": "MCPサーバーは公式MCP Registryに登録でき、AIエージェントやディレクトリがそこから発見する。Apitoryの「com.apitory/skill-finder」は2026年12月27日に登録され、active状態であることが実測で確認された。登録に必要だった情報と、登録後に起きたことを記録した実例である。\n\n## 登録した内容\n\n登録名はcom.apitory/skill-finder（title: Apitory Skill Finder）。説明文は「Search 300 clean, read-only skills by pain, in English or Japanese. Plain Markdown, no scripts.」で、リポジトリはhttps://github.com/Apitory/agent-skills、接続先はhttps://apitory.com/mcp とされている。接続は認証なしのread-onlyである。\n\n公開するツールはsearch_skills、get_skill、list_bundlesの3つ。いずれも公開データだけを返し、書き込みはしない。\n\n## ディレクトリへの波及\n\n公式Registryに載ると、Registryを同期するディレクトリにも自動で載るという。実例として、Glamaのconnectorページにskill-finderが掲載され、2026年12月28日にHealthy表示が確認された。Serverdexなど第三者のミラーにも自動生成された。\n\nそのため、少なくともこの実例では、各ディレクトリへ個別に提出し直す必要は生じなかったと報告されている。\n\n## 載ったが使われたか\n\nただし、登録は「載った」ことを示すだけで、「使われた」ことまでは示さない。2026年12月28日にGlamaのAnalyticsで確認した基準点は、過去30日でプロフィール閲覧49、検索表示6、クリック0、ツール呼び出し0だった。\n\n発見の棚に載ることと、AIが実際に選んで呼ぶことは別であり、後者はまだ実証できていないと説明されている。\n\n## preview中の前提\n\nRegistryはpreview中で、リセットの可能性がある。これは公式側の前提として押さえておく必要があると書かれている。登録の成否を確認する際も、この前提のもとで読むべき実測結果といえる。",
+      "bodyEn": "## Registered and confirmed active\n\nAn MCP server can be listed in the official MCP Registry, where AI agents and directories can discover it. This write-up records a real case: Apitory's skill-finder (com.apitory/skill-finder), registered on December 27, 2026, with its active status confirmed by measurement. The author notes that the Registry is in preview and may be reset, a premise set by the official side.\n\n## What skill-finder exposes\n\nThe server is named com.apitory/skill-finder, with the title \"Apitory Skill Finder.\" Its description reads: \"Search 300 clean, read-only skills by pain, in English or Japanese. Plain Markdown, no scripts.\" The repository is https://github.com/Apitory/agent-skills, and the connection endpoint is https://apitory.com/mcp, which requires no authentication and is read-only.\n\nIt offers three tools: search_skills, get_skill, and list_bundles. According to the article, they return only public data and perform no writes.\n\n## Automatic directory listings\n\nThe article says that once a server is in the official Registry, it also appears automatically on directories that sync with it. In this case, Glama's connector page listed skill-finder, and a Healthy status was confirmed on December 28, 2026. Third-party mirrors such as Serverdex also generated pages automatically.\n\nAccording to the author, at least in this example there was no need to resubmit the server to each directory individually.\n\n## Listed is not the same as used\n\nThe author stresses that being listed only means the server was published, not that anyone used it. The baseline taken from Glama's Analytics on December 28, 2026 covered the past 30 days and showed 49 profile views, 6 search impressions, 0 clicks, and 0 tool calls.\n\nThe article states that appearing on a discovery shelf is different from an AI actually choosing and calling a server. It adds that the latter has not yet been demonstrated.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "MCPサーバーを作ったとき、公式Registryに登録すると何が楽になるの？",
+          "en": "If I build an MCP server, what gets easier once it's in the official Registry?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、公式に登録するとRegistryを同期するディレクトリにも自動で載った、とあります。Glamaやミラーに個別提出し直さずに済んだ実例です。",
+          "en": "In this piece, listing it officially meant directories that sync the Registry picked it up automatically, like Glama and mirrors. No separate submissions were needed in this case."
+        },
+        {
+          "s": "a",
+          "ja": "前は一つずつ各ディレクトリに提出してたの？それとも前から自動だったの？",
+          "en": "So before, did people submit to each directory one by one? Or was it always automatic?"
+        },
+        {
+          "s": "b",
+          "ja": "従来のやり方は、記事では説明されていないので違いまでは分かりません。ただ、この実例では個別に提出し直す必要が生じなかった、と書かれています。",
+          "en": "The article doesn't describe how it worked before, so I can't say what changed. It only says that, in this example, no per-directory resubmission was needed."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、一回登録すれば載るってこと。でも載っただけで、使われたかは別なんだね。",
+          "en": "So the takeaway is one registration gets you listed. But being listed isn't the same as being used, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そのとおりです。Glamaの基準点ではクリックもツール呼び出しも0で、AIが実際に選んで呼ぶかはまだ実証できていません。Registryがpreview中という点も添えておきます。",
+          "en": "Right. The Glama baseline showed zero clicks and zero tool calls, so real AI usage isn't proven yet. Also worth noting: the Registry is still in preview."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T23:31:54.461Z"
+    },
+    "d01aceb8c393aa1e": {
+      "bodyJa": "TSAR(Tracing Sustainability in ARchitectures)は、ソフトウェアのissueに含まれる持続可能性の懸念を見つけ、アーキテクチャの成果物に結び付ける新しい枠組みである。アーキテクチャの進化や劣化を追跡できるようにすることが主題だ。\n\n## 持続可能性と追跡の欠如\n\nソフトウェアの持続可能性は、長期的な保守性と適応性に関わる懸念を指し、ソフトウェアがどう進化し存続するかに影響するとされる。とくにアーキテクチャの水準では、追跡されないまま進む進化や劣化が保守の複雑さを大きく高め、システムの進化可能性を損なうと説明されている。\n\n一方で、持続可能性とアーキテクチャの間のトレーサビリティを提供する既存の枠組みはないという。TSARはこの空白に応えるものとして提示されている。\n\n## LLM分類器の役割\n\nTSARの中核は、プロンプトエンジニアリングと拡充した文脈情報を用いるLLM分類器である。この分類器がソフトウェアのissueを対象に、持続可能性に関する懸念が含まれているかを識別する。\n\n識別されたissueは、続いてアーキテクチャの成果物と関連づけられる。issueに書かれた懸念を、設計上の具体的な要素へ結ぶ流れで構成されている。\n\n## 2,548件のissueで評価\n\n評価では、アーキテクチャ上の含意を持つissueが2,548件抽出されたと説明されている。\n\nTSARが目指すのは、設計の劣化や進化を追跡可能にし、システムの進化しやすさを保つ助けとなることである。",
+      "bodyEn": "## Sustainability at the architectural level\n\nSoftware sustainability, as the paper describes it, covers long-term maintainability and adaptability concerns that shape how software evolves and endures. The authors argue this matters most at the architectural level, because untracked architectural evolution and decay significantly increase maintenance complexity and impair a system's evolvability.\n\n## The traceability gap\n\nAccording to the abstract, no existing framework provides traceability between sustainability and architecture. In other words, a team may know that sustainability concerns exist, but has no established way to connect those concerns to the architectural elements they affect. The paper positions this missing link as the problem it addresses.\n\n## What TSAR does\n\nThe paper presents TSAR, which it calls a novel framework. TSAR uses an LLM classifier built on prompt engineering and enriched context. The classifier identifies sustainability concerns in software issues. The framework then links those identified issues to architectural artifacts.\n\nThe key points accompanying the paper say this approach lets teams track architectural decay and evolution, which should help keep systems maintainable and evolvable. That reading follows from the framework's design: once issues are tied to architectural artifacts, changes and degradation in the architecture can be followed through the issues that touch it.\n\n## Evaluation data\n\nTo evaluate TSAR, the authors extracted 2,548 issues with architectural implications. The source text breaks off at this point, so details such as the data sources, the evaluation method and the results are not covered here.\n\nThe paper is listed as a new arXiv submission (version 1) in the software engineering category. Readers who want to know how well TSAR performs, or how its classifier compares with other approaches, will need to consult the full paper.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "TSARって、ソフトウェアのissueから何を見つけるの？",
+          "en": "What does TSAR actually find in software issues?"
+        },
+        {
+          "s": "b",
+          "ja": "持続可能性の懸念を見つけるよ。長く保守できるか、変化に対応し続けられるかに関わる話で、LLM分類器が使われているんだ。",
+          "en": "It spots sustainability concerns, meaning things that affect long-term maintainability and adaptability. It does this with an LLM classifier."
+        },
+        {
+          "s": "a",
+          "ja": "見つけるだけじゃなくて、アーキテクチャにも結び付けるんだよね？それって誰の助けになるの？",
+          "en": "And it links them to architecture too, right? Who does that help?"
+        },
+        {
+          "s": "b",
+          "ja": "そう、アーキテクチャの成果物に結び付けるよ。設計の劣化や進化を追いやすくなるから、保守しやすさを保ちたいチームに役立つ、という位置づけだね。",
+          "en": "Right, it links them to architectural artifacts. That makes decay and evolution easier to track, which helps teams keep systems maintainable."
+        },
+        {
+          "s": "a",
+          "ja": "issueの悩みと設計の変化が、つながって見えるようになるんだね。",
+          "en": "So problems in issues and changes in the design become connected and visible."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ、この記事で確認できるのは枠組みの提案と、設計上の含意があるissueを2,548件取り出して評価に使ったところまで。結果の詳細は分からないよ。",
+          "en": "Yes. But this article only confirms the proposed framework and that 2,548 issues with architectural implications were extracted for evaluation. We don't see the results."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T21:32:55.742Z"
+    },
+    "1c9265d383d4a8cf": {
+      "bodyJa": "## 不完全なテストの問題\n\nソフトウェア工学タスクの強化学習は、テストの実行結果によるフィードバックに大きく依存している。しかしテストが不十分だったり狙いが外れていたりすると、学習信号が疎になったり誤解を招いたりする。本研究はこの問題に対し、プログラム修正と単体テスト生成の強化学習のための適応的な検証手法を提案している。\n\n## 方策に応じた選択と改良\n\n提案手法の中心は二つの仕組みの組み合わせである。一つは、学習中の方策に応じてテストを選ぶ「方策条件付きのテスト選択」。もう一つは、学習の進みが止まったときにテストそのものを改良する仕組みである。\n\nテストを固定の評価基準として扱わず、学習の状況に合わせて選び直し、必要なら作り直す。これにより、弱い学習信号に頼り続ける状況を避けられるとされる。\n\n## テスト単位の密な報酬\n\nリポジトリ単位のプログラム修正では、上記に加えてテストごとの密な報酬を用いる。この報酬は、部分的な前進を評価する一方で、退行(リグレッション)と過剰なトークン消費には罰を与える設計である。\n\n修正が全テストを通るか通らないかの二値で判定すると、途中まで進んだ試行の価値が学習に反映されない。テスト単位で評価すれば、そうした部分的な前進を報酬に反映できる。\n\n## 800件での評価結果\n\n評価はまず、706のリポジトリにわたる800件の課題解決インスタンスで行われた。改良された2,071件のテストでは、平均ミューテーションスコアが62.4%から67.7%へ向上したと報告されている。\n\nまた、最良の構成がSWE-benchに関する指標を改善したとも述べられている。",
+      "bodyEn": "## Execution feedback in RL for software engineering\n\nReinforcement learning for software engineering tasks depends heavily on feedback from running code. According to the paper's abstract, this becomes a problem when tests are incomplete or poorly targeted, because they can produce sparse and misleading training signals. That weakness is the focus of the work, which concerns program repair and unit test generation.\n\n## Adaptive verification approach\n\nThe authors propose an adaptive verification approach with two linked parts. The first is policy-conditioned test selection, meaning the tests used depend on the policy being trained. The second is refinement of tests when learning progress stalls. In this design, the test set is not fixed: it is adjusted when training stops improving, which the paper presents as a way to avoid weak training signals.\n\n## Dense test-level reward\n\nFor repository-level program repair, the approach adds a dense test-level reward. The abstract says this reward credits partial progress, penalizes regressions, and penalizes excessive token consumption. Rather than a single pass-or-fail outcome, the reward works at the level of individual tests, so a repair that gets part of the way can still earn credit.\n\n## Evaluation and reported results\n\nThe first evaluation covers 800 issue-resolution instances spanning 706 repositories. Across 2,071 refined tests, the abstract reports that the mean mutation score rises from 62.4% to 67.7%. This indicates that the refinement step produced tests that scored higher on that measure.\n\nThe abstract also says the best configuration improves a result on SWE-bench, but the text is cut off at that point. No figure or comparison for that improvement is available, so it cannot be described further here.\n\nTaken together, the paper positions test quality and selection as central to making execution-based reinforcement learning effective for repair and test generation. The reported mutation score gain is the concrete evidence offered for the refinement component, while the dense reward is described as an addition specific to repository-level program repair.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T21:33:24.548Z"
+    },
+    "b665eeebda5d617f": {
+      "bodyJa": "## 毎年12月の恒例行事\n\nOpenAIとNORADが、ChatGPT内で楽しめる3つのホリデー体験を新たに用意した。世界中の家族が親しむ「NORAD Tracks Santa」に、親子で一緒に創作できる要素が加わる形だ。\n\n毎年12月になると、世界中の何百万もの家族が、北米航空宇宙防衛司令部(NORAD)がサンタクロースの旅を地球規模で追跡する様子を見守る。この恒例行事は、世代をまたいで人々を結びつけるものだと説明されている。\n\n## 昨年に続く協力\n\n今回の取り組みは、昨年の協力を土台にしたものとされる。OpenAIは今年もNORADとの協力を続け、家族がこの季節をもう少し魔法のように過ごせるよう手助けしたいとしている。その成果として、ChatGPT内に新しい体験が用意された。\n\n## 3つのアクティビティ\n\n用意されたのは、エルフの衣装のデザイン、新しいおもちゃの発想、ホリデーの就寝前の物語づくりの3つだ。いずれも、親や家族がいっしょに創造力を働かせるための、シンプルで遊び心のある方法として位置づけられている。\n\n衣装、おもちゃ、物語と題材はそれぞれ異なるが、どれも親子で一緒に取り組むことが前提になっている。\n\n## 利用できる場所\n\nこの体験は「NORAD Holiday Workshop」を通じて利用できる。NORAD Holiday Workshopは、www.NORADSanta.orgで提供されているホリデー向けアクティビティの一つとして掲載されている。ChatGPT内の新しい体験へは、このワークショップから進む形になる。",
+      "bodyEn": "## NORAD Tracks Santa Returns\n\nEvery December, millions of families around the world follow NORAD's tracking of Santa's journey across the globe. OpenAI says this year it is continuing its collaboration with the North American Aerospace Defense Command (NORAD) to help families make the season a little more magical.\n\nThe announcement describes the tradition as one that brings generations together. It frames the new work as an extension of last year's collaboration between the two organizations.\n\n## Three Holiday Activities\n\nOpenAI and NORAD have brought together three holiday activities in a new experience within ChatGPT. According to the announcement, the activities are designing an elf outfit, imagining a new toy, and creating a holiday bedtime story.\n\nThe source describes these as simple and playful ways for parents and families to get creative together. The emphasis is on shared creation between parents and children rather than on any individual task.\n\n## NORAD Holiday Workshop\n\nThe experience is available through the NORAD Holiday Workshop. This workshop is found among the holiday activities offered on www.NORADSanta.org, the site associated with the Santa-tracking tradition.\n\nIn practical terms, families who visit the NORAD Santa website can reach the ChatGPT-based activities from there. The announcement does not describe other entry points, and the activities are presented as part of the broader set of holiday offerings on that site.\n\n## What the Announcement Covers\n\nThe announcement is brief. It identifies the partners, the three activities, the ChatGPT setting, and where to find the experience. It positions the effort as a seasonal, family-oriented addition to an existing December tradition.\n\nFor readers, the main takeaway is straightforward: the NORAD Holiday Workshop on the NORAD Santa website offers three creative prompts, covering an elf outfit, a toy idea, and a bedtime story, built for parents and families to work through together.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-28T18:37:40.868Z"
     }
   }
 }

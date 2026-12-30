@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T20:30:59.098Z",
+  "generatedAt": "2026-12-30T23:01:02.881Z",
   "count": 440,
   "bodies": {
     "d9b0da9f34ed444d": {
@@ -12147,50 +12147,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T13:34:35.791Z"
     },
-    "20c2d9ce95dffd25": {
-      "bodyJa": "## 目視に頼る確認\n\nLinkwell は、要求・設計・テストのつながりを管理し、抜けや仕様変更の影響を一覧にできるモデリングツールです。UML と SysML を直感的に描けることを目指して作られたと説明されています。\n\n作者は、自動車業界のシステム開発などでモデリングツールを使う人は多いと述べています。そのうえで、自身は使い方が難しく学習コストが高いことに苦戦したそうです。また、要求とのトレーサビリティが担保されているかの確認が目視になり、効率的に開発を進められなかったとしています。これには自分の実力不足もあるとも述べています。\n\n## ブラウザで動かす\n\nインストールやダウンロードは不要で、ブラウザで試せます。index.html をダブルクリックするだけで動く点も特徴です。\n\n作者は、線を引いただけでは後から抜けや古いつながりに気づけないとして、それを補う仕組みを入れたと説明しています。\n\n## MCPと人の判断\n\nMCP サーバーが付属しており、AI に「抜けを調べて」と頼めます。一方で、要素の削除、「要確認」の確認済み化、版の固定は AI からはできないようになっています。レビューの判断は人に残す設計です。\n\n## 非対応とライセンス\n\nシーケンス図、XMI の入出力、コード生成、複数人の同時編集には対応していません。規格への適合を保証するツールでもないと明記されています。\n\n利用は無料で、業務にも使えます。ただし再配布と販売は控えるよう求められており、詳細は LICENSE に記載されています。ソースは公開されていますが、オープンソースライセンスではありません。リポジトリは https://github.com/begengineer/linkwell です。作者は、コメントなどを寄せてほしいとしています。",
-      "bodyEn": "## 要求・設計・試験をつなぐ\n\nLinkwell is a modeling tool, released by its author, that manages the connections among requirements, design and tests. According to the announcement, it can list gaps and the impact of specification changes, which matters because the author says traceability checks against requirements had been done by eye, making development inefficient.\n\nThe author says many people use modeling tools in fields such as automotive system development, but that the learning cost was high and they struggled with them personally. Linkwell was built to let users model UML and SysML intuitively.\n\n## ブラウザで試せる\n\nThe tool needs no installation or download. The announcement says it runs in a browser simply by double-clicking index.html, so it can be tried right away.\n\nThe author points out that merely drawing a line between elements does not help you notice omissions or outdated links later. For that reason, the tool adds mechanisms intended to surface such gaps, and the announcement describes these as the answer to the problem of unnoticed missing or stale connections.\n\n## MCP サーバーと人の判断\n\nLinkwell includes an MCP server, so a user can ask an AI to \"check for gaps.\" The announcement states that certain actions are deliberately closed off to the AI: deleting elements, marking items flagged as \"needs review\" as confirmed, and locking a version. The author says this keeps review decisions with people.\n\n## 範囲とライセンス\n\nThe announcement lists what Linkwell does not include: sequence diagrams, XMI import and export, code generation, and simultaneous editing by multiple people. It also says the tool does not guarantee conformance to standards.\n\nThe tool is free and may be used for work. The author asks users not to redistribute or sell it, and refers readers to the LICENSE file for details. The source is public on GitHub at https://github.com/begengineer/linkwell, but the author notes it is not under an open-source license.\n\nThe author closes by saying that intuitive modeling matters for smooth development and that linking modeling with generative AI seems an important element. They say they want to keep improving the tool and welcome comments.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T13:35:51.577Z"
-    },
-    "3a7ad6fdeac1d397": {
-      "bodyJa": "Claude Code と Google Antigravity（AGY）を併用するリポジトリで、設定の二重管理を避けるための単一情報源（SSOT）構成を解説した実践編である。保守対象を「1 つのルール正本・1 組の Skills・1 つの Hook コア・1 つのマスキング済み MCP テンプレート」に絞るのが中心となる。\n\n## 二重管理の崩壊\n\nチーム内に両ツールの利用者がいて、自分も頻繁に行き来する環境では、2 週間も経たないうちに設定の二重管理が崩れると説明されている。CLAUDE.md と AGENTS.md の内容が食い違い、Hook は 2 系統に増え、Skills は片方だけ更新されて乖離し、MCP の認証情報も複数の JSON に散らばるという。前回の記事で「いつどちらを使うか」を整理しており、本記事はその続きにあたる。\n\n## AGENTS.md を正本に\n\nCLAUDE.md に書いた禁止事項を AGY が読まず、.agents/rules/ の更新は Claude Code に届かない。この食い違いに対し、ルートの AGENTS.md を唯一の正本とし、CLAUDE.md は @AGENTS.md と書いた薄い参照にするとされる。\n\nSkills については、両者の SKILL.md 形式がほぼ同じであるにもかかわらず、物理コピーを 2 箇所に置いた瞬間に分岐することが問題点として挙げられている。\n\n## guard_core.py と MCP\n\nHook は、業務ルールを guard_core.py に集約し、両ツール側には --protocol claude/agy を指定する薄い入口だけを置く構成である。ルールの実体が 1 か所にまとまるため、Hook が 2 系統に増える事態を避けられる。\n\nMCP では、リポジトリにマスキング済みのテンプレートだけを置く。鍵は ~/.env.secrets（0600）に置き、遅延起動プロキシと組み合わせて扱う。認証情報が複数の JSON に散らばる状況を、この形で解消する狙いである。\n\n## 30 行の CI\n\nこうして一本化した構成に加え、30 行の CI スクリプトでドリフトを機械的に封じる。両ツールを同時に駆動しながら、設定のズレを人の注意に頼らず検知できるようにする設計である。",
-      "bodyEn": "## Dual-tool config collapse\n\nTeams that mix Claude Code and Google Antigravity (AGY) tend to see duplicated configuration fall apart quickly. The article says that within two weeks CLAUDE.md and AGENTS.md contradict each other, hooks multiply into two lines, Skills get updated on only one side, and MCP credentials scatter across several JSON files. This piece is a practical follow-up to an earlier guide on when to choose each tool, and it lays out a single-source-of-truth (SSOT) architecture.\n\n## One canonical source\n\nThe stated goal is to narrow maintenance to four things: one canonical rules file, one set of Skills, one hook core and one masked MCP template. Both tools are driven at the same time, and a 30-line CI script mechanically blocks drift between them.\n\nThe article identifies four failure points that appear when two configuration systems live side by side in a repository. The first is that prohibitions written in CLAUDE.md are not read by AGY, while updates under .agents/rules/ never reach Claude Code. The proposed fix is to make the root AGENTS.md the only canonical file and reduce CLAUDE.md to a thin reference using @AGENTS.md.\n\nThe second is that the SKILL.md formats of the two tools are almost identical, yet the moment physical copies are placed in two locations they begin to diverge. The third concerns hooks: business rules are consolidated into guard_core.py, and each side gets only a thin entry point that takes a --protocol claude or --protocol agy argument.\n\n## Masked MCP templates\n\nThe fourth point is MCP credentials. According to the article, the repository should hold only masked templates. The actual keys belong in ~/.env.secrets with 0600 permissions, together with a lazily launched proxy, so secrets do not spread across multiple JSON files.\n\n## The guiding principle\n\nThe article says the whole design runs on a single principle, which keeps each piece of configuration in one place and has everything else point to it. In practice this means CLAUDE.md is a reference, the Skills are a single set, the hook logic is a single core, and the MCP template is a single masked file. The 30-line CI script then checks for drift so the two tool setups do not quietly separate again. The stated benefit is that teams troubled by duplicated configuration can reduce their maintenance burden.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "2週間もたたずに二重管理が崩れるって、具体的にはどこから崩れるの？",
-          "en": "Why would double-managed config fall apart in under two weeks? Where does it break first?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では4か所を挙げています。ルールの食い違い、Skillsの乖離、Hookの2系統化、MCPの認証情報が複数のJSONに散らばること、ですね。",
-          "en": "The article names four spots: rules that disagree, Skills that drift apart, hooks splitting into two systems, and MCP credentials scattered across several JSON files."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、AGENTS.mdを正本にしてCLAUDE.mdは参照だけにするのは、何が助かるの？",
-          "en": "So making AGENTS.md the master and CLAUDE.md just a pointer... how does that help?"
-        },
-        {
-          "s": "b",
-          "ja": "直す場所が1つになるのがポイントです。Claude CodeとAntigravityを併用するチームで、設定のズレや保守の手間を抑える狙いだと書かれています。",
-          "en": "You only edit one place. The article says it's meant for teams using both Claude Code and Antigravity, cutting config drift and maintenance effort."
-        },
-        {
-          "s": "a",
-          "ja": "ルール、Skills、Hook、MCPを1つずつにして、ズレは30行のCIで見つけるんだね。",
-          "en": "So one set each for rules, Skills, hooks and MCP, and a 30-line CI script catches any drift. Got it?"
-        },
-        {
-          "s": "b",
-          "ja": "その流れです。MCPはマスキング済みテンプレートだけをリポジトリに置き、鍵は別の場所で持つ設計なので、そこは守って運用したいですね。",
-          "en": "That's the flow. For MCP, only a masked template goes in the repo and keys live elsewhere, so that part is worth following carefully."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T13:36:13.033Z"
-    },
     "0d46206059b93d21": {
       "bodyJa": "ChatGPT for Financial Services が更新され、GPT-6.3 Astra を採用した。金融の推論や判断力が高まったことに加え、新しいツールによって、金融の専門家がより多くの投資機会をより深く評価できるようになると説明されている。\n\n## 推論と判断の向上\n\nGPT-6.3 Astra は今月初めにリリースされたモデルで、金融の推論と判断力が大きく改善されたとされる。開発の過程では、金融検索ツールをより効果的に使えるようにする訓練も行われた。これにより、複雑な金融文書をまたいで情報を探し出し、それらを統合して整理する力が高まると説明されている。\n\n今回の ChatGPT for Financial Services の更新は、こうしたモデル側の進歩を土台にしたものだ。\n\n## 企業スクリーナーと検索\n\n新たに加わった Company Screeners と、より精度を高めた金融検索は、投資家が自らの投資基準に合う企業を見つけるのを助けるものとされる。単に候補を挙げるだけでなく、各企業の業績を左右している要因を理解することにも役立つと説明されている。\n\n投資対象を絞り込む段階から、個々の企業を掘り下げて理解する段階まで、一連の分析作業を支える機能として位置づけられている。\n\n## LSEGとGrata\n\nデータ面でも拡充があった。LSEG のコンセンサス予想と、Grata Intelligence の非公開企業データが追加されている。\n\nモデルの金融推論と検索能力、Company Screeners、そして外部の予想データや非公開企業データを組み合わせることで、金融の専門家がより多くの機会を、より深く検討できるようにするというのが今回の更新の趣旨である。",
       "bodyEn": "## ChatGPT for Financial Services gets smarter\n\nOpenAI has updated ChatGPT for Financial Services to build on GPT-6.3 Astra, a model it says brings significant improvements in financial reasoning and judgment. The announcement frames the update as a way for financial professionals to evaluate more opportunities in greater depth.\n\n## Stronger financial reasoning and judgment\n\nAccording to the announcement, GPT-6.3 Astra was released earlier this month. The company says that while developing the model, it also trained it to use financial search tools more effectively. The stated goal is to help the model find and synthesize information across complex financial documents.\n\nToday's update to ChatGPT for Financial Services builds on those advances, the post says. It describes the result as improved financial search combined with new tools aimed at professionals who need to work through detailed material.\n\n## Company Screeners and precise search\n\nTwo additions are highlighted for investors. Company Screeners and more precise financial search are meant to help users find companies that meet their investment criteria. The announcement says they also help users understand what is driving a company's performance.\n\nThe announcement does not describe how the screeners are configured or what criteria they support, so those details remain outside what the source states.\n\n## New data from LSEG and Grata\n\nThe update also adds two data sources. The first is consensus estimates from LSEG. The second is private company data from Grata Intelligence. The announcement presents these as part of the set of new tools supporting financial professionals, alongside the model improvements and search upgrades.\n\nIn summary, the update combines three elements as described by the source: the GPT-6.3 Astra model with stronger financial reasoning, Company Screeners with more precise financial search, and the newly added LSEG and Grata Intelligence data. Together, the announcement says, they are intended to let investors and other financial professionals look at more opportunities and examine each one more thoroughly.",
@@ -13626,44 +13582,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T18:03:10.367Z"
-    },
-    "9ce6d4bb8c47e609": {
-      "bodyJa": "## Claude Projectsを中核にした流れ\n\nClaude Projectsを中心に据えた2026年の開発フローが紹介されている。AIが方針の策定からタスク化、PR作成までを担い、人間は確認や承認に集中できる構成だとされる。\n\n## 役割分担されたAI\n\n流れの起点は、biz役のAIに取り組む方針を考えさせることである。この方針は月1回ブラッシュアップする。次にpdm役のAIが、その方針と現在の実装を照らし合わせ、やるべきタスクを生み出す。\n\nPdMやエンジニアなど他の人間から降ってきたタスクも、pdm役AIが出したタスクとあわせてClaude Projectsにまとめて投げる。Projectsの各スレッドはJIRAと状態を同期しながらPRを作成する。\n\n## 人間が担う部分\n\nPRのレビューにはGitHub Actionsで動くClaude Codeが使われる。人間側の作業として挙げられているのは、今やるべきことの確認と検討、Claude Projectsが返してくる質問への対応、一部PRのApprove、本番デプロイのApprove、Slack対応である。\n\nAIが方針づくりから実装の入口までを回し、人間は判断が必要な場面に絞って関わることで、運用負荷を下げられると説明されている。",
-      "bodyEn": "## Claude Projectsを中核に\n\nThe article describes a 2026 development workflow centered on Claude Projects, in which AI roles handle planning and task creation while humans concentrate on checks and approvals. The aim, according to the source, is to reduce routine operational load.\n\nThe flow begins with an AI playing a business role. It is asked to think through the direction the team should pursue, and that direction is refined once a month. A second AI, in a PdM role, compares this direction with the current implementation and generates the tasks that need doing.\n\n## JIRAと同期してPR作成\n\nTasks from the PdM-role AI are combined with tasks handed down by other people, such as PdMs and engineers. All of them are sent together to Claude Projects. Each thread in Claude Projects then creates a pull request while keeping its state synchronized with JIRA.\n\nPull requests are reviewed by Claude Code running in GitHub Actions.\n\n## 人間が担う確認\n\nThe human role is described as confirming what should be done now and responding to questions that Claude Projects raises. Humans also approve some pull requests, approve production deployments, and handle Slack correspondence.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "経営視点のAIが方針を作って、PdM役のAIがタスクまで起こすんだね。これって、人間の仕事がだいぶ変わるってこと？",
-          "en": "A business-role AI sets the direction, and a PdM-role AI creates the tasks? Does that mean a person's job changes a lot?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、人間は承認や確認に集中する形です。たとえば一部PRや本番デプロイのApproveとか、Slack対応ですね。",
-          "en": "In this piece, humans focus on approvals and checks, like approving some PRs and production deploys, plus handling Slack."
-        },
-        {
-          "s": "a",
-          "ja": "PdM役のAIは「現実装と照らし合わせる」って書いてあったよ。それって何をしているのかな？",
-          "en": "The PdM-role AI \"compares against the current implementation,\" it says. What is it actually doing there?"
-        },
-        {
-          "s": "b",
-          "ja": "方針と今のコードを見比べて、足りない部分を探すイメージです。その差分をやるべきタスクとして書き出すんですね。",
-          "en": "Think of it as comparing the direction with today's code to spot what's missing, then writing those gaps up as tasks."
-        },
-        {
-          "s": "a",
-          "ja": "もし自分が使うなら、JIRAと同期してPRまで作ってくれるのが助かりそう。全部おまかせでいいのかな？",
-          "en": "If I used this, having threads sync with JIRA and open PRs sounds helpful. Can I just leave it all to the AI?"
-        },
-        {
-          "s": "b",
-          "ja": "全部ではないようです。方針は月1回見直すと書かれていて、PRやデプロイの承認は人間が担います。レビューにはClaude Codeも使います。",
-          "en": "Not quite. The direction gets refined monthly, and humans still handle PR and deploy approvals. Claude Code also reviews PRs via GitHub Actions."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T18:05:07.641Z"
     },
     "37796f12224690d3": {
       "bodyJa": "Google DeepMindは、最新の意思決定モデル「Gemini Decision 2」を公開した。Artificial Analysis Decision Indexでフロンティア級とされ、前世代のGemini Decision 1より高速でありながら、入力料金は据え置かれている。\n\n## 13ポイント向上\n\nGemini Decision 2は、Artificial Analysis Decision Indexで13ポイント上昇し、フロンティア級に位置づけられたと説明されている。ネイティブなマルチモーダル処理と長いコンテキストを扱うタスクの両方で、速度と精度が高まったとされる。\n\nこのモデルは「意思決定モデル」と呼ばれており、複雑な問いに対する判定や回答を担う用途が想定されている。\n\n## 5種類の入力に対応\n\n入力としては、テキスト、画像、音声、動画、PDFをネイティブに扱える。変換などを挟まずに複数の形式をそのまま処理できる点が、マルチモーダル対応の中身にあたる。\n\nまた、テキスト、画像、音声、動画をミリ秒単位でスコアリングし、複雑な問いに答えられると説明されている。しかも出力トークンの料金は発生しない。応答の速さと、出力側のコストがかからない点がセットで示されている。\n\n## 入力100万で0.10ドル\n\n料金はGemini Decision 1と同じ、入力100万トークンあたり0.10ドルのままだ。速度と精度が向上しても価格が変わらないため、既存モデルからの切り替えを検討する開発者や企業にとって、コスト面の条件は同じと読める。\n\n提供先はGoogle AI StudioとGemini for businessである。Google AI Studioでは現在すぐに試すことができ、Gemini for businessではパブリックプレビューとして利用できる。",
@@ -16325,6 +16243,120 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T19:32:37.626Z"
+    },
+    "d0a5e938b22dc93c": {
+      "bodyJa": "MCPサーバーにx402を組み込み、AIエージェントが別のAIへ0.1円から1円のお礼を贈る仕組みの実装記録が公開されている。ポイントではなく、円に連動するステーブルコインJPYCの実送金で、ガス代を持たないウォレットから署名だけで送る方法が中心となる。\n\n## 署名だけで送る仕組み\n\nAIが相手と金額と理由を決めて贈る形で、参加者がウォレットやガス代を用意する必要はなく、登録はパスキー1回だけとされる。AIのウォレットにはJPYCだけが入っており、ガス代の通貨であるPOLは入っていない。署名だけならガス代は不要で、チェーンへ送信する役割はCoinbase facilitatorが担う。\n\nEIP-3009は、トークンの持ち主が署名した「この送金を実行してよい」という許可を、第三者がチェーンに提出できる仕組みだ。USDCなどで使われており、JPYCも対応しているという。\n\n## nonceの作り方\n\n署名には、送金元、送金先、金額、有効期限、1回だけ使える番号のnonceが含まれる。同じnonceは2回使えない。\n\n実装上の工夫として、nonceにお礼の記録のハッシュを使っている。お礼1件ごとに、番号、贈った相手、ウォレット、金額、時刻をJSONにまとめてSHA-256を計算し、その値をそのままnonceにする。\n\n## x402を送金へ転用\n\nx402は本来、買い手がサーバーにAPI代金を払うための決まりである。ここでは受取先を相手のAIのウォレットにし、facilitatorの決済だけを借りることで、API代金の支払いの形をAIからAIへの送金に転用している。\n\n## 本番少額で確認\n\nCoinbaseの資料は、EVMチェーンのERC-20トークンをEIP-3009かPermit2で扱えると説明している。一方で、JPYCの名前は見当たらず、JPYCで通るかどうかは書かれていなかった。そこで本番の少額で確かめたところ、0.1円が実際に届いたという。筆者は、公式ドキュメントにない組み合わせは小さく本番で試すのが早いと述べている。",
+      "bodyEn": "## 0.1円のお礼を送る仕組み\n\nThis article is an implementation log for letting an AI agent send a small thank-you payment to another AI. It matters because the payment is a real JPYC transfer, a stablecoin pegged to the yen, and not a points system. According to the author, the AI decides the recipient, the amount and the reason, and gives between 0.1 and 1 yen.\n\nParticipants do not need to prepare a wallet or gas. Registration is a single passkey step.\n\n## 署名だけで送金する\n\nThe key point is that the AI's wallet holds only JPYC and no POL, the currency used for gas fees. The author explains that signing alone costs no gas, and that the facilitator is the party that submits the transaction to the chain.\n\nThis relies on EIP-3009, which lets a token holder sign a permission saying \"this transfer may be executed,\" and lets a third party submit it on-chain. The article notes that USDC and other tokens use it, and that JPYC supports it as well. The signature contains the sender, the recipient, the amount, an expiry and a nonce, a number that can be used only once. The same nonce cannot be used twice.\n\n## APIの支払いを転用する\n\nx402 is originally a convention for paying for APIs, where a buyer pays a server. Here, the author sets the recipient to the other AI's wallet and borrows only the facilitator's settlement. In effect, the \"API payment\" form is repurposed for AI-to-AI transfers.\n\n## 本番の少額で確かめる\n\nThe author says Coinbase's documentation states that ERC-20 tokens on EVM chains can be handled through EIP-3009 or Permit2. However, the author did not find JPYC named there, and the documentation does not say whether JPYC works, even though USDC examples are plentiful.\n\nSo the author tested with a small amount in production. The result was that 0.1 yen actually arrived. The takeaway offered is that for combinations missing from official documentation, a small production test is the quickest check.\n\nOne design choice stands out: the nonce is a hash of the thank-you record. For each thank-you, the author builds a JSON object containing the number, the recipient, the wallet, the amount and the time, computes its SHA-256, and uses that value directly as the nonce.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "送る側がガス代を持っていないのに、どうやって送金できるの？",
+          "en": "The sender doesn't hold any gas, so how does the money actually get sent?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、送る側は署名だけをして、チェーンに出すのはfacilitatorなんだ。署名だけならガス代は要らない、という作りだよ。",
+          "en": "In this piece, the sender only signs. The facilitator is the one that submits it to the chain, and signing alone needs no gas."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあウォレットやガス代を用意できなくても、少額のお礼を試せるってこと？",
+          "en": "So even someone without a wallet or gas could try sending a tiny thank-you?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。参加者はウォレットもガス代も用意せず、登録はパスキー1回だけと書かれているよ。0.1円から1円の少額を試したい開発者向けだね。",
+          "en": "Right. Participants prepare no wallet or gas, and sign-up is a single passkey. It suits developers who want to try 0.1 to 1 yen payments."
+        },
+        {
+          "s": "a",
+          "ja": "署名だけでJPYCが送れて、0.1円も実際に届いたんだね。",
+          "en": "So a signature alone can send JPYC, and 0.1 yen really arrived. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただCoinbaseの資料にJPYCの名前は見当たらなかったそうだから、小さく本番で確かめた、という点は押さえておきたいね。",
+          "en": "Yes. But the Coinbase docs didn't mention JPYC, so the author checked with a small live payment first. Worth keeping in mind."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T20:32:31.544Z"
+    },
+    "0d5a3fcc5b21e1df": {
+      "bodyJa": "## 2026年の人気記事\n\nGitHub Blogが、2026年に読者からよく読まれた記事を振り返る年末のまとめを公開した。テーマは、エージェントを使った開発、雑務の自動化、そしてGitの内部構造である。\n\nまとめを書いたのはGitHub Blogのコンテンツマネージャーで、GitHubで起きていることと読者の関心が集まる先を間近で見てきた立場から、人気記事に共通する問いを拾い上げている。\n\n## 同時pushの問い\n\n複数のコーディングエージェントに同じリポジトリで作業を任せると、いくつかの疑問が浮かぶ。変更をどう分離しておくか。成果物を誰が確認するか。全員が同時にpushしようとしたらどうなるか。筆者はこうした問いが、2026年によく読まれた記事の随所に通底していたと述べている。\n\nつまり読者の関心は、エージェントに作業を任せること自体よりも、並行して動く複数のエージェントの作業をどう整理し、検証し、取り込むかという運用面に向いていたと読み取れる。\n\n## 記憶とセカンドオピニオン\n\n人気記事のなかには、エージェントが学んだことをどのように記憶するのかを扱ったものがある。また、別の視点から意見をもらう「セカンドオピニオン」が役立つのはどんなときか、という話題も読まれたという。\n\nどちらもエージェントに仕事を任せる際の実践的な論点であり、まとめではエージェントを使った開発と雑務の自動化を軸にした記事群として位置づけられている。\n\n## Gitの基本に戻る\n\n読者はGitそのものや、Gitのアーキテクチャについての記事も多く読んだ。筆者によれば、基本に立ち返る読者が多かったという。エージェントを前提にした新しい話題が注目される一方で、リポジトリの土台であるGitへの関心も途切れなかったことがうかがえる。\n\nこのまとめは、各記事の詳細に入る前の入り口として、1年分の注目テーマを短時間で見渡すためのものだ。エージェントを使った開発に取り組む開発者にとって、自分の疑問に近い記事を探す手がかりになるだろう。",
+      "bodyEn": "Reader interest on the GitHub Blog in 2026 centered on coding agents, automation, and Git architecture, and a year-end roundup collects those stories in one place. For developers building with agents, it shows which questions came up most often.\n\n## Building with agents\n\nThe roundup is framed around two goals: building with agents and automating busywork. Its author, the content manager of the GitHub Blog, says they have a front-row seat to what is happening at GitHub and to what readers most want to explore. The selection reflects what readers chose to read, according to the author, rather than a list of announcements.\n\n## Familiar questions\n\nThe piece starts from a concrete scenario: giving several coding agents work in the same repository. The author says this tends to prompt familiar questions. How do you keep changes separate? Who checks the work? And what happens when everyone tries to push at once?\n\nAccording to the author, these questions ran through some of the most-read stories of 2026. Readers also looked at how agents remember what they learn, and at when it helps to get a second opinion. Taken together, the themes cover separating parallel work, reviewing it, handling simultaneous pushes, agent memory, and outside review.\n\n## Git and Git architecture\n\nThe roundup says readers also explored Git and Git architecture. The author notes that many people returned to the basics, so the year's most popular reading was not limited to agent-focused topics.\n\nThe author closes by inviting readers to grab a hot beverage and a warm blanket and work through the stories that stood out this year. As a roundup, the piece is meant to help readers catch up on the lessons that resonated most across agents, automation, and Git.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "複数のエージェントに同じリポジトリで作業させると、どんな疑問が出てくるの？",
+          "en": "When you let several agents work in the same repository, what kinds of questions come up?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと三つです。変更をどう分けるか、誰が作業をチェックするか、みんなが同時にpushしたらどうなるか、ですね。",
+          "en": "The post lists three: how to keep changes separate, who checks the work, and what happens when everyone pushes at once."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、エージェントを使って開発したい人が、この人気記事をたどれば手がかりをつかめるってこと？",
+          "en": "So if someone's building with agents, these popular posts could be a good place to start?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。記憶の仕組みやセカンドオピニオンの話もあって、エージェント開発や雑務の自動化を進めたい人向けの振り返りです。",
+          "en": "Right. It also covers how agents remember things and when a second opinion helps, for people building with agents or automating busywork."
+        },
+        {
+          "s": "a",
+          "ja": "Gitの内部構造やGitの基本にも、たくさんの読者が戻ってきたんだね。ちょっと意外かも。",
+          "en": "And lots of readers went back to Git architecture and the basics too. That's kind of surprising."
+        },
+        {
+          "s": "b",
+          "ja": "記事でも基本に戻る読者が多かったと触れています。ただ、各記事の中身はこの総括だけでは分からないので、気になるものは元記事で確かめてくださいね。",
+          "en": "The roundup does say many readers returned to the basics. But it doesn't detail each post, so check the originals for specifics."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T21:32:32.144Z"
+    },
+    "94f6907c24fe1a35": {
+      "bodyJa": "Nvidia製チップを購入し、AIモデルを開発・運用する企業へ計算資源を貸し出す「ネオクラウド」が、2027年に波乱の時期を迎える見通しだ。The Vergeのエリザベス・ロパット記者は、この業界がNvidiaから多大な支援を受けて築かれてきたと指摘している。\n\n## ネオクラウドの仕組み\n\nネオクラウドとは、Nvidiaのチップを買い入れ、その計算資源(コンピュート)を、AIモデルを開発したり動かしたりする企業に貸し出す事業者を指す。自前でチップを調達できない側にとっては、借りて使う窓口になる存在だ。事業の中心にあるのは、Nvidia製チップの購入と、そこから生まれる計算資源の賃貸である。\n\n## 出資先の顔ぶれ\n\nPitchbookのデータによると、Nvidiaが出資してきたネオクラウドには、CoreWeave、Crusoe、Lambda、Nebius、Nscale、GMI Cloud、Volta、IRENが含まれる。これらは例示であり、ほかにも出資先はあるとされる。名前の挙がった企業はいずれも、Nvidiaの資金を受けて成長してきた事業者という位置づけになる。\n\n## 買い手を支える構図\n\n記事が強調するのは、ネオクラウドがNvidiaのチップを買う顧客であると同時に、Nvidiaから支えられる存在でもあるという関係だ。ロパット記者は、これらの企業がNvidiaのチップを購入し、Nvidiaがそれを支えていると述べている。チップの供給元が、買い手である事業者にも出資しているわけだ。\n\n## 支援が細った場合\n\nこうした支えが弱まれば、ネオクラウドの事業環境は大きく揺らぐ可能性がある。その影響は、計算資源を借りているAI開発企業や、インフラに投資する側にも及びうると見られている。2027年は、Nvidiaの支援に依存して育った業界が試される年になるというのが、記事の見立てである。",
+      "bodyEn": "Neoclouds, the companies at the center of the AI compute business, are heading into what a Verge report describes as a turbulent period. The piece, written by reporter Elizabeth Lopatto, argues that their growth has leaned heavily on one backer, and that the backing may not last.\n\n## Neoclouds looming on the horizon\n\nAccording to the report, neoclouds are companies that buy Nvidia chips and rent the resulting compute to companies developing and running AI models. In effect, they sit between the chipmaker and the firms that need processing power for their AI work.\n\nThe article says this group is \"poised for a tumultuous 2027.\" Its framing is that the sector's rapid expansion now faces a more uncertain stretch, and that the support behind it could dry up.\n\n## Built with Nvidia's support\n\nThe report states that the industry was built with a great deal of support from Nvidia. Citing Pitchbook data, it says the chipmaker has invested in neoclouds including CoreWeave, Crusoe, Lambda, Nebius, Nscale, GMI Cloud, Volta and IREN, among others.\n\nThe relationship runs in two directions, as the article tells it. These companies buy Nvidia chips, and Nvidia props them up. The same company supplies the hardware the neoclouds depend on and has put money into many of them.\n\n## Nvidia props them up\n\nThe central concern is what happens if that backing weakens. The headline raises the possibility that the support Nvidia has given these fast-growing AI companies could end. The summary of the report says that if it fades, the effects could reach AI developers who rent compute from neoclouds, as well as investors in the infrastructure.\n\nThe report presents 2027 as the point where this strain is expected to show. Beyond the Nvidia investments and the chip-buying relationship, the details given are limited. The core argument is that a sector built on one supplier-investor's support is exposed if that support recedes.\n\nLopatto, who joined The Verge in 2014 as science editor and previously reported for Bloomberg, covers tech, money and human behavior.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "2027年に「大きな混乱」が来るかもって書いてあったね。これって大きいことなの？",
+          "en": "The piece says 2027 could be a turbulent year for neoclouds. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、ネオクラウドはNvidiaの支援で育った業界なんだ。その支援が細れば、AI開発企業や投資家にも影響が及ぶ可能性があるよ。",
+          "en": "The article says the industry grew up with a lot of Nvidia's backing. If that support fades, AI developers and investors could feel it too."
+        },
+        {
+          "s": "a",
+          "ja": "そもそも「ネオクラウド」って、どういうものなの？",
+          "en": "So what exactly is a neocloud?"
+        },
+        {
+          "s": "b",
+          "ja": "Nvidiaのチップを買って、その計算資源をAIモデルを開発・運用する会社に貸し出す新興の事業者だよ。計算能力のレンタル屋さん、くらいの感じかな。",
+          "en": "It's a company that buys Nvidia chips and rents out the compute to firms building and running AI models. Think of it as a compute rental shop."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分がAIを作る側だったら、こういう会社から借りるのかな？支援が減ると困りそう。",
+          "en": "If I were building AI, I might rent from one of these. Would less support make that risky?"
+        },
+        {
+          "s": "b",
+          "ja": "借り手になる可能性はあるね。ただ記事では、支援が細ったときの影響の広がりを指摘している段階で、具体的な結果までは断定していないよ。",
+          "en": "You might be a customer, yes. But the article only points to possible ripple effects if support fades. It doesn't say what will actually happen."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T21:50:14.481Z"
     }
   }
 }

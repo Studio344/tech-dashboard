@@ -346,20 +346,50 @@ describe("Publisher incremental impact plan", () => {
     expect(plan.incremental.shadowSafe).toBe(false);
   });
 
-  // docs/09-editorial-quality-plan.md 4.2: a summary-pending entry is in no
-  // listing, but its /e/ route is still built and must stay in the plan.
+  // docs/09-editorial-quality-plan.md 4.2 and 4.4: an entry without a summary
+  // or without a body is in no listing, but its /e/ route is still built and
+  // must stay in the plan.
+  const contentSnippet =
+    "The release adds a streaming API for agents, lowers the price of cached input tokens and documents how existing applications migrate to the new endpoints.";
+  const body = {
+    bodyJa: "エージェント向けのストリーミングAPIが加わった。",
+    bodyEn: "The release adds a streaming API for agents.",
+  };
+
+  it("counts an entry toward tag pages only once its body is stored", () => {
+    const entries = Array.from({ length: 10 }, (_, index) =>
+      entry(`00000000000002${index.toString(16)}0`, { tags: ["gate-tag"], contentSnippet }));
+    const snapshot = (withBody: typeof entries) => files({
+      "data/index.json": { generatedAt: "2026-08-12T00:00:00Z", entries },
+      "data/bodies.json": { bodies: Object.fromEntries(withBody.map(({ id }) => [id, body])) },
+      "data/stats.json": {},
+      "data/archive/_index.json": {},
+    });
+    const plan = buildPublisherImpactPlan({
+      approvalManifest: manifest(),
+      baseRef: "f".repeat(40),
+      beforeFiles: snapshot(entries.slice(1)),
+      afterFiles: snapshot(entries),
+      changedPaths: ["data/bodies.json"],
+    });
+    expect(plan.before).toMatchObject({ detailRoutes: 10, tagBaseRoutes: 0 });
+    expect(plan.after).toMatchObject({ detailRoutes: 10, tagBaseRoutes: 1 });
+  });
+
   it("keeps a summary-pending detail route while leaving it out of the listed tag counts", () => {
     const pendingSummary = {
       summaryJa: "このエントリは official-blog の更新です。AI 要約未生成のため、後続の Worker run で更新されます。",
       summaryEn: "ai update from official-blog. AI summary not yet available; a future Worker run will refresh this entry.",
     };
     const listed = Array.from({ length: 9 }, (_, index) =>
-      entry(`00000000000001${index.toString(16)}0`, { tags: ["gate-tag"] }));
-    const pending = entry(HEX.changed, { tags: ["gate-tag"], ...pendingSummary });
-    const summarized = entry(HEX.changed, { tags: ["gate-tag"] });
+      entry(`00000000000001${index.toString(16)}0`, { tags: ["gate-tag"], contentSnippet }));
+    const pending = entry(HEX.changed, { tags: ["gate-tag"], contentSnippet, ...pendingSummary });
+    const summarized = entry(HEX.changed, { tags: ["gate-tag"], contentSnippet });
+    // Every entry has a body on both sides, so only the summary makes the difference.
+    const bodies = Object.fromEntries([...listed, summarized].map(({ id }) => [id, body]));
     const snapshot = (current: unknown) => files({
       "data/index.json": { generatedAt: "2026-08-12T00:00:00Z", entries: [...listed, current] },
-      "data/bodies.json": { bodies: {} },
+      "data/bodies.json": { bodies },
       "data/stats.json": {},
       "data/archive/_index.json": {},
     });

@@ -9,6 +9,7 @@
  * Cloudflare Worker bundles from a separate package and tsconfig and must not
  * import web/src. Any change to the needles below has to be mirrored there.
  */
+import { hasMeaningfulSourceSnippet, type SourceSnippetInput } from "./source-snippet.ts";
 
 export interface BodyTextRecord {
   bodyJa?: string;
@@ -56,4 +57,18 @@ export function isRealBodyRecord(
   if (!ja && !en) return false;
   if (!looksCompleteBodyText(ja, "ja") || !looksCompleteBodyText(en, "en")) return false;
   return !isFillerBodyRecord(record);
+}
+
+/**
+ * True when `record` is a body the site may show for `entry`: real prose, and
+ * a source text that can support it. The one decision behind the article page
+ * and the listing gate (bodies.ts adds the display switch of the feature
+ * format on top); scripts and e2e specs that read the files themselves use it
+ * instead of repeating the two conditions.
+ */
+export function hasRenderableBody(
+  entry: SourceSnippetInput,
+  record: BodyTextRecord | null | undefined,
+): boolean {
+  return isRealBodyRecord(record) && hasMeaningfulSourceSnippet(entry);
 }

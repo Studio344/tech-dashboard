@@ -5,9 +5,10 @@
  * This is the measurement half of the publication gate described in
  * docs/09-editorial-quality-plan.md. It decides nothing: the Publisher only
  * reports the numbers in `health.editorialReadiness` and keeps every entry in
- * the index. Since stage 1 the Web listings withhold entries without a real
- * summary (web/src/lib/entry-publication.ts isListableEntry); body and image
- * are still measured only.
+ * the index. The Web listings withhold entries without a real summary or
+ * without an explainer body (web/src/lib/entry-publication.ts isListableEntry);
+ * the image is still measured only. `gateShadow` counts the summary condition
+ * alone, as before.
  *
  * Image, two rates (docs/09-editorial-quality-plan.md 4.1.1):
  *   - real image: the entry stores a picture of its own (`image.src`).

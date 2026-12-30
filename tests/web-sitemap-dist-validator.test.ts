@@ -400,6 +400,29 @@ describe("canonical link invariant", () => {
     }
   });
 
+  it("allows a noindex archive month without an allowlist entry, but not the archive index", () => {
+    // A month is noindex exactly when it lists no article, which the data decides.
+    const dist = makeDist();
+    const noindex = { canonical: null, robots: "noindex, follow" };
+    try {
+      writeRoute(dist, "/", "<main>Home</main>");
+      writeRoute(dist, "/archive/2024-05/", "<main>Nothing listed</main>", noindex);
+      writeSitemap(dist, ["/"]);
+      expect(validateSitemapDist({ distDirectory: dist })).toMatchObject({ noindexHtmlCount: 1 });
+      writeSitemap(dist, ["/", "/archive/2024-05/"]);
+      expect(() => validateSitemapDist({ distDirectory: dist })).toThrow(
+        /noindex routes advertised in sitemap: \/archive\/2024-05\//,
+      );
+      writeSitemap(dist, ["/"]);
+      writeRoute(dist, "/archive/", "<main>Archive</main>", noindex);
+      expect(() => validateSitemapDist({ distDirectory: dist })).toThrow(
+        /undeclared noindex routes.*\/archive\//,
+      );
+    } finally {
+      rmSync(dist, { recursive: true, force: true });
+    }
+  });
+
   it("allows a data-driven noindex detail route without an allowlist entry", () => {
     // /e/<id>/ indexability is decided per entry by whether it has a real
     // body, so the set changes every publisher run and cannot be enumerated.

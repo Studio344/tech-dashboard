@@ -21,7 +21,7 @@ import {
   hasMeaningfulSourceSnippet,
   type SourceSnippetInput,
 } from "./source-snippet.ts";
-import { isRealBodyRecord } from "./body-quality.ts";
+import { hasRenderableBody } from "./body-quality.ts";
 import {
   aiWritersDisplayPolicy,
   isFeatureHidden,
@@ -115,9 +115,7 @@ export function bodyForEntryIn(
   records: Readonly<Record<string, BodyRecord>>,
 ): BodyRecord | null {
   const record: BodyRecord | undefined = records[entry.id];
-  if (!record || !isRealBodyRecord(record)) return null;
-  if (!hasMeaningfulSourceSnippet(entry)) return null;
-  return record;
+  return record && hasRenderableBody(entry, record) ? record : null;
 }
 
 /**

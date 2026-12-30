@@ -1,12 +1,13 @@
 import { ENTRY_ID_REDIRECTS, type EntryIdRedirects } from "./entry-id-redirects.ts";
 
 /**
- * Where /e/<id>/ goes when the article has no page of its own but is still
- * listed on a monthly archive page (docs/08-cold-article-links.md, option C).
+ * Where /e/<id>/ goes when the article has no page of its own but is still in
+ * the monthly archive (docs/08-cold-article-links.md, option C).
  *
  * The build writes one static file per first hex digit of the id
  * (web/src/lib/cold-anchor-shards.ts), holding only cold articles without a
- * page. Each value is "<YYYY-MM>#<16 hex of the archive anchor>".
+ * page. Each value is "<YYYY-MM>#<16 hex of the archive anchor>", or only
+ * "<YYYY-MM>" for an article the monthly page does not list.
  */
 export type ColdAnchorShard = Readonly<Record<string, string>>;
 
@@ -15,16 +16,20 @@ export interface AssetFetcher {
 }
 
 const ENTRY_PATH = /^\/e\/([0-9a-f]{16})\/?$/;
-const SHARD_VALUE = /^(\d{4}-\d{2})#([0-9a-f]{16})$/;
+const SHARD_VALUE = /^(\d{4}-\d{2})(?:#([0-9a-f]{16}))?$/;
 
 export function coldAnchorShardPath(id: string): string {
   return `/cold-anchors/${id[0]}.json`;
 }
 
-/** "/archive/YYYY-MM/#archive-entry-…" for a shard value, or null when it is malformed. */
+/**
+ * "/archive/YYYY-MM/#archive-entry-…" for a shard value, "/archive/YYYY-MM/"
+ * when it names no card, or null when it is malformed.
+ */
 export function coldAnchorArchivePath(value: unknown): string | null {
   const match = typeof value === "string" ? value.match(SHARD_VALUE) : null;
-  return match ? `/archive/${match[1]}/#archive-entry-${match[2]}` : null;
+  if (!match) return null;
+  return match[2] ? `/archive/${match[1]}/#archive-entry-${match[2]}` : `/archive/${match[1]}/`;
 }
 
 /**
@@ -70,7 +75,7 @@ export async function coldArchiveRedirectLocation(
   }
   const [pathname, hash] = path.split("#");
   url.pathname = pathname!;
-  url.hash = hash!;
+  url.hash = hash ?? "";
   return url.toString();
 }
 

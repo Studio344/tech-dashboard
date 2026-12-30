@@ -28,6 +28,7 @@ import {
   type BodyStorageMode,
 } from "../web/src/lib/body-shards.ts";
 import { assertBodyShardDigests } from "../web/src/lib/body-shard-integrity.ts";
+import { hasRenderableBody, type BodyTextRecord } from "../web/src/lib/body-quality.ts";
 
 export const PUBLISHER_DATA_PATH_RE =
   /^data\/(?:index\.json|bodies(?:-[0-3])?\.json|stats\.json|archive\/(?:_index|\d{4}-\d{2})\.json|updates\/(?:_index|\d{4}-\d{2})\.json)$/;
@@ -285,8 +286,13 @@ function routeSignals(
   files: ReadonlyMap<string, string | null>,
   gate: PublicationGate,
 ): PublisherRouteSignals {
+  // The listing gate needs the body too. This is hasRealBody without the display
+  // switch of the feature format, a build setting this plan cannot see.
+  const bodies = bodiesById(files).records;
   const live = entryRecords("data/index.json", files.get("data/index.json") ?? null)
-    .filter((entry) => isListableEntry(entry));
+    .filter((entry) => isListableEntry(entry, {
+      hasBody: hasRenderableBody(entry, bodies.get(entry.id) as BodyTextRecord | undefined),
+    }));
   let archiveMonths = 0;
   for (const path of monthDataPaths(files)) {
     const entries = entryRecords(path, files.get(path) ?? null);

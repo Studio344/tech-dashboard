@@ -15,7 +15,8 @@
  */
 import { execFileSync } from "node:child_process";
 import { analysisForRecord, expandedSummaryForRecord } from "../web/src/lib/article-analysis.ts";
-import { isRealBodyRecord } from "../web/src/lib/body-quality.ts";
+import { hasRenderableBody } from "../web/src/lib/body-quality.ts";
+import { BODY_SHARD_PATHS, LEGACY_BODY_PATH, loadBodyStorage } from "../web/src/lib/body-shards.ts";
 import {
   hasUsableDetailSummary,
   isAddressableDetailEntry,
@@ -35,12 +36,14 @@ import {
   buildPublicationGate,
   parsePublicationApprovalManifest,
 } from "../web/src/lib/publication-gate.ts";
+import { isArxivEntry } from "../web/src/lib/research-lane.ts";
 import { hasMeaningfulSourceSnippet } from "../web/src/lib/source-snippet.ts";
 
 interface StoredEntry {
   id: string;
   source: string;
   sourceType: "blog" | "release" | "changelog" | "paper" | "community";
+  category: string;
   url: string;
   title: string;
   titleJa?: string;
@@ -100,14 +103,15 @@ const index = showJson<{
   health?: { bodyStorageMode?: string };
 }>("data/index.json");
 
-// Body storage: four ID-hash shards once migrated, the frozen legacy file
-// before that. A shard record wins over a legacy one with the same id.
-const bodies: Record<string, StoredBody> = {};
+// The site's own rule (bodies.ts): four ID-hash shards once migrated, the
+// legacy file only before that. The frozen legacy file still holds bodies the
+// site no longer shows, so the two must not be added together.
 const dataFiles = new Set(listTree("data"));
-for (const path of ["data/bodies.json", "data/bodies-0.json", "data/bodies-1.json", "data/bodies-2.json", "data/bodies-3.json"]) {
-  if (!dataFiles.has(path)) continue;
-  Object.assign(bodies, showJson<{ bodies?: Record<string, StoredBody> }>(path).bodies ?? {});
-}
+const bodyFile = (path: string): unknown => (dataFiles.has(path) ? showJson<unknown>(path) : null);
+const bodies = loadBodyStorage<StoredBody>(
+  bodyFile(LEGACY_BODY_PATH),
+  BODY_SHARD_PATHS.map(bodyFile),
+).payload.bodies;
 
 const gate = buildPublicationGate({
   manifest: parsePublicationApprovalManifest(showJson<unknown>("data/approved-entries.json")),
@@ -182,8 +186,7 @@ let hotSeen = 0;
 const facts: PageFacts[] = [...pages.values()].map((entry) => {
   const hot = hotSeen++ < hotPageCount;
   const stored = bodies[entry.id];
-  // bodyForEntryIn (web/src/lib/bodies.ts): a real record AND a usable source.
-  const record = stored && isRealBodyRecord(stored) && hasMeaningfulSourceSnippet(entry) ? stored : null;
+  const record = stored && hasRenderableBody(entry, stored) ? stored : null;
   const released = gate.isReleased(entry.id);
   const summary = hasUsableDetailSummary(entry);
   const analysis = analysisForRecord(record);
@@ -274,8 +277,68 @@ function bucket(rows: readonly PageFacts[], edges: readonly number[]) {
   return Object.fromEntries(labels.map((label, i) => [label, counts[i]!]));
 }
 
+/** hasRealBody (web/src/lib/bodies.ts) on the data of `ref`. */
+function hasStoredBody(entry: StoredEntry): boolean {
+  return hasRenderableBody(entry, bodies[entry.id]);
+}
+
+/**
+ * How many summarized entries a listing holds, and how many of those the body
+ * condition of the listing gate (isListableEntry) withholds.
+ */
+function listingRow(entries: readonly StoredEntry[]) {
+  const summarized = entries.filter((entry) => isPublishableEntry(entry));
+  const withoutBody = summarized.filter((entry) => !hasStoredBody(entry));
+  return {
+    summarized: summarized.length,
+    withoutBody: withoutBody.length,
+    /** Of those, entries whose source excerpt is too thin for a body to ever be written. */
+    withoutBodyAndExcerpt: withoutBody.filter((entry) => !hasMeaningfulSourceSnippet(entry)).length,
+    listed: summarized.length - withoutBody.length,
+  };
+}
+
 const now = Date.parse(index.generatedAt);
 const DAY = 86_400_000;
+
+const archivedRows = listTree("data/archive")
+  .filter((path) => /\/\d{4}-\d{2}\.json$/.test(path))
+  .map((path) => ({
+    month: path.slice(-12, -5),
+    entries: showJson<{ entries: StoredEntry[] }>(path).entries,
+  }));
+const isRecent = (days: number) => (entry: StoredEntry): boolean => withinDays(entry.publishedAt, days);
+const ofImportance = (level: number) => (entry: StoredEntry): boolean => entry.importance === level;
+const timeline = index.entries.filter((entry) => !isArxivEntry(entry));
+const listingBodyGate: Record<string, ReturnType<typeof listingRow>> = {
+  "live index": listingRow(index.entries),
+  "timeline (no arXiv)": listingRow(timeline),
+  "timeline page 1": listingRow(timeline.filter((entry) => isPublishableEntry(entry)).slice(0, 30)),
+  "feeds (newest 100)": listingRow(index.entries.filter((entry) => isPublishableEntry(entry)).slice(0, 100)),
+  "live importance 3": listingRow(index.entries.filter(ofImportance(3))),
+  "live importance 2": listingRow(index.entries.filter(ofImportance(2))),
+  "live importance 1": listingRow(index.entries.filter(ofImportance(1))),
+  "last 1 day": listingRow(index.entries.filter(isRecent(1))),
+  "last 2 days": listingRow(index.entries.filter(isRecent(2))),
+  "last 7 days": listingRow(index.entries.filter(isRecent(7))),
+  "last 7 days, imp. 3": listingRow(index.entries.filter(isRecent(7)).filter(ofImportance(3))),
+  "last 7 days, imp. 2": listingRow(index.entries.filter(isRecent(7)).filter(ofImportance(2))),
+  "last 7 days, imp. 1": listingRow(index.entries.filter(isRecent(7)).filter(ofImportance(1))),
+  ...Object.fromEntries(
+    [...new Set(index.entries.map((entry) => entry.category))].sort()
+      .map((category) => [
+        `category ${category}`,
+        listingRow(index.entries.filter((entry) => entry.category === category)),
+      ]),
+  ),
+  ...Object.fromEntries(archivedRows.map(({ month, entries }) => [`archive ${month}`, listingRow(entries)])),
+  ...Object.fromEntries(
+    (["hot", "warm", "cold"] as const).map((tier) => [
+      `archive tier ${tier}`,
+      listingRow(archivedRows.flatMap(({ entries }) => entries).filter((entry) => entry.archiveTier === tier)),
+    ]),
+  ),
+};
 function withinDays(iso: string | null, days: number): boolean {
   if (!iso) return false;
   const t = Date.parse(iso);
@@ -331,6 +394,8 @@ const report = {
     importance2: coverage(facts.filter((r) => r.entry.importance === 2)),
     importance1: coverage(facts.filter((r) => r.entry.importance === 1)),
   },
+  /** What the body condition of the listing gate withholds, per listing. */
+  listingBodyGate,
   bySourceType: Object.fromEntries(
     ["blog", "community", "paper", "release", "changelog"].map((type) => [
       type,
@@ -417,6 +482,13 @@ if (asJson) {
   console.log(`detail pages: ${report.pages.total} (hot ${report.pages.hot}, warm archive only ${report.pages.warmArchiveOnly})`);
   for (const [label, c] of Object.entries(report.coverage)) console.log(line(label, c));
   for (const [label, c] of Object.entries(report.bySourceType)) console.log(line(`type:${label}`, c));
+  console.log("listing body gate (summarized entries -> listed entries):");
+  for (const [label, row] of Object.entries(report.listingBodyGate)) {
+    console.log(
+      `  ${label.padEnd(24)} ${String(row.summarized).padStart(5)} -> ${String(row.listed).padStart(5)}`
+        + `  withheld=${row.withoutBody} (${pct(row.withoutBody, row.summarized)}), no usable excerpt=${row.withoutBodyAndExcerpt}`,
+    );
+  }
   console.log("quality if every detail page were indexed:", JSON.stringify(report.qualityIfAllIndexed));
   console.log("quality of gate-released pages:", JSON.stringify(report.qualityOfReleased));
   console.log("publication gate:", JSON.stringify(report.publicationGate));

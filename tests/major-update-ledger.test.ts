@@ -188,6 +188,15 @@ describe("append-only major-update tracking", () => {
     expect(publicMajorUpdateIndex(state).latestCursor).toBe("105");
     expect(recentMajorUpdateEvents(state, 100).map((event) => event.sequence))
       .toEqual(Array.from({ length: 100 }, (_, index) => 105 - index));
+
+    // Events of unlisted articles are left out before the limit is applied, so
+    // older listed ones move up; the monthly ledger above keeps all 105.
+    const withheld = new Set([105, 104, 50]);
+    const listed = recentMajorUpdateEvents(state, 100, (event) => !withheld.has(event.sequence));
+    expect(listed).toHaveLength(100);
+    expect(listed.filter((event) => withheld.has(event.sequence))).toEqual([]);
+    expect(listed.at(0)?.sequence).toBe(103);
+    expect(listed.at(-1)?.sequence).toBe(3);
   });
 
   it("waits for summaries, but tracks listed articles even when SEO indexing is held", () => {

@@ -48,7 +48,7 @@ import {
   isAddressableDetailEntry,
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
-import { SITE_GATE, isBuiltDetailEntry } from "./detail-route-fixture.ts";
+import { SITE_GATE, isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
 import { isDefaultMutedCategory } from "../../web/src/lib/category-visibility.ts";
 import { isKnowledgeEligibleEntry } from "../../web/src/lib/knowledge-eligibility.ts";
 import { ADSENSE_CLIENT_ID, SITE_URL } from "../../web/src/lib/site.ts";
@@ -1070,7 +1070,7 @@ test.describe("Publisher generated artifact", () => {
     const raw = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: FeedArtifactEntry[];
     };
-    const expectedEntries = raw.entries.filter(isPublishableEntry).slice(0, 100);
+    const expectedEntries = raw.entries.filter(isListedEntry).slice(0, 100);
     const feedItems = feed.items ?? [];
     const builtHeaders = readFileSync("web/dist/_headers", "utf8");
 
@@ -1357,7 +1357,9 @@ test.describe("Publisher generated artifact", () => {
         (candidate) =>
           candidate.archiveTier === "cold"
           && !liveIdSet.has(candidate.id)
-          && !isDefaultMutedCategory(candidate.category),
+          && !isDefaultMutedCategory(candidate.category)
+          // Monthly pages list only articles with an explainer body.
+          && isListedEntry(candidate as never),
       );
       if (entry) {
         cold = { entry, route: `/archive/${month}/` };
@@ -1384,7 +1386,9 @@ test.describe("Publisher generated artifact", () => {
       ) as { entries: Array<{ id: string; url: string; archiveTier?: string }> };
       const entry = archive.entries.find(
         (candidate) =>
-          candidate.archiveTier === "warm" && isAddressableDetailEntry(candidate),
+          candidate.archiveTier === "warm"
+          && isAddressableDetailEntry(candidate)
+          && isListedEntry(candidate as never),
       );
       const route = entry ? archiveRoutes.get(entry.id) : undefined;
       if (entry && route) {
@@ -1393,45 +1397,57 @@ test.describe("Publisher generated artifact", () => {
       }
     }
 
-    expect(cold, "fixture includes an archive-only cold card on an archive month page").toBeTruthy();
     expect(hot, "fixture includes a hot card on a generated timeline page").toBeTruthy();
     expect(warm, "fixture includes a warm card on a generated archive page").toBeTruthy();
 
-    await page.goto(cold!.route!, { waitUntil: "domcontentloaded" });
-    const coldCard = page.locator(`[data-entry-id="${cold!.entry.id}"]`);
-    await expect(coldCard).toHaveAttribute("data-detail-destination", "source");
-    const coldLink = coldCard.locator("h3.title > a");
-    await expect(coldLink).toHaveAttribute("href", canonicalSourceUrl(cold!.entry.url));
-    await expect(coldLink).toHaveAttribute("target", "_blank");
-    await expect(coldLink).toHaveAttribute("rel", "noopener noreferrer nofollow");
-    const coldAction = coldCard.locator("a.url");
-    await expect(coldAction).toHaveAttribute("target", "_blank");
-    await expect(coldAction).toHaveAttribute("rel", "noopener noreferrer nofollow");
-    await expect(coldLink).toHaveAccessibleName(/新しいタブで開きます/);
-    const jaHint = coldLink.locator(
-      '[data-external-link-hint][data-hint-lang="ja"]',
-    );
-    const enHint = coldLink.locator(
-      '[data-external-link-hint][data-hint-lang="en"]',
-    );
-    await expect(jaHint).toBeVisible();
-    await expect(jaHint.locator('[aria-hidden="true"]')).toHaveText("↗");
-    await expect(enHint).toBeHidden();
-    await expect(page.locator(`a[href="/e/${cold!.entry.id}/"]`)).toHaveCount(0);
+    // Premise: a cold article outside the live index is listed only if its body
+    // is still stored. The count can be 0, and this spec gates every Publisher
+    // full reconcile, so it must not require one. Without one, no archive card
+    // may link out.
+    if (!cold) {
+      const sourceCards = readdirSync("web/dist/archive", { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith("index.html"))
+        .filter((file) => readFileSync(`web/dist/archive/${file}`, "utf8")
+          .includes('data-detail-destination="source"'));
+      expect(sourceCards).toEqual([]);
+    } else {
+      await page.goto(cold.route, { waitUntil: "domcontentloaded" });
+      const coldCard = page.locator(`[data-entry-id="${cold.entry.id}"]`);
+      await expect(coldCard).toHaveAttribute("data-detail-destination", "source");
+      const coldLink = coldCard.locator("h3.title > a");
+      await expect(coldLink).toHaveAttribute("href", canonicalSourceUrl(cold.entry.url));
+      await expect(coldLink).toHaveAttribute("target", "_blank");
+      await expect(coldLink).toHaveAttribute("rel", "noopener noreferrer nofollow");
+      const coldAction = coldCard.locator("a.url");
+      await expect(coldAction).toHaveAttribute("target", "_blank");
+      await expect(coldAction).toHaveAttribute("rel", "noopener noreferrer nofollow");
+      await expect(coldLink).toHaveAccessibleName(/新しいタブで開きます/);
+      const jaHint = coldLink.locator(
+        '[data-external-link-hint][data-hint-lang="ja"]',
+      );
+      const enHint = coldLink.locator(
+        '[data-external-link-hint][data-hint-lang="en"]',
+      );
+      await expect(jaHint).toBeVisible();
+      await expect(jaHint.locator('[aria-hidden="true"]')).toHaveText("↗");
+      await expect(enHint).toBeHidden();
+      await expect(page.locator(`a[href="/e/${cold.entry.id}/"]`)).toHaveCount(0);
 
-    await page.locator('.lang-btn[data-lang="en"]').click();
-    await expect(coldLink).toHaveAccessibleName(/opens in a new tab/);
-    await expect(enHint).toBeVisible();
-    await expect(jaHint).toBeHidden();
+      await page.locator('.lang-btn[data-lang="en"]').click();
+      await expect(coldLink).toHaveAccessibleName(/opens in a new tab/);
+      await expect(enHint).toBeVisible();
+      await expect(jaHint).toBeHidden();
 
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(enHint).toBeVisible();
+      await page.locator('.lang-btn[data-lang="ja"]').click();
+      await expect(coldLink).toHaveAccessibleName(/新しいタブで開きます/);
+      await expect(jaHint).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    }
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(enHint).toBeVisible();
-    await page.locator('.lang-btn[data-lang="ja"]').click();
-    await expect(coldLink).toHaveAccessibleName(/新しいタブで開きます/);
-    await expect(jaHint).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
 
     await page.goto(hot!.route!, { waitUntil: "domcontentloaded" });
     const hotCard = page.locator(`[data-entry-id="${hot!.entry.id}"]`);
@@ -1518,7 +1534,7 @@ test.describe("Publisher generated artifact", () => {
     const raw = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: FeedArtifactEntry[];
     };
-    const expectedGlobalEntries = raw.entries.filter(isPublishableEntry).slice(0, 100);
+    const expectedGlobalEntries = raw.entries.filter(isListedEntry).slice(0, 100);
     const globalResponse = await request.get("/rss.xml");
     const globalXml = await globalResponse.text();
     const globalItems = rssItemDocuments(globalXml);
@@ -1719,7 +1735,7 @@ test.describe("Publisher generated artifact", () => {
         if (!entry) throw new Error(`Research listing entry ${id} is absent from data/index.json`);
         return entry;
       })
-      .filter(isPublishableEntry);
+      .filter(isListedEntry);
     const expectedUrls = expectedEntries.slice(0, 100).map((entry) => entry.url);
     expect(expectedUrls.length).toBeGreaterThan(0);
     expect(expectedEntries.filter(isArxivEntry)).toEqual([]);
@@ -1764,7 +1780,7 @@ test.describe("Publisher generated artifact", () => {
         if (!entry) throw new Error(`arXiv listing entry ${id} is absent from data/index.json`);
         return entry;
       })
-      .filter(isPublishableEntry);
+      .filter(isListedEntry);
     expect(expectedEntries.every(isArxivEntry)).toBe(true);
     const expectedUrls = expectedEntries.slice(0, 100).map((entry) => entry.url);
     expect(expectedUrls.length).toBeGreaterThan(0);
@@ -1817,7 +1833,7 @@ test.describe("Publisher generated artifact", () => {
     };
     const expectedEntries = raw.entries
       .filter(isKnowledgeEligibleEntry)
-      .filter(isPublishableEntry);
+      .filter(isListedEntry);
     const expectedUrls = expectedEntries.slice(0, 100).map((entry) => entry.url);
 
     expect(expectedUrls.length).toBeGreaterThan(0);
@@ -1844,7 +1860,7 @@ test.describe("Publisher generated artifact", () => {
       feedUrls
         .map((url) => raw.entries.find((entry) => entry.url === url))
         .filter((entry): entry is FeedArtifactEntry => entry !== undefined)
-        .every((entry) => isKnowledgeEligibleEntry(entry) && isPublishableEntry(entry)),
+        .every((entry) => isKnowledgeEligibleEntry(entry) && isListedEntry(entry)),
     ).toBe(true);
 
     // stored exclusion (evergreen かつ Knowledge 不適格) は Knowledge feed に

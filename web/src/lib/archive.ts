@@ -6,8 +6,10 @@
  * inline every month file at build time. This keeps the runtime free of
  * fetches (consistent with how lib/data.ts inlines index.json).
  */
+import { hasRealBody } from "./bodies.ts";
 import {
   applyPublicationGate,
+  isListableEntry,
   isPublishableEntry,
   type NormalizedEntry,
   type RawIndexEntry,
@@ -21,8 +23,8 @@ export const ARCHIVE_TIER_SUMMARY = {
 } as const;
 
 export const ARCHIVE_TIER_DETAIL = {
-  ja: "hot は最近掲載された記事(トップページやカテゴリにも表示中)、warm は要約付きで個別ページを保持している記事、cold は古くなり月別一覧だけに残している記事です。長く読まれる解説記事は warm のまま保持します。",
-  en: "Hot rows are recent articles still shown on the home and category pages, warm rows keep their own summary page, and cold rows are older articles kept only in this monthly list. Long-lived explainers stay warm.",
+  ja: "hot は最近掲載された記事(トップページやカテゴリにも表示中)、warm は要約付きで個別ページを保持している記事、cold は古くなり個別ページの保持を終えた記事です。長く読まれる解説記事は warm のまま保持します。月別一覧に載るのは、AI 解説本文がある記事だけです。",
+  en: "Hot rows are recent articles still shown on the home and category pages, warm rows keep their own summary page, and cold rows are older articles whose own page is no longer kept. Long-lived explainers stay warm. Monthly lists show only articles with an AI explainer.",
 } as const;
 
 /** A month bundle exactly as data/archive/YYYY-MM.json stores it. */
@@ -39,7 +41,16 @@ interface ArchiveMonthPayload {
 
 /** The same bundle after the publication gate has annotated its entries. */
 interface ArchiveMonthFile extends Omit<ArchiveMonthPayload, "entries"> {
+  /**
+   * What the monthly page lists: summarized articles with an explainer body
+   * (docs/09-editorial-quality-plan.md 4.4). `count` is its length.
+   */
   entries: NormalizedEntry[];
+  /**
+   * Every summarized article of the month, listed or not. Only for deciding
+   * which URLs exist, never to fill a listing.
+   */
+  retainedEntries: NormalizedEntry[];
 }
 
 interface ArchiveIndexFile {
@@ -79,8 +90,13 @@ export const ARCHIVE_BY_MONTH: Readonly<Record<string, ArchiveMonthFile>> = (() 
       else if (entry.archiveTier === "warm") warm++;
       else if (entry.archiveTier === "cold") cold++;
     }
-    const entries = applyPublicationGate(payload.entries.map(withoutLowQualityImage), SITE_PUBLICATION_GATE)
-      .filter(isPublishableEntry);
+    const retainedEntries = applyPublicationGate(
+      payload.entries.map(withoutLowQualityImage),
+      SITE_PUBLICATION_GATE,
+    ).filter(isPublishableEntry);
+    const entries = retainedEntries.filter((entry) =>
+      isListableEntry(entry, { hasBody: hasRealBody(entry) }),
+    );
     out[m] = {
       ...payload,
       count: entries.length,
@@ -89,18 +105,29 @@ export const ARCHIVE_BY_MONTH: Readonly<Record<string, ArchiveMonthFile>> = (() 
       warm,
       cold,
       entries,
+      retainedEntries,
     };
   }
   return out;
 })();
 
-/** All available months, newest first. */
+/** Months that list at least one article, newest first: navigation and sitemap. */
 export const ARCHIVE_MONTHS: ReadonlyArray<string> = Object.keys(ARCHIVE_BY_MONTH)
   .filter((month) => (ARCHIVE_BY_MONTH[month]?.count ?? 0) > 0)
   .sort()
   .reverse();
 
-/** Summary-ready archive entries that are rendered on monthly pages. */
+/**
+ * Months that have a page, newest first: ARCHIVE_MONTHS plus the months whose
+ * articles are all withheld from listings. Their URLs keep working (noindex,
+ * with a note), and old article URLs still redirect to them.
+ */
+export const ARCHIVE_ROUTE_MONTHS: ReadonlyArray<string> = Object.keys(ARCHIVE_BY_MONTH)
+  .filter((month) => (ARCHIVE_BY_MONTH[month]?.retainedEntries.length ?? 0) > 0)
+  .sort()
+  .reverse();
+
+/** Archive entries that are listed on monthly pages. */
 export const ARCHIVE_BROWSABLE_ENTRIES = Object.values(ARCHIVE_BY_MONTH)
   .reduce((sum, month) => sum + month.count, 0);
 
@@ -108,11 +135,14 @@ export const ARCHIVE_BROWSABLE_ENTRIES = Object.values(ARCHIVE_BY_MONTH)
 export const ARCHIVE_STORED_ENTRIES = Object.values(ARCHIVE_BY_MONTH)
   .reduce((sum, month) => sum + month.storedCount, 0);
 
-/** Warm archive entries retain individual in-site detail routes (R-022). */
+/**
+ * Warm archive entries retain individual in-site detail routes (R-022), with
+ * or without a body. A listing filled from here must filter with hasRealBody.
+ */
 export const ARCHIVE_WARM_ENTRIES: ReadonlyArray<NormalizedEntry> = (() => {
   const byId = new Map<string, NormalizedEntry>();
   for (const month of Object.values(ARCHIVE_BY_MONTH)) {
-    for (const entry of month.entries) {
+    for (const entry of month.retainedEntries) {
       if (entry.archiveTier === "warm" && !byId.has(entry.id)) {
         byId.set(entry.id, entry);
       }

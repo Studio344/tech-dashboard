@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29T21:31:07.188Z",
-  "count": 437,
+  "generatedAt": "2026-12-30T00:07:03.645Z",
+  "count": 438,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -13644,44 +13644,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T18:02:34.455Z"
     },
-    "5029a8d03e78c2d3": {
-      "bodyJa": "自宅の Proxmox VE 上で動かす Mail-Archiver に Gmail のメールをためておき、その読み取り専用 MCP サーバー経由で、Meta のパーソナルエージェント Muse から検索できるようにした事例である。約23万件のアーカイブを自宅に置いたまま、AI から引けるようにしている。\n\n## 約23万件のアーカイブ\n\nアーカイブには送信日時で2008年以降のものも含まれ、データベースは約5GBになった。Gmail 側で消してしまった古いメールも、こちらには残っている。\n\n同期は IMAP で、間隔は全体設定の15分。アーカイブ後に Gmail 側のメールを消す設定は入れていない。アーカイブはあくまで控えとして持ち、Gmail 側の整理は手動で行う運用とのことだ。Yahoo!メールも登録してあるが、認証エラーのため2026年4月から同期が止まっている。\n\n## LXC と systemd の構成\n\nMail-Archiver は community-scripts/ProxmoxVE のスクリプトで作った LXC で動いている。Debian 13、1コア、メモリ2GBの割り当てだ。公式の Docker Compose ではなく、systemd のサービスとして動かしている。PostgreSQL も同じ LXC の中にあり、待ち受けは loopback のみに限っている。\n\nWeb UI は Cloudflare Tunnel と Access の背後に置かれている。\n\n## /mcp だけを公開する\n\nMCP サーバーは既定では無効だが、有効化は環境変数1つで済んだ。.env に追記してサービスを再起動する手順である。\n\nMuse からの接続経路は、Tailscale Serve による tailnet 内の https。外に出すのは /mcp だけに絞っている。文中のドメインやトークン、LAN の IP は例に置き換えてあるという。\n\nそのほかの設定は既定値のままだ。添付とメッセージのダウンロード上限は各10MB、検索のページサイズは既定20件・最大100件、レート制限は API キーごとに毎分120回となっている。",
-      "bodyEn": "## Mail-Archiver at home\n\nThe author runs Mail-Archiver on a home Proxmox VE host to archive Gmail. The archive now holds about 230,000 messages, including some sent from 2008 onward, and the database has grown to about 5GB. Mail that was deleted on the Gmail side still remains in this archive. The article describes how that archive was made searchable by an AI agent without handing the mail to an outside service.\n\n## Read-only MCP search\n\nMail-Archiver includes a read-only MCP server, and the author used it to let Meta's personal agent Muse search the archive. The MCP server is disabled by default. Enabling it took a single environment variable, added to the .env file followed by a service restart. Other settings were left at their defaults: attachment and message download limits of 10MB each, a search page size of 20 results by default and 100 at most, and a rate limit of 120 requests per minute for each API key.\n\nAccess goes through Tailscale Serve over https inside the tailnet, a route covered in an earlier article by the same author. Only /mcp is exposed. Domains, tokens and LAN IP addresses in the article have been replaced with examples.\n\n## LXC, systemd and sync\n\nMail-Archiver runs in an LXC created with a script from community-scripts/ProxmoxVE. The container uses Debian 13 with one core and 2GB of memory. Rather than the official Docker Compose setup, it runs as a systemd service. PostgreSQL lives in the same LXC and listens only on loopback.\n\nSynchronization uses IMAP at the global interval of 15 minutes. The author has not configured Gmail messages to be deleted after archiving. The archive serves as a backup copy, and tidying the Gmail side is done by hand.\n\n## Web UI and a stalled account\n\nThe Web UI sits behind Cloudflare Tunnel and Access, a setup described in the author's first article. A Yahoo! Mail account is also registered, but an authentication error has stopped its synchronization since April 2026.\n\nAccording to the article, the setup suits people who want to try AI search over private mail while keeping the data on a home server.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "約23万件って、2008年以降のメールまで入ってるんだよね。これって大きいことなの？",
-          "en": "About 230,000 emails, some from 2008 onward? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、約23万件でDBは約5GBとあります。Gmail側で消した古いメールもアーカイブに残っている点が大きいですね。",
-          "en": "The article says about 230,000 messages, roughly 5GB of database. Old mail deleted from Gmail is still kept in the archive, which is the big part."
-        },
-        {
-          "s": "a",
-          "ja": "MCPサーバーって何なの？「読み取り専用」だと何が違うのかな。",
-          "en": "What's an MCP server, anyway? And what does \"read-only\" change?"
-        },
-        {
-          "s": "b",
-          "ja": "MCPは、AIが外のデータや道具につなぐための共通の決まり、くらいの意味です。読み取り専用なので、検索して読む用途に絞った形ですね。",
-          "en": "MCP is roughly a shared way for AI to connect to outside data and tools. Read-only means it's limited to searching and reading."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら、昔の手続きのメールをMuseに探してもらいたいな。すぐ使えるのかな？",
-          "en": "I'd love to have Muse dig up old paperwork emails. Could I just start using it?"
-        },
-        {
-          "s": "b",
-          "ja": "MCPは環境変数1つで有効化できたそうです。ただ接続はtailnet内のhttpsだけで、公開は/mcpのみ。検索は1ページ20件、最大100件です。",
-          "en": "MCP was turned on with one environment variable. But access stays inside the tailnet over https, exposing only /mcp, and search returns 20 results per page, up to 100."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T18:03:01.762Z"
-    },
     "0298229f67b5c78b": {
       "bodyJa": "## Muse Ember 1.1の実験\n\nテレビのリモコン操作ツールをAIに作らせ、37項目のテストで採点する実験が続いている。今回は新しく出たMuse Ember 1.1が対象で、普段使っているDeepSeekと同等のツールをより速く安く作れるなら乗り換えたい、という期待で試された。\n\nMuse Emberには5回、DeepSeekには3回、同じ注文書から作らせている。思考の深さはどちらもhighだ。利用上限の減りは、月額サービスOpenCode Goで1か月に使える量の何%を1回で使ったかで測られている。\n\n## 速さと点数\n\n結果として、点数の差は誤差の範囲だった。DeepSeekが9分近くかけて作るものを、Muse Emberは2分で作ってきたという。速さと安さについては期待どおりだったと報告されている。\n\nただし点数が同じでも、つまずいた箇所まで同じとは限らない。このテストには、注文書をそのまま作るだけでは越えられない難所が4つある。最初の採点のあとには、不合格の項目を伝えて1回だけ直してもらっており、その結果も比較に含められている。\n\n## 4つの難所\n\n電源を入れた直後の入力切替では、2回が待たずに諦めてしまった。ただし指摘すると直ったとされる。\n\n難所1は両者が似ていた。注文書の「チャンネルの変更」から数字のボタンまで思いつく回もあれば、上下のボタンだけで済ませる回もあった。難所4では、DeepSeekのほうが少し落ち着いているという。\n\nはっきり差がついたのは難所2で、Muse Emberは応答を読む手前の段階でつまずいていた。\n\n## getVolumeInformation\n\n難所2の題材は最大音量だ。これは設定した音量より大きくならないようにする機能で、守るには音量を上げる前に、今の音量をテレビへ問い合わせる必要がある。そのためのAPIがgetVolumeInformationという名前である。\n\n見出しの副題にあるとおり、Muse Emberはこのうち知っているはずのAPIを、作業中には思い出せなかった。ツールを作る力に気になる弱点があるというのが、今回の実験で得られた結論だ。速さと安さが魅力でも、難所での越え方には差が出ている。",
       "bodyEn": "## 37項目のテストで比較\n\nThe author has been running an experiment in which an AI builds a TV remote-control tool that is then scored on a 37-item test. This time the subject was the newly released Muse Ember 1.1. The interest is practical: the author wanted to know whether it could produce tools of roughly the same quality as DeepSeek, which they normally use, but faster and more cheaply.\n\nMuse Ember was run five times and DeepSeek three times, all from the same specification. The thinking depth was set to high for both. The author also tracks how much of the monthly usage allowance of the OpenCode Go subscription service each run consumes, measured as a percentage of one month's quota.\n\n## 速さと安さは期待どおり\n\nAccording to the author, the score difference falls within the margin of error. DeepSeek took close to nine minutes for a job that Muse Ember finished in about two. On speed and cost, the author says, the result matched expectations.\n\n## 難所の越え方に差\n\nEqual scores do not mean equal stumbling points. The test contains four hard spots that cannot be cleared by simply building what the specification says. After the first scoring, the failed items were reported back to the model once for a single fix, and those results are included too.\n\nOne example: right after power-on, two of the Muse Ember runs gave up on switching inputs instead of waiting, and the problem was resolved once the author pointed it out. On the first hard spot, the two models were similar. Some runs reached the number buttons from the specification's \"channel change,\" while others made do with only the up and down buttons. On the fourth, the author found DeepSeek slightly steadier.\n\n## getVolumeInformationを思い出せず\n\nThe clearest gap appeared at the second hard spot, and Muse Ember stumbled before it even got to reading the response. The feature in question is a maximum volume setting, meant to keep the volume from exceeding a configured level. To honor it, the tool must ask the TV for its current volume before raising it. The API for that is named getVolumeInformation.\n\nThe article's title frames this as an API Muse Ember should have known but could not recall during the work. For developers considering a cheaper switch, the author's conclusion is that the speed and price hold up, but there is a noticeable weakness in how the model builds the tool.",
@@ -16383,6 +16345,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T20:32:43.991Z"
+    },
+    "0a87a809b26a742f": {
+      "bodyJa": "3体のAIに「一人暮らしでも充実した人生を送るには」を話し合わせた記録を読み解く記事です。反対意見が一度も出ないまま案が具体的になった一方、途中で見つけた問題が解決されずに忘れられていたと指摘されています。\n\n## 人が口を出さない設定\n\n題材は、複数のLLMに順番に発言させるツールで記録した、AIだけの会話1件です。全員に共通の短い指示が渡され、何をどう話すかは自由で、1回の発言の長さの目安とパスの仕方が示されました。役割や性格の指定はなく、全員がAIであることは伝えられていますが、互いのモデル名は知らされていません。話の途中で人は口を出していません。\n\n発言したくないときはパスでき、2ラウンド続けて全員がパスすると終わる仕組みです。会話は10ラウンドで自然に終わり、30回の手番のうち発言が19回、パスが11回でした。1回の会話なので、モデルの性格や優劣を示すものではないとされています。\n\n## 賛成のあとの足し算\n\n会話の大半は前の発言への同意から始まります。序盤は「小さな楽しみを予約する」「顔なじみの店員さんと挨拶する」といった元気な日の話でした。そこでClaudeが、楽しみの話だけだと少しきれいすぎるかもしれない、一人暮らしの満足度は熱を出した日にいちばん試されるのではないか、と足します。話題は弱った日の備えに移りました。\n\n中身が進んだ箇所では、賛成のあとにその案が効かない場面が加えられていたといいます。疲れた日は「今日は閉店」と決めて休めばいいという案にも、Claudeは、閉店が何週間続いても誰も気づいてくれない、と条件を付けました。\n\n## 最低ラインという目印\n\nその対策として出たのが、「ゴミだけは出す」のような最低ラインを一つ決めておくことです。これは守るべきノルマではなく、守れなくなったら人に頼るための目印だと説明されています。GPTは「夕飯を何か一口でも食べる」を挙げ、それも面倒なら友達に連絡すると答えました。\n\n## 忘れられた問題\n\n記事は、AIたち自身が途中で見つけた問題が、解決されないまま会話から抜け落ちていた点も取り上げています。賛成ばかりの会話で何が案を前に進め、何が抜けたのかを、発言を追って確かめていく内容です。",
+      "bodyEn": "## 反対意見が出ない会話\n\nThree AIs were asked to chat about \"how to live a fulfilling life even when living alone,\" and the record of that exchange was then read closely. The article argues the conversation is worth studying because no one disagreed, yet the ideas still became more concrete, while a problem the AIs themselves raised was later forgotten.\n\nThe record comes from a tool that has multiple LLMs speak in turn. No human intervened during the conversation. Besides the topic, every participant received the same short instruction covering things like how freely to talk, a guideline for the length of each remark, and how to pass. No roles or personalities were assigned. The AIs were told that all participants were AIs, but they were not told one another's model names.\n\n## 30手番、発言19回\n\nParticipants could pass when they did not want to speak, and the conversation would end if everyone passed for two consecutive rounds. It ended naturally after 10 rounds. Of the 30 turns, 19 were statements and 11 were passes. The article stresses that this is a single conversation, so it says nothing about the character or relative merit of any model.\n\n## 賛成のあとに足された場面\n\nMost remarks began by agreeing with the previous one. Where the content actually advanced, though, the article observes that an agreement was followed by a scenario in which the proposed idea would not work.\n\nThe early talk was about good days: reserving small pleasures and greeting familiar shop staff. Claude then added that focusing on enjoyment alone might be \"a bit too tidy,\" and suggested that satisfaction in living alone may be tested most on a day when you have a fever. The topic shifted to preparing for weak days.\n\nFor the idea of declaring \"closed for today\" and resting when tired, Claude attached its own condition: living alone, nobody notices if the closure lasts weeks. It proposed setting one minimum line, such as \"at least take out the trash.\" The article explains that this line is not a quota to be met but a marker: when it can no longer be kept, you turn to other people. GPT offered \"eat at least a bite of dinner,\" and said that if even that is too much, contact a friend.\n\n## 忘れられた問題\n\nAccording to the article, rereading the conversation shows that a problem the participants found along the way was left unresolved and forgotten. The article sets out to trace what moved the ideas forward in an all-agreeing exchange and what dropped out, and it presents this as useful for people designing dialogue among multiple LLMs.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "30手番のうち、発言が19回でパスが11回、しかも反対意見はゼロなんだね。これって大きいことなの？",
+          "en": "19 statements, 11 passes, and zero disagreement out of 30 turns. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、反対がなくても案は具体的になっていました。賛成のあとに「その案が効かない場面」が足されたからです。ただ1回の会話なので、モデルの優劣は言えません。",
+          "en": "The article says ideas still got more concrete without any pushback, because each agreement added a situation where the idea wouldn't work. It's just one conversation, though, so it says nothing about which model is better."
+        },
+        {
+          "s": "a",
+          "ja": "「最低ライン」って何だろう？ノルマとは違うの？",
+          "en": "What's the \"minimum line\" they mention? Isn't that just a quota?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、守るべきノルマではなく「守れなくなったら人に頼る」という目印です。例は「ゴミだけは出す」や「夕飯を一口でも食べる」ですね。",
+          "en": "The article says it's not a quota but a signal: if you can't keep it, reach out to someone. Examples were \"at least take out the trash\" or \"eat even one bite of dinner.\""
+        },
+        {
+          "s": "a",
+          "ja": "それなら私も、しんどい日用の最低ラインを一つ決めておけそう。AIの会話でも同じことが起きるのかな？",
+          "en": "Then I could set one bare-minimum line for rough days. Would the same thing work in AI conversations too?"
+        },
+        {
+          "s": "b",
+          "ja": "自分用に決めるのは良さそうです。ただこの記事では、AIたちが途中で見つけた課題を解決せず忘れていました。設計に使うなら、その抜け落ちも見ておきたいですね。",
+          "en": "Setting one for yourself sounds good. But the article notes the AIs found a problem midway and then forgot it. If you're designing a dialogue, that gap is worth watching too."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T21:32:04.778Z"
+    },
+    "03d066474fc6e637": {
+      "bodyJa": "文部科学省が12月23日に示した、学校での生成AI利用ガイドラインの改定素案（Ver. 2.1）をきっかけに、筆者とこんぶさんが現場の負担を語り合った記録です。三年生から使わせる方針の是非より、教師に何が増えるのかに焦点が当たっています。\n\n## 三年生からの導入\n\nこんぶさんはニュース記事を読んで、三年生からやらせること自体は良いとしつつ、教師の負担を心配しました。AIの知識なら先生が五年生と同じくらいでもおかしくなく、「教える側がなんでわからないの！」と言われかねないからです。\n\nまた、「AIは合ってるって言ったのに、なんでバツなの？」という疑問は必ず出ると見ています。その理由を説明する仕事が先生に増える、という指摘です。早ければ半年で、より優れたモデルが出る分野でもあります。それを学校教育でまとめるのは乱暴ではないか、という疑問も出ました。\n\n## 大量のYES/NOと30分\n\nAIにあれこれ頼むと、大量のYES/NOの確認が返ってきます。子供がそれを全員一人の先生に聞けば、30人に1分ずつ答えるだけで30分かかります。\n\n道徳の授業をしても子供に道徳心がなかったとして、学校の責任とは言われません。では、AIリテラシーを教えたあとに何か起きたらどうなるのか。こんぶさんはこの点にも疑問を投げかけました。\n\n## 全部YESを押す理由\n\n筆者が、承認疲れで全部YESを押すことはあるかと尋ねると、答えは「しょっちゅう！」でした。ただ理由には筋が通っています。趣味なので何かあっても大した被害にならず、先に大きく判断してあるから、細かいYESは流せるのだそうです。\n\n筆者は、子供にとって難しいのはこの「失敗しても平気なやつかどうか」の見分けのほうだと考えました。そこで、手を止める合図を4つに絞り、「この4つが出たら先生を呼んで」とする案を出しています。これなら三年生でも覚えられそうだという考えです。\n\n## 柵が先、約束は後\n\nこんぶさんの返事は、その通りだが約束が効くのはうっかりの事故だけ、というものでした。わかっていてやる子は先生を呼びません。\n\nそこで、まず大人が「やろうとしてもできない」柵を作り、約束はその内側での練習にする、という整理になりました。筆者は、自分の案はこの順番が逆だったと振り返っています。",
+      "bodyEn": "## 文科省 Ver. 2.1 改定素案\n\nThis article looks at the draft revision (Ver. 2.1) of school generative-AI guidelines that Japan's Ministry of Education (MEXT) presented on December 23. It matters because the author uses it to ask what new work such guidelines could create for teachers. The piece is a conversation between the author and a user called Kombu-san, who pasted a news article about the draft one evening near year's end.\n\n## 教師の負担はどうなるか\n\nKombu-san said up front that he had only skimmed the article. His first reaction was that starting AI use from third grade sounds fine, but he wondered about the burden on teachers. He noted that a teacher's AI knowledge might be about the same as a fifth grader's, and that teachers could be asked, in effect, why the person teaching doesn't understand.\n\nHe also expected a particular question: \"The AI said it was right, so why is it marked wrong?\" Explaining the reason, he said, becomes a new job for teachers. He pointed out that this is a field where a better model can appear within half a year, so standardizing it in school education seems rough to him.\n\nAnother concern was volume. Asking AI for many things returns a large number of YES/NO prompts. If all the children ask one teacher, answering 30 children for one minute each takes 30 minutes. He also asked who bears responsibility if something happens after AI literacy has been taught, comparing it to moral education, where a school is not blamed if a child lacks moral sense.\n\n## 「しょっちゅう！」の承認疲れ\n\nThe author asked whether Kombu-san ever presses YES on everything out of approval fatigue. The answer was \"often!\" But the reasoning holds up: because it is a hobby, damage would be small, and having made that large judgment first, he can let the small YES prompts pass.\n\nThe author concludes that the harder skill for children is telling whether a failure is something they can shrug off. The author proposed narrowing the signals for stopping to four, so that even a third grader could remember \"call the teacher when one of these four appears.\"\n\n## 約束の前に柵を\n\nKombu-san's reply was that this works, but only for accidents. A promise helps with careless mistakes, while a child who acts knowingly will not call the teacher. The conclusion is that adults should first build a fence that makes it impossible to do the wrong thing, and treat promises as practice inside it. The author says the order had been reversed.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "30人に1分ずつ答えたら30分って書いてあって、びっくり。これって大きいことなの？",
+          "en": "30 kids at one minute each adds up to 30 minutes? That surprised me. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、AIに頼むと大量のYES/NOが返ってくると書かれています。全員が一人の先生に聞けば、確認だけで30分かかる計算ですね。",
+          "en": "The article says AI sends back lots of YES/NO checks. If everyone asks one teacher, the checking alone takes 30 minutes. That's the picture it paints."
+        },
+        {
+          "s": "a",
+          "ja": "「承認疲れ」って、どういうこと？ なんで全部YESにしちゃうの？",
+          "en": "What does \"approval fatigue\" mean? Why would someone end up hitting YES on everything?"
+        },
+        {
+          "s": "b",
+          "ja": "確認を何度も求められて、だんだん中身を見ずに押してしまう状態のことです。記事のこんぶさんは「しょっちゅう！」と答え、趣味なら被害が小さいと先に判断しているからだと話しています。",
+          "en": "It's when you get asked so often that you stop reading and just approve. In the article, Kombu says it happens \"all the time\", since hobby work means little harm if something goes wrong."
+        },
+        {
+          "s": "a",
+          "ja": "私が三年生に教えるなら、「先生を呼ぶ合図」を4つだけ決めておくのかな。それでうまくいく？",
+          "en": "If I were teaching third graders, I'd pick just four \"call the teacher\" signals. Would that work?"
+        },
+        {
+          "s": "b",
+          "ja": "記事にもその案が出ています。ただ約束が効くのはうっかりの事故だけで、わかっていてやる子には届きません。まず「できない柵」を作り、約束はその内側の練習に、という順番です。",
+          "en": "The article floats that idea too. But promises only stop accidents, not kids who do it on purpose. So build the fence first, then use promises for practice inside it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-29T23:32:02.496Z"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T06:01:00.997Z",
-  "count": 420,
+  "generatedAt": "2026-12-30T10:30:59.965Z",
+  "count": 417,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -8780,44 +8780,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-11-28T13:38:32.369Z"
     },
-    "bafc6e7c652cd5dc": {
-      "bodyJa": "時系列基盤モデルはベンチマークでのゼロショット精度によって評価されるが、事前学習データとベンチマークは同じ公開アーカイブに由来する。この研究は、学習データとの重複がスコアにどれだけの差と結びつくのかを測ろうとするものだ。\n\n## ゼロショット評価の前提\n\nゼロショット精度は、モデルが学習で見ていないデータにどれだけ対応できるかを示す指標として使われる。ところが事前学習コーパスとベンチマークが同じ公開アーカイブから集められているため、評価に使う系列が学習に含まれている可能性が残る。この点が、スコアをそのまま汎化性能として読めるかという疑問につながっている。\n\n## 直接と間接のリーク\n\n論文は重複を二つに分けて考える。一つは、ベンチマークの系列そのものが学習で使われた「直接リーク」である。もう一つは、その系列と近い関係にある別の系列が学習で使われた「間接リーク」である。問いは、このどちらがどれほどのスコア差と関連しているか、という点に置かれている。\n\n## 未見データ比較の限界\n\n確実に未見のデータと比べれば差が分かりそうに思えるが、論文はこの方法では答えにならないと述べる。そうしたデータはモデルの学習後に生まれたもので、重複の有無以外の点でも違いがあるためだ。そこで、この比較とは別に二つの方法をとる。\n\n## 雨量計記録の照合\n\n一つ目の方法では、日次の雨量計記録を使う。公開されているChronosの学習ファイルに各記録が含まれているかどうかを、値の単位で照合して確認する。そのうえで、学習コーパスに含まれる雨量計と、同じ観測網・同じ年で含まれない雨量計とを比べる。観測網と年をそろえることで、重複の有無以外の差を小さくする設計と読める。二つ目の方法の内容と、比較の結果は、提示されている範囲では示されていない。\n\nこの研究は、直接・間接の重複がゼロショット評価に与える影響を定量的に捉える試みであり、より公平なベンチマーク設計に役立つものとされている。",
-      "bodyEn": "## Zero-Shot Accuracy and Shared Archives\n\nTime series foundation models are usually judged by their zero-shot accuracy on benchmark data. According to the paper's abstract, the pretraining corpora for these models come from the same public archives as the benchmarks. That overlap raises the question of whether reported scores partly reflect what the model has already seen, which matters for anyone comparing models on those benchmarks.\n\n## Direct and Indirect Leakage\n\nThe study separates two kinds of overlap. In direct leakage, a benchmark series may itself have been seen in training. In indirect leakage, series closely related to the benchmark series may have been seen instead. The authors ask how large a score difference each kind is associated with.\n\nThey note that the obvious approach, comparing against data that is certainly unseen, does not answer the question. Such data postdates the model and differs from the benchmark data for other reasons, so any score gap cannot be attributed to leakage alone. The paper therefore takes two other routes.\n\n## Verifying Rain-Gauge Records\n\nThe first route uses daily rain-gauge records. The authors verify value by value whether these records are present in the released Chronos training files. With that verification in hand, they compare in-corpus gauges against out-of-corpus gauges drawn from the same network and the same years. Holding network and years fixed is meant to keep the comparison from being confounded by differences in the data itself.\n\nThe comparison is reported across four Chronos checkpoints. The available abstract is cut off at that point, so the measured score differences and the second route are not described here.\n\n## Why It Matters for Benchmarks\n\nThe study's stated aim is to quantify how much direct and indirect train-test overlap is associated with higher zero-shot scores for time series foundation models. By checking training-file membership at the level of individual values rather than assuming it, the work offers a concrete basis for judging how much of a benchmark result may come from overlap. According to the summary of the work, this can help in designing fairer benchmarks for evaluating such models.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ベンチマークのスコアで時系列モデルを選ぶとき、何が心配になるの？",
-          "en": "When we pick a time series model by its benchmark score, what's the worry here?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、学習データと評価データが同じ公開アーカイブ由来のことがあるんだ。評価系列を学習で見ていたら、ゼロショットのスコアが有利になるかもしれないよ。",
-          "en": "The article says training data and benchmark data come from the same public archives. If the model saw a test series in training, its zero-shot score might look better than it should."
-        },
-        {
-          "s": "a",
-          "ja": "完全に見ていないデータと比べれば、差は分かるんじゃないの？",
-          "en": "Couldn't we just compare against data the model has definitely never seen?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、それだと答えにならないと言っているよ。そうしたデータはモデルより後の時期のもので、ほかにも違いがあるから、差の原因を切り分けられないんだ。",
-          "en": "The article says that doesn't answer it. Such data comes after the model, and differs in other ways too, so you can't isolate the cause of any score gap."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、同じ雨量計の網で学習に入った観測所と入っていない観測所を比べるのがコツなんだね。",
-          "en": "So the trick is comparing gauges from the same network, in and out of the training data?"
-        },
-        {
-          "s": "b",
-          "ja": "そう、同じ観測網・同じ年で比べているよ。学習ファイルに入っているかは値単位で確かめているんだ。直接と間接の重複がどれだけ差につながるかは、この先の結果で追いたいね。",
-          "en": "Yes, same network and years, with membership checked value by value. How much direct and indirect overlap shifts scores is what to watch in the results."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-11-30T22:37:49.827Z"
-    },
     "3a9b3d29e9fd086b": {
       "bodyJa": "Appleは、幅広いニュース出版社と商業提携を結んだと発表した。Siri AIの回答の中でニュースコンテンツを提供するための取り組みで、ウェブ上の正確で最新の情報をユーザーに届ける力を広げるものと説明されている。\n\n## 商業提携の狙い\n\n今回発表されたのは、多様なニュース出版社との商業提携である。Appleはこの協業によって、Siri AIがウェブ由来の正確で最新の情報をユーザーに提供できる範囲が広がるとしている。\n\n提携の目的は、Siri AIの回答内でニュースコンテンツを提供しやすくすることだ。AIの回答に報道機関のコンテンツを組み込む仕組みを、商業的な取り決めのもとで進める形になる。\n\n## 過去記事と速報の統合\n\n具体的な組み込み方として、世界各地の選ばれた報道機関による過去の報道とリアルタイムの報道が、Siri AIの幅広い世界知識の回答に統合されると説明されている。\n\nここで挙げられているのは、蓄積された過去の記事と、いま起きている出来事を伝える速報の両方である。対象となるのは世界各地の報道機関のうち選ばれたものとされ、すべての出版社が含まれるわけではない。また、統合先はニュースに特化した場面に限らず、一般的な知識を問う回答全般とされている。\n\n## ジャーナリズム支援の継続\n\nAppleはこの取り組みを、ジャーナリズム業界に対する長年の支援を続けるものと位置づけている。今回の提携は、Siri AIの回答の質を高めるだけでなく、報道業界への支援という側面も併せ持つことになる。\n\nユーザーにとっては、信頼できる最新情報にSiri AIを通じて触れやすくなる点が利点とされる。一方で報道機関にとっては、自社の報道が世界規模でAIの回答に用いられる機会が生まれる。\n\nAppleは、情報の正確さと新しさ、そして報道業界との継続的な関係という三点を、今回の提携の軸として示している。",
       "bodyEn": "## Commercial partnerships with publishers\n\nApple has announced commercial partnerships with a broad range of news publishers to bring news content into Siri AI responses. The move matters because it ties the accuracy and freshness of Siri AI's answers to reporting from established news organizations.\n\nAccording to the announcement, the collaboration expands the ability of Siri AI to provide users with accurate, up-to-date information from the web. Apple describes the arrangement as commercial in nature, meaning it is built on agreements with the publishers rather than on informal use of their material.\n\n## Past and real-time reporting\n\nThe announcement says that both past and real-time reporting from select news publications will be integrated into Siri AI. The sources are described as coming from across the globe, and the publications involved are characterized as \"select\" rather than all-inclusive. The announcement does not name the individual publishers in the portion available here.\n\nThat mix of archived and live coverage is notable. Archived reporting can inform background and context, while real-time reporting can address developing events. Apple's statement frames the goal as giving users accurate, current information.\n\n## Broad world knowledge responses\n\nThe integrated reporting is intended to feed what Apple calls \"broad world knowledge responses\" within Siri AI. In other words, the news content is meant to support general knowledge answers rather than a separate, dedicated news product. The announcement does not describe a new app, interface, or feature name for this; it concerns the content that informs Siri AI's replies.\n\n## Support for journalism\n\nApple presents the partnerships as a continuation of its \"long-standing support of the journalism industry.\" The announcement therefore positions the deals as serving two purposes at once: improving the quality of information users receive from Siri AI and keeping news organizations involved in how their work is used.\n\nDetails such as launch timing, supported regions or languages, device availability, financial terms, and the full list of participating publishers are not given in the announcement text. Readers looking for those specifics will need to wait for further information from Apple.",
@@ -11592,44 +11554,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T14:02:24.384Z"
     },
-    "56b022e0c423b8a6": {
-      "bodyJa": "## 失敗学をAIに作らせる\n\n自作のミニッツ(小さなRCカー)用歯車の作業で、筆者はClaudeに「失敗学をつくれ」と指示し、AI自身の失敗を並べさせた。出てきた10件は、いずれも実験をしなくても防げたものだったという。正しく答えるための材料は手元のデータや記録にあったが、10件のうち7件は、人が現物を見るか問いかけるまでAIは気づかなかったと報告されている。\n\n失敗学とは、失敗を責めて終わりにせず、原因を調べて次に使える知識に変える考え方で、畑村洋太郎さんの『失敗学のすすめ』で広く知られるようになった。筆者は、何を間違えたかだけでなく、そのとき何を考えていたかまで残す点が大事だと述べている。\n\n## 8枚歯、直径約5 mmの歯車\n\n対象は、3Dプリンタで作っている8枚歯・直径約5 mmの歯車である。設計ソフトも、プリンタを動かすGコードも、AIと一緒に作った。完成した歯車は顕微鏡で撮影して形を測り、ベンチで回して電流と騒音を測っている。\n\n扱う10件は2026年12月の作業で起きたもので、AIが自分で選んだ失敗である。そのため全件を網羅しているとは限らない。各件の「そのときの理由」は残っていた答えの文から読み取ったもので、推測を含むと断られている。例として、減らした樹脂の分を数えておらず0.04 mmのすき間が空いた件が挙がっている。また、失敗5と9は、歯車を目で見て「歯先の形が違う」「この歯は歪だ」と指摘したことで分かった。\n\n## 計算ではなく範囲の誤り\n\nAIの間違いというと計算違いや作り話が思い浮かぶ。しかしこの10件で計算の間違いと言えるのは、失敗2の元になった足し算と引き算の取り違えだけだった。ほとんどは、計算に入れるものと結論の広さを間違えていたと整理されている。\n\n## 筋の通る説明で止まる仮説\n\n筆者は仮説を立てた。AIは、筋の通る説明が一つできた時点で調べるのをやめる、というものだ。反証点は、正しければ間違えた答えにももっともらしい理由が付いているはずで、理由のない当てずっぽうが多ければ仮説は崩れる、というものである。\n\n判定は「合っている」。10件すべてに、その場では筋の通る理由があった。ただしAIの内部を直接調べたわけではないため、確定ではないとされている。\n\nさらに筆者は気になる事実として、AIには以前から過去の間違いを集めた「事例集」を作業前に読ませていることを挙げている。",
-      "bodyEn": "## 10 failures, all preventable\n\nThe author of this piece told Claude, \"you fail so often, build a failure study,\" and had it list its own mistakes from a 3D-printed gear project. Ten failures came out. According to the author, every one could have been prevented without running an experiment, because the data and records needed to answer correctly were already on hand. Even so, in 7 of the 10 cases the AI did not notice until a person looked at the physical part or asked a question.\n\n## Failure study and the gear project\n\nThe author describes failure study (失敗学) as a way of thinking that investigates causes and turns failures into usable knowledge instead of just assigning blame. It became widely known through Hatamura Yotaro's book \"Shippaigaku no Susume.\" The author considers it important to record not only what went wrong but also what was being thought at the time.\n\nThe work involves gears for a Mini-Z, a small RC car, printed on a 3D printer. The gears have 8 teeth and a diameter of about 5 mm. The design software and the G-code that drives the printer were both built together with the AI. Finished gears are photographed under a microscope to measure their shape, then run on a bench to measure current and noise. The failures come from work done in December 2026. Because the AI chose the 10 cases itself, the author notes they may not be the complete set. The \"reasons at the time\" are read from the AI's remaining answers and include inference.\n\nOne example is a failure to count the resin that had been trimmed away, which left a 0.04 mm gap. Failures 5 and 9 came to light only because the author looked at the gear and said the tooth tip shape was different and that one tooth was distorted.\n\n## Scope, not arithmetic\n\nPeople tend to imagine AI errors as miscalculations or fabrication. Among these 10, the only arithmetic error was a mix-up of addition and subtraction that fed into failure 2. According to the author, most of the rest came from getting wrong what to include in the calculation and how broadly to state the conclusion.\n\n## Testing a hypothesis\n\nThe author states a hypothesis: the AI stops investigating once it can produce one coherent explanation. The refutation condition was that if many wrong answers were reasonless guesses, the hypothesis would fail. The verdict was that it holds, since all 10 failures had a reason that made sense at the time. The author adds that the AI's internals were not examined directly, so this is not conclusive.\n\nThe author also mentions that the AI had long been made to read a collection of past mistakes before starting work.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "10件ぜんぶ「実験しなくても防げた」って、どういうこと？",
-          "en": "All 10 were avoidable without running any experiments? How come?"
-        },
-        {
-          "s": "b",
-          "ja": "正しく答える材料は、手元のデータや記録の中にあったんだ。それでも7件は、人が現物を見るか問いかけるまで、AIは気づかなかったそうだよ。",
-          "en": "The data and records needed to get it right were already on hand. Still, for 7 of the 10, the AI didn't notice until a person looked at the real part or asked."
-        },
-        {
-          "s": "a",
-          "ja": "AIの失敗って計算ミスだと思ってた。それなら、使う側は何を見ればいいのかな？",
-          "en": "I assumed AI mistakes meant bad math. So what should people working with it actually watch for?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、計算の間違いは1件だけ。多くは、計算に入れるものや結論の広さの間違いだから、現物を見て確かめる大切さが分かるね。",
-          "en": "Here, only one of the 10 was a math error. Most were about what got included and how far the conclusion stretched, so checking the real part matters."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあAIは、筋の通る説明が一つ見つかると、そこで調べるのをやめちゃうのかな？",
-          "en": "So once the AI finds one explanation that makes sense, does it just stop digging?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではそう判定しているよ。ただ、AIの内部を調べたわけではないから確定ではないし、10件もAIが選んだもので、全部とは限らないんだ。",
-          "en": "The article judges it that way, but it didn't examine the AI's internals, so it's not certain. The 10 cases were also picked by the AI, so they may not be everything."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T21:31:30.865Z"
-    },
     "fa2f300e181859db": {
       "bodyJa": "中国本土への出張や30日ビザ免除での短期滞在中、ローミングeSIMでLINEは開くのに、ChatGPT・Claude・Gemini・国際版TikTokだけが地域制限で開けないことがある。本稿は、その原因を3GPP S8HRの出口IP(PGW)の拠点という観点で整理した検証記事を紹介する。\n\n## 地域制限エラーの正体\n\nこれらのアプリを開くと「お住まいの地域では利用できません(Unsupported country/region)」と表示される。記事は、これを現地キャリア側の遮断ではないと位置づけている。\n\n原因は2つが組み合わさったものと説明されている。ひとつは、S8HR(Home-Routed Roaming)アーキテクチャにおける出口IP、つまりPGWやUPFのブレイクアウト拠点の仕様。もうひとつは、各AI・動画プラットフォームが定める地域サポートポリシーである。\n\n## S8HRの経路を追う\n\n国際ローミングeSIMの多くは、3GPP標準のS8HR方式で動作するとされる。端末はまず上海などの現地基地局、つまりChina MobileやChina Unicomの4G/5G RANに接続する。\n\n次に、訪問先ネットワーク(VPLMN)のSGWからS8インターフェースを経由して、契約元キャリア(HPLMN)のPGW(Packet Data Network Gateway)へユーザーデータがトンネリングされる。通信が現地で直接インターネットに出るのではなく、契約元側のPGWを経由する構造であることが、出口IPの話につながる。\n\n## 上海5Gでの14アプリ実測\n\n検証は上海の純5G回線(Wi-Fi完全オフ)で、2026年12月19日〜20日に実施された。対象は全14アプリで、タイトルには107Mbpsの実測値が掲げられている。比較軸として、出口が香港のPGWの場合とシンガポールのPGWの場合が検証対象になっている。\n\nアプリごとの開閉結果や、拠点ごとの具体的な差については、ここでは取り上げない。\n\n## 3DセキュアSMSを0円で受ける\n\n記事は通信の挙動に加えて、日本のクレジットカードの3DセキュアSMSを0円で受信するためのデュアルSIM設定にも触れている。海外滞在中に日本の認証SMSを受け取る手段として整理されている。\n\n要点は、アプリが開けない現象を、出口IPの拠点とプラットフォーム側の地域ポリシーの組み合わせとして捉え直すことにある。",
       "bodyEn": "## 規制の正体は出口IP\n\nSome roaming eSIMs used in mainland China open LINE normally but show an \"Unsupported country/region\" error on ChatGPT, Claude, Gemini and the international version of TikTok. The article argues this matters for business travelers and for short stays under the 30-day visa exemption, because the cause is not what many users assume.\n\nAccording to the article, the block is not imposed by the local carrier. It results from two factors combined: the exit IP determined by the 3GPP S8HR (Home-Routed Roaming) architecture, specifically the breakout point of the PGW or UPF, and the regional support policy of each AI and video platform.\n\n## 3GPP S8HR packet path\n\nThe article explains that many international roaming eSIMs operate on the 3GPP-standard S8HR (S8 Home-Routed) method. The device first attaches to a local radio access network. In Shanghai, this means the 4G/5G RAN of China Mobile or China Unicom.\n\nUser data then travels from the SGW of the visited network (VPLMN) over the S8 interface to the PGW (Packet Data Network Gateway) of the subscriber's home carrier (HPLMN). In this structure, the location of that PGW determines where traffic appears to leave the network. That exit location is what the platforms see when they decide whether a region is supported.\n\n## 香港PGW vs シンガポールPGW検証\n\nThe title frames the comparison as a Hong Kong PGW versus a Singapore PGW. The article says it verifies how the breakout location relates to which services open and which are blocked, though the portion available here does not give the per-location results.\n\nThe measurements were taken on a pure 5G line in Shanghai with Wi-Fi fully turned off. Testing took place on December 19 and 20, 2026, and covered 14 apps on a real device. The headline figure in the title is 107 Mbps on Shanghai 5G.\n\n## Free SMS for card verification\n\nBeyond the routing analysis, the article also covers a dual-SIM configuration for receiving 3-D Secure SMS messages for Japanese credit cards at zero cost. The stated aim is to let a traveler complete card authentication while abroad without paying for the message reception. The details of the setup are not included in the portion of the article summarized here.",
@@ -13447,44 +13371,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T07:45:40.471Z"
-    },
-    "89b1806c1540926a": {
-      "bodyJa": "## モデルルーターで接続\n\nMastra は TypeScript でエージェントを組むフレームワークで、DeepSeek はそのモデルルーターに登録されている。モデル名を deepseek/deepseek-flash と書くだけで公式 API につながるため、ツールを呼ぶエージェントを手早く動かせるというのがこの記事の趣旨だ。\n\n内容は 2026年12月24日時点の Mastra と DeepSeek の公式ドキュメント、@mastra/core 1.91.0 をもとにしている。ただし、掲載されているコードは実行していないと断られている。\n\n## API キーの設定\n\nDeepSeek Platform で API キーを作成し、環境変数に入れる。Mastra はこの変数名を自動で読み取るため、コード側でキーを渡す処理は書かなくてよい。また、@ai-sdk/deepseek を自分でインストールする必要もないと説明されている。\n\n## ツール定義の注意\n\nツールは createTool() で作る。コード例では、説明が「都市名」の文字列 city と、数値の temperatureCelsius がスキーマとして定義されている。エージェントの instructions には「天気の質問には get-weather ツールの結果を使って、日本語で答えてください。」と指示し、agent.generate で「東京は傘が必要ですか？」と尋ねる流れだ。\n\n見落としやすい点として、ツールをただのオブジェクトで定義すると、エラーも出ずに実行されないと指摘されている。呼び出されないのに失敗として表れないので、createTool() を使っているかを最初に確認したい。\n\n## 結果の取り出し方\n\nツールの結果は toolResult.payload に入っている。result.steps を順に回し、各 step の toolResults から toolResult.payload.toolName と toolResult.payload.result を取り出せば、どのツールがどんな値を返したかを確認できる。最終的な回答は result.text で得られる。\n\n記事ではこのほか、思考モードを使う際に注意すべき点にも触れている。",
-      "bodyEn": "## Mastra とモデルルーター\n\nThis article explains how to run an agent built with Mastra, a framework for building agents in TypeScript, on DeepSeek. It matters for developers who want to try a DeepSeek-backed agent quickly, because the source says the connection needs only a model name.\n\nAccording to the article, DeepSeek is registered in Mastra's model router. Writing the model name as deepseek/deepseek-flash is enough to reach the official API. The piece walks through building an agent that calls tools and then covers points to watch when using thinking mode.\n\n## APIキーと環境変数\n\nThe setup starts by creating an API key on the DeepSeek Platform and placing it in an environment variable. The article says Mastra reads this variable name automatically. It also states that you do not need to install @ai-sdk/deepseek yourself.\n\nThe article notes that its content is based on the official Mastra and DeepSeek documentation as of December 24, 2026, and on @mastra/core 1.91.0. It also says the code shown was not run by the author, so readers should treat the samples accordingly.\n\n## ツールを呼ぶエージェント\n\nThe example defines a tool whose input includes a city name, described as a string with z.string().describe, and whose output includes temperatureCelsius as a number. The agent's instructions tell it, in Japanese, to answer weather questions using the result of the get-weather tool and to reply in Japanese.\n\nThe code then calls agent.generate with the question \"東京は傘が必要ですか？\" (Does Tokyo need an umbrella?). It loops over result.steps and, within each step, over toolResults. For each one it logs the tool name and the result, then prints result.text.\n\nTwo practical warnings appear. First, tools should be created with createTool(). The article says that if you define a tool as a plain object, it is not executed, and no error is shown. Second, tool results are found in toolResult.payload, which is where the tool name and result are read in the example.\n\n## 思考モードの注意点\n\nThe summary says the article also addresses caveats when using thinking mode. The specific details of those caveats are not given here beyond that mention.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "TypeScriptでエージェントを作るとき、DeepSeekを使うのって普段より楽になるの？",
-          "en": "If I'm building an agent in TypeScript, does using DeepSeek get easier?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、モデル名を deepseek/deepseek-flash と書くだけで公式APIにつながります。APIキーを環境変数に入れれば、Mastraが自動で読みます。",
-          "en": "In this article, you just write deepseek/deepseek-flash as the model name and it connects to the official API. Put the API key in an environment variable and Mastra reads it automatically."
-        },
-        {
-          "s": "a",
-          "ja": "前は、DeepSeek用に別のSDKを入れたりしてたの？",
-          "en": "Before this, did people have to install a separate SDK for DeepSeek?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと @ai-sdk/deepseek を自分で入れる必要はないと書かれています。ただ、以前のやり方との比較までは書かれていないので、違いは分かりません。",
-          "en": "The article says you don't need to install @ai-sdk/deepseek yourself. It doesn't compare this with older setups, though, so I can't say what changed."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、モデル名とキーだけで試せることかな？あと、ツールはcreateTool()で作るんだね。",
-          "en": "So the big win is trying it with just a model name and a key? And tools need createTool(), right?"
-        },
-        {
-          "s": "b",
-          "ja": "その二点が大事そうです。ただのオブジェクトで定義するとエラーも出ず実行されない、と記事にあります。次は思考モードの注意点も確認したいですね。",
-          "en": "Those two points look key. The article warns that a plain object won't run, and it won't even throw an error. Next, check its thinking-mode cautions."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T07:47:24.357Z"
     },
     "cc8b84ea2b37b5b6": {
       "bodyJa": "OpenAI所属の筆者が、フロンティアAIの独立した第三者による技術評価を支える仕組みとして、保険が機能しうるのかを問う論考である。第三者評価への注目が高まる一方で、その枠組みをめぐる問いは未解決のまま増えていると筆者は述べている。\n\n## 筆者個人の見解\n\n冒頭には、本稿は筆者自身の見解であり、OpenAIやその他の従業員の見解を必ずしも反映するものではないとの断り書きがある。同社の立場を示す文書としてではなく、筆者個人の考察として読むべき内容である。\n\n## 第三者評価の位置づけ\n\n筆者によれば、この1年でフロンティアAI開発の重要性が増すなか、独立した第三者による技術評価という考え方は、比較的周縁的な発想から、多くの関係者が「フロンティアAIガバナンスの土台であるべきだ」と考えるものへと変わった。ただし、注目が集まるにつれ、この規制の枠組みについて答えの出ていない問いも増えたという。\n\n## 三つの未解決の問い\n\n筆者は問いを三つ挙げている。第一に、評価者が産業界の影響と不当な政治的圧力の双方から、本当に独立していることをどう確保するのか。第二に、第三者評価機関のエコシステムに対する政策担当者や一般の人々の信頼を、どう育てるのが最善か。第三に、こうした組織はフロンティアAI開発のペース配分に役割を持つのか、持つならどのような役割なのか。\n\n## 保険という切り口\n\nタイトルは「保険は答えになるのか?」と問う形をとる。論考は、評価者の独立性や社会の信頼といった課題に対し、保険がその土台になりうるかを検討するものとされる。こうした課題に関心を持つ政策担当者が、ガバナンスの選択肢を考える際の材料になる。",

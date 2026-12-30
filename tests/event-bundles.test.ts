@@ -83,6 +83,21 @@ describe("eventPairKind", () => {
     expect(eventPairKind(entry("Widget 1.2 がリリースされました", 5), entry("Widget 1.2 がリリースされました", 4))?.kind).toBe("duplicate");
   });
 
+  it("calls the original's title on a press or link-blog post the same event, not a duplicate", () => {
+    // Found in the index on 2026-12-30: the link blog's post about the article.
+    const title = "Investigating three real-world incidents in our cybersecurity evaluations";
+    const original = entry(title, 30, { source: "anthropic-news" });
+    const linkBlog = entry(title, 7, { source: "simonw-blog" });
+    expect(eventPairKind(original, linkBlog)).toEqual({ kind: "sameEvent", similarity: 1 });
+    expect(eventPairKind(linkBlog, original)?.kind).toBe("sameEvent");
+    expect(eventPairKind(original, entry(title, 7, { source: "techcrunch" }))?.kind).toBe("sameEvent");
+    // The same source listing one post twice is still a duplicate.
+    expect(eventPairKind(linkBlog, entry(title, 5, { source: "simonw-blog" }))?.kind).toBe("duplicate");
+    // Authors cross-posting on community platforms and one publisher's two blogs stay duplicates.
+    expect(eventPairKind(entry(title, 9, { source: "zenn-mcp" }), entry(title, 8, { source: "qiita-mcp" }))?.kind).toBe("duplicate");
+    expect(eventPairKind(entry(title, 9, { source: "google-keyword" }), entry(title, 8, { source: "google-deepmind" }))?.kind).toBe("duplicate");
+  });
+
   it("does not pair an article with itself, the same URL, or an entry without a readable date", () => {
     const a = entry("Bringing real-time security oversight to AI agents", 5);
     expect(eventPairKind(a, a)).toBeNull();
@@ -114,6 +129,15 @@ describe("detectEventBundles", () => {
         { id: late.id, source: "google-deepmind", title, publishedAt: late.publishedAt },
       ],
     }]);
+  });
+
+  it("counts a bundle of an article and a post about it as sameEvent", () => {
+    const title = "Investigating three real-world incidents in our cybersecurity evaluations";
+    const report = detectEventBundles([
+      entry(title, 30, { source: "anthropic-news" }), entry(title, 7, { source: "simonw-blog" }),
+    ], NOW);
+    expect(report).toMatchObject({ bundles: 1, duplicateBundles: 0, sameEventBundles: 1, bundledEntries: 2 });
+    expect(report.listed[0].kind).toBe("sameEvent");
   });
 
   it("ignores articles older than the lookback window and release feed entries", () => {

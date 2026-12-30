@@ -23,7 +23,7 @@
 | [sources-taxonomy.md](sources-taxonomy.md) | 収集元、keyword filter、カテゴリ、Knowledge 適格性 | 41 |
 | [summary-content.md](summary-content.md) | 要約・本文・題名・対話の品質 | 27 |
 | [search-seo-feeds.md](search-seo-feeds.md) | 検索、sitemap、metadata、RSS / JSON feed | 30 |
-| [ui-layout.md](ui-layout.md) | layout、responsive、表示密度、指標の見せ方 | 85 |
+| [ui-layout.md](ui-layout.md) | layout、responsive、表示密度、指標の見せ方 | 86 |
 | [ui-interaction-a11y.md](ui-interaction-a11y.md) | 操作、focus、読み上げ、motion | 39 |
 | [i18n.md](i18n.md) | 日英表示、時刻と言語の表記 | 16 |
 | [testing.md](testing.md) | unit / E2E の書き方と実行 | 51 |
@@ -34,7 +34,7 @@
 
 | 状態 | 意味 | 件数 |
 |---|---|---|
-| 既存テスト | 既存の test / hook / CI が違反を検出する | 373 |
+| 既存テスト | 既存の test / hook / CI が違反を検出する | 374 |
 | 静的検査 | `scripts/lesson-checks.mjs` が違反を検出する | 60 |
 | 人が判断 | 判断や運用手順で、機械検査できない | 62 |
 | 対象消滅 | 対象のコードや方針がもう無い | 7 |
@@ -545,3 +545,4 @@
 | LL-507 | `preventScroll`付きのfocusは、ページの拡大中に入力欄を画面の外へ残す | ui-interaction-a11y | 既存テスト | tests/e2e/smoke.spec.ts:8934 |
 | LL-508 | data commitを間引いたら、KVから要約を読み戻す上限も見直す | worker-queue | 既存テスト | tests/publisher-commit-throttle.test.ts:664 (+ :673, :694, :704) |
 | LL-509 | 発行元の写真の上に置く部品は、写真の中の文字と重ならない隅だけに限る | ui-layout | 既存テスト | tests/mobile-card-picture-led.test.ts:166 (+ :148, :203), tests/mobile-list-card-picture-led.test.ts:134 |
+| LL-510 | マークアップを消す変更は、その class の CSS 規則も同じ変更で消す | ui-layout | 既存テスト | tests/portal-css-unused-classes.test.ts:173 (+ :192) |

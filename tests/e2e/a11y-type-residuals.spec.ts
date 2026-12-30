@@ -361,6 +361,46 @@ for (const viewport of [
   });
 }
 
+// Tags are free-form: no step of the pipeline caps their length. On 2026-12-30
+// 「#biologically-plausible-learning」 (210px) met the 209px row of a 320px phone,
+// broke at a hyphen and made its chip 48px. This does not wait for such a tag.
+test("a tag longer than its row is cut to one line, not wrapped (320px phone)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/arxiv/", { waitUntil: "load" });
+  const chip = page.locator("main article.card:visible .tag-chip[href]").first();
+  await expect(chip).toBeVisible();
+  const name = "#a-tag-name-that-is-far-longer-than-the-row-of-a-320px-phone";
+  await chip.locator(".tag-chip-label").evaluate((label, text) => { label.textContent = text; }, name);
+  const box = await chip.evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+    const rect = element.getBoundingClientRect();
+    const row = element.closest(".tag-row")!.getBoundingClientRect();
+    const label = element.querySelector<HTMLElement>(".tag-chip-label")!;
+    const after = getComputedStyle(element, "::after");
+    const x = rect.left + rect.width / 2;
+    return {
+      height: rect.height,
+      left: rect.left,
+      right: rect.right,
+      rowLeft: row.left,
+      rowRight: row.right,
+      cut: label.scrollWidth > label.clientWidth,
+      target: rect.height - 2 * parseFloat(getComputedStyle(element).borderTopWidth) - parseFloat(after.top) - parseFloat(after.bottom),
+      hitAbove: document.elementFromPoint(x, rect.top - 4)?.closest(".tag-chip") === element,
+      hitBelow: document.elementFromPoint(x, rect.bottom + 4)?.closest(".tag-chip") === element,
+    };
+  });
+  expect(box.height, "the chip stays one line").toBeLessThanOrEqual(34);
+  expect(box.left, "the chip starts inside its row").toBeGreaterThanOrEqual(box.rowLeft - 0.5);
+  expect(box.right, "the chip ends inside its row").toBeLessThanOrEqual(box.rowRight + 0.5);
+  expect(box.cut, "the name is cut with an ellipsis").toBe(true);
+  expect(box.target, "the 44px target survives the cut").toBeGreaterThanOrEqual(43.5);
+  expect(box.hitAbove, "a tap 4px above the chip opens the tag").toBe(true);
+  expect(box.hitBelow, "a tap 4px under the chip opens the tag").toBe(true);
+  await expect(chip).toHaveAccessibleName(name);
+  await expectNoSidewaysScroll(page, "/arxiv/ 320px phone, long tag");
+});
+
 test("with a mouse a card tag is at least 24px tall", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/c/claude/", { waitUntil: "load" });

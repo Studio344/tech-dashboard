@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T10:30:59.965Z",
-  "count": 446,
+  "generatedAt": "2026-12-30T12:31:01.196Z",
+  "count": 445,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -12144,44 +12144,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T06:03:54.258Z"
     },
-    "c43d7c413a2a0463": {
-      "bodyJa": "Claude Code や Antigravity がすぐ利用上限に達する原因は、モデルの性能よりも、修正に入る前のコード探索でコンテキストウィンドウが無駄に埋まることにある、と指摘する記事です。5言語のOSSを使い、266回分のエージェント実行ログを計測した結果に基づいています。\n\n## 主因はコード探索\n\n「このアプリに〇〇機能はある？」と尋ねると、無いのにそれらしい嘘を返す。こうした経験はモデルのせいに見えがちですが、実行ログを何百回分も追うと、原因の多くは探索段階でコンテキストを浪費している点にあったと述べられています。人間は AI が裏で何行のコードを読んだかを数えないため、気づきにくいとされます。ログ上では、コンテキストが一気に膨らむパターンが3つ確認されたといいます。\n\n## grep の誤ヒット\n\n一つ目は、「この関数の引数を変えて。影響するところも直して」と頼んだ場面です。エージェントはまず grep（ripgrep）で関数名を探します。decode や run のようなありふれた名前だと、コメントや別クラスの同名メソッドまで 30〜40 件ヒットします。AI は本物の呼び出し元を判断するために怪しいファイルを次々に読み込み、1回の修正だけで約400行がコンテキストに流れ込むと説明されています。\n\n記事はこれを、請求書の数字を1箇所直したいだけなのに、棚のファイル10冊を机に広げてから作業する状態にたとえています。机が無関係な紙で埋まれば、利用上限にすぐ達し、見落としも増えるという理屈です。\n\n## 同名メソッドの罠\n\nGo・TypeScript・Python の中規模以上のリポジトリでは、同じメソッド名が別の型やモジュールに複数存在します。文字列検索では区別がつかないため、関係ない実装まで読み込んでしまい、ひどい場合は別の型の関数を誤って修正することもあるそうです。\n\n## 対策と MCP 検証\n\n記事は、ツールを追加せず今日からできる対策と、MCP 側でどこまで自動化できたかの検証結果もあわせてまとめています。AIコーディングの利用枠を節約したい開発者に向けた内容です。",
-      "bodyEn": "## Context Windows Filled Before Editing\n\nDevelopers using Claude Code and Antigravity often hit usage limits quickly, and the article argues the cause is less about model quality than about how context is spent. After following agent execution logs across hundreds of runs, the author concludes that most of the problem comes from the code exploration phase that precedes any fix, which fills the context window with material that does not matter.\n\nThe author measured 266 agent runs using open-source projects in five languages. The write-up covers three patterns in which context \"melts,\" practical measures that need no added tools, and the results of testing how much of this can be automated on the MCP side.\n\n## When grep Returns Too Much\n\nThe first pattern the article describes starts with a request such as changing a function's arguments and fixing everything affected. The agent first searches for the function name with grep (ripgrep). For common names like decode or run, the search returns 30 to 40 hits, including comments and same-named methods in other classes.\n\nTo work out which hits are genuine callers, the AI opens suspicious files one after another. According to the article, a single fix can send roughly 400 lines of code into the context. The author compares this to wanting to correct one number on an invoice but first spreading ten files from the shelf across the desk. The desk, meaning the context, fills with irrelevant paper, so the usage limit arrives sooner and oversights become more likely.\n\n## Same Names, Different Types\n\nThe article also points to medium and large repositories in Go, TypeScript, and Python. In these, the same method name often exists on several different types or modules. Because string search cannot tell them apart, the agent loads unrelated implementations. In bad cases, the author says, the agent ends up modifying a function belonging to a different type by mistake.\n\nThe article also notes a related symptom: when asked whether an app has a particular feature, the model may write a plausible-sounding answer even if the feature does not exist. The author suggests this can look like a model weakness, but the logs point to wasted context during exploration as the underlying cause.\n\n## What the Article Covers Next\n\nThe piece goes on to present measures that can be applied immediately without adding tools, along with verification of how far MCP can automate the work. The stated audience is developers who want to conserve their AI coding usage quota.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "grepで30〜40件ヒットして、約400行も流れ込むって、どういうこと？",
-          "en": "Grep gets 30–40 hits and about 400 lines flow in? What's going on there?"
-        },
-        {
-          "s": "b",
-          "ja": "decodeやrunのようなよくある名前だと、コメントや別クラスの同名メソッドまで拾うんだ。本物の呼び出し元を探してファイルを次々読むから、1回の修正で約400行になるよ。",
-          "en": "Common names like decode or run also match comments and same-named methods in other classes. The AI reads file after file to find the real caller, so one edit pulls in about 400 lines."
-        },
-        {
-          "s": "a",
-          "ja": "モデルが悪いんじゃなくて、修正前に読みすぎるのが問題なの？ それで上限も早く来るのかな。",
-          "en": "So it's not the model, but reading too much before editing? Is that why limits hit so fast?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではそう分析しているよ。関係ない紙で机が埋まる例えで、上限が早く来るうえ見落としも増える、と説明している。",
-          "en": "That's the article's analysis. Its desk analogy: irrelevant papers fill the desk, so you hit limits sooner and miss more."
-        },
-        {
-          "s": "a",
-          "ja": "同じ名前のメソッドが多いと、間違った場所を直しちゃうこともあるんだね。",
-          "en": "And with lots of same-named methods, it might even fix the wrong place, right?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、Go・TypeScript・Python の中規模以上だと、ひどいときは別の型の関数を直すそうだよ。対策の効果は、記事の検証結果で確かめてね。",
-          "en": "Yes. In mid-size or larger Go, TypeScript and Python repos, it can sometimes edit another type's function. Check the article's test results for how well the fixes work."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T06:04:14.949Z"
-    },
     "015c1aa5b9e9cec0": {
       "bodyJa": "## 長く動くエージェントの不調\n\n最初はうまく動いていたAIエージェントが、ツールや会話履歴が増えるにつれて期待どおりに動かなくなることがある。Milvus公式ブログ、James Luan氏の「Context Engineering for AI Agents: A Practical Guide」をもとに、この問題をコンテキスト設計の観点から整理し、その中でベクトル検索が担う役割を扱う内容である。\n\n## PAY-1042の調査例\n\n例として、社内システムの障害調査をエージェントに任せる場面が挙げられている。「決済システムでエラーコード PAY-1042 が出ている。原因を調べてほしい。ただし設定は変更しないこと」という依頼である。\n\nエージェントはまずエラーログを調べ、次にチケットや運用マニュアルを参照し、過去に同様の障害がなかったかを確認する。ところが調査が進むと、無関係なツールが増える、すでに確認したログを再取得する、古い推測と新しい調査結果が混ざるといった状況が起こりうるという。\n\n## 原因は入力データの設計\n\nこうした問題は、必ずしもLLMの推論能力が足りないから起こるわけではないと説明されている。原因は、その時点でLLMに何を見せているかという入力データの設計にある場合がある。そこで重要になるのがContext Engineeringである。\n\nPrompt Engineeringが、LLMに渡す指示の書き方を工夫するものだとすれば、Context Engineeringは指示だけでなく、LLMに渡す情報全体を設計の対象にする。\n\n## ステップごとの再構成\n\nエージェントは一度のLLM呼び出しで完結するとは限らない。ツールを呼び出し、結果を受け取り、次の行動を決めるというループを繰り返す。50ステップ実行するなら、LLMを50回呼び出し、そのたびに入力を組み立てることになる。\n\nログを調べる段階と、過去の障害記録を調べる段階とでは、必要な情報もツールも異なる。原文のFigure 1は、1回のプロンプト最適化と、エージェントがステップごとにコンテキストを再構成する仕組みの違いを示した概念図とされる。タイトルにある「検索は1回では終わらない」という見方も、この繰り返しの構造に対応している。\n\n長く動くエージェントを作る開発者にとっては、各ステップで何を見せ、何を見せないかを考える手がかりになる内容だ。",
       "bodyEn": "## Agents That Stop Working As Expected\n\nAn AI agent that performs well at first can degrade as tools and conversation history accumulate. This article, based on James Luan's Milvus blog post \"Context Engineering for AI Agents: A Practical Guide,\" explains how agent context is designed and what role vector search plays in it. It matters because the cause of such failures is not always weak LLM reasoning.\n\nThe example is an internal incident investigation. The agent is told that error code PAY-1042 is appearing in a payment system, asked to find the cause, and instructed not to change any settings. It first examines error logs, then consults tickets and operations manuals to check for similar past incidents.\n\nAs the investigation continues, the article says, problems can appear: irrelevant tools pile up, logs that were already checked get fetched again, and old guesses become mixed with new findings.\n\n## What the LLM Is Shown\n\nThe article attributes these problems not necessarily to the model's reasoning ability but to the design of the input data, meaning what the LLM is shown at a given moment. That is the area Context Engineering addresses.\n\nIt contrasts this with Prompt Engineering. Prompt Engineering refines how instructions given to the LLM are written. Context Engineering designs the entire body of information passed to the LLM, not just the instructions.\n\n## Rebuilding Context at Every Step\n\nAccording to the article, an agent does not necessarily finish in a single LLM call. It repeats a loop of calling a tool, receiving the result, and deciding the next action. An agent that runs 50 steps calls the LLM 50 times, and the input for each call has to be assembled anew. The article presents a conceptual figure from the original post contrasting one-time prompt optimization with an agent that reconstructs its context at each step.\n\nThe needs also change from step to step. The stage of examining logs and the stage of examining past incident records call for different information and different tools. This is why the investigation example runs into trouble when the input is not reorganized to match the current stage.\n\n## Where Vector Search Fits\n\nThe article frames its purpose as explaining agent context design and the part vector search plays within it. Its summary says developers building long-running agents can use it to see where vector search fits. The title also points to a retrieval layer built with Milvus, based on the idea that an agent's retrieval does not end after a single search.",
@@ -12728,44 +12690,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T15:55:00.310Z"
-    },
-    "f6696f876b47ff06": {
-      "bodyJa": "SDPM v0.22.0 が 2026 年 12 月 20 日にリリースされました。Claude Desktop や Kiro CLI などのチャットから開くスライドの画面（MCP Apps）が、ブラウザで使う SDPM の画面と同じ作りになったのが、この版の中心的な変更です。\n\n## ブラウザ版と同じ画面に\n\nSDPM（Spec-Driven Presentation Maker）は、「何を伝えるか」を先に設計し、スライドの構築を AI に委ねるオープンソースのサンプル実装です。仕様駆動アプローチの詳細は AWS Blog で案内されています。\n\n今回の更新により、チャットの中でスライドを見ながら直せるようになったと説明されています。構成案（アウトライン）の各スライドの主張は画面上で書き換えて送れます。スライドの直したい箇所を囲んでコメントを書いておけば、何枚分のコメントでも 1 回でまとめて頼めます。\n\n## これまでと今のやり方\n\nこれまでは、エージェントが出した構成案を読み、「3 枚目の主張を、比べる項目が分かる言い方にして」のように、どの行をどう変えるかをチャットに文章で書いていました。\n\n今は、依頼を送ると構成案ができた時点でスライドの画面が開きます。修正の指示は、文章で説明する形から画面上で行う形に移りました。\n\n## 開き方の違い\n\n画面の開き方はチャットの種類によって異なります。Kiro CLI ではスライドの画面がブラウザのタブに開き、Claude Desktop では同じ画面が会話の中に開きます。\n\n## 題材は 4 枚の提案資料\n\n紹介は、1 本のデッキを最後まで作る流れで進みます。題材は、架空の珈琲焙煎所「みなと珈琲焙煎所」が取引先のカフェに出す 4 枚の提案資料です。新しいブレンド「港ブレンド」を、浅煎り・中煎り・深煎りのどれで仕入れるか、カフェのオーナーに選んでもらう内容です。\n\n2 枚目は焙煎時間を動かすと味が変わる図、3 枚目は 3 つの焙煎度の比較表、4 枚目は選び方の目安で構成されます。数値はすべて架空のものです。タイトルによれば、この流れはロゴ入りの提案資料を英語版まで作るところまで続きます。\n\n0.21 から更新する場合は、元の記事末尾の「0.21 から更新するとき」の項も参照するよう案内されています。",
-      "bodyEn": "## SDPM v0.22 and MCP Apps\n\nSpec-Driven Presentation Maker (SDPM) is an open-source sample implementation that has you design \"what to convey\" first and then leaves slide construction to AI. The v0.22.0 release, dated December 20, 2026, matters because the slide screen opened from chat clients now has the same structure as the screen SDPM offers in the browser.\n\nAccording to the author, an SDPM development team member named Okamoto, the screen opened from chats such as Claude Desktop and Kiro CLI (called MCP Apps) now matches the browser version. The article walks through the changes by building a single deck from start to finish. Readers upgrading from 0.21 are pointed to a section near the end of the article.\n\n## Editing Slides in Chat\n\nThe article describes two abilities. First, you can rewrite the claim of each slide in the outline directly on screen and send it back. Second, you can circle the parts of a slide you want changed and write comments on them, then request all of the comments, for any number of slides, in a single pass.\n\nThe author contrasts this with the earlier workflow. Previously, you read the outline produced by the agent and typed in chat which line to change and how, for example asking to rephrase the third slide's claim so that the comparison items are clear. In the new workflow, the slide screen opens as soon as the outline is ready after you send your request.\n\nThe client behavior differs slightly. In Kiro CLI, the slide screen opens in a browser tab, while in Claude Desktop the same screen opens inside the conversation.\n\n## The Coffee Roaster Example\n\nThe sample is a four-slide proposal from a fictional coffee roaster, \"Minato Coffee Roasters\" (みなと珈琲焙煎所), addressed to a client café. The café owner is asked to choose whether to stock the new \"Minato Blend\" (港ブレンド) in a light, medium, or dark roast.\n\nThe second slide is a figure in which changing the roasting time changes the flavor. The third is a comparison table of the three roast levels. The fourth offers guidelines for choosing. The article states that all figures are fictional. The author used Kiro CLI as the chat client for the walkthrough.\n\nThe title also refers to adding a logo to the proposal and producing an English version, but the material available here does not describe how those steps are carried out.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "チャットの中でスライドを直せるようになったって、前と何が変わったの？",
-          "en": "So you can fix slides right inside chat now. What's different from before?"
-        },
-        {
-          "s": "b",
-          "ja": "以前は「3枚目の主張を、比べる項目が分かる言い方にして」のように、直したい行を文章でチャットに書いていました。今は構成案ができると画面が開いて、主張を画面上で書き換えられます。",
-          "en": "Before, you typed things like \"rewrite slide 3's claim so the comparison points are clear.\" Now a screen opens once the outline is ready, and you rewrite claims right there."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、スライドを見ながら「ここ直して」って伝えられるんだ。何枚分でも一度に頼めるの？",
-          "en": "So you can point at the slide and say \"fix this.\" And you can ask for many slides at once?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、直したい箇所を囲んでコメントを書けば、何枚分でも1回で頼めると書かれています。画面もブラウザ版SDPMと同じ作りに揃ったそうです。",
-          "en": "Yes, the article says you can circle spots, write comments, and send any number of slides in one request. The screen also now matches the browser version of SDPM."
-        },
-        {
-          "s": "a",
-          "ja": "文章で説明する手間が減って、見たまま直せるってことだね。Claude DesktopでもKiro CLIでも同じ？",
-          "en": "So less explaining in words, and more fixing what you see. Is it the same in Claude Desktop and Kiro CLI?"
-        },
-        {
-          "s": "b",
-          "ja": "同じ画面ですが、開き方が違います。Claude Desktopでは会話の中に、Kiro CLIではブラウザのタブに開くそうです。",
-          "en": "Same screen, but it opens differently. In Claude Desktop it appears inside the conversation, and in Kiro CLI it opens in a browser tab."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T17:01:34.767Z"
     },
     "35b6f61f4c46670d": {
       "bodyJa": "## 元環境は読み取り専用\n\nClaude CodeやCursorで数か月かけて整えたSkills・MCPサーバー・リポジトリ固有ルール・権限ホワイトリストをGoogle Antigravityへ移す際、既存環境が上書きされることを懸念して踏み切れない開発者は少なくないという。筆者は実務で使う開発機で、組み込みスキル /migrate-agent-settings とCLIプラグインインポートを通しで検証した。\n\nその結果、元の~/.claude/や.cursor/は完全に読み取り専用のまま変更されないと報告している。変換された静的設定はすべて、~/.gemini/config/plugins/migrated-settings/という1つの独立プラグインに隔離される。\n\n## 設定は2層に分かれる\n\nAntigravityは開発環境を2層に分離している。宣言的な静的設定は自動変換され、単一プラグインに収められる。一方、実行時のセキュリティ制御はツール名と構文体系が異なるため、自動移行の対象外とされる。\n\n## 4ステップの自動移行\n\n移行は4ステップで進み、承認前にローカルファイルが書き換えられることはないと説明されている。\n\n最初の読み取り専用スキャンでは、Claude Code・Cursor・Codexの所定パスを走査する。~/.gemini/config/に既存の設定と重複する項目は自動でスキップされる。次のマスク済み確認サマリーでは、検出項目とスキップ項目がカテゴリ別に一覧表示される。APIキーとトークンは自動でマスクされ、確定を押すまでディスクへの書き込みは発生しない。\n\n確定すると、~/.gemini/config/plugins/migrated-settings/配下にplugin.json・mcp_config.json・skills/・agents/・rules/が生成される。最後に生成されたJSONの構文チェックが行われ、Plugins管理画面への直リンクが表示される。\n\n## 手動対応が残る領域\n\n自動変換だけで移行が完結するわけではない。筆者は、実戦投入には自動変換の境界を把握したうえで、4つの隠れたエラー要因と5つの手動補完項目を確実に潰す必要があると述べている。権限まわりは自動化の対象外であり、手動での対応が求められる。",
@@ -16617,6 +16541,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T09:26:00.336Z"
+    },
+    "75221d8322fd4577": {
+      "bodyJa": "## 第5回の位置づけ\n\n競艇予想サイトNAVIの運営責任者・編集責任者である原田翔太氏による連載「汎用AIだけで競艇予想システムをどこまで作れるか」の第5回は、Claudeに「採点ルール」を作らせる回です。採点ルールとは、各艇に点をつけて2連単の買い目を決める仕組みを指します。連載は検証記録と位置づけられており、利益の保証や舟券購入の推奨を目的としたものではないと明記されています。\n\n筆者はコードを書くのが得意ではないと述べており、生成されたルールを本当に手で追えるのかを、読者と一緒に確かめる姿勢をとっています。\n\n## 後付けを避ける条件設定\n\n今回の設計で目を引くのは、結果を見たあとで点のつけ方を決めてしまう事態を避けている点です。筆者によれば、結果を見てから決めると、当たったように見えるルールをいくらでも作れてしまいます。そのためプロンプトには出走表の中身もレース結果も入れていません。\n\n依頼は、それまでのやり取りがない状態のClaudeに、検索などの機能を使わせず、1回だけ行われました。本試行の目的は、出走表だけを使って2連単の買い目を決める採点ルールを先に固定し、後の回でその場で予想を頼むやり方と比べることだとされています。\n\n## プロンプトの制約と入力項目\n\nプロンプトでは、Web検索・外部ツールの使用・外部情報の参照が一切禁止されています。使ってよいのは、プロンプトに書かれた情報と、ボートレースの基本ルール（6艇立て、枠番1〜6の一般的な傾向）のみです。特定の選手名、特定の開催日や競艇場の成績、具体的な統計数値（例：イン勝率○%）も使わないよう求めています。\n\n入力として想定されているデータは、1行が1艇の形式です。raceがレース番号、wakuが枠番を表します。klassは級別（A1・A2・B1・B2）、F・Lはフライングと出遅れの回数、avg_STは平均スタートタイミングです。\n\n## 出走表の収集について\n\n第4回の最後で、筆者は採点ルールによる予想と、その場でClaudeに頼んだ予想を比べる予定だと書いていました。ただし今回は、新しい開催日の出走表を集めていません。第4回で触れたとおり、前回の出走表は事前の確認も許可もないまま集めたものであり、公式サイトから出走表を集める際の条件がまだ確認できていないためです。条件を確かめて必要な許可が取れた段階で、新しい開催日を使った比較に進むとしています。",
+      "bodyEn": "Part 5 of this series has Claude create a scoring rule that rates each boat and decides exacta (2連単) bets. The point is to fix the rule before any comparison, so that it cannot be shaped by results after the fact. The author, Shota Harada, who says he has 12 years of boat racing experience and serves as head of operations and editorial at the prediction site NAVI, states that the series is a verification record. It does not guarantee profit or recommend buying tickets.\n\n## Having Claude Create Scoring Rules\n\nAccording to the author, this installment corresponds to the \"have AI build the prediction framework\" slot in the Part 1 schedule. He says he is not strong at coding, so he wants to check with readers whether the rule can really be followed by hand. At the end of Part 4 he had said he would compare predictions from the scoring rule with predictions requested from Claude on the spot.\n\n## No Race Cards or Results\n\nThe prompt contained neither race card contents nor race results. The author explains that if scoring is decided after seeing results, it is possible to produce any number of rules that appear to hit. Claude was asked only once, in a conversation with no prior exchange, and with search and similar functions switched off.\n\nThe author also says the race cards used in Part 4 were collected without prior confirmation or permission. Because the conditions for collecting race cards from the official site are still unconfirmed, no new race day's cards were gathered this time. He says that once the conditions are checked and any needed permission is obtained, the comparison will use a new race day.\n\n## Prompt Restrictions and Inputs\n\nThe stated aim is to fix, in advance, a rule that uses only the race card to choose exacta bets, then compare it in a later installment with the on-the-spot approach. The prompt's restrictions include:\n\nWeb search, external tools and external information are all prohibited. Only the prompt's contents and the basic rules of boat racing (six boats, general tendencies of frame numbers 1 to 6) may be used. Specific racer names, results for particular race days or venues, and concrete statistics such as an in-course win rate percentage are not to be used.\n\nThe input format is one row per boat. The race field is the race number and waku is the frame number. The klass field is the racer class (A1, A2, B1 or B2). F and L are the counts of flying and late starts, and avg_ST is the average start timing.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "出走表も結果も入れないで、1回だけ頼んだんだね。これって大きいこと？",
+          "en": "So the prompt had no race cards or results, and it was a single attempt. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思うよ。結果を見たあとで点のつけ方を決めると、当たったように見えるルールをいくらでも作れてしまうからね。",
+          "en": "I think so. If you set the scoring after seeing results, you can always build a rule that looks like it would have hit. This avoids that."
+        },
+        {
+          "s": "a",
+          "ja": "採点ルールって、そもそもどういうもの？ 2連単もよくわからなくて。",
+          "en": "What exactly is a scoring rule? And I'm fuzzy on what an exacta is, too."
+        },
+        {
+          "s": "b",
+          "ja": "各艇に点をつけて、そこから2連単の買い目を決めるルールだよ。2連単は1着と2着を順番どおりに当てる買い方、くらいの意味。",
+          "en": "It's a rule that gives each boat a score and uses that to pick exacta bets. An exacta means picking 1st and 2nd place in exact order, roughly."
+        },
+        {
+          "s": "a",
+          "ja": "私なら、新しいレースの出走表にこのルールを当てはめて、その場の予想と比べてみたいな。",
+          "en": "I'd want to run this rule on a fresh race card and compare it with a prediction asked for on the spot."
+        },
+        {
+          "s": "b",
+          "ja": "その比較が狙いだよ。ただ出走表を集める条件はまだ確認中で、新しい開催日の分は未収集。許可が取れてからになるね。",
+          "en": "That's the plan. But the conditions for collecting race cards are still unconfirmed, so no new race day has been gathered. It waits until permission is secured."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T11:35:56.535Z"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T10:30:59.965Z",
-  "count": 439,
+  "generatedAt": "2026-12-30T12:31:01.196Z",
+  "count": 435,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -12960,44 +12960,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T08:03:37.045Z"
     },
-    "4a6b186eb7b670de": {
-      "bodyJa": "## 同じ仕事、違う起動コマンド\n\nosFoundry のデスクトップアプリは、同じ worker の仕事を osFoundry のツール付きで Claude Code と Codex に渡すとき、それぞれ別のコマンドを組み立てる。本稿はその実際のコマンドを材料に、両 CLI の差を観測できる範囲で測った検証である。\n\nClaude Code 向けのコマンドは、claude -p にプロンプトを渡し、--output-format stream-json、--verbose、--include-partial-messages を付け、--mcp-config に osfoundry の HTTP サーバー設定を JSON で渡す形になる。一方 Codex 向けは、codex exec にシステム指示とプロンプトをまとめて渡し、--json、--skip-git-repo-check、--ignore-user-config を付ける。MCP の接続先と認証ヘッダーは、-c オプションで mcp_servers.osfoundry.url と http_headers として指定する。\n\n## 共通点と測る4項目\n\n接続先のループバックアドレス、Bearer トークン、仕事の内容は両者で同じである。それ以外はほとんど違うとされる。\n\n著者は「どちらが賢いか」は外からは測れないとし、測れるものを4つに絞った。何を渡されるか、何を返してくるか、ディスクに何を残すか、確認を止めるのにどれだけ設定が要るか、である。エージェント CLI の選定を、賢さの印象ではなく観測可能な差で考えるという立場だ。\n\n## 実際には起動していない\n\n計測に使った Mac には claude も codex もインストールされておらず、スクリプトはどちらも起動していない。この点は検証の前提として明示されている。\n\n実際に行ったのは次のことである。アプリのコマンド組み立て処理と標準出力パーサーを Python に移植した。表示例の1回分の実行を両方の出力形式で合成した。マシンに残っているセッションファイルを、件数・サイズ・時間だけに限って読んだ。公開されている tools/list を取得した。環境は Python 3.11.14 で、標準ライブラリのみを使っている。\n\n## 読むときの注意\n\nコマンド例ではプロンプトを省略し、ポートとトークンは表示例の値に置き換えてある。出力は合成されたものであり、両 CLI を実機で走らせた結果ではない。したがって、ここで見える差はコマンドの組み立てと出力形式に由来するものとして読むのが妥当だろう。",
-      "bodyEn": "This article compares Claude Code and Codex CLI by looking at what osFoundry's desktop app actually hands to each when it gives the same worker job, with osFoundry's tools attached. The point is to judge the two CLIs on observable differences rather than on an impression of which is smarter.\n\n## Same Loopback, Bearer Token, Job\n\nThe author ported the app's command-assembly logic as is, omitting the prompt and using display-example values for the port and token. The Claude Code command runs `claude -p` with the prompt, then `--output-format stream-json`, `--verbose` and `--include-partial-messages`. It passes the osFoundry server through `--mcp-config` as JSON, with type http and a URL of `http://127.0.0.1:53817/mcp`.\n\nThe Codex command runs `codex exec` with a single argument holding the system text, a blank line, and the prompt. It adds `--json`, `--skip-git-repo-check` and `--ignore-user-config`. The server URL and an Authorization header carrying a Bearer token are set through separate `-c` overrides under `mcp_servers.osfoundry`.\n\nAccording to the article, the loopback destination, the Bearer token and the job are identical. Almost everything else differs.\n\n## Four Things That Can Be Measured\n\nThe article says \"which is smarter\" cannot be measured from outside. What can be measured, it argues, is four things: what each CLI is given, what it returns, what it leaves on disk, and how much configuration is needed to stop confirmations. The piece is organized around those four points.\n\n## Neither CLI Was Launched\n\nThe author states that the Mac used for measurement had neither `claude` nor `codex` installed, so the scripts launched neither. Instead, the work consisted of the following:\n\nThe app's command assembly and standard-output parser were ported to Python. One display-example run was synthesized in both output formats. Session files already on the machine were read, limited to count, size and time. The published `tools/list` was fetched.\n\nEverything used only the standard library, on Python 3.11.14.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "これって、普段エージェントCLIを選ぶときに何が変わるの？",
-          "en": "So when I'm picking an agent CLI, what actually changes for me?"
-        },
-        {
-          "s": "b",
-          "ja": "「どっちが賢いか」ではなく、渡す入力、返す出力、ディスクに残る記録、確認停止に要る設定量の4点で選べるようになります。",
-          "en": "You can stop asking which one is smarter. The piece compares four things you can observe: inputs, outputs, files left on disk, and the setup needed to halt confirmations."
-        },
-        {
-          "s": "a",
-          "ja": "同じ仕事を渡してるなら、前は同じ条件で比べられなかったの？",
-          "en": "If it's the same job, couldn't we compare them on equal terms before?"
-        },
-        {
-          "s": "b",
-          "ja": "接続先のループバックとBearerトークンと仕事は共通だけど、それ以外はほとんど違う、とあります。従来どう比べていたかは書かれていないので分かりません。",
-          "en": "Here the loopback endpoint, Bearer token, and task are shared, but almost everything else differs. How people compared them before isn't covered, so I can't say."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、賢さの印象じゃなく、見える違いで選べるってことかな？",
-          "en": "So the big takeaway is choosing by visible differences, not by how smart they feel?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、この検証ではclaudeもcodexも実際には起動しておらず、表示例の1回分を合成して見ています。そこは押さえておきたいです。",
-          "en": "Right. But in this test neither claude nor codex was actually launched; it used a synthesized single example run. That's worth keeping in mind."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T08:15:09.455Z"
-    },
     "763181934f2c5846": {
       "bodyJa": "WSL2とWSLgを組み合わせると、LinuxのGUIアプリケーションをWindowsのデスクトップ上に表示できます。この記事は、WSL2上のUbuntu 22.04でそれを実際に試し、C言語とC#の開発でgedit、nano、VS Codeを使い比べる実践ガイドです。\n\n## WSL2とWSLg\n\nWSL2は、Windows上でLinux環境を動作させるための仕組みです。これを使うと、Windows上でLinuxのコマンドや開発ツールを実行できます。\n\nそこにWSLgを組み合わせると、LinuxのGUIアプリケーションのウィンドウをWindowsのデスクトップ上に表示できるようになります。記事では、Linux版geditのウィンドウがWindowsのデスクトップに現れる例が示されています。Windowsを使いながら、LinuxのGUIアプリでプログラミングできる点が特徴とされています。\n\n## LinuxとUbuntu\n\n記事では前提として、LinuxとUbuntuの位置づけも整理されています。厳密にはLinuxとはOSの中核部分であるLinuxカーネルを指します。一般には、このカーネルを中心に各種ソフトウェアを組み合わせたOS全体をLinuxと呼ぶこともあります。LinuxはUnix系のOSに分類され、サーバー、クラウド、組み込み機器、ソフトウェア開発など幅広い分野で使われていると説明されています。\n\nUbuntuはLinuxディストリビューションの一つです。ディストリビューションとは、Linuxカーネルに基本的なコマンドや管理ツール、アプリケーションなどを組み合わせ、利用しやすい形にまとめたものです。Ubuntuはデスクトップ用途からサーバー用途まで幅広く利用されています。\n\n## 3つのエディタ比較\n\n実践部分では、gedit、nano、VS Codeの3つをC言語とC#の開発で使い比べます。記事はエディタの使い方の紹介にとどまらず、WindowsとLinuxを組み合わせた開発環境の可能性を探ることを狙いとしています。\n\nLinuxのツールを使いたいWindowsの開発者に向いた内容とされています。WSL2とWSLgを使ったこの環境で、用途に合うエディタを選ぶ際の参考になるでしょう。",
       "bodyEn": "## WSL2とWSLgの組み合わせ\n\nThis Qiita guide looks at how Windows developers can run Linux GUI applications directly on their desktop, and why that matters for anyone who wants to move more freely between Windows and Linux while programming. The setup centers on WSL2 (Windows Subsystem for Linux 2) combined with WSLg.\n\nAccording to the article, WSL2 lets users run Linux commands and development tools on Windows. Adding WSLg makes it possible to display Linux GUI applications on the Windows desktop. The author's example is a Linux build of gedit appearing as a window on Windows, which means a developer can keep using Windows while programming in a Linux GUI application.\n\n## Ubuntu 22.04 on WSL2\n\nThe hands-on portion uses Ubuntu 22.04 running on WSL2. The article says it aims to go beyond basic editor usage and explore what a development environment combining Windows and Linux can offer.\n\nThe guide also gives short definitions of terms. Strictly speaking, Linux refers to the kernel at the core of the operating system, though the name is commonly used for the whole OS built around that kernel. It is classed as a Unix-like OS and is used in servers, cloud, embedded devices, and software development. Ubuntu is described as one Linux distribution, meaning the Linux kernel bundled with basic commands, management tools, and applications in a form that is easier to use. The article notes that Ubuntu is used for both desktop and server purposes. WSL2 is described as the mechanism that runs a Linux environment on Windows.\n\n## gedit、nano、VS Codeの比較\n\nThe core of the guide is a comparison of three editors, gedit, nano, and VS Code, used for C and C# development on Ubuntu. The key points state that the article walks through the procedure for showing GUI apps such as the Linux gedit on the Windows desktop, then evaluates how each editor fits into C and C# work.\n\nThe source frames the guide as suited to Windows developers who want access to Linux tooling. The material available here does not go into the individual installation commands or the specific results of the editor comparison, so readers should consult the original article on Qiita for those steps and conclusions.",
@@ -13193,88 +13155,6 @@
       "bodyEn": "## Removing low-importance weights\n\nPruning is a technique for making AI models lighter and cheaper to run, and a Qiita article explains how it works. It follows earlier pieces in the same series on quantization and knowledge distillation. According to the article, pruning removes the weights and structures of a neural network that matter least, aiming to improve computational efficiency and reduce the resources the model needs.\n\nThe idea is to cut the parts that have a relatively small effect on performance. One example the article gives is judging importance by the absolute value of a weight and setting small weights to zero. The share of zero elements that results is called sparsity (the sparsity rate). The article cautions that a small absolute value does not necessarily mean a weight is unimportant, and notes that more sophisticated criteria also exist.\n\n## Unstructured versus structured\n\nThe article classifies pruning by the unit being removed, mainly into unstructured and structured pruning. Unstructured pruning works on individual weights, as in the zeroing example above.\n\nStructured pruning removes larger units, such as entire neurons or channels. Because the corresponding model structure is changed as well, the article says computation can sometimes be reduced even with ordinary dense matrix operations.\n\nThe article stresses that the two approaches shrink a model by different mechanisms. For unstructured pruning in particular, zeroing weights does not guarantee lower memory use or faster inference if the model is still stored and computed as a normal dense matrix. Real speedups, it says, require suitable sparse matrix formats and operations.\n\n## Evaluate and adjust\n\nFor an already trained model, the article describes a general step-by-step workflow. It warns that setting the reduction rate too high can degrade performance, so repeated evaluation and adjustment is important.\n\nIn its summary, the article presents pruning as a technique that aims at efficient use of computing resources by removing low-importance weights and structures. It describes pruning as a different approach to lightening a model than quantization or knowledge distillation. The author closes by saying that, when optimizing AI models, it is important to check performance in the actual execution environment and answer quality, not just the reduction rate.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T13:35:29.466Z"
-    },
-    "45c04cd1b8ee2ba1": {
-      "bodyJa": "Claude CodeとMCPの最小権限を、単一のPythonスクリプトで手を動かして確かめる解説です。「案を作る」と「実際に反映する」を分けた架空の編集ツールを題材に、5つのテストで入力検証と人の承認を確認します。\n\n## 下書きと実行を分離\n\nCCDV-F（開発者基礎）やCCAR-F（アーキテクト基礎）の学習では、許可設定やツール設計を用語だけで覚えると、実際の処理にどうつながるかが見えにくいことがあると説明されています。そこで、下書きと反映を分けたときにどんなテストが必要かを確かめる構成です。資格試験の再現問題ではなく、自分で手を動かすための一般的な技術例とされています。\n\n## 承認の代わりにならない\n\nMCPの公式仕様には、ツール入力の検証と、操作を利用者が拒否できる設計についての指針があります。Claude Codeの権限設定にも、修正前に計画するモードがあります。\n\nただし、エージェント側の許可や計画モードを、業務サーバー側の実行承認の代わりにしてはいけないとされます。外部サービスへの書き込みは、ローカルファイルのチェックポイントだけでは巻き戻せないためです。\n\n## 手元での実行方法\n\nコードを demo_tool_approval.py として保存し、python3 demo_tool_approval.py で実行します。ネットワークもAIモデルも不要で、データはプロセス内の架空のものだけです。実際のファイル編集、SNS投稿、認証情報、APIは使いません。\n\n## スクリプト内の仕掛け\n\nコードには承認の記録を持つ approved という辞書があり、コメントには、信頼できるレビューUIだけが書き込めると記されています。job_id が空でない文字列であること、text が空白だけでないことを確認する入力チェックも含まれます。人による独立した承認を模した処理は、エージェント用のツールではないと明記されています。\n\nこうした挙動を実際に動かして見ることで、権限設計を用語ではなく動作として理解できるというのが、この手順の狙いです。",
-      "bodyEn": "## Separating Drafting from Execution\n\nThis article shows how to check least-privilege design for Claude Code and MCP by running code rather than memorizing terms. It matters because, according to the author, learning permission settings and tool design only as vocabulary can leave it unclear how they connect to real processing.\n\nThe author uses a fictional editing tool to examine what tests are needed once \"creating a proposal\" and \"actually applying it\" are split apart. The exercise needs neither a network connection nor an AI model. The author states that it is not a reproduction of certification exam questions, but a general technical example for hands-on practice, and mentions study of CCDV-F (developer fundamentals) and CCAR-F (architect fundamentals) as the context.\n\n## Approval Stays on the Server Side\n\nThe article points to two reference points. The official MCP specification contains guidance on validating tool input and on designing operations so that users can refuse them. Claude Code's permission settings include a mode that plans before making changes.\n\nThe author adds a caution: agent-side permissions or plan mode should not replace execution approval on the business server. The stated reason is that writes to external services cannot be rolled back by local file checkpoints alone.\n\nThis idea shows up in the script's comments. One notes that the approved record can be written only by a trusted review UI, and another notes that the human's independent approval is simulated and is not an agent tool.\n\n## Running the Demo Script\n\nThe code is saved as demo_tool_approval.py and run with python3 demo_tool_approval.py. All data is fictional and lives only inside the process. The script does not edit real files, post to social media, use credentials, or call any API.\n\nThe excerpted code includes an input check that rejects a job ID that is not a string or is empty, and text that is blank after whitespace is stripped.\n\n## Five Tests\n\nAccording to the summary, the five tests confirm input validation and human approval. The aim is for learners to see how a permission design actually behaves, with drafting kept apart from the step that applies changes. The full text of the individual tests is not reproduced here, so this explainer does not describe them one by one.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "仕事で使うとき、「下書きと実行を分ける」と何が変わるの？",
-          "en": "In everyday work, what changes when drafting and execution are kept separate?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、「案を作る」と「実際に反映する」を分けています。反映の前に、入力の検証と人の承認が働くかをテストで確かめる形です。",
-          "en": "The article splits \"making a draft\" from \"actually applying it.\" Tests then check that input validation and human approval kick in before anything is applied."
-        },
-        {
-          "s": "a",
-          "ja": "許可設定や計画モードが前からあるなら、それだけでは足りなかったの？",
-          "en": "If permission settings and a planning mode already exist, weren't they enough?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、それらを業務サーバー側の実行承認の代わりにしてはいけないとあります。外部サービスへの書き込みは、ローカルのチェックポイントでは巻き戻せないからです。",
-          "en": "The article says they shouldn't replace execution approval on the business server side. Writes to external services can't be undone by local checkpoints alone."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、権限の話を言葉だけで覚えず、スクリプトを動かして挙動で確かめられることだね。",
-          "en": "So the big takeaway is that I can run a script and see how permissions behave, instead of just memorizing terms."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ネットワークもAIモデルも不要です。次は、5つのテストが入力検証と承認をそれぞれどう確かめるかに注目したいですね。",
-          "en": "Right, and it needs no network or AI model. Next, I'd look at how each of the five tests checks input validation and approval."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T13:36:42.921Z"
-    },
-    "c73356dee03f811b": {
-      "bodyJa": "Claude Code や Codex のコード探索は、rg とファイル読み込みだけで足りるのか。新しい MCP サーバを足すと、ツール定義の固定トークンや呼び出しの手数が増える。その分の元が取れるのかを、実セッションで測った比較記事である。\n\n## rgで十分か\n\n比較したのは、Rust 製の増分コードグラフツール codegraphen と、rg など標準 CLI 群である。単発コマンドのバイト数を比べるだけでは、エージェントの試行錯誤や手戻りまで含めた実コストは測れないと筆者は考えた。そのため、実際の codex exec セッションで比較している。\n\n## 実セッションA/B比較\n\n検証には、CAPHTECH/codegraphen 自身の v0.19.0（コミット 3bb7e88）のクリーンな git clone を 6 つ用意した。インデックス対象は 122 ファイル、3,424 セル、11,738 インシデンスである。\n\n実行は codex exec --json（codex-cli 0.180.0、gpt-6.3-astra、--effort medium）で行い、3 種類の実務タスクを走らせた。課題文と 3 タスクは共通で、条件ごとに切り替えたのはツール利用の指示だけである。\n\n## 高階グラフ基盤\n\ncodegraphen は 13 言語に対応する。基盤は自社開発の高階グラフ基盤 higher-graphen（0.18.0）で、2-複体の曲率、熱帯代数、証跡台帳を統合していると説明されている。構造診断のような用途に効く仕組みとして位置づけられており、記事ではこの仕組みの解説にも一節が割かれている。\n\n## 勝敗の境界\n\n結果は無条件の万能解ではなかった。構造診断や横断調査では大きく効いた。一方、対象ファイルが分かっている局所修正では、rg に譲るべきだという明確な境界が見えたという。\n\n記事はこの後、速度計測、BoDD × xiryu 連携、現場向けの MCP と AGENTS.md の設定へと続く。MCP サーバ導入の費用対効果を判断したい開発者にとって、場面ごとの使い分けを考える材料になる。",
-      "bodyEn": "## Is rg Enough for Exploration?\n\nThe article asks whether code exploration by Claude Code or Codex needs anything beyond rg and file reads. Adding an MCP server brings fixed token costs for tool definitions and extra call overhead, so developers running AI agents in practice must ask whether the investment pays off. The author answers by measuring rather than arguing.\n\n## codegraphen and higher-graphen\n\nThe tool under test is codegraphen, an incremental code graph tool written in Rust. According to the article, it supports 13 languages. It is built on the author's in-house higher-order graph foundation, higher-graphen (0.18.0), which integrates 2-complex curvature, tropical algebra, and an evidence ledger.\n\n## The Real-Session A/B Setup\n\nThe author argues that comparing the byte counts of single commands cannot capture the real cost of an agent's trial and error and rework. Instead, the test used six clean git clones of CAPHTECH/codegraphen itself, at v0.19.0, commit 3bb7e88. The index covers 122 target files, 3,424 cells, and 11,738 incidences.\n\nOn these clones, three practical tasks were run with codex exec --json, using codex-cli 0.180.0, the gpt-6.3-astra model, and --effort medium. Each condition used the same task statement. Only the instruction about which tools to use was switched, so one condition relied on codegraphen and the other on rg and standard CLI tools.\n\n## Where Each Approach Won\n\nThe reported result is not a universal win. codegraphen had a large advantage on structural diagnosis and cross-cutting investigation. For local fixes where the target file is already known, the article says rg should take precedence. The author presents this as a clear boundary for deciding which tool to use.\n\nThe article says it goes on to present detailed A/B data, how the higher-order graph works, speed measurements, a BoDD × xiryu integration, and MCP and AGENTS.md settings for working environments. For developers weighing the cost of adding an MCP server, the main takeaway is the split: use the graph tool for structural and wide-ranging questions, and stay with rg when the files to change are already identified.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T14:31:31.882Z"
-    },
-    "533eb75e514bb5d8": {
-      "bodyJa": "## 返事があるのに「ない」と言った\n\n複数のAIが同じ台帳を読み書きする仕組みがあります。決めたこと、頼んだこと、返事を1件ずつ記録し、別のAIがMCPの検索ツールで読む構成です。ある日、AIが「この依頼への返事はまだありません」と報告しましたが、実際には返事が届いており、記録も残っていました。原因はAIの読み方ではなく、検索ツールの側にあったと説明されています。\n\n## 条件を足したら結果が増えた\n\n本来、検索に条件を足せば結果は減るか同じになるはずです。ところがこの件では、案件を指定すると結果が増えました。しかも案件を指定して出た3件は、指定しない検索には1件も出ていませんでした。\n\n検索が0件なら、AIも人も検索そのものを疑えます。今回は2件が返ってきたため、検索は動いているように見えました。一部だけ返る検索は、0件よりも気づきにくい失敗だとされています。\n\n## 語で絞る前に200件で切っていた\n\n原因は処理の順番です。検索ツールは語と照らし合わせる前に、新しい順で200件だけを読んでいました。そのため201件目より古い記録は、語との照合に入る前に落ちています。IDが完全に一致していても出てきません。\n\n案件を指定した場合は、最初の段階で「その案件の新しい200件」を読みます。範囲が狭まるので、同じ200件でも古い記録まで届きます。件数が増えたのはこのためです。\n\n## 手元で穴を確かめる\n\n記事には、この穴を再現する短いコードが載っています。250件の記録を用意し、案件Bの「ab12cd34 への返事」を古い側に1件入れます。処理は、案件で絞る、先頭200件で切る、そのあと語で絞る、という順です。この検索で「ab12cd34」を探すと0件ですが、案件「B」を指定すると1件見つかります。\n\n記録が200件に届くまでは、この順番でも正しく動きます。そのため、記録が増えてから初めて表面化する不具合です。記事では、原因の見つけ方と直し方も扱われています。",
-      "bodyEn": "The AI Ledger Search Said No Reply\n\nSeveral AIs share one ledger, and a search bug in it shows how a tool can quietly return incomplete results. Each decision, request and reply is recorded one item at a time, and another AI reads them through an MCP search tool. According to the article, one AI reported that a request had no reply yet, even though the reply had arrived and the record existed.\n\nThe article says the cause was not how the AI read the results but the search tool itself. It sets out how to locate the cause, how to fix it, and how to check for the same flaw in your own setup.\n\n## Reading 200 Items Before Filtering\n\nThe tool cut the list down to 200 records first and only then matched the search word. Anything older than the 201st record was dropped before the word comparison, so even a complete ID match could not surface it.\n\nThe article gives a short code example. It builds 250 rows, filters by project if one is given, slices to 200, and only afterward filters by word. In that example, searching for \"ab12cd34\" without a project returns 0 results, while searching with project \"B\" returns 1. The article notes that this order works correctly as long as the records have not reached 200.\n\n## Why Results Increased\n\nAdding a condition should leave results the same or shrink them. Here they grew. The article explains that specifying a project makes the first step read the newest 200 records of that project. The range is narrower, so the same 200-record limit reaches further back. Three hits appeared with the project specified, and none of them showed up in the search without it.\n\n## Partial Results Are Harder to Notice\n\nIf a search returns 0 results, an AI or a person can suspect the search. In this case two results came back, so the tool looked as if it were working. The article argues that a search returning only part of the data is a failure harder to spot than an empty one.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "条件を足したのに、結果が2件から5件に増えたの？ 検索って、条件を足したら減るものだと思ってた。これって大きなこと？",
-          "en": "Wait, adding a condition made the results go up? I thought more conditions meant fewer hits. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "大きなサインだね。この記事では、条件を足せば結果は減るか同じになるはずなのに増えていて、そこから不具合が見つかったんだ。",
-          "en": "It's a big clue. The article says extra conditions should shrink or keep results the same. Here they grew, and that exposed the bug."
-        },
-        {
-          "s": "a",
-          "ja": "「先に件数で切る」って、どういうこと？ 語で探す前に何かが起きてるの？",
-          "en": "What does \"cut by count first\" mean? Does something happen before the word search even starts?"
-        },
-        {
-          "s": "b",
-          "ja": "うん。まず新しい200件だけを取り出して、そのあとで語を探す順番なんだ。201件目より古い記録は、探される前に落ちるんだよ。",
-          "en": "Yes. It grabs only the newest 200 records first, then searches for the word. Anything older than that drops out before it's ever checked."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ自分で台帳を作ったら、記録が増えたあとも検索結果を疑ったほうがいいのかな？",
-          "en": "So if I built my own ledger, should I doubt the search results once records pile up?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。記事では、200件に届くまではこの順番でも正しく動くとあるよ。だから増えた頃に、古いIDで検索して確かめるといいかも。",
-          "en": "Probably. The article notes this order works fine until you reach 200 records. So once it grows, try searching an old ID to check."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T14:32:04.889Z"
     },
     "5873635fbd7a6ff9": {
       "bodyJa": "Google DeepMindが、組み込み型のセキュリティ監視エージェントについて初期評価を公開した。エージェントの行動を実行前に検査する能動的な防御で、プロンプトインジェクションの成功を大きく減らしつつ、社内の業務をほとんど妨げなかったと説明されている。\n\n## 実行前に行動を検査\n\nこの監視エージェントは、エージェントが取ろうとする行動を、実行される前に確認する。問題が起きた後に対処するのではなく、実行前の段階で行動を調べる点が「能動的な防御」と呼ばれる理由である。\n\n## ルールとAI推論の併用\n\n構成は、ルールベースのコードとGoogleのツールに、選択的なAI推論を組み合わせたものだ。ツールの例としてOpen Source Insightsが挙げられている。AI推論は「選択的」に使われると説明されており、検査のすべてをAIの判断だけで行う設計ではないことがうかがえる。\n\n## 成功を約3分の1に\n\nGray Swan AIによるGemini 3.8 Flashの試験では、既存の安全対策と併用した状態で、プロンプトインジェクションの成功が約3分の1になったという。既存の対策に加えて導入した場合の成果として示されている。\n\n## 社内業務の約99%\n\nGoogleの社内で実際に動いているワークフロー全体では、行動の約99%が中断されることなく通過した。防御を強めながら、大半の行動の実行を止めなかったことになる。\n\n今回の内容はあくまで初期評価とされている。詳細は、公開された投稿とホワイトペーパーにまとめられている。",

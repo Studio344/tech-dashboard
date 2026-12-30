@@ -119,9 +119,8 @@ export function buildDashboardMetrics(now = new Date()): DashboardMetrics {
     generatedAt: latestIso([GENERATED_AT, STATS.generatedAt, WORKER_HEALTH?.lastRunAt ?? null]),
     indexGeneratedAt: GENERATED_AT,
     statsGeneratedAt: STATS.generatedAt,
-    // liveEntries = entries with a real AI summary (quality/health count).
-    // Listings (ALL_ENTRIES) hold exactly these entries since the listing gate
-    // (docs/09-editorial-quality-plan.md 4.2).
+    // liveEntries = the listed entries: a real AI summary and an explainer body
+    // (docs/09-editorial-quality-plan.md 4.2 and 4.4).
     liveEntries: PUBLISHABLE_ENTRIES.length,
     // Canonical news-Timeline size: matches the category sidebar total and the
     // sum of per-category counts. Use this for any bare "Live entries" headline

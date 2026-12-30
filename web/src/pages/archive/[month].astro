@@ -6,7 +6,7 @@ import EntryCard from "../../components/EntryCard.astro";
 import AdSlot from "../../components/AdSlot.astro";
 import { ADSENSE_SLOT_ARCHIVE_MONTH } from "../../lib/ad-slots.ts";
 import {
-  ARCHIVE_MONTHS,
+  ARCHIVE_ROUTE_MONTHS,
   getMonth,
   getMonthLabel,
   getMonthSummaries,
@@ -20,7 +20,9 @@ import { coldArchiveAnchorId } from "../../lib/cold-archive-search-core.ts";
 import { archiveMonthPath } from "../../lib/route-inventory.ts";
 
 export function getStaticPaths() {
-  return ARCHIVE_MONTHS.map((month) => ({ params: { month } }));
+  // Not only the months that list something: a month whose articles are all
+  // withheld (no explainer body) keeps its URL, as a noindex page with a note.
+  return ARCHIVE_ROUTE_MONTHS.map((month) => ({ params: { month } }));
 }
 
 const { month } = Astro.params as { month: string };
@@ -42,11 +44,13 @@ const routedDetailIds = new Set(
 const dayGroups = groupByDay(file.entries);
 const now = new Date();
 
-// Adjacent-month navigation.
+const listsNothing = file.count === 0;
+
+// Adjacent-month navigation: the nearest months that list something, also from
+// a month that lists nothing and is therefore not in the summaries itself.
 const all = getMonthSummaries(); // already newest-first
-const idx = all.findIndex((m) => m.month === month);
-const newer = idx > 0 ? all[idx - 1] : null;
-const older = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
+const newer = all.findLast((m) => m.month > month) ?? null;
+const older = all.find((m) => m.month < month) ?? null;
 
 const categoryCounts = new Map<Category, number>();
 const sourceCounts = new Map<string, number>();
@@ -91,8 +95,9 @@ const monthHeroActions = [
   pageKey="archive"
   title={`${label} — Archive — TECH Dashboard`}
   canonicalPath={archiveMonthPath(month)}
-  description={`${label} の AI 技術アップデート ${file.storedCount} 件のアーカイブ。${dayCount} 日分を日付順にまとめ、うち ${file.entries.length} 件を出典付き AI 要約で閲覧できます。`}
-  descriptionEn={`Archive for ${label}: ${file.storedCount} AI technology updates across ${dayCount} days, ${file.entries.length} of them browsable with sourced AI summaries.`}
+  noindex={listsNothing}
+  description={`${label} の AI 技術アップデート ${file.storedCount} 件のアーカイブ。${dayCount} 日分を日付順にまとめ、うち ${file.entries.length} 件を出典付きの AI 要約と解説で閲覧できます。`}
+  descriptionEn={`Archive for ${label}: ${file.storedCount} AI technology updates across ${dayCount} days, ${file.entries.length} of them browsable with sourced AI summaries and explainers.`}
   breadcrumb={breadcrumb}
 >
   <PageHero
@@ -102,16 +107,16 @@ const monthHeroActions = [
     count={`${file.count} 閲覧可能 · ${file.storedCount} 保存行`}
     countEn={`${file.count} browsable · ${file.storedCount} stored`}
     headingId="archive-month-heading"
-    description="要約付きの過去記事を日付順に表示します。最近の記事はトップページやカテゴリで読めるため、この月別一覧には含めていません。"
-    descriptionEn="Summary-ready past articles listed by date. Recent articles are read on the home and category pages, so they are not repeated in this monthly list."
+    description="AI 要約と解説本文がそろった過去記事を日付順に表示します。最近の記事はトップページやカテゴリで読めるため、この月別一覧には含めていません。"
+    descriptionEn="Past articles with an AI summary and explainer, listed by date. Recent articles are read on the home and category pages, so they are not repeated in this monthly list."
     actions={monthHeroActions}
     metrics={[
       {
         label: "閲覧可能",
         labelEn: "Browsable",
         value: file.count,
-        detail: "月別一覧に表示する要約付き記事",
-        detailEn: "Summary-ready entries shown for this month",
+        detail: "月別一覧に表示する解説付き記事",
+        detailEn: "Entries with an explainer shown for this month",
         scope: "month-browsable-count",
       },
       {
@@ -188,18 +193,37 @@ const monthHeroActions = [
           <strong>{file.cold}</strong>
           <small>{coldPct}%</small>
         </div>
-        <div class="category-strip" aria-label="Top categories by browsable entries in this month">
-          <span class="category-strip-label">
-            <span class="i18n-ja">閲覧可能記事のカテゴリ内訳</span>
-            <span class="i18n-en" lang="en">Browsable category mix</span>
-          </span>
-          {categoryRows.map((row) => (
-            <span class="category-pill" style={`--pill-color:${row.color}`}>
-              {row.label} <strong>{row.count}</strong>
+        {!listsNothing && (
+          <div class="category-strip" aria-label="Top categories by browsable entries in this month">
+            <span class="category-strip-label">
+              <span class="i18n-ja">閲覧可能記事のカテゴリ内訳</span>
+              <span class="i18n-en" lang="en">Browsable category mix</span>
             </span>
-          ))}
-        </div>
+            {categoryRows.map((row) => (
+              <span class="category-pill" style={`--pill-color:${row.color}`}>
+                {row.label} <strong>{row.count}</strong>
+              </span>
+            ))}
+          </div>
+        )}
       </section>
+
+      {listsNothing && (
+        <div class="empty-state" data-archive-month-empty>
+          <strong>
+            <span class="i18n-ja">この月に掲載中の記事はありません。</span>
+            <span class="i18n-en" lang="en">No articles are listed for this month.</span>
+          </strong>
+          <p>
+            <span class="i18n-ja">一覧に載せるのは、AI 要約と解説本文がそろった記事だけです。</span>
+            <span class="i18n-en" lang="en">Lists show only articles that have both an AI summary and an explainer.</span>
+          </p>
+          <a href="/archive/">
+            <span class="i18n-ja">ほかの月を見る</span>
+            <span class="i18n-en" lang="en">Browse other months</span>
+          </a>
+        </div>
+      )}
 
       {dayGroups.map(({ key, items }) => (
         <section class="archive-day" id={`day-${key}`}>
@@ -235,40 +259,44 @@ const monthHeroActions = [
         </p>
       </div>
 
-      <div class="side-card month-insight-card">
-        <div class="rail-title">Top categories</div>
-        <p class="month-rank-scope">Browsable entries in this month</p>
-        <ul class="month-rank-list">
-          {categoryRows.map((row) => (
-            <li>
-              <span><i style={`background:${row.color}`}></i>{row.label}</span>
-              <strong>{row.count}</strong>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {!listsNothing && (
+        <>
+          <div class="side-card month-insight-card">
+            <div class="rail-title">Top categories</div>
+            <p class="month-rank-scope">Browsable entries in this month</p>
+            <ul class="month-rank-list">
+              {categoryRows.map((row) => (
+                <li>
+                  <span><i style={`background:${row.color}`}></i>{row.label}</span>
+                  <strong>{row.count}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-      <div class="side-card month-insight-card">
-        <div class="rail-title">Top sources</div>
-        <p class="month-rank-scope">Browsable entries in this month</p>
-        <ul class="month-rank-list">
-          {sourceRows.map((row) => (
-            <li>
-              <span>{sourceLabel(row.source)}</span>
-              <strong>{row.count}</strong>
-            </li>
-          ))}
-        </ul>
-      </div>
+          <div class="side-card month-insight-card">
+            <div class="rail-title">Top sources</div>
+            <p class="month-rank-scope">Browsable entries in this month</p>
+            <ul class="month-rank-list">
+              {sourceRows.map((row) => (
+                <li>
+                  <span>{sourceLabel(row.source)}</span>
+                  <strong>{row.count}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-      <div class="side-card month-insight-card">
-        <div class="rail-title">Day index</div>
-        <div class="day-jump-list">
-          {dayGroups.map(({ key, items }) => (
-            <a href={`#day-${key}`}>{key}<span>{items.length}</span></a>
-          ))}
-        </div>
-      </div>
+          <div class="side-card month-insight-card">
+            <div class="rail-title">Day index</div>
+            <div class="day-jump-list">
+              {dayGroups.map(({ key, items }) => (
+                <a href={`#day-${key}`}>{key}<span>{items.length}</span></a>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </aside>
   </div>
 </Portal>

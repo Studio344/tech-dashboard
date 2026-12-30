@@ -21,7 +21,7 @@ import {
   isAddressableDetailEntry,
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
-import { isBuiltDetailEntry } from "./detail-route-fixture.ts";
+import { isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
 import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import { hasMeaningfulSourceSnippet } from "../../web/src/lib/source-snippet.ts";
@@ -8806,7 +8806,10 @@ test.describe("TECH Dashboard smoke", () => {
         // row the route builder never sees.
         const entry = archive.entries.find(
           (candidate) =>
-            candidate.archiveTier === "cold" && !liveIds.has(candidate.id),
+            candidate.archiveTier === "cold"
+            && !liveIds.has(candidate.id)
+            // Monthly pages list only articles with an explainer body.
+            && isListedEntry(candidate as never),
         );
         if (entry) cold = { id: entry.id, month, url: entry.url };
       }
@@ -8814,11 +8817,22 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     expect(warmOnly, "fixture includes a warm entry outside the live index").not.toBeNull();
-    expect(cold, "fixture includes a cold archive entry").not.toBeNull();
 
     const warmResponse = await page.goto(`/e/${warmOnly!.id}/`);
     expect(warmResponse?.status()).toBeLessThan(400);
     await expect(page.locator("article.entry-detail")).toBeVisible();
+
+    // Premise: a cold article outside the live index is listed only if its body
+    // is still stored. Without one no card links to a source at all, which is
+    // then what the built archive must show.
+    if (!cold) {
+      const sourceCards = readdirSync("web/dist/archive", { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith("index.html"))
+        .filter((file) => readFileSync(`web/dist/archive/${file}`, "utf8")
+          .includes('data-detail-destination="source"'));
+      expect(sourceCards).toEqual([]);
+      return;
+    }
 
     await page.goto(`/archive/${cold!.month}/`);
     const coldCard = page.locator(

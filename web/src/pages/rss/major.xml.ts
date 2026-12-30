@@ -1,5 +1,7 @@
 import type { APIRoute } from "astro";
-import { GENERATED_AT } from "../../lib/data.ts";
+import { ARCHIVE_BY_MONTH } from "../../lib/archive.ts";
+import { canonicalArchiveSearchKey } from "../../lib/cold-archive-search-core.ts";
+import { ALL_ENTRIES, GENERATED_AT } from "../../lib/data.ts";
 import { MAJOR_RSS_FEED } from "../../lib/feed-catalog.ts";
 import { MAJOR_UPDATE_STATE } from "../../lib/major-update-data.ts";
 import {
@@ -9,8 +11,23 @@ import {
 import { createRssResponse } from "../../lib/rss.ts";
 import { SITE_URL } from "../../lib/site.ts";
 
+/**
+ * A feed is a listing: only articles that the live index or a monthly archive
+ * lists. Matched by URL as well as id, because an article's id can change
+ * after its event was recorded.
+ */
+const listed = [
+  ...ALL_ENTRIES,
+  ...Object.values(ARCHIVE_BY_MONTH).flatMap((month) => month.entries),
+];
+const listedIds = new Set(listed.map((entry) => entry.id));
+const listedUrls = new Set(listed.map((entry) => canonicalArchiveSearchKey(entry.url)));
+listedUrls.delete(null);
+const isListed = (event: { id: string; url: string }): boolean =>
+  listedIds.has(event.id) || listedUrls.has(canonicalArchiveSearchKey(event.url));
+
 export const GET: APIRoute = () =>
-  createRssResponse(recentMajorUpdateEvents(MAJOR_UPDATE_STATE, 100), {
+  createRssResponse(recentMajorUpdateEvents(MAJOR_UPDATE_STATE, 100, isListed), {
     title: MAJOR_RSS_FEED.title,
     link: SITE_URL,
     description: MAJOR_RSS_FEED.description,

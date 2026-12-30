@@ -191,8 +191,6 @@ export const RAW_ENTRIES: readonly NormalizedEntry[] = applyPublicationGate(
   data.entries.map(withoutLowQualityImage),
   SITE_PUBLICATION_GATE,
 );
-/** Entries with a real, generated AI summary (decision-critical slots, feeds). */
-export const PUBLISHABLE_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(isPublishableEntry);
 /**
  * Entries still waiting for an AI summary. They are in no listing; the ones
  * with a real title keep an /e/ page (DETAIL_PAGE_ENTRIES).
@@ -202,27 +200,40 @@ export const PENDING_SUMMARY_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.f
 );
 /**
  * Everything shown in listings (Timeline / category / tag / source / search).
- * Only entries with a real AI summary: an entry is listed once its summary has
- * landed, not when it is collected (docs/09-editorial-quality-plan.md 4.2,
- * which replaces the earlier "show new arrivals immediately" rule, LL-087).
+ * Only entries with a real AI summary and a real explainer body: an entry is
+ * listed once both have landed, not when it is collected
+ * (docs/09-editorial-quality-plan.md 4.2 and 4.4, which replace the earlier
+ * "show new arrivals immediately" rule, LL-087).
  */
-export const ALL_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(isListableEntry);
+export const ALL_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter((entry) =>
+  isListableEntry(entry, { hasBody: hasRealBody(entry) }),
+);
+/** What the feeds, the knowledge lane and the metrics publish: the listed entries. */
+export const PUBLISHABLE_ENTRIES: readonly NormalizedEntry[] = ALL_ENTRIES;
 /**
- * Entries that get an /e/[id]/ page: ALL_ENTRIES plus summary-pending entries
- * with a real title. Use it only for "does the page exist" and for counting
- * what is waiting, never to fill a listing.
+ * Entries that get an /e/[id]/ page: ALL_ENTRIES plus the entries withheld
+ * from listings (no summary or no body yet) that have a real title. Use it
+ * only for "does the page exist" and for counting what is waiting, never to
+ * fill a listing.
  */
 export const DETAIL_PAGE_ENTRIES: readonly NormalizedEntry[] = RAW_ENTRIES.filter(isDetailPageEntry);
+const LIVE_INDEX_IDS: ReadonlySet<string> = new Set(RAW_ENTRIES.map((entry) => entry.id));
+/**
+ * Whether the article is still in the live index, listed or not. Its page asks
+ * this to tell "the explainer is on its way" from "it will not be written":
+ * archived articles are never generated again.
+ */
+export function isInLiveIndex(id: string): boolean {
+  return LIVE_INDEX_IDS.has(id);
+}
 export const GENERATED_AT = data.generatedAt;
 export const WORKER_HEALTH: WorkerHealth | null = data.health ?? null;
 
 
 const TAG_ENTRIES_BY_NAME = new Map<string, NormalizedEntry[]>();
-const ENTRY_BY_ID = new Map<string, NormalizedEntry>();
 const ENTRY_ORDER_BY_ID = new Map<string, number>();
 const SOURCE_ENTRIES_BY_ID = new Map<string, NormalizedEntry[]>();
 for (const entry of ALL_ENTRIES) {
-  ENTRY_BY_ID.set(entry.id, entry);
   ENTRY_ORDER_BY_ID.set(entry.id, ENTRY_ORDER_BY_ID.size);
   const sourceEntries = SOURCE_ENTRIES_BY_ID.get(entry.source);
   if (sourceEntries) sourceEntries.push(entry);
@@ -335,12 +346,9 @@ const ARXIV_POSITION_BY_ID = new Map(
  * marks the candidate pool; the shared raw title/snippet contract removes
  * announcement-only items before they reach this durable lane. Newest first.
  *
- * Unlike the news Timeline, the Knowledge lane stays publishable-only: it is a
- * curated lane whose cards rely on a real bilingual summary (uniform card
- * layout, LL-096) and whose value is the digested insight, not breaking news.
- * Evergreen entries get summary-queue priority (LL-098) so they surface quickly
- * after collection; until then they simply aren't listed here (the news
- * Timeline is where freshly collected, not-yet-summarized items show up).
+ * Like every listing it holds only entries with a summary and a body. Evergreen
+ * entries get summary-queue priority (LL-098) so they surface quickly after
+ * collection.
  */
 export const KNOWLEDGE_ENTRIES: readonly NormalizedEntry[] = PUBLISHABLE_ENTRIES.filter(
   isKnowledgeEligibleEntry,
@@ -436,10 +444,8 @@ export function featured(): NormalizedEntry | undefined {
   const isRoutineRelease = (e: NormalizedEntry) =>
     e.sourceType === "release" || e.sourceType === "changelog";
   const eligible = isSpotlightEligible;
-  // Reviewer-first-impression fix (2026-08-29 audit): the Spotlight linked
-  // summary-only pages while bodied articles sat lower in the same tier. Each
-  // tier now prefers an entry with a real AI explainer; the body-less
-  // fallbacks keep the slot filled when a tier has no bodied candidate at all.
+  // Every timeline entry has an explainer body (ALL_ENTRIES), so the Spotlight
+  // never links a summary-only page.
   const tiers: Array<(e: NormalizedEntry) => boolean> = [
     (e) => e.importance === 3 && !isRoutineRelease(e) && eligible(e),
     (e) => e.importance === 3 && eligible(e),
@@ -447,26 +453,22 @@ export function featured(): NormalizedEntry | undefined {
     (e) => e.importance === 2 && eligible(e),
   ];
   for (const tier of tiers) {
-    const bodied = MAIN_TIMELINE_ENTRIES.find((e) => tier(e) && hasRealBody(e));
-    if (bodied) return bodied;
-  }
-  for (const tier of tiers) {
-    const any = MAIN_TIMELINE_ENTRIES.find(tier);
-    if (any) return any;
+    const pick = MAIN_TIMELINE_ENTRIES.find(tier);
+    if (pick) return pick;
   }
   return undefined;
 }
 
 /**
  * Home lead of the hybrid design (it replaces the Spotlight pick on the home
- * page). The newest Spotlight-eligible importance-3 entry that has a real AI
- * explainer and a photo that can carry the lead (B1 pass, not a title-baked
- * card; see isLeadPhoto) is shown as a large photo. Without one, the regular
+ * page). The newest Spotlight-eligible importance-3 entry with a photo that can
+ * carry the lead (B1 pass, not a title-baked card; see isLeadPhoto) is shown
+ * as a large photo. Without one, the regular
  * Spotlight pick is used and renders as a wide typographic cover.
  */
 export function leadEntry(): NormalizedEntry | undefined {
   const withPhoto = MAIN_TIMELINE_ENTRIES.find(
-    (e) => e.importance === 3 && isSpotlightEligible(e) && hasRealBody(e) && isLeadPhoto(e),
+    (e) => e.importance === 3 && isSpotlightEligible(e) && isLeadPhoto(e),
   );
   return withPhoto ?? featured();
 }
@@ -837,11 +839,6 @@ export function selectTickerDayEntries(
     dayScope: selected.key === todayKey ? "today" : "latest",
     entries: selected.items,
   };
-}
-
-/** Look up an entry by id (used by the detail page). */
-export function getEntryById(id: string): NormalizedEntry | undefined {
-  return ENTRY_BY_ID.get(id);
 }
 
 export interface SourceListedActivity {

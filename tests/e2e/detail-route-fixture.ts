@@ -8,6 +8,10 @@ import {
   isAddressableDetailEntry,
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
+import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
+import { hasRenderableBody, type BodyTextRecord } from "../../web/src/lib/body-quality.ts";
+import { isListableEntry, type PublicationEntry } from "../../web/src/lib/entry-publication.ts";
+import type { SourceSnippetInput } from "../../web/src/lib/source-snippet.ts";
 
 /**
  * The exact publication gate the preview server was built with. Routes no
@@ -38,4 +42,20 @@ export const SITE_GATE: PublicationGate = buildPublicationGate({
  */
 export function isBuiltDetailEntry(entry: DetailAddressableEntry): boolean {
   return isAddressableDetailEntry(entry);
+}
+
+const STORED_BODIES = (readBodyStorageFromDisk() as { bodies: Record<string, BodyTextRecord> }).bodies;
+
+/** Whether the build shows an explainer body for the entry (hasRealBody, web/src/lib/bodies.ts). */
+export function hasBuiltBody(entry: { id: string } & SourceSnippetInput): boolean {
+  return hasRenderableBody(entry, STORED_BODIES[entry.id]);
+}
+
+/**
+ * The exact listing gate the preview server was built with: an entry with a
+ * summary and a body. Every fixture that expects a card, a feed item or a
+ * search hit must select through this; one that only opens /e/{id}/ must not.
+ */
+export function isListedEntry(entry: PublicationEntry & { id: string } & SourceSnippetInput): boolean {
+  return isListableEntry(entry, { hasBody: hasBuiltBody(entry) });
 }

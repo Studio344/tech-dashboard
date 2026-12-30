@@ -41,21 +41,29 @@ export function isPublishableEntry(entry: PublicationEntry): boolean {
 }
 
 /**
- * Listing gate (docs/09-editorial-quality-plan.md 4.2, stage 1): an entry is
- * shown in a listing only once it has a real AI summary. No expiry and no
- * importance exception: an entry whose summary never arrives is never listed.
+ * Listing gate (docs/09-editorial-quality-plan.md 4.2 and 4.4): an entry is
+ * shown in a listing, a feed or search only once it has a real AI summary and
+ * a real explainer body. No expiry and no importance exception: an entry whose
+ * summary or body never arrives is never listed.
  *
- * "Has a real summary" is isPublishableEntry, the same decision the feeds and
- * the decision-critical slots already used. It must keep agreeing with the
+ * "Has a real summary" is isPublishableEntry. It must keep agreeing with the
  * summary queue's own predicate (needsSummaryGeneration,
  * harness/pipeline/summary-quality.ts) on pending boilerplate, empty text and
  * title echoes; tests/editorial-listing-gate.test.ts pins that agreement.
  *
+ * `hasBody` is the caller's answer from hasRealBody (bodies.ts), or from
+ * hasRenderableBody (body-quality.ts) where the files are read directly: this
+ * module loads no data. It is a required named field so that a bare
+ * `.filter(isListableEntry)` does not compile, and lists nothing if forced.
+ *
  * The entry stays in data/index.json and keeps its /e/ page
  * (isDetailPageEntry): only listings withhold it.
  */
-export function isListableEntry(entry: PublicationEntry): boolean {
-  return isPublishableEntry(entry);
+export function isListableEntry(
+  entry: PublicationEntry,
+  { hasBody }: { hasBody: boolean },
+): boolean {
+  return hasBody === true && isPublishableEntry(entry);
 }
 
 /**

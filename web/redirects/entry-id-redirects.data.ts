@@ -2,9 +2,9 @@
 
 export const ENTRY_ID_REDIRECTS_SOURCE = {
   "ref": "origin/main",
-  "sha": "539500d1b4973dd4514bec3a2fd2d568c8b76512",
+  "sha": "06f495d23cd185deda5a2fd8bc8aebdaae10f96d",
   "since": "2026-11-20",
-  "indexCommits": 635
+  "indexCommits": 666
 } as const;
 
 export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url: string }>> = {
@@ -995,6 +995,10 @@ export const ENTRY_ID_REDIRECTS_DATA: Readonly<Record<string, { to: string; url:
   "be02256d49a8338a": {
     "to": "08cca3995c357aea",
     "url": "openai.com/index/disney-sora-agreement"
+  },
+  "beedee12be4d8cde": {
+    "to": "4adf2e29f4a78b05",
+    "url": "zenn.dev/heinrichneb/articles/961c18e0ee439b"
   },
   "c019696b54c7f847": {
     "to": "84bd25754110702a",

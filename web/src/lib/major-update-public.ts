@@ -78,13 +78,20 @@ export function publicMajorUpdateMonth(state: MajorUpdateState, month: string) {
   };
 }
 
+/**
+ * The newest `limit` events, newest first. `isListed` leaves out events whose
+ * article is on no listing; it runs before the limit, so withheld articles do
+ * not shorten the feed. The ledger itself and /updates/YYYY-MM.json keep every
+ * event: consumers replay them by cursor.
+ */
 export function recentMajorUpdateEvents(
   state: MajorUpdateState,
   limit: number,
+  isListed: (event: MajorUpdateEvent) => boolean = () => true,
 ): MajorUpdateEvent[] {
   if (!Number.isSafeInteger(limit) || limit < 0) {
     throw new Error(`invalid major-update feed limit: ${limit}`);
   }
   if (limit === 0) return [];
-  return state.months.flatMap((month) => month.events).slice(-limit).reverse();
+  return state.months.flatMap((month) => month.events).filter(isListed).slice(-limit).reverse();
 }

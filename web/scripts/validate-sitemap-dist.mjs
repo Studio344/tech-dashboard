@@ -34,8 +34,12 @@ export const EXPECTED_NOINDEX_PATHS = [
  * above - a noindex detail route in the sitemap fails, and an indexable detail
  * route missing from it fails - and by the unit tests that pin
  * `sitemap membership <-> robots directive` against the same predicate.
+ *
+ * A monthly archive page is the second such family: `/archive/<YYYY-MM>/` is
+ * `noindex` exactly when it lists no article (ARCHIVE_ROUTE_MONTHS versus
+ * ARCHIVE_MONTHS in web/src/lib/archive.ts), under the same parity gates.
  */
-const DATA_DRIVEN_NOINDEX_ROUTE_RE = /^\/e\/[^/]+\/$/;
+const DATA_DRIVEN_NOINDEX_ROUTE_RE = /^\/(?:e\/[^/]+|archive\/\d{4}-\d{2})\/$/;
 
 function decodeXml(value) {
   return value

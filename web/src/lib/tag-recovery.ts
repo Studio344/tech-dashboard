@@ -1,10 +1,12 @@
 import { ARCHIVE_WARM_ENTRIES } from "./archive.ts";
+import { hasRealBody } from "./bodies.ts";
 import { ALL_ENTRIES, type NormalizedEntry } from "./data.ts";
 import { collectAddressableDetailEntries } from "./detail-addressability.ts";
 import { normalizeTagKey } from "./tag-normalize.ts";
 
 function indexedDetailEntries(): readonly NormalizedEntry[] {
-  return collectAddressableDetailEntries(ALL_ENTRIES, ARCHIVE_WARM_ENTRIES);
+  // A tag that leads straight to one article is a listing of one.
+  return collectAddressableDetailEntries(ALL_ENTRIES, ARCHIVE_WARM_ENTRIES.filter(hasRealBody));
 }
 
 export const SINGLETON_INDEXED_TAG_ENTRY_IDS: Readonly<Record<string, string>> =

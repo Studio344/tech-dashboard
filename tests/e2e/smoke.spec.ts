@@ -21,7 +21,7 @@ import {
   isAddressableDetailEntry,
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
-import { isBuiltDetailEntry } from "./detail-route-fixture.ts";
+import { isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
 import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import { hasMeaningfulSourceSnippet } from "../../web/src/lib/source-snippet.ts";
@@ -7372,7 +7372,7 @@ test.describe("TECH Dashboard smoke", () => {
     }
   });
 
-  test("About states the pending-summary publishing contract honestly", async ({ page }) => {
+  test("About states the summary-and-explainer listing contract honestly", async ({ page }) => {
     await page.goto("/about/");
     const assumption = page.locator(".trust-assumption");
     const sharing = page.locator(".sharing-checklist");
@@ -7386,9 +7386,26 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(assumptionEn).toContainText("Confirm the original source before sharing");
     await expect(assumptionJa).toContainText("要約待ちや翻訳表示にはラベル");
     await expect(assumptionEn).toContainText("Pending and translated states are labeled");
-    await expect(sharing).toContainText("Public listing and detail pages may include newly collected entries");
-    await expect(sharing).toContainText("Spotlight, Ranked Top 3");
-    await expect(sharing).toContainText("RSS, and JSON Feed");
+    // The listing gate (docs/09-editorial-quality-plan.md 4.4): which surfaces it
+    // covers, both conditions, and what happens to an article that misses one.
+    await expect(sharingJa).toContainText(
+      "一覧、検索、Spotlight、優先度 Top 3、RSS、JSON Feed に載せるのは、AI 要約と解説本文がそろった記事だけです。",
+    );
+    await expect(sharingEn).toContainText(
+      "Listings, search, Spotlight, Ranked Top 3, RSS, and JSON Feed carry only articles that have both an AI summary and an explainer.",
+    );
+    await expect(sharingJa).toContainText("そろう前の記事も個別ページは直接開けて、準備中と表示します。");
+    await expect(sharingEn).toContainText(
+      "The page of an article still waiting for either can be opened directly and says so.",
+    );
+    await expect(sharing).not.toContainText("may include newly collected entries");
+    const majorFeed = sharing.locator("p").nth(1);
+    await expect(majorFeed.locator(".i18n-ja")).toContainText(
+      "要約と解説本文がそろった実効重要度 High (3/3) の新着だけを配信します。",
+    );
+    await expect(majorFeed.locator(".i18n-en")).toContainText(
+      "Major updates RSS includes only listed High (3/3) events with a summary and an explainer.",
+    );
     await expect(sharingJa).toContainText("要約はトリアージの補助");
     await expect(sharingEn).toContainText("Summaries support triage");
     await expect(sharingJa).toContainText("共有前に原文を確認");
@@ -8716,16 +8733,30 @@ test.describe("TECH Dashboard smoke", () => {
       "hot = live収録時点の統計用snapshot",
     );
     const peakLabels = await page.locator("a.month-card").evaluateAll((cards) =>
-      cards.map((card) => ({
-        peakPercent: Number(card.getAttribute("data-peak-percent")),
-        visualBarWidth: Number(card.getAttribute("data-visual-bar-width")),
-        browsable: Number(card.getAttribute("data-browsable-count")),
-        stored: Number(card.getAttribute("data-stored-count")),
-        label: card.querySelector(".month-share")?.textContent?.trim() ?? "",
-      })),
+      cards.map((card) => {
+        const track = card.querySelector(".month-bar")!;
+        const bar = track.querySelector("span")!;
+        return {
+          peakPercent: Number(card.getAttribute("data-peak-percent")),
+          visualBarWidth: Number(card.getAttribute("data-visual-bar-width")),
+          renderedBarWidth:
+            (bar.getBoundingClientRect().width / track.getBoundingClientRect().width) * 100,
+          browsable: Number(card.getAttribute("data-browsable-count")),
+          stored: Number(card.getAttribute("data-stored-count")),
+          label: card.querySelector(".month-share")?.textContent?.trim() ?? "",
+        };
+      }),
     );
     expect(peakLabels.length).toBeGreaterThan(0);
+    const peakBrowsable = Math.max(...peakLabels.map((metric) => metric.browsable));
     for (const metric of peakLabels) {
+      // Premise: only listed articles count, so the data may hold no month below
+      // 6% of the peak. Every bar must follow the rule (true share, drawn at 6%
+      // or more); tests/web-archive-month-bar.test.ts pins the months below 6%.
+      const exactPercent = (metric.browsable / peakBrowsable) * 100;
+      expect(metric.peakPercent).toBe(Math.round(exactPercent * 10) / 10);
+      expect(metric.visualBarWidth).toBe(Math.max(6, Math.round(exactPercent)));
+      expect(Math.abs(metric.renderedBarWidth - metric.visualBarWidth)).toBeLessThan(0.5);
       const expectedLabel = metric.peakPercent > 0 && metric.peakPercent < 1
         ? "<1% of peak"
         : `${metric.peakPercent}% of peak`;
@@ -8735,10 +8766,6 @@ test.describe("TECH Dashboard smoke", () => {
       expect(metric.browsable).toBeGreaterThan(0);
       expect(metric.stored).toBeGreaterThanOrEqual(metric.browsable);
     }
-    expect(
-      peakLabels.some((metric) => metric.peakPercent < 6 && metric.visualBarWidth === 6),
-      "a sub-6% month keeps a visible bar without changing its factual label",
-    ).toBe(true);
     const firstMonth = page.locator("a.month-card").first();
     await expect(firstMonth).toBeVisible();
     await expect(firstMonth.locator(".month-share")).toContainText(/% of peak/);
@@ -8806,7 +8833,10 @@ test.describe("TECH Dashboard smoke", () => {
         // row the route builder never sees.
         const entry = archive.entries.find(
           (candidate) =>
-            candidate.archiveTier === "cold" && !liveIds.has(candidate.id),
+            candidate.archiveTier === "cold"
+            && !liveIds.has(candidate.id)
+            // Monthly pages list only articles with an explainer body.
+            && isListedEntry(candidate as never),
         );
         if (entry) cold = { id: entry.id, month, url: entry.url };
       }
@@ -8814,11 +8844,22 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     expect(warmOnly, "fixture includes a warm entry outside the live index").not.toBeNull();
-    expect(cold, "fixture includes a cold archive entry").not.toBeNull();
 
     const warmResponse = await page.goto(`/e/${warmOnly!.id}/`);
     expect(warmResponse?.status()).toBeLessThan(400);
     await expect(page.locator("article.entry-detail")).toBeVisible();
+
+    // Premise: a cold article outside the live index is listed only if its body
+    // is still stored. Without one no card links to a source at all, which is
+    // then what the built archive must show.
+    if (!cold) {
+      const sourceCards = readdirSync("web/dist/archive", { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith("index.html"))
+        .filter((file) => readFileSync(`web/dist/archive/${file}`, "utf8")
+          .includes('data-detail-destination="source"'));
+      expect(sourceCards).toEqual([]);
+      return;
+    }
 
     await page.goto(`/archive/${cold!.month}/`);
     const coldCard = page.locator(
@@ -11042,23 +11083,41 @@ test.describe("TECH Dashboard smoke", () => {
         coldTagCounts.set(tag, (coldTagCounts.get(tag) ?? 0) + 1);
       }
     }
-    // A LIVE cold row now keeps an in-site (noindex) route, so its archive
-    // card links internally; the source-destination assertion below needs an
-    // archive-ONLY record, which is what this recovery lane exists for.
-    const liveAnchorSet = new Set(
+    const liveIds = new Set(
       (JSON.parse(readFileSync("data/index.json", "utf8")) as {
-        entries: Array<{ url: string }>;
-      }).entries.map((entry) => coldArchiveAnchorId(entry.url)),
+        entries: Array<{ id: string }>;
+      }).entries.map((entry) => entry.id),
+    );
+    const archiveRows = (JSON.parse(readFileSync("data/archive/_index.json", "utf8")) as {
+      months: string[];
+    }).months.flatMap((month) =>
+      (JSON.parse(readFileSync(`data/archive/${month}.json`, "utf8")) as {
+        entries: Array<{ id: string; url: string; archiveTier?: string }>;
+      }).entries);
+    const coldRows = new Map(
+      archiveRows
+        .filter((entry) => entry.archiveTier === "cold")
+        .map((entry) => [coldArchiveAnchorId(entry.url), entry]),
+    );
+    // The listing gate covers this index too: every cold article with a summary
+    // and a body is searchable, and no other cold article is.
+    expect(payload.entries.map((entry) => entry.anchorId).sort()).toEqual(
+      [...coldRows]
+        .filter(([, entry]) => isListedEntry(entry as never))
+        .map(([anchorId]) => anchorId)
+        .sort(),
+    );
+
+    // Premise: bodies are kept for live articles, so the searchable cold articles
+    // can all be live ones, which have a page in the site. One outside the live
+    // index has none and links to its source; it is preferred when there is one.
+    const isRouted = (anchorId: string) => liveIds.has(coldRows.get(anchorId)!.id);
+    const englishOnly = payload.entries.filter(
+      (entry) => !entry.titleJa && entry.titleEn.length >= 12 && entry.tags.length > 0,
     );
     const record = requirePresent(
-      payload.entries.find(
-        (entry) =>
-          !entry.titleJa
-          && entry.titleEn.length >= 12
-          && entry.tags.length > 0
-          && !liveAnchorSet.has(entry.anchorId),
-      ),
-      "built cold archive search index has an archive-only English-only title fixture",
+      englishOnly.find((entry) => !isRouted(entry.anchorId)) ?? englishOnly[0],
+      "built cold archive search index has an English-only title fixture",
     );
     const tagFixture = requirePresent(
       payload.entries
@@ -11159,11 +11218,18 @@ test.describe("TECH Dashboard smoke", () => {
       "data-archive-search-anchor",
       record.anchorId,
     );
-    const sourceDestination = requirePresent(
+    const recordRow = coldRows.get(record.anchorId)!;
+    const destination = requirePresent(
       await target.locator("h3.title a").getAttribute("href"),
-      "cold archive target retains its source destination",
+      "cold archive target has a destination",
     );
-    expect(sourceDestination).not.toMatch(/^\/e\//);
+    if (isRouted(record.anchorId)) {
+      await expect(target).toHaveAttribute("data-detail-destination", "internal");
+      expect(destination).toMatch(new RegExp(`^(?:/en)?/e/${recordRow.id}/?$`));
+    } else {
+      await expect(target).toHaveAttribute("data-detail-destination", "source");
+      expect(destination).toMatch(/^https?:\/\//);
+    }
     const targetStyle = await target.evaluate((element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
@@ -11206,14 +11272,18 @@ test.describe("TECH Dashboard smoke", () => {
       offenders: [],
     });
 
-    const archivedRow = requirePresent(
-      (JSON.parse(readFileSync(`data/archive/${record.archiveMonth}.json`, "utf8")) as {
-        entries: Array<{ id: string; url: string; archiveTier?: string }>;
-      }).entries.find((entry) =>
-        entry.archiveTier === "cold" && coldArchiveAnchorId(entry.url) === record.anchorId),
-      "cold archive record still has its archive row",
+    const recordDetail = await page.goto(`/e/${recordRow.id}/`);
+    expect(recordDetail?.status()).toBe(isRouted(record.anchorId) ? 200 : 404);
+
+    // Searchable or not, a cold article outside the live index has no page.
+    const warmIds = new Set(
+      archiveRows.filter((entry) => entry.archiveTier === "warm").map((entry) => entry.id),
     );
-    const coldDetail = await page.goto(`/e/${archivedRow.id}/`);
+    const archiveOnly = requirePresent(
+      [...coldRows.values()].find((entry) => !liveIds.has(entry.id) && !warmIds.has(entry.id)),
+      "the archive has a cold article outside the live index",
+    );
+    const coldDetail = await page.goto(`/e/${archiveOnly.id}/`);
     expect(coldDetail?.status()).toBe(404);
   });
 

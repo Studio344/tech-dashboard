@@ -71,8 +71,10 @@ vi.mock("../data/index.json", () => ({
 
 // These pure collection tests use a synthetic index, not a synthetic body
 // inventory. Avoid importing real shard files alongside the mocked index.
+// Every fixture has a body, because listings hold only entries with one; the
+// body condition itself is tested in tests/editorial-listing-gate.test.ts.
 vi.mock("../web/src/lib/bodies.ts", () => ({
-  hasRealBody: () => false,
+  hasRealBody: () => true,
 }));
 
 // モック後に import する (Vitest の hoisting により vi.mock は先行する)
@@ -288,7 +290,7 @@ describe("summaryForLangWithFallback", () => {
       fallbackLang: "ja",
     });
     expect(isPublishableEntry(entry)).toBe(true);
-    expect(isListableEntry(entry)).toBe(true);
+    expect(isListableEntry(entry, { hasBody: true })).toBe(true);
   });
 });
 
@@ -418,8 +420,11 @@ describe("categoryLabel", () => {
 });
 
 describe("isListableEntry", () => {
-  it("publishable なエントリは listable", () => {
-    expect(isListableEntry(e1)).toBe(true);
+  it("publishable で本文もあるエントリは listable、本文が無ければ listable ではない", () => {
+    expect(isListableEntry(e1, { hasBody: true })).toBe(true);
+    // docs/09 4.4: 本文が無い記事は一覧に出さないが、記事ページは残る。
+    expect(isListableEntry(e1, { hasBody: false })).toBe(false);
+    expect(isDetailPageEntry(e1)).toBe(true);
     expect(isPublishableEntry(e1)).toBe(true);
   });
   it("両言語が表示不能な要約なら publishable ではない", () => {
@@ -431,7 +436,7 @@ describe("isListableEntry", () => {
     expect(isPublishableEntry(unusable)).toBe(false);
     // 段階1の掲載ゲート (docs/09 4.2): 要約が無い記事は一覧に出さない。
     // 記事ページは残る (isDetailPageEntry)。
-    expect(isListableEntry(unusable)).toBe(false);
+    expect(isListableEntry(unusable, { hasBody: true })).toBe(false);
     expect(isDetailPageEntry(unusable)).toBe(true);
   });
   it("片言語の要約が完成していれば cross-language fallback で publishable", () => {
@@ -445,7 +450,7 @@ describe("isListableEntry", () => {
     };
     expect(isDeterministicFallbackEntry(pending)).toBe(false);
     expect(isPublishableEntry(pending)).toBe(true);
-    expect(isListableEntry(pending)).toBe(true);
+    expect(isListableEntry(pending, { hasBody: true })).toBe(true);
   });
   it("synthetic タイトルしか無いエントリは listable ではない", () => {
     const synthetic = {
@@ -457,7 +462,7 @@ describe("isListableEntry", () => {
       summaryJa: PENDING_JA,
       summaryEn: "",
     };
-    expect(isListableEntry(synthetic)).toBe(false);
+    expect(isListableEntry(synthetic, { hasBody: true })).toBe(false);
     expect(isDetailPageEntry(synthetic)).toBe(false);
   });
 });
@@ -1023,7 +1028,7 @@ describe("mutable release aliases", () => {
         url: `https://github.com/zed-industries/zed/releases/tag/${alias}`,
       };
       expect(isMutableReleaseAliasEntry(mutable)).toBe(true);
-      expect(isListableEntry(mutable)).toBe(false);
+      expect(isListableEntry(mutable, { hasBody: true })).toBe(false);
       expect(isDetailPageEntry(mutable)).toBe(false);
       expect(isPublishableEntry(mutable)).toBe(false);
     }

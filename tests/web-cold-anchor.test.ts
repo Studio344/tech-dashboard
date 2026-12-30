@@ -15,7 +15,7 @@ import {
 import { ENTRY_ID_REDIRECTS } from "../web/functions/_shared/entry-id-redirects.ts";
 import { onRequestGet, onRequestHead } from "../web/functions/e/[id].ts";
 import { onRequest as onEnglishRequest } from "../web/functions/en/[[path]].ts";
-import { ARCHIVE_BY_MONTH, ARCHIVE_WARM_ENTRIES } from "../web/src/lib/archive.ts";
+import { ARCHIVE_BY_MONTH, ARCHIVE_ROUTE_MONTHS, ARCHIVE_WARM_ENTRIES } from "../web/src/lib/archive.ts";
 import {
   COLD_ANCHOR_SHARDS,
   COLD_ANCHOR_SHARD_KEYS,
@@ -71,6 +71,14 @@ describe("coldArchiveRedirectLocation", () => {
       .toBe(`${ORIGIN}/archive/2026-06/#archive-entry-${ANCHOR}`);
   });
 
+  it("sends an article without a card to the page of its month, without an anchor", async () => {
+    const server = () => assets({ c: { [COLD_ID]: "2026-06" } });
+    expect(await coldArchiveRedirectLocation(`${ORIGIN}/e/${COLD_ID}/`, server(), redirects))
+      .toBe(`${ORIGIN}/archive/2026-06/`);
+    expect(await coldArchiveRedirectLocation(`${ORIGIN}/e/${COLD_ID}/?lang=en`, server(), redirects))
+      .toBe(`${ORIGIN}/archive/2026-06/?lang=en`);
+  });
+
   it("looks an id that moved up under its current id, so the reader arrives in one hop", async () => {
     const server = assets();
     expect(await coldArchiveRedirectLocation(`${ORIGIN}/e/${OLD_ID}/`, server, redirects))
@@ -113,7 +121,9 @@ describe("coldArchiveRedirectLocation", () => {
 
   it("only ever builds a path on this site", () => {
     expect(coldAnchorArchivePath(`2026-06#${ANCHOR}`)).toBe(`/archive/2026-06/#archive-entry-${ANCHOR}`);
-    for (const value of ["2026-06", `2026-6#${ANCHOR}`, `2026-06#${ANCHOR}0`, `2026-06/../x#${ANCHOR}`, "", null, 1]) {
+    // An article the monthly page does not list has no card to point at.
+    expect(coldAnchorArchivePath("2026-06")).toBe("/archive/2026-06/");
+    for (const value of ["2026-6", "2026-06#", "2026-06/", `2026-6#${ANCHOR}`, `2026-06#${ANCHOR}0`, `2026-06/../x#${ANCHOR}`, "", null, 1]) {
       expect(coldAnchorArchivePath(value)).toBeNull();
     }
   });
@@ -142,12 +152,13 @@ describe("/e/[id] Pages Function with the cold archive lookup", () => {
     expect(movedToPage).toBeDefined();
   });
 
-  it("302-redirects a cold id to its archive card, without letting the browser remember it", async () => {
+  it("302-redirects a cold id to its place in the archive, without letting the browser remember it", async () => {
     const [id, value] = [...shardIds][0]!;
     const response = await onRequestGet(context(`/e/${id}/?lang=en`, notFound()));
     expect(response.status).toBe(302);
-    expect(response.headers.get("location"))
-      .toBe(`${ORIGIN}${coldAnchorArchivePath(value)!.replace("/#", "/?lang=en#")}`);
+    const expected = new URL(coldAnchorArchivePath(value)!, ORIGIN);
+    expected.search = "?lang=en";
+    expect(response.headers.get("location")).toBe(expected.href);
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -254,7 +265,8 @@ describe("cold anchor shards", () => {
   it("list every cold article without a page, and none that has one", () => {
     const expected = new Set<string>();
     for (const file of Object.values(ARCHIVE_BY_MONTH)) {
-      for (const entry of file.entries) {
+      // Listed or not: the URL of an article withheld for want of a body works too.
+      for (const entry of file.retainedEntries) {
         if (entry.archiveTier === "cold" && /^[0-9a-f]{16}$/.test(entry.id) && !pageIds.has(entry.id)) {
           expected.add(entry.id);
         }
@@ -267,12 +279,35 @@ describe("cold anchor shards", () => {
     expect(listed.filter((id) => pageIds.has(id))).toEqual([]);
   });
 
-  it("point at a card that the monthly archive page renders with that anchor", () => {
+  it("point at the card the monthly archive page renders, or at the month when it lists no card", () => {
+    // Premise, counted from the data instead of assumed: cold articles that are
+    // listed and have no page. It can be 0, because an article mostly loses its
+    // stored body when it leaves the live index; the fixture tests above and
+    // below cover a destination with a card either way.
+    const withCard = new Set(
+      Object.values(ARCHIVE_BY_MONTH).flatMap((file) => file.entries)
+        .filter((entry) =>
+          entry.archiveTier === "cold" && /^[0-9a-f]{16}$/.test(entry.id) && !pageIds.has(entry.id))
+        .map((entry) => entry.id),
+    );
     let checked = 0;
+    let withoutCard = 0;
     for (const shard of Object.values(COLD_ANCHOR_SHARDS)) {
       for (const [id, value] of Object.entries(shard)) {
         const [month, anchor] = value.split("#");
         const entry = ARCHIVE_BY_MONTH[month!]?.entries.find((candidate) => candidate.id === id);
+        if (anchor === undefined) {
+          // Only an article that no monthly page lists goes to the bare page of
+          // its month, and that page is built.
+          expect(Object.values(ARCHIVE_BY_MONTH).some((file) =>
+            file.entries.some((candidate) => candidate.id === id)), id).toBe(false);
+          expect(ARCHIVE_BY_MONTH[month!]?.retainedEntries.some((candidate) =>
+            candidate.id === id && candidate.archiveTier === "cold"), id).toBe(true);
+          expect(ARCHIVE_ROUTE_MONTHS, id).toContain(month);
+          expect(coldAnchorArchivePath(value)).toBe(`/archive/${month}/`);
+          withoutCard++;
+          continue;
+        }
         expect(entry?.archiveTier, `${id} in ${month}`).toBe("cold");
         // archive/[month].astro gives a cold card the id coldArchiveAnchorId(url).
         expect(coldArchiveAnchorId(entry!.url)).toBe(`archive-entry-${anchor}`);
@@ -280,7 +315,8 @@ describe("cold anchor shards", () => {
         checked++;
       }
     }
-    expect(checked).toBeGreaterThan(0);
+    expect(checked).toBe(withCard.size);
+    expect(withoutCard).toBeGreaterThan(0);
   });
 
   it("leave out ids with a page and ids that are no /e/ route, and keep the first month of a repeated id", () => {
@@ -292,11 +328,13 @@ describe("cold anchor shards", () => {
         record(COLD_ID, "2026-05", "f".repeat(16)),
         record(MOVED_TARGET_WITH_PAGE, "2026-06"),
         record("legacy-source-id", "2026-04"),
+        // Withheld from the monthly list: no card, so only the month.
+        { entryId: UNKNOWN_ID, archiveMonth: "2026-05", anchorId: null },
       ],
       new Set([MOVED_TARGET_WITH_PAGE]),
     );
-    expect(Object.values(shards).flatMap((shard) => Object.entries(shard)))
-      .toEqual([[COLD_ID, `2026-06#${ANCHOR}`]]);
+    expect(Object.fromEntries(Object.values(shards).flatMap((shard) => Object.entries(shard))))
+      .toEqual({ [COLD_ID]: `2026-06#${ANCHOR}`, [UNKNOWN_ID]: "2026-05" });
     expect(() => buildColdAnchorShards([{ entryId: COLD_ID, archiveMonth: "2026-06", anchorId: "x" }], new Set()))
       .toThrow(/Unexpected cold archive anchor/);
   });
@@ -315,9 +353,9 @@ describe("cold anchor shards", () => {
     const dead = Object.entries(ENTRY_ID_REDIRECTS).filter(([, { to }]) => !pageIds.has(to));
     const unreachable = dead.filter(([, { to }]) => !shardIds.has(to));
     // A target that is in neither set has no summary any more (the monthly
-    // archive lists summarized articles only), so there is nothing to show.
+    // archive keeps summarized articles only), so there is nothing to show.
     const summarizedColdIds = new Set(
-      Object.values(ARCHIVE_BY_MONTH).flatMap((file) => file.entries)
+      Object.values(ARCHIVE_BY_MONTH).flatMap((file) => file.retainedEntries)
         .filter((entry) => entry.archiveTier === "cold")
         .map((entry) => entry.id),
     );

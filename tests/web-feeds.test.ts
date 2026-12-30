@@ -112,6 +112,15 @@ const {
     summaryJa: "公開済みの主な発表をまとめました。",
     category: "agent-fw",
     importance: 3,
+  }, {
+    ...baseEntry,
+    id: "major-without-body",
+    publicationHold: false,
+    url: "https://example.com/major-without-body",
+    titleJa: "解説本文がまだ無い主要発表",
+    summaryJa: "要約はあるが、解説本文がまだ無い。",
+    category: "agent-fw",
+    importance: 3,
   }];
   return {
     arxivFeedEntries: feedEntries.filter((entry) => entry.id === "arxiv-paper"),
@@ -134,7 +143,11 @@ const {
   };
 });
 
+// The listing holds the announcement of the first event only. The second event
+// is an article without an explainer body: recorded, but on no listing.
+vi.mock("../web/src/lib/archive.ts", () => ({ ARCHIVE_BY_MONTH: {} }));
 vi.mock("../web/src/lib/data.ts", () => ({
+  ALL_ENTRIES: [...feedEntries, majorFeedEntries[0]!],
   ARXIV_FEED_ENTRIES: arxivFeedEntries,
   CATEGORY_META: categoryMeta,
   GENERATED_AT: "2026-01-01T00:00:00.000Z",
@@ -149,23 +162,23 @@ vi.mock("../web/src/lib/major-update-data.ts", () => ({
     index: {
       initializedAt: "2026-01-01T00:00:00.000Z",
       lastObservedAt: "2026-01-02T00:00:00.000Z",
-      lastSequence: 1,
+      lastSequence: 2,
       months: [{
         month: "2026-01",
         firstSequence: 1,
-        lastSequence: 1,
-        count: 1,
+        lastSequence: 2,
+        count: 2,
       }],
     },
     months: [{
       month: "2026-01",
-      events: majorFeedEntries.map((entry) => ({
+      events: majorFeedEntries.map((entry, index) => ({
         ...entry,
-        sequence: 1,
+        sequence: index + 1,
         observedAt: "2026-01-02T00:00:00.000Z",
-        sourceKey: "example.com/major-announcement",
+        sourceKey: `example.com/${entry.id}`,
         topicKey: null,
-        siteUrl: "https://techdb.studio344.net/e/major-announcement/",
+        siteUrl: `https://techdb.studio344.net/e/${entry.id}/`,
       })),
     }],
   },
@@ -569,6 +582,8 @@ describe("public feeds", () => {
     expect(xml).toContain("<pubDate>Fri, 02 Jan 2026 00:00:00 GMT</pubDate>");
     expect(xml).toContain("<description>出典: OpenAI Blog | 種別: 公式 | 重要度: 3/3");
     expect(xml).not.toContain("https://example.com/agent-1</link>");
+    // Newer, but its article is on no listing.
+    expect(xml).not.toContain("major-without-body");
   });
 
   it("exposes the same append-only cursor through JSON index and monthly shard", async () => {
@@ -583,11 +598,11 @@ describe("public feeds", () => {
     expect(indexResponse.headers.get("content-type")).toBe("application/json; charset=utf-8");
     expect(index.schemaVersion).toBe(1);
     expect(index.baselineSnapshotAt).toBe("2026-01-01T00:00:00.000Z");
-    expect(index.latestCursor).toBe("1");
+    expect(index.latestCursor).toBe("2");
     expect(index.months).toMatchObject([{
       href: "/updates/2026-01.json",
       firstCursor: "1",
-      lastCursor: "1",
+      lastCursor: "2",
     }]);
     const monthResponse = (await getUpdateMonth({ params: { month: "2026-01" } } as never)) as Response;
     const month = await monthResponse.json() as {
@@ -599,6 +614,11 @@ describe("public feeds", () => {
       cursor: "1",
       observedAt: "2026-01-02T00:00:00.000Z",
       siteUrl: "https://techdb.studio344.net/e/major-announcement/",
+    }, {
+      // The replay history is complete, also for an article no listing carries.
+      id: "urn:techdb:major:2",
+      cursor: "2",
+      siteUrl: "https://techdb.studio344.net/e/major-without-body/",
     }]);
     const unknown = (await getUpdateMonth({ params: { month: "2026-02" } } as never)) as Response;
     expect(unknown.status).toBe(404);

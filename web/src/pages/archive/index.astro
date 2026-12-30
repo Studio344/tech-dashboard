@@ -4,6 +4,7 @@ import PageHero from "../../components/PageHero.astro";
 import Sidebar from "../../components/Sidebar.astro";
 import {
   ARCHIVE_BROWSABLE_ENTRIES,
+  ARCHIVE_BY_MONTH,
   ARCHIVE_GENERATED_AT,
   ARCHIVE_STORED_ENTRIES,
   ARCHIVE_TIER_DETAIL,
@@ -11,6 +12,7 @@ import {
   getMonth,
   getMonthSummaries,
 } from "../../lib/archive.ts";
+import { archiveMonthBar } from "../../lib/archive-month-bar.ts";
 import { CATEGORY_META, relativeTime, type Category } from "../../lib/data.ts";
 import { DASHBOARD_METRICS } from "../../lib/metrics.ts";
 
@@ -27,15 +29,9 @@ const months = baseMonths.map((month) => {
   const topCategory = [...categoryCounts.entries()]
     .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0))[0] as [Category, number] | undefined;
   const categoryMeta = topCategory ? categoryBySlug.get(topCategory[0]) : null;
-  const exactPeakPercent = (month.count / maxMonthCount) * 100;
-  const peakPercent = Math.round(exactPeakPercent * 10) / 10;
   return {
     ...month,
-    barWidth: Math.max(6, Math.round(exactPeakPercent)),
-    peakPercent,
-    peakShareLabel: month.count > 0 && peakPercent < 1
-      ? "<1"
-      : String(peakPercent),
+    ...archiveMonthBar(month.count, maxMonthCount),
     topCategoryCount: topCategory?.[1] ?? 0,
     topCategoryLabel: categoryMeta?.name ?? "No category",
     topCategoryColor: categoryMeta?.color ?? "var(--accent)",
@@ -69,9 +65,12 @@ const yearStoredTotals = new Map(
     byYear.get(year)!.reduce((sum, month) => sum + month.storedCount, 0),
   ]),
 );
-const storedHot = months.reduce((sum, month) => sum + month.hot, 0);
-const storedWarm = months.reduce((sum, month) => sum + month.warm, 0);
-const storedCold = months.reduce((sum, month) => sum + month.cold, 0);
+// Over every stored month, like ARCHIVE_STORED_ENTRIES next to it, not only the
+// months that list something.
+const storedMonths = Object.values(ARCHIVE_BY_MONTH);
+const storedHot = storedMonths.reduce((sum, month) => sum + month.hot, 0);
+const storedWarm = storedMonths.reduce((sum, month) => sum + month.warm, 0);
+const storedCold = storedMonths.reduce((sum, month) => sum + month.cold, 0);
 const updatedLabel = relativeTime(ARCHIVE_GENERATED_AT);
 
 ---
@@ -80,8 +79,8 @@ const updatedLabel = relativeTime(ARCHIVE_GENERATED_AT);
   pageKey="archive"
   title="Archive — TECH Dashboard"
   canonicalPath="/archive/"
-  description={`${years.length} 年 ${months.length} か月分の AI 技術アップデートを月別に保管しています。要約付きの過去記事 ${ARCHIVE_BROWSABLE_ENTRIES} 件を月ごとに閲覧できます。`}
-  descriptionEn={`${months.length} archived months across ${years.length} years of AI technology updates: ${ARCHIVE_BROWSABLE_ENTRIES} summary-ready past articles, browsable by month.`}
+  description={`${years.length} 年 ${months.length} か月分の AI 技術アップデートを月別に掲載しています。AI 要約と解説本文がそろった過去記事 ${ARCHIVE_BROWSABLE_ENTRIES} 件を月ごとに閲覧できます。`}
+  descriptionEn={`${months.length} archived months across ${years.length} years of AI technology updates: ${ARCHIVE_BROWSABLE_ENTRIES} past articles with an AI summary and explainer, browsable by month.`}
   breadcrumb={[{ label: "Home", href: "/" }, { label: "Archive" }]}
 >
   <PageHero
@@ -91,8 +90,8 @@ const updatedLabel = relativeTime(ARCHIVE_GENERATED_AT);
     count={`${ARCHIVE_BROWSABLE_ENTRIES} 閲覧可能 · ${ARCHIVE_STORED_ENTRIES} 保存行`}
     countEn={`${ARCHIVE_BROWSABLE_ENTRIES} browsable · ${ARCHIVE_STORED_ENTRIES} stored`}
     headingId="archive-heading"
-    description="要約付きの過去記事を月単位で閲覧できます。各月の件数には、掲載当時の記録として残している最近の記事も含まれます。"
-    descriptionEn="Browse summary-ready past articles by month. Monthly counts also include recent articles kept as a record of their time on the site."
+    description="AI 要約と解説本文がそろった過去記事を月単位で閲覧できます。各月の件数には、掲載当時の記録として残している最近の記事も含まれます。"
+    descriptionEn="Browse past articles with an AI summary and explainer by month. Monthly counts also include recent articles kept as a record of their time on the site."
     actions={[
       { href: "/", label: "最新のタイムライン", labelEn: "Latest timeline" },
       { href: latestMonth ? `/archive/${latestMonth.month}` : "#archive-months", label: "最新の月", labelEn: "Latest month" },
@@ -103,8 +102,8 @@ const updatedLabel = relativeTime(ARCHIVE_GENERATED_AT);
         label: "閲覧可能",
         labelEn: "Browsable",
         value: ARCHIVE_BROWSABLE_ENTRIES,
-        detail: "月別一覧で閲覧できる要約付き記事",
-        detailEn: "Summary-ready entries shown in monthly lists",
+        detail: "月別一覧で閲覧できる解説付き記事",
+        detailEn: "Entries with an explainer shown in monthly lists",
         scope: "archive-browsable",
       },
       {
@@ -119,8 +118,8 @@ const updatedLabel = relativeTime(ARCHIVE_GENERATED_AT);
         label: "月数",
         labelEn: "Months",
         value: months.length,
-        detail: "保存している月の数",
-        detailEn: "Months with stored articles",
+        detail: "掲載中の記事がある月の数",
+        detailEn: "Months with listed articles",
         scope: "archive-month-count",
       },
       {

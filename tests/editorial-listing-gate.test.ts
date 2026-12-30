@@ -1,7 +1,9 @@
 /**
- * Stage 1 of the editorial quality plan (docs/09-editorial-quality-plan.md 4.2):
- * an entry without a real AI summary is in no listing, keeps its /e/ page, and
- * the surfaces it leaves behind (empty category, source, tag) do not break.
+ * The listing gate of the editorial quality plan
+ * (docs/09-editorial-quality-plan.md 4.2 and 4.4): an entry without a real AI
+ * summary, or without a real explainer body, is in no listing, keeps its /e/
+ * page, and the surfaces it leaves behind (empty category, source, tag) do not
+ * break. tests/body-listing-gate.test.ts checks the same rule on stored data.
  */
 import { describe, expect, it, vi } from "vitest";
 
@@ -66,17 +68,34 @@ const SYNTHETIC_TITLE = fixture("pending-synthetic", {
   summaryEn: "",
 });
 
-const HELD_IDS = [PENDING.id, TITLE_ECHO.id, EMPTY.id, LONE_PENDING.id, SYNTHETIC_TITLE.id];
+/** Summarized, newest of all and importance 3, but its explainer body is not written yet. */
+const BODYLESS = fixture("summary-only", {
+  importance: 3,
+  tags: ["agents", "streaming", "bodyless-tag"],
+  publishedAt: "2026-12-25T09:15:00.000Z",
+  collectedAt: "2026-12-25T09:45:00.000Z",
+});
+
+const SUMMARY_HELD_IDS = [
+  PENDING.id,
+  TITLE_ECHO.id,
+  EMPTY.id,
+  LONE_PENDING.id,
+  SYNTHETIC_TITLE.id,
+];
+const HELD_IDS = [...SUMMARY_HELD_IDS, BODYLESS.id];
+const WITH_BODY = { hasBody: true };
+const WITHOUT_BODY = { hasBody: false };
 
 vi.mock("../data/index.json", () => ({
   default: {
     generatedAt: "2026-12-25T10:00:00.000Z",
-    count: 7,
-    entries: [PENDING, READY_A, READY_B, TITLE_ECHO, EMPTY, LONE_PENDING, SYNTHETIC_TITLE],
+    count: 8,
+    entries: [BODYLESS, PENDING, READY_A, READY_B, TITLE_ECHO, EMPTY, LONE_PENDING, SYNTHETIC_TITLE],
   },
 }));
 vi.mock("../web/src/lib/bodies.ts", () => ({
-  hasRealBody: () => false,
+  hasRealBody: (entry: { id: string }) => entry.id !== "summary-only",
 }));
 
 const data = await import("../web/src/lib/data.ts");
@@ -91,25 +110,39 @@ const { needsSummaryGeneration } = await import("../harness/pipeline/summary-qua
 const ids = (entries: ReadonlyArray<{ id: string }>) => entries.map((entry) => entry.id);
 
 describe("listing gate decision", () => {
-  it("lists an entry with a real summary", () => {
-    expect(isListableEntry(READY_A)).toBe(true);
-    expect(isListableEntry(READY_B)).toBe(true);
+  it("lists an entry with a real summary and a real body", () => {
+    expect(isListableEntry(READY_A, WITH_BODY)).toBe(true);
+    expect(isListableEntry(READY_B, WITH_BODY)).toBe(true);
   });
 
   it("withholds pending boilerplate, a title echo and an empty summary", () => {
     for (const held of [PENDING, TITLE_ECHO, EMPTY, LONE_PENDING, SYNTHETIC_TITLE]) {
-      expect(isListableEntry(held), held.id).toBe(false);
+      expect(isListableEntry(held, WITH_BODY), held.id).toBe(false);
     }
   });
 
+  it("withholds a summarized entry without a body, whatever its importance or age", () => {
+    const old = { publishedAt: "2026-01-01T00:00:00.000Z", collectedAt: "2026-01-01T00:00:00.000Z" };
+    for (const importance of [1, 2, 3]) {
+      expect(isListableEntry({ ...BODYLESS, importance }, WITHOUT_BODY)).toBe(false);
+      expect(isListableEntry({ ...BODYLESS, importance, ...old }, WITHOUT_BODY)).toBe(false);
+    }
+    expect(isListableEntry(BODYLESS, WITH_BODY)).toBe(true);
+  });
+
+  it("fails closed when it is passed as a bare array callback, which carries no body state", () => {
+    const misused = isListableEntry as unknown as (entry: unknown, index: number) => boolean;
+    expect([READY_A, READY_B].filter(misused)).toEqual([]);
+  });
+
   it("makes no exception for importance or age", () => {
-    expect(isListableEntry({ ...PENDING, importance: 3 })).toBe(false);
+    expect(isListableEntry({ ...PENDING, importance: 3 }, WITH_BODY)).toBe(false);
     expect(
       isListableEntry({
         ...PENDING,
         publishedAt: "2026-01-01T00:00:00.000Z",
         collectedAt: "2026-01-01T00:00:00.000Z",
-      }),
+      }, WITH_BODY),
     ).toBe(false);
   });
 
@@ -118,7 +151,7 @@ describe("listing gate decision", () => {
     // summarized entry must be listed: the two decisions never strand an entry
     // that is both "done" for the queue and hidden from readers.
     for (const candidate of [READY_A, READY_B, PENDING, TITLE_ECHO, EMPTY, LONE_PENDING]) {
-      expect(isListableEntry(candidate), candidate.id).toBe(!needsSummaryGeneration(candidate));
+      expect(isListableEntry(candidate, WITH_BODY), candidate.id).toBe(!needsSummaryGeneration(candidate));
     }
   });
 
@@ -128,7 +161,7 @@ describe("listing gate decision", () => {
     // such an entry, so this is the one place the two decisions differ, and it
     // differs toward showing a real summary, never toward showing none.
     const jaOnly = { ...READY_A, summaryEn: "" };
-    expect(isListableEntry(jaOnly)).toBe(true);
+    expect(isListableEntry(jaOnly, WITH_BODY)).toBe(true);
     expect(needsSummaryGeneration(jaOnly)).toBe(true);
     expect(data.summaryForLangWithFallback(jaOnly, "en")).toEqual({
       text: jaOnly.summaryJa,
@@ -137,14 +170,15 @@ describe("listing gate decision", () => {
     });
   });
 
-  it("is the same decision the feeds use", () => {
-    for (const candidate of [READY_A, PENDING, TITLE_ECHO, EMPTY, SYNTHETIC_TITLE]) {
-      expect(isListableEntry(candidate)).toBe(isPublishableEntry(candidate));
+  it("adds only the body to the summary decision", () => {
+    for (const candidate of [READY_A, BODYLESS, PENDING, TITLE_ECHO, EMPTY, SYNTHETIC_TITLE]) {
+      expect(isListableEntry(candidate, WITH_BODY)).toBe(isPublishableEntry(candidate));
+      expect(isListableEntry(candidate, WITHOUT_BODY)).toBe(false);
     }
   });
 });
 
-describe("listings hold only summarized entries", () => {
+describe("listings hold only entries with a summary and a body", () => {
   it("keeps held entries out of every listing collection", () => {
     const collections: Record<string, ReadonlyArray<{ id: string }>> = {
       ALL_ENTRIES: data.ALL_ENTRIES,
@@ -196,20 +230,23 @@ describe("listings hold only summarized entries", () => {
     expect(data.countByCategory().mcp).toBe(0);
     expect(data.tagEntryCount("agents")).toBe(2);
     expect(data.tagEntryCount("lone-tag")).toBe(0);
+    expect(data.tagEntryCount("bodyless-tag")).toBe(0);
     expect(ids(data.trendingTopicTags(20, new Date("2026-12-25T12:00:00Z")) as never)).not.toContain(
       "lone-tag",
     );
   });
 });
 
-describe("a summary-pending entry keeps its page", () => {
+describe("a withheld entry keeps its page", () => {
   const routed = () => ids(collectAddressableDetailEntries(data.DETAIL_PAGE_ENTRIES));
 
   it("builds a route for a held entry with a real title", () => {
-    for (const held of [PENDING, TITLE_ECHO, EMPTY, LONE_PENDING]) {
+    for (const held of [PENDING, TITLE_ECHO, EMPTY, LONE_PENDING, BODYLESS]) {
       expect(isDetailPageEntry(held), held.id).toBe(true);
       expect(routed(), held.id).toContain(held.id);
+      expect(data.isInLiveIndex(held.id), held.id).toBe(true);
     }
+    expect(data.isInLiveIndex("not-in-the-index")).toBe(false);
   });
 
   it("builds a route for every listed entry", () => {
@@ -231,10 +268,12 @@ describe("a summary-pending entry keeps its page", () => {
   it("still reports how many entries are waiting, which the listing can no longer show", () => {
     expect(data.fallbackMetrics(data.DETAIL_PAGE_ENTRIES)).toMatchObject({
       fallbackEntries: 4,
-      realSummaryEntries: 2,
+      // READY_A, READY_B and BODYLESS, which waits for its body, not its summary.
+      realSummaryEntries: 3,
     });
     expect(data.fallbackMetrics(data.ALL_ENTRIES).fallbackEntries).toBe(0);
-    expect(ids(data.PENDING_SUMMARY_ENTRIES)).toEqual(expect.arrayContaining(HELD_IDS));
+    expect(ids(data.PENDING_SUMMARY_ENTRIES)).toEqual(expect.arrayContaining(SUMMARY_HELD_IDS));
+    expect(ids(data.PENDING_SUMMARY_ENTRIES)).not.toContain(BODYLESS.id);
   });
 });
 

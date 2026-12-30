@@ -18,6 +18,13 @@
  * product category shares the product's name words, so that pair of signals
  * bundles unrelated articles.
  *
+ * A "duplicate" means the same article. A source that writes about other
+ * publishers' articles (press, a link blog, an aggregator) can carry the
+ * original's title on a post of its own, so the same title on such a source and
+ * on a different source is a "sameEvent" pair, never a "duplicate" (measured
+ * 2026-12-30: 1 of 17 duplicate bundles in the index was a link-blog post
+ * about the original).
+ *
  * Pure: no data artifact and no Node or Worker API.
  */
 
@@ -85,6 +92,20 @@ const COMMON_TERMS = new Set([
   "claude", "code", "codex", "copilot", "github", "openai", "anthropic", "gemini", "google", "mcp",
   "llm", "agent", "agents", "model", "models", "api", "cli", "vscode",
 ]);
+
+/**
+ * Sources whose articles are about other publishers' articles: the press, a
+ * link blog and an aggregator. Community platforms where authors cross-post
+ * their own article (Zenn, Qiita) are not in it.
+ */
+const COVERAGE_SOURCES: ReadonlySet<string> = new Set([
+  "ars-technica", "techcrunch", "the-verge", "simonw-blog", "hn-ai",
+]);
+
+/** True when one of two different sources reports on what others publish. */
+function isCoveragePair(a: EventBundleEntry, b: EventBundleEntry): boolean {
+  return a.source !== b.source && (COVERAGE_SOURCES.has(a.source) || COVERAGE_SOURCES.has(b.source));
+}
 
 function normalizeTitle(title: string): string {
   return title.normalize("NFKC").toLowerCase();
@@ -170,7 +191,10 @@ function pairKind(a: Prepared, b: Prepared): { kind: EventBundleKind; similarity
   if (a.versions.size > 0 && b.versions.size > 0 && overlap(a.versions, b.versions) === 0) return null;
   const shared = overlap(a.bigrams, b.bigrams);
   const similarity = shared / (a.bigrams.size + b.bigrams.size - shared);
-  if (similarity >= EVENT_BUNDLE_RULES.duplicateTitleSimilarity) return { kind: "duplicate", similarity };
+  if (similarity >= EVENT_BUNDLE_RULES.duplicateTitleSimilarity) {
+    // The original's title on a post about it is a second report, not a copy.
+    return { kind: isCoveragePair(a.entry, b.entry) ? "sameEvent" : "duplicate", similarity };
+  }
   if (
     similarity >= EVENT_BUNDLE_RULES.sameEventTitleSimilarity
     && overlap(a.terms, b.terms) >= EVENT_BUNDLE_RULES.sameEventSharedTerms

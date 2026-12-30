@@ -415,6 +415,40 @@ describe("Publisher runs space their data commits on main", () => {
     expect(main.state.heartbeats.at(-1)!.bodyEnqueueCap).toBe(1);
   });
 
+  // 2026-12-30 08:24 UTC, the first committing run after a release: 28 waiting
+  // summaries were looked up, none was merged and all 28 went to the Queue
+  // again, which left the body lane one slot of 35. The jobs of the three hours
+  // before had been answered under the previous contract fingerprint, and
+  // nothing in `health` said so.
+  it("counts the stored summaries that another publisher contract wrote", async () => {
+    main.state.feed = [item("gamma", 52 * MINUTE), item("beta", 50 * MINUTE), item("alpha", -30 * MINUTE)];
+    main.state.kv.set(await cacheKeyForUrl(urlOf("gamma")), {
+      ...storedSummary("gamma"),
+      publisherContractFingerprint: `sha256:${"0".repeat(64)}`,
+    });
+    main.state.kv.set(await cacheKeyForUrl(urlOf("beta")), {
+      ...storedSummary("beta"),
+      publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+    });
+    const jobsBefore = main.state.summaryJobs.length;
+
+    await main.runAt(HOUR);
+
+    const sent = main.state.summaryJobs.slice(jobsBefore).flat();
+    // "gamma" is generated again and takes a slot; "beta" is merged as it is.
+    expect(sent).toContain(urlOf("gamma"));
+    expect(sent).not.toContain(urlOf("beta"));
+    expect(main.state.heartbeats.at(-1)!.summaryContractStaleCount).toBe(1);
+
+    // Once the summarizer has answered under the current contract, nothing is stale.
+    main.state.kv.set(await cacheKeyForUrl(urlOf("gamma")), {
+      ...storedSummary("gamma"),
+      publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT,
+    });
+    await main.runAt(2 * HOUR);
+    expect(main.state.heartbeats.at(-1)!.summaryContractStaleCount).toBe(0);
+  });
+
   // A body costs six slots. With these totals, slots that the cooldown sets free
   // by mistake pay for a second body.
   it.each([

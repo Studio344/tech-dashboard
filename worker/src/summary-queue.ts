@@ -245,6 +245,31 @@ export function isUsableSummaryCacheEntry(
   );
 }
 
+/**
+ * Whether a stored summary is turned down for one reason only: another build
+ * of the publisher contract wrote it. Its text would be merged otherwise.
+ *
+ * Every release that changes the contract fingerprint leaves such summaries
+ * behind: the jobs sent since the last data commit were answered under the
+ * previous fingerprint, so the next run generates them again, and the slots
+ * they take in the shared allowance are not there for bodies. Measured on
+ * 2026-12-30 08:24 UTC, the first committing run after a release: 28 lookups,
+ * 0 merged, 28 jobs sent again, body allowance floor((35 - 28) / 6) = 1.
+ * The Publisher counts these in `health.summaryContractStaleCount`.
+ */
+export function isSummaryFromOtherContract(
+  hit: CacheEntry | null | undefined,
+  entry: SummaryJob["entry"],
+  publisherContractFingerprint?: string,
+): boolean {
+  return Boolean(
+    hit &&
+      publisherContractFingerprint &&
+      !cacheEntryMatchesPublisherContract(hit, publisherContractFingerprint) &&
+      isUsableSummaryCacheEntry(hit, entry),
+  );
+}
+
 function toSummaryJob(
   entry: NormalizedEntry,
   publisherContractFingerprint?: string,

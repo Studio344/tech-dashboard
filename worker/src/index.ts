@@ -44,6 +44,7 @@ import {
 import {
   buildSummaryQueueTelemetry,
   needsGeneratedContent,
+  isSummaryFromOtherContract,
   isUsableSummaryCacheEntry,
   roundRobinStart,
   selectSummaryJobBatch,
@@ -1761,6 +1762,18 @@ export async function runHarness(
       !windowUrls.has(e.url) &&
       isUsableSummaryCacheEntry(hitsByUrl.get(e.url), e, publisherContractFingerprint),
   ).length;
+  // Stored summaries that only another contract fingerprint keeps out: what a
+  // release costs this run in jobs sent again (isSummaryFromOtherContract).
+  const summaryContractStaleCount = allFallback.filter(
+    (e) =>
+      lookedUpUrls.has(e.url) &&
+      isSummaryFromOtherContract(hitsByUrl.get(e.url), e, publisherContractFingerprint),
+  ).length;
+  if (summaryContractStaleCount > 0) {
+    console.log(
+      `[worker] ${summaryContractStaleCount} stored summar${summaryContractStaleCount === 1 ? "y was" : "ies were"} written under another publisher contract and will be generated again`,
+    );
+  }
   if (summaryRetryCooldownUrls.size > 0) {
     console.log(
       `[worker] summary retry cooldown active for ${summaryRetryCooldownUrls.size} url(s), ${coolingFallback.length} without a summary in the index`,
@@ -1987,6 +2000,7 @@ export async function runHarness(
       ...summaryQueueTelemetry,
       kvLookupCount: needsKvLookup.length,
       kvLookupCap: KV_LOOKUP_CAP,
+      summaryContractStaleCount,
       publisherContractFingerprint,
     },
     false,
@@ -2103,6 +2117,7 @@ export async function runHarness(
     ...(featureOutcomes ? { featureOutcomes } : {}),
     kvLookupCap: KV_LOOKUP_CAP,
     kvLookupCount: needsKvLookup.length,
+    summaryContractStaleCount,
     queueMode,
     queueCap,
     ...summaryQueueTelemetry,
@@ -2311,6 +2326,8 @@ export interface HeartbeatHealthSnapshot {
   summaryQueueCooldownCount?: number;
   kvLookupCount?: number;
   kvLookupCap?: number;
+  /** Stored summaries that only another contract fingerprint kept out of this run. */
+  summaryContractStaleCount?: number;
   bodyQueueMode?: string;
   bodyBacklog?: number;
   bodyEnqueueCandidates?: number;
@@ -2367,6 +2384,7 @@ export function buildHeartbeatPayload(
     summaryQueueCooldownCount: health.summaryQueueCooldownCount,
     kvLookupCount: health.kvLookupCount,
     kvLookupCap: health.kvLookupCap,
+    summaryContractStaleCount: health.summaryContractStaleCount,
     bodyQueueMode: health.bodyQueueMode,
     bodyBacklog: health.bodyBacklog,
     bodyEnqueueCandidates: health.bodyEnqueueCandidates,

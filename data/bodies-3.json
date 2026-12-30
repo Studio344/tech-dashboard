@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T12:31:01.196Z",
-  "count": 428,
+  "generatedAt": "2026-12-30T14:31:06.316Z",
+  "count": 427,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -12656,82 +12656,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-25T08:02:28.992Z"
     },
-    "e1ff722a6f66b08b": {
-      "bodyJa": "Qwen2.5-0.5B-Instruct に組み込んだ中間層ループ推論について、公開データセットへ進む前に残っていた3つの課題をまとめて解決したと報告されている。課題は、言い換え表現への弱さ、深い問題での途中終了によるブレ、経路追跡と連続計算を1つのモデルに統合することの3点である。\n\n## 学習の3つの工夫\n\n質問の深さは D=1..4 のまま、日本語テンプレートを6種類に増やした。さらに入力文にダミーの規則を混ぜて長さに慣らし、終了トークン <EOS> の損失重みを 0.35 に下げている。\n\n3シード平均で、訓練の5倍の深さ D=17..20 の正答率は 61.3 ± 23.3% から 90.0 ± 2.7% に改善した。ばらつきは約 8.6 分の 1 になった計算である。前回 16.7% だった未見の言い換え表現も、ID 99.6% / OOD 98.3% まで回復したとされる。\n\n## 1モデルで3モードを選ぶ\n\nこれまでの第1回〜第5回では、タスクごとに中間層のループ回数と出力の歩幅 K を固定して検証してきた。今回は、1周目の隠れ状態だけを読む軽量ルーター（58,499 パラメータ）が、モードを自動で選ぶ。\n\n選ばれるのは次の3つである。通常質問はオフ（T=1）、連続計算は1歩おき（K=1, T=2）、経路追跡は2歩おき（K=2, T=3）。未見データ 1,294 問での誤分類は 0 件（100.0%）だった。\n\n## 統合モデルの精度\n\n連続計算は OOD 99.2% / EXT 89.2% で、単体 CoT の 97.5% / 86.7% を上回った。応答時間は 1.51 倍高速と説明されている。\n\n経路追跡は D=17..20 で 90.0% を維持した。未見記号 ⇒ のテンプレートでは、OOD が 77.9% から 93.8% に向上している。\n\n## 知識保持の確認\n\nループをオフにした状態での出力差分は 0.000000 だった。一般日本語の PPL（文章の予測しにくさで、低いほど良い）は 15.4264 のままで、変化は +0.0000 と報告されている。",
-      "bodyEn": "## 残っていた3つの課題\n\nThis installment of a series on mid-layer loop reasoning in Qwen2.5-0.5B-Instruct tackles three problems left over from the earlier parts (1 through 5), before the work moves on to public datasets. They are weakness against paraphrased questions, unstable results on deep problems caused by early termination, and the need to combine path tracing and sequential calculation in a single model. The author reports resolving all three together.\n\n## 学習の3つの工夫\n\nThe first part changes training in three ways. Question depth stays at D=1..4, but the number of Japanese templates is raised to six. Dummy rules are mixed into the input text so the model gets used to longer inputs. The loss weight on the end token <EOS> is lowered to 0.35.\n\nAveraged over three seeds, accuracy at D=17..20, five times the training depth, rose from 61.3 ± 23.3% to 90.0 ± 2.7%. The article describes this as roughly an 8.6-fold reduction in variance. Unseen paraphrased expressions, which scored 16.7% previously, recovered to 99.6% in-distribution and 98.3% out-of-distribution.\n\n## 1モデルでの3モード自動切り替え\n\nThe second part adds a lightweight router with 58,499 parameters that reads only the hidden state from the first pass. It automatically picks one of three modes: off for ordinary questions (T=1), every other step for sequential calculation (K=1, T=2), and every second step for path tracing (K=2, T=3). On 1,294 unseen questions, the router made zero misclassifications, a 100.0% rate.\n\nAccording to the article, the integrated model reaches 99.2% OOD and 89.2% EXT on sequential calculation. That exceeds the 97.5% and 86.7% of a standalone chain-of-thought (CoT) setup, and response time is 1.51 times faster. Path tracing holds at 90.0% for D=17..20. Templates using the previously unseen symbol ⇒ improved from 77.9% to 93.8% OOD.\n\n## 知識保持\n\nThe article also checks whether general ability is preserved. With the mode off, the output difference is 0.000000. Perplexity on general Japanese text, a measure of how hard the text is to predict where lower is better, stays at 15.4264, a change of +0.0000.\n\nThe article notes that the earlier installments fixed the middle-layer loop count and the output stride K separately for each task. The new setup instead lets one model select the configuration itself.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "深い問題で正答率が61.3%から90.0%になったのは、何が効いたの？",
-          "en": "Accuracy on deep problems went from 61.3% to 90.0%. What made the difference?"
-        },
-        {
-          "s": "b",
-          "ja": "日本語テンプレートを6種類に増やし、ダミーの規則を混ぜ、終了トークンの損失重みを0.35に下げた、の3つです。ばらつきも約8.6分の1になっています。",
-          "en": "Three tweaks: six Japanese templates, dummy rules mixed into inputs, and the EOS loss weight lowered to 0.35. The run-to-run spread also shrank to about 1/8.6."
-        },
-        {
-          "s": "a",
-          "ja": "3モードの自動切り替えは、1つのモデルで通常質問も連続計算も経路追跡も任せられる、ってこと？",
-          "en": "So the three-mode switching means one model can handle normal questions, sequential math, and path tracing?"
-        },
-        {
-          "s": "b",
-          "ja": "はい。1周目の隠れ状態を読む58,499パラメータのルーターが3モードを選び、未見の1,294問で誤分類は0件でした。通常質問ではループはオフです。",
-          "en": "Yes. A 58,499-parameter router reads the first-pass hidden state and picks a mode. It made zero errors on 1,294 unseen questions, and normal questions keep looping off."
-        },
-        {
-          "s": "a",
-          "ja": "言い換えも99.6%まで戻って、オフなら元の日本語力も変わらないんだね。",
-          "en": "Paraphrases recovered to 99.6%, and with looping off, the model's normal Japanese ability stays the same. Right?"
-        },
-        {
-          "s": "b",
-          "ja": "オフ時の出力差分は0.000000で、PPLも15.4264のままです。ただ、これは0.5Bモデルでの検証で、公開データセットに進む前の段階です。",
-          "en": "Yes: the off-mode output difference is 0.000000 and PPL stays at 15.4264. But this is a 0.5B-model test, done before moving on to public datasets."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T18:29:39.075Z"
-    },
-    "9ba8f4730fd5217e": {
-      "bodyJa": "Claude Code v2.1.354 から v2.1.358 までのリリースノートがまとまった。中心は v2.1.354 で、Claude Opus 5.6 と Sonnet 5.6 の追加、既定モデルの切り替え、エフォート既定値の変更が含まれる。保存済み設定の扱いも変わるため、利用者は確認しておきたい。\n\n## 5.6への移行\n\nv2.1.354 では Claude Opus 5.6 と Sonnet 5.6 が加わり、既定モデルが切り替わる。アカウントに保存されていた Opus 5.5 / Sonnet 5.5 の選択は、5.6 に移行するとされている。\n\n一方、設定ファイルに書かれたモデル ID はそのまま維持される。アカウント側の保存値と設定ファイルの記述とで挙動が異なる点に注意が必要だ。\n\n## エフォートの初期値\n\nOpus 5.6 / Sonnet 5.6 では、エフォートが medium から始まる。\n\nまた、Opus 5.5 / Sonnet 5.5 用に保存していたエフォートや自動 compact のウィンドウは、5.6 には引き継がれない。必要な場合は /effort や /autocompact で設定し直す。モデルが切り替わったあとも以前と同じ設定で使いたい場合は、この再設定が必要になる。\n\n## 管理者の許可\n\nEnterprise プランでは、Opus 5.6 / Sonnet 5.6 は最初はオフになっている。管理者がオンにするまで使えない。\n\n5.5 から 5.6 への移行も、Enterprise では管理者が許可した後に行われる。組織で利用している場合は、管理者側の設定を先に確認する必要がある。\n\n## 併せた追加と修正\n\nv2.1.354 には、モデル関連以外の変更も含まれる。クラウド各社での挙動の変更、コネクタとのファイル送受信、sandbox.filesystem.ask の追加が挙げられている。さらに、claude -p、サブエージェント、worktree まわりの修正が多数入っているという。\n\nv2.1.355 から v2.1.358 については、今回のまとめでは v2.1.354 が主役と位置づけられている。",
-      "bodyEn": "Claude Code v2.1.354 through v2.1.358 are covered in a release notes roundup, and the main change is in v2.1.354. That release adds new models and switches the default model, which affects how existing selections and saved settings behave.\n\n## Claude Opus 5.6 / Sonnet 5.6 Added\n\nAccording to the summary, v2.1.354 adds Claude Opus 5.6 and Sonnet 5.6 and changes the default model. Opus 5.5 and Sonnet 5.5 selections saved to an account migrate to 5.6. On Enterprise, that migration happens after an administrator allows it. Model IDs written in settings files are left as they are.\n\nThe same release is described as bringing changes to the default effort values and to behavior across cloud providers. It also adds file sending and receiving with connectors and introduces sandbox.filesystem.ask.\n\n## Effort Starts at Medium\n\nWith Opus 5.6 and Sonnet 5.6, effort starts at medium. Effort values saved for Opus 5.5 and Sonnet 5.5 are not carried over, and neither are the auto-compact windows saved for those models. Users need to set them again with /effort and /autocompact.\n\n## Enterprise: Off at First\n\nOn the Enterprise plan, Opus 5.6 and Sonnet 5.6 are off initially. They cannot be used until an administrator turns them on. Because account-saved 5.5 selections move to 5.6 only once an admin allows it, Enterprise teams may want to review their settings and decide when to enable the new models.\n\n## Fixes Around claude -p and Worktrees\n\nBeyond the model changes, the summary says v2.1.354 includes many fixes related to claude -p, subagents, and worktree. The roundup frames v2.1.354 as the centerpiece of this range. The remaining releases, v2.1.355 through v2.1.358, are part of the same summary.\n\nIn short, the practical points are the default model switch, the medium starting effort, the need to reconfigure effort and auto-compact settings, and the administrator approval required on Enterprise.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Opus 5.6とSonnet 5.6が入って、既定モデルが変わるんだよね。エフォートの初期値はどうなるの？",
-          "en": "Opus 5.6 and Sonnet 5.6 are coming in, and the default model changes, right? What happens with the effort setting?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、5.6ではエフォートが medium から始まるとされています。5.5用に保存した設定は引き継がれません。",
-          "en": "This article says effort starts at medium on 5.6. Settings you saved for 5.5 don't carry over."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ5.5を使っていた人は、/effort や /autocompact で設定し直せばいいのかな？",
-          "en": "So if I was on 5.5, I'd just set things again with /effort and /autocompact?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だとそうです。アカウントに保存した5.5の選択は5.6へ移行しますが、設定ファイルに書いたモデルIDはそのままです。",
-          "en": "That's what the article says. Account-saved 5.5 choices move to 5.6, but model IDs written in config files stay as they are."
-        },
-        {
-          "s": "a",
-          "ja": "Enterpriseは、管理者がオンにするまで5.6が使えないんだね。先に設定を見直しておくのが大事かも。",
-          "en": "On Enterprise, 5.6 stays off until an admin turns it on. So reviewing settings first seems important."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。Enterpriseでは許可が先で、移行もその後になります。チームの設定は見直しておくと安心です。",
-          "en": "Right. On Enterprise, approval comes first, and the move happens after. It's reassuring to review your team's settings."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-26T04:42:31.601Z"
-    },
     "d70284202012b0fb": {
       "bodyJa": "## 日本語で聞くと外れる\n\n英語で書かれた設計判断やバグの記録に、日本語で質問しても記録に当たらない。この記事は、cachlyのMCPサーバーがその問題にどこまで対応できるかを4問で試した検証である。筆者はcachlyの開発者で、記憶サーバーも自作している。そのため、当たらなかった質問も表に残したという。\n\nキーワード検索は単語の一致で動く。「Dockerのビルドで依存関係を毎回入れ直す」という質問と、英語の記録 Copy package manifests and install deps BEFORE copying the rest of the source には、共通する単語がほとんどない。\n\n同じ問題は筆者のチームではドイツ語で起きていた。2026年8月13日の実測では、ドイツ語の質問「docker buildが毎回インストールし直して遅い」に対して、該当する英語の記録 docker:layer-cache が50位以内に入らなかった。今回はこれを日本語で試している。\n\n## 言葉の経路\n\n@cachly-dev/mcp-server(確認時点でv0.14.81)は、記録を探すときに2つの経路を使う。1つ目は言葉の経路で、質問から単語を取り出し、記録の単語と照合する。\n\n日本語は単語の間に空白がないため、Node.js標準の Intl.Segmenter で区切る。この対応は0.14.62からである。さらに、英語の技術用語45語に対して日本語35語の対応表があり、デプロイと deploy、マイグレーションと migration が結び付く。READMEにある通り、これは用語表であって汎用の翻訳ではない。\n\n## 意味の経路\n\n2つ目は意味の経路である。質問と記録をそれぞれベクトルにして、その近さを見る。単語が1つも重ならなくても、意味が近ければ候補に入る。\n\n## 返るのは原文\n\nどちらの経路でも、返ってくるのは記録の原文である。日本語に直して説明するのは、結果を受け取ったエージェント(Claude Codeなど)の役割だ。検索側が記録を翻訳して返すわけではない。",
       "bodyEn": "## English records, Japanese questions\n\nThe article asks whether an AI coding agent can recall English-language design decisions and bug records when the question is asked in Japanese. The author is the developer of cachly and also built the memory server used in the test, so the article states that questions which missed are also left in the results table.\n\nThe problem is that keyword search works by matching words. The article's example is a Japanese question about reinstalling dependencies on every Docker build, set against an English record reading \"Copy package manifests and install deps BEFORE copying the rest of the source.\" The two share almost no words. The author says the same issue appeared on their team with German: in a measurement dated August 13, 2026, the German question \"docker build is slow because it reinstalls every time\" failed to place the matching English record, docker:layer-cache, within the top 50. This time the author tried it in Japanese.\n\n## Two routes to a record\n\nAccording to the article, the cachly MCP server (@cachly-dev/mcp-server, v0.14.81 at the time of checking) uses two paths when searching.\n\nThe first is a word route. Words are extracted from the question and matched against words in the records. Because Japanese has no spaces between words, the server splits text with Node.js's built-in Intl.Segmenter, supported since 0.14.62. A mapping table pairs 35 Japanese terms with 45 English technical terms, linking examples such as デプロイ with deploy and マイグレーション with migration. The README, the author notes, describes this as a glossary rather than general-purpose translation.\n\nThe second is a meaning route. The question and each record are converted to vectors and compared by closeness, so a record can become a candidate even when no words overlap.\n\n## What comes back\n\nThrough either route, the server returns the original text of the record, not a translation. Any explanation in Japanese is produced by the agent that receives the result, with Claude Code given as an example.\n\nThe article's title says four questions were tested, and the author states that questions which did not hit the target were kept in the results table. For teams that write records in one language and ask in another, the article's value lies in that combination of a described mechanism and openly reported misses.",
@@ -16105,6 +16029,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T11:36:52.758Z"
+    },
+    "3959fecf40f689b7": {
+      "bodyJa": "Claude Code はコードを書き、テストを回し、ログを読めます。しかし「実機の iPhone や Android で、この画面が本当にこう動くか」という確認になると、最後は人が手で触ることになります。Manina CLI（manina）は、Mac または Windows PC につないだ実機を Claude Code が見て、タップ、入力、スワイプできるようにするツールです。\n\n## 脱獄もアプリも不要\n\niPhone は脱獄が不要で、iPhone 側に何かをインストールする必要もないとされています。Android は adb で接続し、root 化は不要です。導入にはインストール用のスクリプトを使い、curl で取得して実行するコマンドと、PowerShell の irm を使うコマンドの2種類が用意されています。Claude Code の中でプラグインとして入れる方法もあります。ただしプラグインと manina skill install claude は、どちらか一方だけにするよう注意されています。\n\n## 接続の手順\n\niPhone では AssistiveTouch をオンにし、PC と同じ Wi-Fi につなぎます。そのうえで Bluetooth で PC とペアリングし、コントロールセンターの画面ミラーリングから Manina を選びます。対象はホームボタンのない機種、つまり iPhone X 以降です。\n\nAndroid は、開発者向けオプションで USB デバッグをオンにし、USB か Wi-Fi で adb 接続します。\n\n## 一手ずつ判断する操作\n\nClaude Code は画面を見て、一手ずつ操作を決めます。manina screen、tap、type などの直接コマンドを使う方法も挙げられています。\n\nスキルは、送信、投稿、支払い、削除のように頼んでいない操作の前や、パスコードが求められる場面で、止まって確認するようエージェントに指示します。実機を任せるうえで、意図しない操作を避けるための仕組みといえます。\n\n## 自作エージェントへの組み込み\n\n自分のエージェントに組み込みたい場合のために、HTTP API として /v1/locate と /v1/act が用意されています。実機での動作確認を手作業なしで進めたい開発者に向けた選択肢として、Claude Code からの利用と並べて整理されています。",
+      "bodyEn": "## Claude Codeに実機を渡す\n\nClaude Code can write code, run tests and read logs, but checking how a screen actually behaves on a real iPhone or Android device usually ends with a person tapping by hand. According to the source, Manina CLI (the manina command) is meant to close that gap, so on-device checks no longer depend on manual work.\n\nOnce installed, Claude Code can see a real device connected to a Mac or Windows PC and tap, type and swipe on it. The article describes two ways of using a real device from Claude Code, plus HTTP APIs for building the capability into your own agent.\n\n## 直接コマンドとスキル\n\nIn one approach, Claude Code looks at the screen and decides on each step in turn. It can also use direct commands such as manina screen, tap and type. The accompanying skill instructs the agent to stop and ask for confirmation before actions the user did not request, such as sending, posting, paying or deleting, and at passcode prompts.\n\nInstallation is by shell script: a curl command pipes the installer from manina.ai/install.sh into sh, and a PowerShell command using irm does the same with install.ps1. Alternatively, Manina can be added as a plugin inside Claude Code. The article cautions that the plugin and the manina skill install claude command should not be combined; use only one of them.\n\n## iPhoneとAndroidの接続\n\nFor iPhone, no jailbreak is needed and nothing has to be installed on the phone. The setup steps are to turn on AssistiveTouch, connect the phone to the same Wi-Fi network as the PC, pair it with the PC over Bluetooth, and then choose Control Center, Screen Mirroring, Manina. Supported models are those without a home button, meaning iPhone X and later.\n\nFor Android, you enable USB debugging in developer options and connect with adb over USB or Wi-Fi. Rooting is not required.\n\n## locateとactのHTTP API\n\nFor people who want to wire this into their own agent, the article also covers two HTTP endpoints, /v1/locate and /v1/act. The source frames them as the route for custom agents, alongside the Claude Code integrations described above. The material gives no further detail on how the endpoints work.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "iPhoneは脱獄もインストールもいらないって書いてあったよ。これって大きいことなの？",
+          "en": "The article says iPhone needs no jailbreak and no install. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、iPhone側に何も入れずに済むのがポイントだね。準備はAssistiveTouchやミラーリングの設定が中心で、対象はiPhone X以降だよ。",
+          "en": "Yes, it keeps the phone itself untouched. Setup is mostly AssistiveTouch and screen mirroring, and it covers iPhone X or later."
+        },
+        {
+          "s": "a",
+          "ja": "/v1/locate と /v1/act っていうHTTP APIも出てきたけど、これは何なんだろう？",
+          "en": "There were also these /v1/locate and /v1/act HTTP APIs. What are those?"
+        },
+        {
+          "s": "b",
+          "ja": "自作のエージェントに実機操作を組み込むための入り口だよ。HTTP APIは、ウェブ経由で機能を呼び出す窓口くらいの意味だね。",
+          "en": "They're entry points for building phone control into your own agent. An HTTP API is basically a doorway for calling features over the web."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ私なら、アプリの画面が実機で動くか、手で触らずに確認させたいな。",
+          "en": "Then I'd want it to check my app's screens on a real phone, hands-free."
+        },
+        {
+          "s": "b",
+          "ja": "いいね。ただ、送信や支払い、削除の前やパスコードの場面では、止まって確認するようスキルが指示するよ。接続も、PCにつないだ実機が前提だね。",
+          "en": "Nice idea. Just note the skill pauses to confirm before sending, paying or deleting, and at passcodes. It also needs a real device attached to your PC."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T12:31:48.940Z"
     }
   }
 }

@@ -12,6 +12,7 @@ import {
   getMonth,
   getMonthSummaries,
 } from "../../lib/archive.ts";
+import { archiveMonthBar } from "../../lib/archive-month-bar.ts";
 import { CATEGORY_META, relativeTime, type Category } from "../../lib/data.ts";
 import { DASHBOARD_METRICS } from "../../lib/metrics.ts";
 
@@ -28,15 +29,9 @@ const months = baseMonths.map((month) => {
   const topCategory = [...categoryCounts.entries()]
     .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0))[0] as [Category, number] | undefined;
   const categoryMeta = topCategory ? categoryBySlug.get(topCategory[0]) : null;
-  const exactPeakPercent = (month.count / maxMonthCount) * 100;
-  const peakPercent = Math.round(exactPeakPercent * 10) / 10;
   return {
     ...month,
-    barWidth: Math.max(6, Math.round(exactPeakPercent)),
-    peakPercent,
-    peakShareLabel: month.count > 0 && peakPercent < 1
-      ? "<1"
-      : String(peakPercent),
+    ...archiveMonthBar(month.count, maxMonthCount),
     topCategoryCount: topCategory?.[1] ?? 0,
     topCategoryLabel: categoryMeta?.name ?? "No category",
     topCategoryColor: categoryMeta?.color ?? "var(--accent)",

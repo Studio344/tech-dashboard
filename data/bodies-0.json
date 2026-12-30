@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T17:31:08.419Z",
-  "count": 413,
+  "generatedAt": "2026-12-30T20:30:59.098Z",
+  "count": 414,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -4942,44 +4942,6 @@
       "model": "gpt-5.6-sol",
       "generatedAt": "2026-09-16T02:22:11.687Z"
     },
-    "5c3200f04a9d82fd": {
-      "bodyJa": "## OverlayGit\n\nOverlayGitの研究論文に着想を得て、ファイルを保存するたびにスナップショットを自動記録するMicroGitが開発された。通常のGitコミットでは捉えにくい細粒度の編集過程を、エディタ上で手軽に履歴として残すためのツールだ。\n\n## 高速化の発想\n\n参考にされたのは、三原公平、柗本真佑、楠本真二による2025年の論文「OverlayGit：OverlayFSを用いた高速なGitファイルシステム」である。著者の理解では、Gitのチェックアウトが遅くなる主因はblobの展開と作業ツリーの書き換えにあり、多数のリビジョンを行き来するMSRでは特に影響が大きいとされる。\n\nOverlayGitの中心的な考え方は、「空間的資源を活用した時間計算量の削減」だ。blobの展開コストが高いなら、あらかじめ空間を使って展開しておくことで、切り替え時の処理を軽くする。書き込みレイヤや.gitレイヤも載せ、読み書き可能なGitファイルシステムとしてMSR用途に寄せているという。評価では、Gitと比べて最大13倍程度のチェックアウト高速化が報告されている。\n\n## 保存ごとの履歴\n\nMicroGitは、この発想を個人開発における「保存のたびに履歴を残したい」という用途へ応用したVS Code／Cursor拡張で、本稿時点のバージョンはv4.0.0である。ただし、論文どおりにOverlayFSをマウントする構成ではない。空間を使って切り替えを軽くするという考え方を取り入れつつ、エディタ拡張の制約に合わせて作り直されている。\n\n## 個人プロジェクト\n\nMicroGitとその解説は、論文の著者や所属機関とは無関係の個人プロジェクトである。公開された研究から着想した実装であり、OverlayGitの公式な再実装でも共同研究でもない。論文が大規模リポジトリのMSRを主な対象とする一方、MicroGitは保存単位のマイクロ履歴という別の目的に焦点を置いている。",
-      "bodyEn": "## Fine-grained micro-history\n\nInspired by the OverlayGit research paper, the author built MicroGit, a lightweight VS Code and Cursor extension that automatically records a snapshot whenever a file is saved. At version 4.0.0, the tool is intended to preserve the fine-grained editing process that standard Git commits typically miss.\n\nThe goal differs from the research paper’s main use case. OverlayGit focuses on repository mining across many revisions, while MicroGit applies the underlying idea to personal development and save-by-save history.\n\n## Blob expansion and checkout\n\nThe author summarizes the paper’s problem setting as follows: Git checkout is slowed mainly by blob expansion and rewriting the working tree. This cost becomes particularly significant for mining software repositories, where a system may move among many revisions.\n\nOverlayGit uses OverlayFS to accelerate Git checkout. Its key idea is described as reducing time complexity by using spatial resources—in other words, using additional space to prepare expanded data in advance so that switching revisions becomes lighter.\n\nThe paper also places a writable layer and a .git layer on the filesystem, creating a read-write Git filesystem oriented toward repository-mining workloads. Its evaluation reports checkout performance up to roughly 13 times faster than Git.\n\n## Adapted for editor constraints\n\nMicroGit is not an implementation that follows the paper by mounting OverlayFS. Instead, the author borrowed the central space-for-time idea and redesigned it around the constraints of an editor extension.\n\nThe resulting tool automatically snapshots file state on each save. This provides a micro-history of changes at a finer granularity than ordinary Git commits, making intermediate stages of editing easier to retain and manage.\n\n## An independent project\n\nMicroGit and the article are an independent personal project. They are not connected to the paper’s authors or their institutions, and the tool is neither an official reimplementation nor a joint research effort.\n\nThe cited research is “OverlayGit: A Fast Git Filesystem Using OverlayFS” by Kohei Mihara, Shinsuke Matsumoto, and Shinji Kusumoto, published in the IPSJ Journal in 2025.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "コードを書いて保存するたびに、普段の作業は何が変わるの？",
-          "en": "When I save code during everyday work, what actually changes for me?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、MicroGitが保存ごとにファイルの状態を自動記録するんじゃ。編集途中の細かな変化まで追いやすくなるぞい。",
-          "en": "The article says MicroGit automatically snapshots each file on every save. That makes the small steps in your editing process easier to track."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、すごい！ 前のGitでは、保存ごとの履歴は残せなかったの？",
-          "en": "Wow, that’s neat! Couldn’t Git keep a history of every save before?"
-        },
-        {
-          "s": "b",
-          "ja": "不可能とは書かれておらんが、通常のGitでは編集過程を捉えにくいそうじゃ。MicroGitはそこを細粒度、つまり細かい単位で補うんじゃよ。",
-          "en": "It doesn’t say that was impossible, only that standard Git often misses the editing process. MicroGit fills that gap with finer-grained history."
-        },
-        {
-          "s": "a",
-          "ja": "つまり一番の収穫は、完成後だけじゃなく、そこへ至る保存ごとの変化も手軽に追えることだね。",
-          "en": "So the big win is being able to follow each saved step toward the finished result, not just the end state."
-        },
-        {
-          "s": "b",
-          "ja": "そうじゃな。押さえたいのは、OverlayFSをそのまま使わず、発想だけを借りてVS CodeやCursorの拡張向けに作り直した点じゃ。",
-          "en": "Exactly. One key point is that it doesn’t mount OverlayFS directly; it borrows the idea and rebuilds it for VS Code and Cursor extensions."
-        }
-      ],
-      "model": "gpt-5.6-sol",
-      "generatedAt": "2026-09-16T07:47:27.821Z"
-    },
     "87c91547b2cf619b": {
       "bodyJa": "Microsoftは、生成AIの普及で急拡大するデータセンター需要と、環境負荷の抑制をどう両立させるかについての方針を公式ブログで示した。同社は2030年までに「カーボンネガティブ」、すなわち排出する以上の二酸化炭素を除去する状態の達成を掲げており、AIインフラの拡張がその実現をより難しくしている現状を率直に認めている。\n\n生成AIの学習や推論には大量の計算資源が必要で、GPUを多数搭載したサーバー群が消費する電力は従来型のクラウドサービスを大きく上回る。加えて、サーバーの冷却には水資源が使われるため、電力と水の双方で負荷が増大している点が課題として挙がっている。実際、同社の温室効果ガス排出量は近年増加傾向にあり、AI関連の設備投資がその一因と見られている。\n\nこうした状況に対しMicrosoftは、再生可能エネルギーの長期購入契約(PPA)の拡大や、データセンターの電力効率(PUE)や水使用効率(WUE)の改善に取り組んでいるとする。冷却では水の消費を抑える設計や外気を活用する手法などの導入が進められているという。排出を完全にはゼロにできない分については、炭素除去技術への投資で相殺し、実質的にマイナスへ持っていく構想を描いている。\n\n背景として、AIの計算需要は今後も拡大が続く可能性が高く、電力インフラそのものへの負担が世界的な論点になりつつある。GoogleやAmazonも同様にカーボンフリーや再エネ100%を掲げ、原子力を含む多様な電源の確保に動く企業も出てきた。一方で、目標年次までに削減が計画通り進むかどうかは不透明な部分もあり、透明性の高いデータ開示や第三者検証の重要性が指摘されている。\n\nAIの利便性が急速に社会へ浸透するなかで、その裏側にある資源消費をいかに管理するかは、テック企業全体に共通する課題となっている。Microsoftの取り組みは、成長と持続可能性の両立を模索する一つの事例として注目される。",
       "bodyEn": "The rapid expansion of artificial intelligence is reshaping the technology industry's energy footprint, and Microsoft has published a fresh look at how it intends to reconcile that growth with its long-standing environmental pledges. The piece matters because AI workloads, particularly the training and inference of large language models, are among the most compute-intensive tasks in modern computing, and the data centers that run them draw heavily on electricity and water. How the largest cloud providers manage that demand will shape both their own emissions trajectories and the broader grid.\n\nAt the center of Microsoft's message is its 2020 commitment to become carbon negative by 2030, meaning it aims to remove more carbon from the atmosphere than it emits. The company also pledged to be water positive and zero waste by the same year, and to remove by 2050 all the carbon it has emitted since its founding in 1975. The new material acknowledges that the surge in AI infrastructure has made those targets harder to hit, since building and powering GPU-dense data centers increases so-called Scope 3 emissions, the indirect emissions tied to supply chains, construction materials such as steel and concrete, and hardware manufacturing.\n\nTo address the demand side, Microsoft points to continued procurement of renewable energy through power purchase agreements, long-term contracts that fund new wind, solar, and other clean generation projects. The company has previously signed some of the largest corporate clean-energy deals on record and has explored newer avenues, including nuclear power and advanced geothermal, to secure round-the-clock carbon-free electricity. This reflects a wider industry shift toward what is often called \"24/7 carbon-free energy,\" an approach that seeks to match electricity consumption with clean generation on an hourly basis rather than simply buying enough annual renewable credits to offset yearly usage.\n\nOn the efficiency front, the discussion highlights investments in data center design intended to reduce the energy and water needed per unit of computation. A common industry metric here is Power Usage Effectiveness, or PUE, which measures how much of a facility's total power actually reaches computing equipment versus overhead like cooling. Techniques such as liquid cooling, which is increasingly relevant for hot-running AI accelerators, and closed-loop or reduced-water cooling systems are part of the toolkit companies use to lower both power and water intensity. Microsoft has said it is designing newer facilities to consume less water, and efficiency gains at the chip and software level also help, since more capable hardware can, in principle, deliver more output for the same energy.\n\nThe context surrounding this announcement is a broader reckoning across the sector. Several large operators have reported rising emissions in recent years despite ambitious climate goals, largely attributed to AI-driven data center expansion. Google and Amazon have set their own net-zero and carbon-free energy targets, and all three hyperscalers have turned to nuclear agreements and grid-scale renewable deals to feed growing demand. Independent analysts and organizations such as the International Energy Agency have flagged that data center electricity consumption is likely to climb significantly through the end of the decade, though estimates vary widely and depend on assumptions about efficiency improvements and the pace of AI adoption.\n\nIt is worth treating corporate sustainability communications with measured scrutiny. Documents of this kind describe intentions and investments, and the ultimate test is whether reported emissions fall in line with the stated milestones. Carbon accounting for AI remains an evolving discipline, and companies differ in how they count embodied emissions from construction and hardware, how they value renewable purchases, and how they treat carbon removal versus reduction. Microsoft appears to be framing efficiency, clean-energy procurement, and carbon removal as complementary levers rather than a single solution.\n\nFor readers following this space, the useful takeaway is that the AI boom is turning sustainability from a background concern into a core operational and engineering challenge for cloud providers. The interplay between compute demand, grid capacity, water resources, and emissions targets is likely to influence where data centers are built, which power sources they rely on, and how quickly efficiency technologies mature. Whether the industry's pledges hold up against surging AI demand is a question that will only be answered by the emissions data reported in the years ahead.",
@@ -5549,44 +5511,6 @@
       ],
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-05T09:27:14.880Z"
-    },
-    "09572933bc0220f0": {
-      "bodyJa": "## 量子化版\n\nMetaが8月10日に公開したMuse Glimmer-30Bは、量子化版が約24GBのVRAMに収まる30Bモデルだ。コンシューマー向けGPU単体でエージェント構成を動かせる点が注目されている。\n\n## エージェント構成\n\n収集元では、30Bモデルの登場自体よりも、必要なVRAM容量に焦点を当てている。量子化によって約24GBに収まるため、エージェント一式を単一のGPU上に載せられる実用性が要点と説明されている。",
-      "bodyEn": "## Muse Glimmer-30B\n\nMeta released Muse Glimmer-30B on August 10. The notable point is its memory footprint: according to the source, the quantized model fits in roughly 24 GB of VRAM, making a full agent stack practical on a single consumer GPU.\n\n## Quantization and VRAM\n\nThe source says the first question was not about benchmark results, but how much VRAM the model would require. Its answer is approximately 24 GB for the quantized version. The item therefore focuses on fitting the 30B model and an agent configuration onto one GPU, rather than presenting benchmark figures.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Muse Glimmer-30Bの量子化版が約24GBのVRAMに収まるって、つまりGPUのメモリ内に載せられるの？",
-          "en": "Muse Glimmer-30B’s quantized version fits in roughly 24 GB of VRAM. Does that mean the whole model can sit in the GPU’s memory?"
-        },
-        {
-          "s": "b",
-          "ja": "本文ではそう示されておる。VRAMはGPUが使うメモリで、量子化はモデルを軽くする処理、くらいに考えるとよいぞ。",
-          "en": "That’s what the piece indicates. VRAM is the GPU’s working memory, and quantization is a way to make a model lighter."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、大きな設備を並べなくても、コンシューマー向けGPU1枚でエージェント一式を動かしたい人に役立つの？",
-          "en": "So is this useful for someone who wants to run a full agent setup on one consumer GPU instead of assembling a large system?"
-        },
-        {
-          "s": "b",
-          "ja": "そこが今回の焦点じゃ。エージェント一式とはモデルを使う一連の構成で、単体GPUで動かせる実用性が注目されておる。",
-          "en": "That’s the key point here. An agent stack means the components working around the model, and the piece highlights the practicality of running it on a single GPU."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、30Bモデルの大きさより、約24GBに収まって単体GPUで使える点が大事なんだね。",
-          "en": "Got it—the important part isn’t just that it’s a 30B model, but that it fits in roughly 24 GB and can run on one GPU."
-        },
-        {
-          "s": "b",
-          "ja": "そうじゃ。ただし約24GBなのは量子化版の話じゃから、そこは取り違えないようにしたいのう。",
-          "en": "Exactly. One caveat: the roughly 24 GB figure applies to the quantized version, so that distinction matters."
-        }
-      ],
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-05T10:29:24.793Z"
     },
     "cf347c0a86eb2b01": {
       "bodyJa": "OpenHands v1.19.0が2026年9月16日にリリースされた。GPT-6 Astraへの対応や、エージェントプロファイルごとのMCPサーバー指定に加え、SSHリモートの認識や認証情報注入時の保護が改善され、チームの制御性と安全性を高める更新となっている。\n\n## GPT-6 Astra\n\n新機能として、GPT-6 Astraモデルのサポートが追加された。また、認証済みのCanvasへの到着を追跡する機能も導入されている。自動化が無効になっている場合には、その理由をUI上へ表示するようになり、無効化の状態だけでなく理由も画面から確認できる。\n\n## MCPサーバー\n\nエージェントプロファイルを特定のMCPサーバーに限定できるようになった。プロファイル単位で対象となるMCPサーバーを指定する機能であり、エージェントプロファイルとMCPサーバーの対応範囲を設定できる。\n\n## SSHリモート\n\n不具合修正では、Azure DevOpsのSSHリモートを認識できるようになった。自動化SDKのバージョンを重複して再取得する処理も回避されている。CIでは、推論されたissue typeラベルを適用する修正が加えられた。\n\n## 認証情報注入\n\nstatic-serverでは、注入されるランタイム設定をHTMLエスケープし、認証情報の注入時に「Cache-Control: no-store」を設定するよう修正された。ACP関連では、クライアントのACP registry pinをagent-serverに関連付け、codex shimを削除している。",
@@ -12568,12 +12492,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T00:38:30.059Z"
     },
-    "32d7f841594e5888": {
-      "bodyJa": "## ローカル推論の新顔4つ\n\nローカルでLLMを動かす推論エンジンは、長らく llama.cpp とそのラッパーである Ollama が中心でした。この記事は、Phollama、Strata、Magnitude、Inferrax の4つを比較し、メモリー容量を超えるMoEモデルをどう実用速度で動かすかという観点で整理しています。\n\n背景として、Mixture-of-Experts（MoE）モデルの普及により、RAMやVRAMを超える数十〜数百GB級の重みを、手元のノートPCやデスクトップGPUでスワップなく動かしたいという需要が広がっていると説明されています。\n\n## 共通点と違い\n\n4つはいずれも、メモリー容量を超えるMoEモデルをローカルで実用速度に載せることと、OpenAI互換やAnthropic互換のAPIでコーディングエージェントにつなぐことを目指しており、方向性は近いとされます。一方で、実装言語、対応フォーマット、キャッシュ設計、対応OSの取り方は大きく異なるといいます。\n\n## 4つの比較軸\n\n比較は次の4軸で行われます。\n\n第一に、対応環境とライセンスです。実装言語、対象OS、GPUバックエンド、ライセンスを見ます。第二に、モデル形式と互換性です。GGUF、Hugging Face SafeTensors、MLX 4-bit、独自パックへの対応範囲を扱います。\n\n第三に、RAMを超えるMoE実行と高速化です。階層キャッシュ、I/O戦略、投機デコードの設計が対象になります。第四に、運用体験とエージェント連携です。デスクトップアプリ、Web UI、TUI、互換API、周辺機能を比べます。\n\n## 筆者の立場と記述方針\n\n筆者は比較対象のひとつであるPhollamaの開発者であり、この点は記事中で明示されています。そのため本文では、情報を次の4種類に切り分けて記述するとされています。\n\n公開仕様として確認できた事実、手元の実機（Apple M1 Pro 32GBなど）で計測した値、各プロジェクトが公開している自己申告のベンチマーク、そして未検証の項目です。出典の性質が区別されているため、読者は数値や主張の確からしさを判断しやすくなります。\n\n全体像は、公式リポジトリー、公開ドキュメント、および筆者のリポジトリーにある検証記録をもとにまとめられています。",
-      "bodyEn": "## 次世代ローカルLLM推論エンジン比較\n\nThis article compares four local LLM inference engines: Phollama, Strata, Magnitude and Inferrax. It matters for developers choosing an engine to run large Mixture-of-Experts (MoE) models on laptops or desktop GPUs.\n\nAccording to the article, local inference has long centered on llama.cpp and its wrapper Ollama. As MoE models spread, demand has grown for running weights of tens to hundreds of gigabytes on machines whose physical memory, meaning RAM or VRAM, is smaller than the model, and doing so without swapping.\n\n## RAM を超える MoE 実行\n\nThe article says the four engines share similar goals. Each aims to run MoE models that exceed memory capacity at practical speed, and each aims to connect to coding agents through an API compatible with OpenAI or Anthropic. They differ substantially in implementation language, supported formats, cache design and supported operating systems.\n\nOn the memory-overflow question specifically, the comparison looks at hierarchical caching, I/O strategy and speculative decoding design.\n\n## 4 つの比較軸\n\nThe piece organizes its comparison around four axes. The first is supported environments and license, covering implementation language, target OS, GPU backend and license. The second is model formats and compatibility, covering GGUF, Hugging Face SafeTensors, MLX 4-bit and proprietary packs. The third is running MoE beyond RAM and speeding it up. The fourth is operating experience and agent integration, covering desktop apps, Web UI, TUI, compatible APIs and peripheral features.\n\n## Phollama の開発者による執筆\n\nThe author develops Phollama, one of the four engines compared, and says so openly. Because of this, the article separates its claims into four categories: facts confirmed from public specifications, values measured on the author's own hardware (such as an Apple M1 Pro with 32 GB), self-reported benchmarks published by each project, and items that remain unverified.\n\nThe overview is based on official repositories, public documentation and the verification records in the author's own repository. Readers should weigh the claims with that disclosure in mind, particularly the self-reported benchmarks, which come from the projects themselves rather than from independent testing.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T00:39:20.526Z"
-    },
     "71b201df8da79292": {
       "bodyJa": "## ALETが測るもの\n\nALETは、言語モデルがトルコ語の会話の中で「いつ」「どのように」ツールを呼び出すかを評価するベンチマークである。評価対象は、11分野にわたる人手作成の100件のトルコ語対話だ。首位モデルの優位が統計的に確かとは言えない点が示されており、順位をそのままモデル選定の根拠にしてよいかを考えさせる内容になっている。\n\n## 分析の規模と主指標\n\n分析には、28構成から得た13,720件の予測と、9回の反復実行から得た4,410件の予測が使われている。主指標である Decision スコアは、ツールの結果を受けた後の「停止」を除外して算出される。その結果、評価に残る行動判断は298件となる。\n\n## 首位の差は有意か\n\n17エントリーからなるトルコ語の関数呼び出しリーダーボード(TFCL)では、Gemma-4-26B-A4B-it が90.94%で首位に立つ。ただし、Nemotron との差は1.01ポイントにとどまる。対応のある95%区間は[-1.93, 4.17]で、0をまたいでいる。このため、両者の優劣は区間の上では確定できない。\n\n## 難度を絞っても結論は変わらない\n\n停止を除き、さらに易しい判断も除くと、モデル間の差の中央値は2.76、3.69、4.17ポイントと段階的に広がる。しかし、Holm補正後に差が検出されたペア数は136組中50、44、43と、増えていない。差が見かけ上大きくなっても、統計的に区別できる組が増えたわけではないということだ。\n\n絞り込み後のMain指標で80%以上を記録した14構成については、91の比較が示されている。提供された文章はこの先が途切れており、この比較の結果は確認できない。\n\n読み取れるのは、リーダーボード上の数ポイントの順位差を単純に解釈することへの注意である。ALETは、スコアの高低だけでなく、その差がどの程度確かなのかを併せて報告する評価の枠組みとして位置づけられる。",
       "bodyEn": "## ALET evaluates tool-calling decisions\n\nALET is a benchmark that examines when and how language models call tools in Turkish conversations. It matters because the reported results suggest that leaderboard rankings in this setting need careful interpretation before they guide model selection.\n\nAccording to the abstract, the benchmark uses 100 human-authored Turkish conversations covering 11 domains. The analysis draws on 13,720 predictions from 28 configurations, plus 4,410 predictions from nine repeated runs. The primary Decision score excludes post-result stops, which leaves 298 action decisions.\n\n## Leaderboard lead is uncertain\n\nOn the 17-entry Turkish Function Calling Leaderboard (TFCL), Gemma-4-26B-A4B-it ranks first at 90.94%. The paper notes, however, that its 1.01-point advantage over Nemotron comes with a paired 95% interval of [-1.93, 4.17]. Because that interval spans zero, the lead cannot be treated as statistically established. The key points likewise describe the first-place margin as statistically uncertain.\n\n## Removing stops and easy decisions\n\nThe authors also tested how filtering the evaluation changes the picture. Removing stops and then easy decisions widens the median pairwise gaps between configurations, reported as 2.76, 3.69 and 4.17 points. Yet the number of Holm-adjusted detections does not rise with those wider gaps. The counts are 50, 44 and 43 out of 136 comparisons.\n\nThe abstract adds a further result for the top group. Among the 14 configurations that score at least 80% on the filtered Main metric, none of the 91 contrasts sur... The text is cut off at that point, so the outcome of those contrasts cannot be reported here beyond the fact that the analysis was run.\n\n## Why it matters for model choice\n\nTaken together, the figures show that a higher headline score does not necessarily mean a reliably better model. Wider score gaps after filtering did not translate into more statistically detectable differences. The source's framing is that rankings on this Turkish tool-calling task should be read alongside their uncertainty, especially when choosing between models whose scores are close.",
@@ -15575,6 +15493,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T16:16:12.980Z"
+    },
+    "6bbe8365fb8c741e": {
+      "bodyJa": "## 年末の実験:壊して直す\n\n「AIエージェント」とチャットのAIは何が違うのか、どこまで任せてよいのか。筆者はその疑問を確かめるため、年末に自分のPC上へ小さな環境を作ってわざと壊し、AIエージェントに直させる実験を行った。エージェントで何ができるか、安全に使うにはどうするかを知りたい人向けの内容とされる。\n\nLLM以外はすべて手元のMacBook Airで動かしており、LLMにはClaude Haiku 5.5を使っている。費用にはClaude APIのPromotion Creditとして受け取った100ドル分を充てたという。疑似的なアプリもClaude Codeで作成しているが、そのコードの解説は行わないと断られている。\n\n## エージェントの定義\n\n筆者はここでの「エージェント」を、目的を渡すと次の行動をAIが決め、道具を使い、結果を見てまた次を決める、という流れを終わるまで繰り返すプログラムと定義している。チャットのAIは直し方を教えるだけで、手を動かすのは人間である。自動化スクリプトは決めた手順しか実行しない。これに対しエージェントは、状況を見て手順を考えながら自分で実行する、という理解だ。\n\n正体は手元で動く普通のPythonプログラムで、考える部分だけをLLMに問い合わせ、次に何をするかの指示を受けて動作する仕組みだと、筆者は一旦そう理解したと述べている。\n\n## 3つの壊し方と症状だけの依頼\n\n環境を壊すのは別のプログラムで、用意された3種類の壊し方からランダムに1つが選ばれる。エージェントに伝えるのは「画面がエラーになり、メモの読み書きができません。直してください。」という症状だけで、原因や壊し方は教えない。\n\n## 復旧ログの一例\n\nDBの接続先を db から dbb に変えた回のログが一部省略して紹介されている。エージェントはまずコンテナの状態と画面の動作を確認し、どこで止まっているかを調べた。その結果、apiの接続先か設定が原因ではないかと疑い、ログと設定を確認する。続くステップでは、原因は設定の接続先だと判断している。\n\nタイトルには、AIの自認が変なことになっていたとある。その内容は、ここで示されている範囲では確認できない。",
+      "bodyEn": "## 失敗を壊して直す実験\n\nThe author kept hearing the term \"AI agent\" but did not understand how it differs from a chat AI or how much can safely be delegated. Using free time at the end of the year, they built a small environment on their own PC, broke it on purpose, and let an AI agent repair it as a kind of game. This explainer covers what that experiment shows about the agent's capabilities and about running it safely.\n\nAccording to the article, everything except the LLM runs on the author's own MacBook Air. The LLM is Claude Haiku 5.5, used through the Claude API with a $100 promotional credit the author had received. The mock application was also written with Claude Code, but the article says it will not explain that code.\n\n## 「AIエージェント」の定義\n\nThe author defines the term for this article: give the agent a goal, and the AI decides what to do next, uses tools, looks at the result, and decides the next step again, repeating until the task is finished. A chat AI only tells you how to fix something, and a human does the work. An automation script runs only the steps decided in advance. An agent, by contrast, looks at the situation, works out steps and carries them out itself.\n\nThe author's working understanding is that the agent is an ordinary Python program running locally. It asks the LLM only for the reasoning part, receives instructions on what to do next, and then performs the action.\n\n## 3つの壊し方\n\nA program randomly picks one of three ways of breaking the environment, shown in a diagram in the article. The agent is told only one sentence: the screen shows an error, and notes cannot be read or written, so please fix it. It receives no information about the actual cause.\n\n## 復旧ログの例\n\nThe article includes a partly abridged log from a run in which the database connection target was changed from \"db\" to \"dbb\". In step one, the agent's stated reasoning is to check the container state and the behavior of the screen to find where things stop. It suspects the API's connection target or its configuration and decides to check the logs and settings. By step three, it concludes that the cause is the connection target in the configuration.\n\nThe source text ends partway through this log, so the final repair steps and results are not covered here.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "3つの壊し方からランダムに1つ選ばれて、伝えるのは症状だけなんだね。これって、けっこう難しいことなのかな？",
+          "en": "One of three failures is picked at random, and the agent only hears the symptom? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、渡すのは「画面がエラーになり、メモの読み書きができません。直してください。」だけです。原因探しは任せる形ですね。",
+          "en": "In this piece, the agent only gets: the screen shows an error and notes can't be read or written, please fix it. Finding the cause is left to it."
+        },
+        {
+          "s": "a",
+          "ja": "ところで、エージェントの正体って何なの？ 魔法のAIが動いてるの？",
+          "en": "So what is an agent, really? Is some magic AI running there?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、手元で動く普通のPythonプログラムだと理解されています。考える部分だけLLMに聞き、返ってきた指示で動くんです。",
+          "en": "The author understands it as an ordinary Python program on the local machine. It asks the LLM only for the thinking part, then acts on the reply."
+        },
+        {
+          "s": "a",
+          "ja": "自分で試すなら、壊してもいい小さな環境を作ってからかな？ いきなり本番は怖いもんね。",
+          "en": "If I tried this, I'd build a small, breakable setup first. Going straight to the real thing sounds scary."
+        },
+        {
+          "s": "b",
+          "ja": "この実験も、手元に小さく作ってわざと壊した環境が舞台です。LLM以外はMacBook Airで動かしているので、まず小さく試すのが現実的かもね。",
+          "en": "This experiment also uses a small setup, broken on purpose. Everything but the LLM runs on a MacBook Air, so starting small seems realistic."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T17:32:23.218Z"
+    },
+    "63b776c06d0f9cd9": {
+      "bodyJa": "Google Antigravityのサイドパネルに、表示を切り替える「Preview | Raw」トグルが加わった。別のエディタやローカルサーバー(localhost)を立ち上げる手間が省けるとされ、2026年12月30日に公式アカウントが発表したアップデートの一部である。\n\n## 12月30日の4大更新\n\n@antigravity 公式アカウントは同日、Web版とDesktop版にまたがる4大アップデートのスレッドを公開した。公開から数時間で20万表示を超えたと紹介されている。\n\n前日にはv2.43.1の更新として、無料プランへのRemote Agents開放やプラグインの双方向同期が取り上げられていた。今回の更新のうち、毎日Antigravityだけで記事執筆からWebアプリ、3Dゲーム、ハードウェア連携まで進めている筆者が最も摩擦が減ったと感じたのが、サイドパネルの「Enhanced File Viewer」(特にPreview | Rawトグル)、Web版の「Fork in New Sandbox」、「Interactive MCP Apps」の3点セットだという。\n\n## 原稿コピペの手間\n\n従来は、生成させた.mdファイルをサイドパネルで開くと、整形されたプレビューしか表示されなかった。QiitaやGitHubに生のMarkdownソースを貼りたいときは、そのためだけにVS Codeなどの別テキストエディタを開く必要があった。Preview | Rawトグルにより、生のMarkdownをそのままコピーできるようになる。\n\n単一ファイルの確認にも同様の手間があった。UIモックやWeb Audioのシンセサイザー(.html)、インタラクティブな図解(.svg)の見た目や挙動を確かめるには、localhostでローカルサーバーを立てるか、ファイルをブラウザへドラッグするしかなかった。今回の更新で、こうした作業のために別環境を用意しなくて済むようになると説明されている。\n\n## Fork と ui://\n\nWeb版の「Fork in New Sandbox」は、Preview | Rawと連動する機能として挙げられている。タイトルでは、Webでの並列作業を担う機能として位置づけられている。\n\nもうひとつの「MCP Apps」は「ui://」を用いるもので、タイトルではトークン消費ゼロをうたっている。いずれもPreview | Rawと合わせた3点セットとして、日々の作業の手間を減らすものと紹介されている。",
+      "bodyEn": "Google Antigravity has gained a Preview | Raw toggle in its side panel, according to a Qiita article published on December 30, 2026. The author presents it as a way to cut routine friction, since it removes the need for a separate editor or a localhost server.\n\n## Four Major Updates Announced\n\nThe article says the official @antigravity account posted a thread on December 30 covering four major updates across Web and Desktop. The author reports it passed 200,000 views within hours of publication. It follows an earlier article by the same author on the v2.43.1 update, which covered Remote Agents opening to the free plan and two-way plugin sync.\n\nFrom the thread, the author singles out three items as the biggest reduction in daily friction: the side panel's Enhanced File Viewer, especially its Preview | Raw toggle, the web version's Fork in New Sandbox, and Interactive MCP Apps. The title also describes MCP Apps (ui://) as consuming zero tokens.\n\n## Preview | Raw in the Side Panel\n\nThe author describes two problems the toggle addresses. The first involves Markdown drafts. When a generated .md file was opened in the side panel, it showed only the rendered preview. To paste the raw Markdown source into Qiita or GitHub, the author had to launch VS Code or another text editor just to copy it. With the Preview | Raw toggle, the raw text can be copied directly from the side panel.\n\nThe second problem involves checking single files. The author lists small HTML UI mockups, a Web Audio synth in .html, and interactive diagrams in .svg. To see how these looked and behaved, the author either started a local server on localhost or dragged the file into a browser. The article's headline says neither step is needed now.\n\n## Fork in New Sandbox and MCP Apps\n\nThe article groups the toggle with the web version's Fork in New Sandbox and with MCP Apps using the ui:// scheme. The headline frames the first as parallel work on the web. The excerpted portion does not describe how either feature works in detail.\n\nThe author's context is daily use of Antigravity alone for writing articles, building web apps and 3D games, and hardware integration. From that experience the author concludes that these three features together make the biggest practical difference.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "毎日の作業だと、何が変わるの？ 原稿を書いたり、ちょっと動きを確かめたりするとき、とか。",
+          "en": "What changes in everyday work? Like when I'm writing a draft or just checking how something looks and behaves."
+        },
+        {
+          "s": "b",
+          "ja": "サイドパネルに「Preview | Raw」の切り替えが加わって、生のMarkdownをそのままコピーできます。別エディタを開く手間が減る、という話ですね。",
+          "en": "The side panel now has a Preview | Raw toggle, so you can copy the raw Markdown directly. The idea is you skip opening a separate editor."
+        },
+        {
+          "s": "a",
+          "ja": "前は、生のMarkdownを取り出せなかったの？ 何が面倒だったんだろう。",
+          "en": "So before, you couldn't get the raw Markdown out easily? What was the hassle?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、.mdを開くと整ったプレビューしか出ず、QiitaやGitHubに貼るためにVS Codeなどを開いていたそうです。HTMLやSVGの確認でもlocalhostやブラウザへのドラッグが必要でした。",
+          "en": "The article says opening a .md showed only the rendered preview, so people launched VS Code or another editor to paste into Qiita or GitHub. Checking HTML or SVG needed localhost or a browser drag."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、確認やコピーのためだけに別のものを立ち上げなくてよくなることだね。",
+          "en": "So the big win is not having to launch something else just to check or copy. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次はFork in New SandboxやMCP Apps (ui://)との連動が、実際の作業でどう効くのか気になるところです。",
+          "en": "Right. Next, I'd look at how it works with Fork in New Sandbox and MCP Apps (ui://) in actual workflows."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T18:32:39.671Z"
+    },
+    "181b9679776804b6": {
+      "bodyJa": "調べものはこのAI、原稿はあのAIと、結果をコピーして別のAIに貼る伝言作業をNotionに任せる運用例です。各AIがNotionを読み書きできれば、表1つと「次の番」という列で引き継ぎの管理を始められると説明されています。\n\n## Hermes Agentが窓口\n\n窓口役はHermes Agentです。Nous Researchが公開するMITライセンスのオープンソースのAIエージェントで、自分のPCやサーバーで動かせます。定期実行、記憶、スキル（手順書の再利用）、MCP（AIと外部サービスをつなぐ共通規格）に対応し、モデルも選べます。筆者はOpenAIのCodexを使う構成です。\n\n構成は2026年12月29日時点の筆者のArch Linux環境のもので、本格的につないでから日が浅いため、時間短縮の数字は示されていません。\n\n## Museとの役割分担\n\nMuseはMetaのクラウド上の専用コンピューターで動き、SNSの情報集めに向くとされています。ただ筆者の環境では、PC内のファイルを直接読ませていません。過去の原稿や決めごとをふまえた相談は、材料のそばにいるHermesのほうが進めやすいといいます。「今日は何をする？」と聞く相手が1つに決まったことも、大きな変化だったそうです。\n\n## 「次の番」で引き継ぐ\n\nAI同士が直接会話しなくても、表の2列を見れば誰が何をするかが分かります。動き出すきっかけはAIごとに変えており、定期実行で見に行く形と、筆者が「企画ボードを見て」と声をかける形の2通りです。\n\n内容はnote、Threads、Instagramのように媒体ごとに分けます。下書きや途中の案が残っていても、投稿に使う文を取り違えずに済みます。\n\n## 任せきりにしない決まり\n\n手元で動くことと、外に送らないことは別だと筆者は注意を促しています。クラウドのモデルを使う場合、読ませた内容はモデルの提供元へ送られます。そのため、見せてよい情報を先に決めておく必要があります。\n\nまた、この流れでも記事は筆者自身が公開します。",
+      "bodyEn": "## 調べものはこちら、原稿はあちら\n\nThis article describes how one solo business operator stopped copying results from one AI and pasting them into another. Instead, the handoffs go through Notion, with Hermes Agent as the single point of contact. It matters for anyone who runs several AI tools and wants a simpler way to manage who does what.\n\nThe author's conclusion is stated up front: if each AI can read and write Notion, handoff management can start with one table and a column called \"次の番\" (next turn). The piece covers how to divide roles, how to build the table, and the rules that keep the work from being left entirely to the AIs. It reflects the author's setup as of December 29, 2026, on Arch Linux. Because the full connection is recent, the author does not publish any time-saving figures.\n\n## Hermes Agent as the front desk\n\nAccording to the article, Hermes Agent is an open-source AI agent released by Nous Research under the MIT license. It can run on a personal PC or server and supports scheduled runs, memory, skills (reusable procedures), and MCP, described as a common standard for connecting AI to external services. The model can be chosen, and the author uses OpenAI's Codex.\n\nMeta Muse, by contrast, runs on dedicated computers in Meta's cloud. The author finds it suited to gathering information from social media, but does not let it read files on the local PC. For consultations that draw on past manuscripts and decisions, the author says Hermes, which sits close to those materials, is easier to work with. Having one entity to ask \"What should I do today?\" was also described as a major change.\n\n## The table and the \"next turn\" column\n\nThe article says the AIs do not need to talk to each other directly. Looking at two columns in the table is enough to tell who does what. The trigger for action differs by AI: either a scheduled run checks the table, or the author says something like \"look at the planning board.\"\n\nContent is separated by medium, such as note, Threads, and Instagram. The author says this keeps the text intended for posting from being confused with drafts or in-progress ideas. In this flow, the author publishes articles personally.\n\n## Decide what the AI may see\n\nThe article warns that running something locally is not the same as keeping data from leaving the machine. When a cloud model is used, the content it reads is sent to the model provider. The author advises deciding in advance which information is safe to show.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "毎日の仕事だと、何が変わるの？調べものをして、原稿を書いて、っていう流れで。",
+          "en": "What changes in a normal workday? Like when I research something, then write a draft with another AI?"
+        },
+        {
+          "s": "b",
+          "ja": "調べものはこちら、原稿はあちら、とコピーして貼っていた伝言をNotionに任せます。「今日は何をする？」と聞く相手がHermesの1つになったそうです。",
+          "en": "The copy-and-paste handoffs go to Notion instead. And you now ask one place, Hermes, \"what should I do today?\""
+        },
+        {
+          "s": "a",
+          "ja": "前はコピペで渡してたんだね。Notionだと、何が違うの？",
+          "en": "So before, it was copy-pasting between AIs? What's different with Notion?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、各AIがNotionを読み書きして、表の「次の番」列で誰の番かが分かります。ただ、時間がどれだけ減ったかは数字がなくて分かりません。",
+          "en": "Here, each AI reads and writes Notion, and a \"next turn\" column shows whose move it is. But no time-saving numbers are given, so I can't say how much faster it is."
+        },
+        {
+          "s": "a",
+          "ja": "AI同士が話さなくても、表を見れば誰が何をするか分かる。それが一番の収穫かな。",
+          "en": "Even if the AIs never talk to each other, the table shows who does what. That's my big takeaway."
+        },
+        {
+          "s": "b",
+          "ja": "いい整理ですね。次に気になるのは、読ませる情報の線引きです。クラウドのモデルだと内容が提供元に送られるので、先に決めておく、と書かれています。",
+          "en": "Nicely put. Next, watch the line on what you let AIs read. With cloud models, content goes to the provider, so the article says to decide that first."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T19:32:13.353Z"
+    },
+    "32648ddbd02d6db2": {
+      "bodyJa": "## 1月31日に削除\n\nGoogleはPixelのカメラアプリから、AI機能「Camera Coach」を取り除くと利用者に案内した。対象はPixel 10とPixel 11で、2027年1月31日に自動的に削除される。昨年Pixel 10で登場したこの機能は、発表時に大きく宣伝されていたものだ。\n\n## 撮影を助ける機能\n\nCamera Coachは、ユーザーがより良い写真を撮れるよう手助けすることを目的に設計された機能だ。Pixel 10で初めて搭載され、カメラアプリの中で提供されてきた。今回の終了により、対象の端末ではこの機能がカメラアプリから姿を消すことになる。\n\n## 対象と時期\n\n削除の対象として挙げられているのは、Pixel 10とPixel 11の2機種である。時期は1月の末とされ、具体的な日付は2027年1月31日だ。削除は自動的に行われると説明されているため、この日を過ぎると、両機種のカメラアプリでCamera Coachは使えなくなる。Pixel 10とPixel 11のどちらを使っていても、機能がなくなる日は同じ1月31日である。\n\n## メールで通知\n\nGoogleはこの終了を、Pixelユーザーに送ったメールの中で伝えている。メールでは、Camera Coachがカメラアプリから削除されることが示された。\n\nこの件を報じた記事は、発表時に大々的に宣伝されたPixelのAI機能が、また一つ終了することになると位置づけている。整理すると、終了するのはカメラアプリ内の撮影支援機能Camera Coachで、対象はPixel 10とPixel 11、削除日は2027年1月31日である。",
+      "bodyEn": "## Camera Coach will be removed\n\nGoogle is retiring Camera Coach, a feature in the Pixel camera app that is designed to help users take better photos. The Verge's report frames it as one more Pixel AI feature that Google heavily promoted at its announcement and is now ending. For people who weighed such tools when choosing a phone, the move is a reminder that a feature advertised at launch may not stay available.\n\n## Which phones and when\n\nAccording to an email Google sent to Pixel users, Camera Coach will be removed from the Camera app on Pixel 10 and Pixel 11 devices at the end of January. The specific date given is January 31st, 2027. The removal is described as automatic, so the report does not suggest users need to do anything for the feature to disappear from their devices.\n\n## Debut on Pixel 10\n\nThe feature first appeared on the Pixel 10 last year, so its run on that phone will have lasted roughly a year and a half by the time it is withdrawn. The report notes that Camera Coach is also being taken off Pixel 11 devices, so the removal covers both the earlier model and its successor.\n\n## What the report covers\n\nThe article is brief. It describes what Camera Coach was meant to do, which models are affected, how the removal will happen, and the date it takes effect. It does not detail the reasons Google gave for the decision, and this explainer does not speculate about them. Readers who use Camera Coach on a Pixel 10 or Pixel 11 should expect it to be gone from the Camera app once January 31st, 2027 arrives.\n\nThe piece was written by Jess Weatherbed, a news writer at The Verge who focuses on creative industries, computing, and internet culture.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "普段Pixelで写真を撮る人には、何が変わるの？Camera Coachが使えなくなるってこと？",
+          "en": "For someone who just takes photos on a Pixel, what changes? Does Camera Coach stop working?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、撮影を助けるCamera Coachが、Pixel 10とPixel 11のカメラアプリから2027年1月31日に自動で削除されるそうです。",
+          "en": "Per the article, Camera Coach, the photo-help tool, gets removed automatically from the Camera app on Pixel 10 and Pixel 11 on January 31, 2027."
+        },
+        {
+          "s": "a",
+          "ja": "それってずっと前からあった機能なの？前はできなかったのかな。",
+          "en": "Has it been around for ages? Or was this something Pixels couldn't do before?"
+        },
+        {
+          "s": "b",
+          "ja": "Pixel 10で昨年登場した機能、と書かれています。それ以前の状況や代わりの機能については、この記事からは分かりません。",
+          "en": "It debuted on the Pixel 10 last year, the article says. What came before it, or whether a replacement is planned, isn't covered, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、AI機能が目当てで買っても、あとから消えることがあるって知ったことかな。",
+          "en": "So my takeaway: even if you buy a phone for its AI features, they can get taken away later. Right?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めますね。タイトルが「また一つ」と言っているので、ほかの機能がどう扱われるかも気にしておきたいところです。",
+          "en": "That's a fair reading. The headline says \"yet another,\" so it's worth keeping an eye on how other features get handled."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T19:32:33.864Z"
     }
   }
 }

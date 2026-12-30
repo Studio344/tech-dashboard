@@ -15,6 +15,7 @@ import { sourceFreshnessStatus, type FreshnessSourceType } from "../lib/freshnes
 import { SOURCE_META, sourceAnchorId, sourceLabel } from "../lib/source-meta.ts";
 import { DASHBOARD_METRICS } from "../lib/metrics.ts";
 import { bodyBudgetExclusionCopy, deriveQueueDisplay } from "../lib/queue-health.ts";
+import { featureOutcomeDisplay } from "../lib/feature-outcome-display.ts";
 import { deriveWorkerRunStatus, WORKER_RUN_STATE_COPY } from "../lib/run-health.ts";
 import {
   REACTION_CONFIG_FLAG_LABELS,
@@ -209,6 +210,7 @@ const bodyQueueEnqueued = DASHBOARD_METRICS.bodyQueueEnqueued;
 const bodyQueueMerged = DASHBOARD_METRICS.bodyQueueMerged;
 const bodyQueueCandidates = DASHBOARD_METRICS.bodyQueueCandidates;
 const bodyQueueEnqueueCap = DASHBOARD_METRICS.bodyQueueEnqueueCap;
+const featureOutcomes = featureOutcomeDisplay(wh?.featureOutcomes);
 const categoryRows = CATEGORY_META.map((category) => {
     const rows = sources.filter((source) => source.category === category.slug);
     return {
@@ -612,6 +614,43 @@ const workerSummary = wh
               <strong class="tone-error">{wh.sourcesFailed.map(sourceLabel).join(", ")}</strong>
             )}
           </div>
+          {featureOutcomes ? (
+            <div
+              class="feature-outcomes"
+              data-health-scope="feature-outcomes"
+              data-feature-requested={featureOutcomes.requested}
+              data-feature-applied={featureOutcomes.applied}
+              data-feature-fallback={featureOutcomes.fallback}
+              data-feature-skipped={featureOutcomes.skipped}
+            >
+              <span class="detail-label">
+                <span class="i18n-ja">特集記事 (直近{featureOutcomes.windowDays}日)</span>
+                <span class="i18n-en" lang="en">Feature articles (last {featureOutcomes.windowDays} days)</span>
+              </span>
+              <strong>
+                <span class="i18n-ja">
+                  依頼 {featureOutcomes.requested} · 掲載 {featureOutcomes.applied} · 標準形式 {featureOutcomes.fallback} · 見送り {featureOutcomes.skipped}
+                </span>
+                <span class="i18n-en" lang="en">
+                  {featureOutcomes.requested} requested · {featureOutcomes.applied} published · {featureOutcomes.fallback} standard format · {featureOutcomes.skipped} skipped
+                </span>
+              </strong>
+              <small>
+                <span class="i18n-ja">
+                  重要度3の記事に新しい本文を依頼した時だけ増えます。{featureOutcomes.reasons.length > 0 ? " 標準形式・見送りの理由: " : ""}
+                </span>
+                <span class="i18n-en" lang="en">
+                  Grows only when a new body is requested for an importance-3 article.{featureOutcomes.reasons.length > 0 ? " Reasons for the standard format or a skip: " : ""}
+                </span>
+                {featureOutcomes.reasons.map((item, index) => (
+                  <>
+                    {index > 0 ? ", " : ""}
+                    <code>{item.reason}</code> {item.count}
+                  </>
+                ))}
+              </small>
+            </div>
+          ) : null}
         </section>
       ) : (
         <p class="status-note">
@@ -1142,6 +1181,17 @@ const workerSummary = wh
     display: block;
     margin-top: 4px;
     color: var(--muted-2);
+    font-size: 12px;
+  }
+
+  /* One row under the four cells: the line of four counts needs the width. */
+  .status-detail-grid > .feature-outcomes {
+    grid-column: 1 / -1;
+  }
+
+  .feature-outcomes code {
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, monospace;
     font-size: 12px;
   }
 

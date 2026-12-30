@@ -19,6 +19,12 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
   - 表示は変わりません。記事は 1 件も束ねていません。`duplicate` を 1 枚のカードにまとめる表示は、この数え方での影の数字を見てから実装します（docs/09-editorial-quality-plan.md の 5.4）。
   - `harness/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last 手順が必要です。
 
+### 修正
+
+- 記事カードのタグが行の幅より長いとき、ハイフンで折り返して 2 行になっていたのを直しました。タグは 1 行のまま、入りきらない末尾を「…」で省略します。リンク先と読み上げ名はタグ全体のままです。
+  - 2026-12-30 の arXiv 一覧で `#biologically-plausible-learning`（32 文字、幅 210px）が 320px 幅の端末のタグ行（209px）を 1px 超え、チップの高さが 32px から 48px になりました。タグの長さに上限を設ける工程はありません。
+  - `web/src/**` の変更のため Publisher fingerprint が変わります。
+
 ## 2026-12-29
 
 ### 変更

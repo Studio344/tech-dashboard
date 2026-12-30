@@ -24,6 +24,11 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
   - 表示は変わりません。記事は 1 件も束ねていません。`duplicate` を 1 枚のカードにまとめる表示は、この数え方での影の数字を見てから実装します（docs/09-editorial-quality-plan.md の 5.4）。
   - `harness/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last 手順が必要です。
 
+- Publisher が、KV にあるのに「別の publisher contract fingerprint で書かれた」という理由だけで使えなかった要約の数を、`data/index.json` の `health.summaryContractStaleCount` と heartbeat、実行ログに記録するようにしました。表示と、要約・本文の送信数は変わりません。
+  - 2026-12-30 08:24 UTC の run（fingerprint が変わる release の直後、最初に commit した run）は、要約待ち 28 件を KV で調べて 1 件も取り込めず、28 件すべてを Queue へ送り直しました。共有枠 35 のうち残りは 7 で、本文に回せたのは floor(7 / 6) = 1 件です（`bodyEnqueueCap` 1）。本文枠の計算は仕様どおりで、原因は「前回の data commit から release までに送った job の結果が、古い fingerprint で書かれているため使えない」ことでした。これまで `health` にはその数が無く、新着が 28 件あったのか、作り直しが 28 件あったのかを区別できませんでした。
+  - 直近 40 回の data commit では、同じ形（調べた数 = 待ち = 送信数、本文の取り込み 0）が 6 回あります（2026-12-26 13:10 / 15:27 / 18:08、12-27 05:00、12-29 05:15、12-30 08:24 UTC）。
+  - `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last 手順が必要です。
+
 ### 内部整理
 
 - 共有スタイルシート `web/src/styles/portal.css` から、どのページも使っていない class の規則 36 個（227 行）を消しました。旧ヒーローの統計（`.stat` など）、旧 Home の優先リスト（`.home-priority-*`）、フッターの本文 Queue（`.footer-body-queue`）、720px 以下のブロックの about カード（`.about-card`）などです。表示は変わりません。

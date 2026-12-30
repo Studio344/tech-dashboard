@@ -131,6 +131,8 @@ export interface WorkerHealth {
   summaryQueueCooldownCount?: number;
   kvLookupCap?: number;
   kvLookupCount?: number;
+  /** Stored summaries the run could not use because another contract fingerprint wrote them. */
+  summaryContractStaleCount?: number;
   bodyQueueMode?: string;
   bodyBacklog?: number;
   bodyEnqueueCandidates?: number;

@@ -1253,8 +1253,8 @@ test.describe("TECH Dashboard smoke", () => {
     }
 
     const runAt = new Date().toISOString();
-    const applySnapshot = async (excludedCount: string, nowMs = Date.parse(runAt)) => {
-      await page.evaluate(({ excludedCount, runAt, nowMs }) => {
+    const applySnapshot = async (excludedCount: string, nowMs = Date.parse(runAt), notShrinking = false) => {
+      await page.evaluate(({ excludedCount, runAt, nowMs, notShrinking }) => {
         const hero = document.querySelector<HTMLElement>("section.status-hero[data-live-run-health]");
         const footer = document.querySelector<HTMLElement>("footer .footer-run-link");
         const card = document.querySelector<HTMLElement>('[data-health-scope="body-queue"]');
@@ -1281,8 +1281,11 @@ test.describe("TECH Dashboard smoke", () => {
           }
         }
         card.dataset.bodyQueueEnqueueCap = "30";
+        // The build sets this from the day's arrivals ("true" on 2026-12-30,
+        // when new articles outpaced generation), and it outranks the ETA.
+        card.dataset.bodyQueueNotShrinking = notShrinking ? "true" : "false";
         document.dispatchEvent(new CustomEvent("techdb:clocktick", { detail: { nowMs } }));
-      }, { excludedCount, runAt, nowMs });
+      }, { excludedCount, runAt, nowMs, notShrinking });
     };
 
     await applySnapshot("17");
@@ -1337,6 +1340,10 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(card.locator("[data-body-queue-cap-en]")).toContainText("30/run cap");
     await expect(card).toHaveAttribute("data-body-queue-drain-hours", "20");
     await expect(footer).toHaveAttribute("data-body-queue-drain-hours", "20");
+    await applySnapshot("0", Date.parse(runAt), true);
+    await expect(card.locator("[data-queue-label-en]")).toHaveText("not shrinking: new articles keep pace");
+    await applySnapshot("17", Date.parse(runAt), true);
+    await expect(card.locator("[data-queue-label-en]")).toContainText("no full-backlog ETA");
     await applySnapshot("missing");
     await expect(card.locator("[data-queue-label-en]")).toHaveText("about 20h at current throughput");
     await expect(card).not.toHaveAttribute("data-body-queue-budget-excluded-count");

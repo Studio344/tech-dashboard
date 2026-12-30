@@ -655,6 +655,23 @@ test.describe("TECH Dashboard smoke", () => {
       await document.fonts.ready;
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     });
+    // The geometry below is that of the page at rest. Sections enter with
+    // `html.motion-ready [data-reveal]` (portal.css): 6px lower, moving up for
+    // 0.4s once they are in view. Measured on 2026-12-30 (1440x900): the Top-3
+    // heading ends at 857.25px while that runs and at 851.25px afterwards,
+    // against a limit of 856.61px, so the test failed or passed by the moment
+    // it measured (3 of 5 runs failed). The limits are unchanged.
+    await page.waitForFunction(() => {
+      for (
+        let node: Element | null = document.querySelector(".top-rank .top-rank-head");
+        node;
+        node = node.parentElement
+      ) {
+        const transform = getComputedStyle(node).transform;
+        if (transform !== "none" && transform !== "matrix(1, 0, 0, 1, 0, 0)") return false;
+      }
+      return true;
+    });
     const desktopDensity = await page.evaluate(() => {
       const box = (selector: string) => {
         const element = document.querySelector(selector);

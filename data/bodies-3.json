@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T14:31:06.316Z",
-  "count": 427,
+  "generatedAt": "2026-12-30T17:31:08.419Z",
+  "count": 426,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -13808,82 +13808,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T07:24:56.821Z"
     },
-    "0ae0716ea2b92494": {
-      "bodyJa": "チームでの Claude Code のトークン消費は、一度測って対策を入れても、放っておくと数週間で元に戻るとされる。キカガクの茂木 駿太氏は、会話の中身を外に出さず、計測自体にもトークンをほぼ使わずに数字を貯め続ける仕組みを作ったと紹介している。\n\n## 数える処理と同期の分離\n\n前回の時点でも、各自が手動で集計し、確認した数字だけを共有ダッシュボードへ投稿する仕組みはあった。ただ、運用を人の記憶に頼らず仕組みで回す「ソフトウェアファクトリー」の考え方を取り入れたく、まずはトークン計測の自動化から着手したという。\n\nその設計の核が、「数える処理」と「チームへ同期する処理」の完全な分離である。\n\n## 日々の集計はトークン0\n\n日々の集計には、会話の開始・終了などのタイミングで任意のスクリプトを自動実行できる Claude Code の hooks を使う。3つのタイミングでローカルの計測スクリプトを呼び出し、PC に残る会話ログからトークン数と使った道具の種類だけを読み取って手元に貯める。\n\nこの段階では Claude を一切呼ばないため、日々の集計に使うトークンは0だと説明されている。\n\n## 週1回の同期と保持期間\n\n共有ダッシュボードへの反映、未知ツールの分類、個人向けの週次提案づくりは、週1回、画面の裏で Claude を1回だけ動かして行う。消費は推定で数万トークンとされる。\n\nさかのぼる範囲は、参加時が直近14日分、数え直しが30日分。手元の控えは70日で自動的に消える。hook が失敗しても会話はそのまま続き、同期に失敗しても次回にやり直す設計で、ふだんの作業を止めないようにしている。\n\n## プライバシーという壁\n\nチームに展開するうえでは、コスト以上にプライバシーが大きな壁になるという。「AI に何を聞いているかを見られたくない」という抵抗があれば、仕組みを作っても使われないからだ。\n\nそのため、読み取るのはトークン数と道具の種類だけにとどめ、会話の中身は外へ出さない。この方針で、チームの消費傾向を継続的に把握できるとしている。",
-      "bodyEn": "## 継続する計測の仕組み\n\nA software engineer at Kikagaku, who works on the corporate e-learning service AIDX-Navi, describes a system that keeps measuring a team's Claude Code token consumption automatically. The author's earlier article measured usage, slimmed down settings, and revisited how conversations are divided. The new article starts from the concern that a one-time measurement and fixes tend to revert within a few weeks if left alone.\n\nAccording to the author, a manual process already existed in which each person tallied figures and posted only the confirmed numbers to a shared dashboard. The goal this time was to run operations through a mechanism rather than people's memory, borrowing a \"software factory\" way of thinking, starting with token measurement.\n\n## 数える処理と同期する処理\n\nThe central design choice is to completely separate the \"counting\" step from the \"syncing to the team\" step.\n\nFor daily counting, the system uses Claude Code hooks, which can run arbitrary scripts at moments such as the start or end of a conversation. A local measurement script is called at three such points. The script reads only the token counts and the types of tools used from the conversation logs stored on each PC, and keeps them locally. Because Claude is never called in this step, the author says daily counting consumes zero tokens.\n\n## 週1回の Claude 実行\n\nReflecting figures on the shared dashboard, classifying unknown tools, and generating weekly suggestions for individuals are handled once a week. For this, Claude runs once in the background, with consumption estimated at tens of thousands of tokens.\n\nThe lookback windows are specified: 14 days when someone joins, and 30 days when counts are redone. The local record is deleted automatically after 70 days.\n\nThe author also notes resilience choices. If a hook fails, the conversation itself continues. If a sync fails, it is retried next time. The aim is not to interrupt everyday work.\n\n## プライバシーという壁\n\nThe author states that, when rolling this out to a team, privacy is a larger obstacle than cost. If people resist the idea of others seeing what they ask an AI, the tool will go unused no matter how well it is built. The design therefore reads only token counts and tool types and keeps conversation content from leaving the machine. This lets the team monitor consumption trends continuously without exposing what anyone discussed.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "チームでClaude Codeを使ってると、この仕組みで毎日の作業って何か変わるの？",
-          "en": "If our team uses Claude Code, does this change anything in our daily work?"
-        },
-        {
-          "s": "b",
-          "ja": "ふだんは裏でスクリプトがトークン数と使った道具の種類だけを貯めます。hookが失敗しても会話は続くので、作業は止まらない設計だそうです。",
-          "en": "Mostly no. A script quietly logs token counts and tool types in the background. If a hook fails, the conversation just keeps going, so your work isn't interrupted."
-        },
-        {
-          "s": "a",
-          "ja": "前は測れなかったの？ 会話の中身も送ってたのかな。",
-          "en": "Couldn't they measure this before? Did it send the conversation content too?"
-        },
-        {
-          "s": "b",
-          "ja": "前回の記事の時点でも、手動で集計して確認した数字だけを共有する形はありました。今回は人の記憶に頼らず自動化した点が違います。中身を送っていたかは書かれていません。",
-          "en": "Before, people tallied by hand and shared only checked numbers. This time it's automated, not reliant on memory. Whether content was sent before isn't stated, so I can't say."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、会話を外に出さず、毎日の計測にトークンも使わないってことだね。",
-          "en": "So the big win is that conversations stay private, and daily counting costs zero tokens. Right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。同期だけ週1回Claudeを動かし、消費は推定で数万トークンとのこと。このコストが続けて使う上でどう効くか、注目したいです。",
-          "en": "Yes. Only the weekly sync runs Claude once, estimated at tens of thousands of tokens. I'd watch how that cost holds up over continued use."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T07:25:53.171Z"
-    },
-    "972179b14ca5bd81": {
-      "bodyJa": "Anthropic の認定資格 Claude Certified Architect – Foundations（CCAR-F）に、876 / 1000 のスコアで合格した体験記が公開された。合格ラインは 720 で、著者は Claude Code の上に自作した学習環境で勉強を進めたという。\n\n## 設計判断を問う試験\n\n著者が受験前に公開されている受験記などから調べたところ、この試験は用語や API リファレンスの暗記ではなく、設計判断を問うものだと説明されている。「この制約のもとで、どのアプローチが最も適切か」という形式の問題が中心で、選択肢はどれもそれなりにもっともらしく見えるという。\n\n全問がシナリオに紐づき、6つのシナリオから4つがランダムに選ばれる。受験記で挙げられているシナリオには、カスタマーサポートのエージェント、Claude Code を使った開発ワークフロー、マルチエージェントのリサーチシステム、CI/CD への組み込みなどがある。なお、これらは受験前に集めた情報であり、最新の内容は公式の Exam Guide で確認するよう著者は呼びかけている。\n\n## 自作した学習環境\n\n学習環境は、講義をする、演習を進める、学習の記録をつけるといった仕組みを、Claude Code のスキルやスラッシュコマンドで作ったものだ。構築には CLAUDE.md、スキル、スラッシュコマンド、permissions を使っている。\n\n著者は、環境を作ること自体が試験範囲である Claude Code の設定のドメインの対策になったと振り返っている。勉強の道具をつくる作業が、そのまま出題範囲の練習になったということだ。\n\n## 本番を受けての感想\n\n本番では、問題文や選択肢の言葉が難しく感じられたという。そこで、明確に違うとわかる選択肢を消去法で外しながら解き進めた。\n\n記事では、試験の概要、勉強の進め方、学習環境の作り方、受験後の感想がまとめられており、タイトルには7日間の勉強法とも記されている。",
-      "bodyEn": "## Passed with 876 out of 1000\n\nA Japanese-language blog post on Zenn describes how the author passed Anthropic's Claude Certified Architect – Foundations (CCAR-F) exam. The score was 876 out of 1000, against a passing line of 720. The account matters for prospective candidates because it explains both what the exam asks and how the author prepared.\n\n## A Study Setup Built in Claude Code\n\nThe author did not rely on ready-made materials alone. They built their own learning environment on top of Claude Code, using skills and slash commands to deliver lectures, work through exercises, and keep a record of study progress. The author also mentions CLAUDE.md and permissions as part of the setup.\n\nAccording to the post, the act of building this environment was itself useful preparation. Because the exam includes a domain on Claude Code configuration, creating skills, commands, and permission settings for the study tool doubled as practice for that domain. The article says it covers the exam overview, the study method, how to build the environment, and impressions after taking the real exam. The title also refers to a 7-day study plan.\n\n## Design Judgment Over Memorization\n\nBefore sitting the exam, the author researched it using publicly available test-taker accounts, and notes that readers should check the official Exam Guide for current information. Based on that research, every question is tied to a scenario. Four scenarios are chosen at random from a set of six. The accounts the author found mention scenarios such as a customer support agent, a development workflow using Claude Code, a multi-agent research system, and integration into CI/CD.\n\nThe author's main takeaway is that this is not a test of memorized API reference details. It is a test of design decisions. Questions typically ask which approach is most appropriate under a given constraint, and the answer options all look reasonably correct, so the candidate must pick the best fit for the scenario.\n\n## Impressions of the Real Exam\n\nHaving taken the exam, the author reports that the wording was difficult. Their approach was to eliminate options that were clearly different and solve the questions by process of elimination. The post presents this as a personal impression rather than a general rule, and the details of the study plan itself are laid out in the full article.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "資格の勉強って、いつもは講義を見て問題を解くよね？この人は何を変えたの？",
-          "en": "When I study for a cert, I usually watch lectures and do practice questions. What did this person do differently?"
-        },
-        {
-          "s": "b",
-          "ja": "Claude Code のスキルやスラッシュコマンドで、講義・演習・学習記録の仕組みを自作したんだ。作ること自体が設定分野の対策にもなったそうだよ。",
-          "en": "They built their own lecture, practice, and progress-tracking setup with Claude Code skills and slash commands. The article says building it also doubled as prep for the configuration domain."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、勉強道具を作るのが勉強になるんだ。試験も用語を覚えるだけじゃなかったの？",
-          "en": "Oh, so making the study tools is studying too. Was the exam not just about memorizing terms?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、API リファレンスの暗記ではなく設計判断の試験だと書かれているよ。シナリオの制約から最適な選択肢を選ぶ形で、どれももっともらしく見えるそうだ。",
-          "en": "The article says it isn't about memorizing API references but about design judgment. You pick the best option given a scenario's constraints, and every choice looks fairly plausible."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、覚えるより「条件から選ぶ練習」をしたことかな。",
-          "en": "So the big takeaway is practicing how to choose from the constraints, not just memorizing. Is that right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただ本番は言葉が難しかったそうだから、受験するなら公式の Exam Guide で最新情報を確認するのが大事だよ。",
-          "en": "Right. The author also found the wording hard in the real exam, so if you're considering it, check the official Exam Guide for the latest information."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T07:46:04.537Z"
-    },
     "d729834f52da37c4": {
       "bodyJa": "自作のMCPサーバーをChatGPTにつなぐ連載の3本目として、接続後の会話をサーバー側からどこまで設計できるかを検証した記事です。ツールの引数の形によって、保存メモリの内容がサーバーへ届くかどうかが変わった、という観察が報告されています。\n\n## 検証の3点\n\n検証用に、旅行の計画を手伝うMCPサーバーが作られました。確かめたのは3点です。サーバーのinstructionsで操作のメニューを示せるか、指示をinstructionsのどこに置くと従われやすいか、そしてメモリの影響です。\n\nなお、ChatGPTが登録時と「ツールを更新」のときにサーバーへ送るリクエストも、この記事で説明されます。2本目の記事で予告されていた内容です。画面の表記に合わせ、登録したカスタムMCPサーバーは「プラグイン」と呼ばれています。\n\n## 引数の形と保存条件\n\n3点目では、ツールの引数の形を変え、同じ旅行の相談を3回ずつ送っています。自由記述の引数を持つツールでは、メモリに保存した条件が1回だけ引数に入り、MCPサーバーへ届きました。列挙型の引数だけを持つツールでは、3回とも条件の文は引数に現れませんでした。条件は返答の文章にだけ使われていたとされます。\n\nこれらは1つのアカウントで数回ずつ試した観察です。頻度や再現率を推定できる回数ではない、と筆者自身が断っています。\n\n## 検証環境\n\n環境はChatGPT Web版の個人Plusプランで、モデルの表示は「6.2 Sol Medium」です。サーバー側はPython 3.13とMCP Python SDK 2.4.1を使っています。保存メモリは有効にした状態でした。\n\n2本目と違い、今回は会話の観察に絞るため認証は付けていません。Quick Tunnelsで公開する際のjson_response=Trueと--http-host-headerの指定は、1本目の記事に書かれたとおりとされています。\n\n## 読むときの注意\n\nここで得られたのは、引数の設計によって保存条件がサーバーに渡るかどうかが変わりうるという、小規模な観察です。自由記述の引数でも条件が届いたのは3回のうち1回にとどまります。一般的な傾向として受け取るのではなく、サーバー側の会話設計を考える際の一例として読むのが適切でしょう。",
       "bodyEn": "## 第3回の位置づけ\n\nThis is the third article in a series about connecting a self-built MCP server to ChatGPT. It matters because it moves past connection and authentication and asks how far the server side can shape a conversation once the link is working. The first article covered publishing a local MCP server through Cloudflare Quick Tunnels and registering it with ChatGPT, including how that compares with ngrok. The second covered an OAuth issuer mismatch that caused connection failures and how to investigate it. The author says the second article promised an explanation of the requests ChatGPT sends to the server at registration and when \"ツールを更新\" is used, and that this article provides it.\n\nAs in the earlier articles, the registered custom MCP server is called a \"plugin,\" following the wording on ChatGPT's screen.\n\n## 検証用の旅行相談サーバー\n\nThe author built a verification MCP server that helps plan trips and checked three points. The first was whether the server's instructions can present a menu of operations. The second was where in the instructions a directive should be placed so that it is more likely to be followed. The third concerned how memory affects what reaches the server, tested by changing the shape of the tool arguments.\n\nThe environment was ChatGPT on the web with a personal Plus plan, with the model shown as \"6.2 Sol Medium.\" The server ran on Python 3.13 with MCP Python SDK 2.4.1. Unlike the second article, no authentication was added, so the focus stayed on observing conversations. The settings json_response=True and --http-host-header for Quick Tunnels are described in the first article. Saved memory was enabled during the tests.\n\n## 引数の形とメモリの観察\n\nFor the third point, the author sent the same travel consultation three times for each argument design. With a tool that had a free-text argument, a condition saved in memory appeared in the argument and reached the MCP server in only one of the three attempts. With a tool that had only enum-type arguments, the condition sentence did not appear in the arguments in any of the three attempts. It was used only in the text of ChatGPT's reply.\n\n## 結果の読み方\n\nThe author stresses that these are observations from a single account, repeated a few times each. The number of trials is too small to estimate frequency or reproducibility, so the results should be read as indications rather than measured rates.",
@@ -16067,6 +15991,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T12:31:48.940Z"
+    },
+    "441382f7d0120ddd": {
+      "bodyJa": "## 上限1.50ドルのCLI\n\nコーディングエージェントに動画生成を任せると課金が膨らむという懸念に対し、apipod の CLI では --max-cost で上限を指定し、課金が発生する前に実行を止める方法が紹介されている。エージェント用のシェルや CI スクリプトに1行仕込むだけで済むと説明されている。\n\n例として挙げられているコマンドは、apipod video にプロンプトを渡し、モデルに seedance-2.6-flash-t2v、長さ5秒、解像度720pを指定したものだ。そこに --max-cost 1.50、--no-wait、--json を付けている。\n\n## 終了コード6で中断\n\nリアルタイム見積もりが1.50ドルを超えた場合、1セントも課金される前に終了コード6で即座に実行が中断される。非対話環境で --max-cost が指定されていない場合も、同じく中断の対象になるという。\n\n## MCP利用時のルール\n\nCLI ではなく Claude Code、Cursor、Claude Desktop で Remote MCP を使っている場合は、6行のガードレールを CLAUDE.md か .cursor/rules/media-budget.mdc に貼り付けておくよう勧められている。対象は apipod MCP サーバーの generate_video、generate_image、generate_audio だ。\n\n示されているルールは次のとおり。まず estimate_cost と get_balance を呼び出す。見積額が1.00ドルを超える有料生成ツールは、明示的な承認なしに実行しない。有料生成の呼び出しをループで自動リトライせず、job_id またはエラー内容を報告して停止する。\n\n## 一晩で残高が消える恐れ\n\n背景として、Reddit の r/ClaudeAI や r/cursor では毎週のように同じ不安が投稿されていると述べられている。LP のヒーロー素材や短いプロダクトデモ動画までエージェントに作らせたいが、1080p動画生成のリトライループに入り、一晩で残高を使い切るのが怖い、という声だ。\n\n筆者はこの懸念を「極めて合理的」としている。CLI の上限指定と MCP 側のルール記述は、この不安への対策として位置づけられている。",
+      "bodyEn": "## 上限ガードレール: the core idea\n\nAI coding agents that can generate video, images, and audio raise a cost-control problem. The guide describes how to cap spending on apipod's media tools when they are driven by Claude Code, Cursor, or CI scripts, so that an agent cannot drain an API balance unattended.\n\nThe source says the same worry appears weekly on Reddit's r/ClaudeAI and r/cursor. Developers want agents to produce landing-page hero assets or short product demo videos, but fear a retry loop on 1080p video generation that wipes out their balance overnight. The guide calls this concern entirely reasonable.\n\n## One-line CLI hard cap\n\nFor agent shells and CI scripts, the guide shows a single apipod CLI command with a hard limit. Its example generates a five-second, 720p text-to-video clip with the model seedance-2.6-flash-t2v, using the prompt \"minimalist product turntable shot on matte slate, soft studio rim light.\" The command also passes --no-wait and --json.\n\nThe key option is --max-cost 1.50. According to the guide, if the real-time estimate exceeds $1.50, the command stops immediately with exit code 6, before a single cent is charged. The same abort happens in a non-interactive environment when --max-cost is not specified.\n\n## Rules for Remote MCP use\n\nIf you use Remote MCP in Claude Code, Cursor, or Claude Desktop rather than the CLI, the guide recommends pasting a short set of guardrail rules into CLAUDE.md or .cursor/rules/media-budget.mdc. The guide describes it as six lines, and the portion quoted here lists three rules that apply before calling the apipod MCP server's generate_video, generate_image, or generate_audio tools:\n\nFirst, call estimate_cost and get_balance before anything else. Second, never run a paid generation tool whose estimate exceeds $1.00 without the user's explicit approval. Third, do not automatically retry paid generation calls in a loop; instead, report the job_id or the error content and stop.\n\n## What this addresses\n\nTaken together, the two approaches target runaway agent charges. The CLI flag enforces a ceiling mechanically through an exit code, while the MCP rules instruct the agent to check cost and balance, seek approval above a threshold, and avoid retry loops. The guide positions this for developers who want to let agents generate media without risking unexpected spend.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "1セントも課金される前に止まるって書いてあって驚いた。見積もりが1.50ドルを超えたら止まるのって、大きいことなの？",
+          "en": "It says it stops before even one cent is charged. Is a cutoff at a $1.50 estimate a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、--max-cost 1.50を付けた1行で、見積もりが超えた時点で終了コード6で中断します。非対話環境で未指定の場合も止まるそうです。",
+          "en": "Per the article, one line with --max-cost 1.50 aborts with exit code 6 once the estimate goes over. It also stops in non-interactive setups if the flag is missing."
+        },
+        {
+          "s": "a",
+          "ja": "終了コードって何？ 6って数字に意味があるのかな。",
+          "en": "What's an exit code, anyway? Does the number 6 mean something?"
+        },
+        {
+          "s": "b",
+          "ja": "プログラムが終わるときに返す番号で、成功か失敗かの合図くらいの意味です。この記事では、上限超えで止まったときに6が返ります。",
+          "en": "It's a number a program returns when it finishes, a kind of success-or-failure signal. Here, 6 is what you get when the cost cap stops it."
+        },
+        {
+          "s": "a",
+          "ja": "私ならLPの動画素材を頼みたいけど、リトライで一晩中課金されたら怖いな。どう備えるの？",
+          "en": "I'd want an agent to make video assets for a landing page, but a retry loop draining my balance overnight sounds scary. How do I prepare?"
+        },
+        {
+          "s": "b",
+          "ja": "MCPを使う場合は、CLAUDE.mdや.cursor/rulesに、先にestimate_costとget_balanceを呼ぶ、1ドル超は承認制、自動リトライ禁止と書いておきます。",
+          "en": "With MCP, you put rules in CLAUDE.md or .cursor/rules: call estimate_cost and get_balance first, get approval above $1.00, and never auto-retry."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T16:16:23.563Z"
     }
   }
 }

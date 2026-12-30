@@ -14,10 +14,27 @@ TECH Dashboard の利用者向け機能、データ契約、収集・公開基�
 
 ### 変更
 
+- 配信状況ページ（`/status/`）に「特集記事 (直近7日)」の行を追加しました。重要度 3 の記事の本文 job が頼んだ読み物型記事（編集品質 段階 2）の結果を、依頼・掲載・標準形式・見送りの件数と理由コードで表示します。数字は `data/index.json` の `health.featureOutcomes` で、これまで公開データにあるだけで画面には出ていませんでした。記録が無い公開データでは行そのものを出しません（0 件の行と、記録が無い状態を区別するため）。
+  - 2026-12-29 夕方まで「依頼 0」が続いた原因を調べた結果、記録の経路は正常でした。この記録は 2026-12-29 05:15 UTC の公開データから入り、その後に新しい本文を頼んだ重要度 3 の記事は 1 件（2026-12-29 22:32 UTC、結果は `verification-rejected` で標準形式）で、記録も 1 件です。「依頼」は重要度 3 の記事に新しい本文を頼んだ時だけ増え、直近 7 日に公開された重要度 3 の記事は 13 件（1 日に約 2 件）です。
+  - 360〜1440px の 6 幅、日本語と英語で実測: 行の幅は 4 つの枠の合計と同じ、文字は隣の枠と同じ 12 / 14.5 / 12px、コントラストは 6.43（見出し・注記・理由コード）と 14.9（件数）、切り捨てと横スクロールは 0 件。
+  - `web/src/**` の変更のため Publisher fingerprint が変わります。
+
 - 同じ出来事を報じた記事を数える影の計測（`data/index.json` の `health.eventBundles`）で、「同じ記事の重複」（`duplicate`）の数え方を直しました。ほかの発行元の記事を取り上げる収集元（報道の Ars Technica・TechCrunch・The Verge、リンクブログの Simon Willison's Weblog、集約の Hacker News）と別の収集元の組は、タイトルが同じでも `duplicate` ではなく `sameEvent`（同じ出来事の別の記事）に数えます。
   - 2026-12-30 03:01 UTC の一覧 2,000 件にある `duplicate` 17 束を 1 束ずつ確かめたところ、16 束は同じ記事（Zenn と Qiita の同時投稿、同じ発行元の 2 つのブログなど）で、1 束は Anthropic の記事と、それを同じタイトルで紹介した simonwillison.net の投稿でした。この 1 束が `sameEvent` に移ります。直近 7 日の `duplicate` 5 束（10 記事）は変わりません。
   - 表示は変わりません。記事は 1 件も束ねていません。`duplicate` を 1 枚のカードにまとめる表示は、この数え方での影の数字を見てから実装します（docs/09-editorial-quality-plan.md の 5.4）。
   - `harness/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last 手順が必要です。
+
+- Publisher が、KV にあるのに「別の publisher contract fingerprint で書かれた」という理由だけで使えなかった要約の数を、`data/index.json` の `health.summaryContractStaleCount` と heartbeat、実行ログに記録するようにしました。表示と、要約・本文の送信数は変わりません。
+  - 2026-12-30 08:24 UTC の run（fingerprint が変わる release の直後、最初に commit した run）は、要約待ち 28 件を KV で調べて 1 件も取り込めず、28 件すべてを Queue へ送り直しました。共有枠 35 のうち残りは 7 で、本文に回せたのは floor(7 / 6) = 1 件です（`bodyEnqueueCap` 1）。本文枠の計算は仕様どおりで、原因は「前回の data commit から release までに送った job の結果が、古い fingerprint で書かれているため使えない」ことでした。これまで `health` にはその数が無く、新着が 28 件あったのか、作り直しが 28 件あったのかを区別できませんでした。
+  - 直近 40 回の data commit では、同じ形（調べた数 = 待ち = 送信数、本文の取り込み 0）が 6 回あります（2026-12-26 13:10 / 15:27 / 18:08、12-27 05:00、12-29 05:15、12-30 08:24 UTC）。
+  - `worker/src/**` の変更のため Publisher fingerprint が変わり、release 時は R-027 の consumer-first / bridge-last 手順が必要です。
+
+### 内部整理
+
+- 共有スタイルシート `web/src/styles/portal.css` から、どのページも使っていない class の規則 36 個（227 行）を消しました。旧ヒーローの統計（`.stat` など）、旧 Home の優先リスト（`.home-priority-*`）、フッターの本文 Queue（`.footer-body-queue`）、720px 以下のブロックの about カード（`.about-card`）などです。表示は変わりません。
+  - 消す前後で 19 ページ × 6 幅（360〜1440px）の 120 画面、253,508 要素の計算済みスタイルを比べ、118 画面が完全に一致しました。残り 2 画面の差（22 要素）は遅延読み込みの画像が失敗する時刻の差で、同じビルドを 2 回測っても出ます。全ページが読み込む `Portal.css` は 133,299 バイトから 129,731 バイトになりました（圧縮前、-2.7%）。
+  - `tests/portal-css-unused-classes.test.ts` が、スタイルシートの selector が名指しする class がマークアップ・スクリプトのどこかに書かれているかを検査します（教訓 LL-510）。
+  - `web/src/**` の変更のため Publisher fingerprint が変わります。
 
 ### 修正
 

@@ -14,6 +14,7 @@ import { evaluateHarnessHealth, recentRetryCooldownUrls } from "../worker/src/in
 import {
   buildSummaryQueueTelemetry,
   needsGeneratedContent,
+  isSummaryFromOtherContract,
   isUsableSummaryCacheEntry,
   orderSummaryCandidates,
   roundRobinStart,
@@ -234,6 +235,47 @@ describe("worker summary queue selection", () => {
     );
     expect(jobs.map((job) => job.url)).toEqual([contaminatedEntry.url]);
     expect(isSummaryComplete(contaminatedCache, baseEntry)).toBe(false);
+  });
+
+  it("tells a summary that another publisher contract wrote from one that is unusable in itself", () => {
+    const current = `sha256:${"a".repeat(64)}`;
+    const previous = `sha256:${"b".repeat(64)}`;
+    const entry = {
+      ...baseEntry,
+      source: "openai-news",
+      sourceType: "blog" as const,
+      url: "https://openai.com/news/alpha/",
+      title: "OpenAI announces alpha for developers",
+      titleJa: "",
+      titleEn: "OpenAI announces alpha for developers",
+      contentSnippet:
+        "OpenAI describes alpha, a release for developers building agents with the API, including new model capabilities, pricing details and migration guidance for existing applications.",
+    };
+    const stored = {
+      ...summaryOnlyCache,
+      titleJa: "開発者向けalphaの発表",
+      summaryJa: "開発者がAPIでエージェントを作るための新しいリリースで、移行手順も示された。",
+      summaryEn: "A new API release helps teams build agents and explains how to migrate.",
+    };
+    expect(isUsableSummaryCacheEntry({ ...stored, publisherContractFingerprint: current }, entry, current)).toBe(true);
+    expect(isSummaryFromOtherContract({ ...stored, publisherContractFingerprint: current }, entry, current)).toBe(false);
+
+    // Good text, written under the previous contract: not merged, and counted.
+    expect(isUsableSummaryCacheEntry({ ...stored, publisherContractFingerprint: previous }, entry, current)).toBe(false);
+    expect(isSummaryFromOtherContract({ ...stored, publisherContractFingerprint: previous }, entry, current)).toBe(true);
+
+    // An entry from before fingerprints were stored is still accepted, so it is not stale.
+    expect(isSummaryFromOtherContract(stored, entry, current)).toBe(false);
+    // Text that would be turned down under any contract is not counted as a release cost.
+    expect(
+      isSummaryFromOtherContract(
+        { ...stored, model: "deterministic-fallback", publisherContractFingerprint: previous },
+        entry,
+        current,
+      ),
+    ).toBe(false);
+    expect(isSummaryFromOtherContract(undefined, entry, current)).toBe(false);
+    expect(isSummaryFromOtherContract({ ...stored, publisherContractFingerprint: previous }, entry, undefined)).toBe(false);
   });
 
   it("does not accept a materially contradictory summary cache hit", () => {

@@ -113,6 +113,9 @@ interface WorkerHealth {
   fallbackPercent?: number;
   kvLookupCap?: number;
   kvLookupCount?: number;
+  // KV にあるのに、別の publisher contract fingerprint で書かれたために今回は使えなかった要約の数。
+  // fingerprint が変わる release の直後の run で増え、その分の要約 job が再送されて共有枠を使う。
+  summaryContractStaleCount?: number;
   queueMode?: "enabled" | "disabled" | "missing-binding";
   queueCap?: number;
   enqueueCandidates?: number;

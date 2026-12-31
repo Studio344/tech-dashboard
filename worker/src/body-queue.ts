@@ -9,7 +9,8 @@
  *
  * Selection mirrors the summary queue's fairness model (LL-076/LL-101):
  *   - the newest importance-3 entry collected in the last week first, then
- *   - reserve part of the cap for the NEWEST eligible entries, then
+ *   - reserve part of the cap for the NEWEST eligible entries, those of
+ *     importance 2 and up from the last three days ahead of the others, then
  *   - fill the rest with a cap-sized round-robin window over the backlog.
  * More is looked up this way than one run may send (bodyEnqueueAllowance, five
  * bodies at most in production). The misses go out in this order, so older
@@ -53,6 +54,15 @@ export const DEFAULT_BODY_RETENTION_DAYS = 30;
  */
 const IMPORTANT_FIRST_DAYS = 7;
 const IMPORTANT_FIRST_PER_RUN = 1;
+
+/**
+ * How long after publication an article of importance 2 and up goes ahead of
+ * newer importance-1 ones in the newest-first slots. An article is listed only
+ * once it has a body, so a slot decides who appears first. Measured 2026-12-31:
+ * from 2026-12-29 21:32 UTC on, nine importance-1 bodies were made while 25 to
+ * 74 importance-2 articles of the last three days waited for theirs.
+ */
+const FRESH_FIRST_DAYS = 3;
 
 /**
  * Whether an importance-3 entry is inside the window of the priority slot.
@@ -203,11 +213,20 @@ export function selectBodyJobBatch(
     .forEach(pushJob);
 
   // Reserve half the cap for the newest eligible entries, so that fresh articles
-  // come first, then fill it with a round-robin window over the rest.
+  // come first, then fill it with a round-robin window over the rest. Within
+  // the half, fresh articles of importance 2 and up precede everything else;
+  // the number of jobs stays the same.
+  const freshSinceMs = (opts.nowMs ?? Date.now()) - FRESH_FIRST_DAYS * 86_400_000;
+  const isFreshFirst = (entry: NormalizedEntry) =>
+    (entry.importance ?? 1) >= 2 && dateMs(entry.publishedAt) >= freshSinceMs;
+  const recentFirst = [
+    ...byNewest.filter(isFreshFirst),
+    ...byNewest.filter((entry) => !isFreshFirst(entry)),
+  ];
   const recentSlots = Math.floor(safeCap / 2);
   if (recentSlots > 0) {
     let recentTaken = 0;
-    for (const entry of byNewest) {
+    for (const entry of recentFirst) {
       if (recentTaken >= recentSlots || jobs.length >= safeCap) break;
       const before = jobs.length;
       pushJob(entry);

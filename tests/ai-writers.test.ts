@@ -298,6 +298,48 @@ describe("feature article: parse and deterministic checks", () => {
     expect(rejection(raw)).toBe(reason);
   });
 
+  // 2026-12-31: one of the two articles tried in a week was lost to the form of
+  // its points. What is only layout is put right; the words stay as written.
+  const withPoints = (...lines: string[]) => ["@@SUMMARY", ...lines, "@@BODY", BODY].join("\n");
+
+  it.each([
+    ["all on one line", [POINTS.join("")]],
+    ["two on one line", [POINTS[0]! + POINTS[1]!, POINTS[2]!]],
+    ["without the 。 of finished sentences", POINTS.map((point) => point.slice(0, -1))],
+    ["as a numbered list with source numbers", POINTS.map((point, i) => `${i + 1}. ${point.slice(0, -1)}[1]。`)],
+  ])("reads three sentences written %s as the three points", (_name, lines) => {
+    const parsed = parseFeature(withPoints(...lines), PLAN, SOURCES);
+    expect(parsed.ok && parsed.feature.points).toEqual(POINTS);
+  });
+
+  it("takes a sentence that quotes a whole sentence as one point", () => {
+    const quoting = "Cloudflare は「追加の手続きは要りません。」と発表の中で説明しています。";
+    const parsed = parseFeature(withPoints(quoting, POINTS[1]!, POINTS[2]!), PLAN, SOURCES);
+    expect(parsed.ok && parsed.feature.points).toEqual([quoting, POINTS[1], POINTS[2]]);
+    // The page lists the stored paragraph as the same three points.
+    if (parsed.ok) expect(summaryPoints(featureSummaryText(parsed.feature.points), "ja")).toHaveLength(3);
+  });
+
+  it.each([
+    ["too-few", [POINTS[0]!, POINTS[1]!]],
+    ["too-many", [...POINTS, "開発者は既存のコードのまま利用を始められると説明されています。"]],
+    ["unfinished", [POINTS[0]!, "無料枠は 1 日あたり 10000 ニューロン", POINTS[2]!]],
+    ["two-sentences", ["発表しました。無料です。", POINTS[1]!, POINTS[2]!]],
+    ["too-short", ["発表しました。", POINTS[1]!, POINTS[2]!]],
+    ["too-long", ["あ".repeat(160) + "。", POINTS[1]!, POINTS[2]!]],
+    ["heading", ["## 要点の見出しです。", POINTS[1]!, POINTS[2]!]],
+  ])("still rejects points that are %s, and says so", (code, lines) => {
+    expect(parseFeature(withPoints(...lines), PLAN, SOURCES)).toMatchObject({
+      ok: false, reason: "summary-points", detail: { code },
+    });
+  });
+
+  it("tells the writer how a point ends and what discards the article", () => {
+    const prompt = buildFeaturePromptJa(entry, FULL_TEXT, RELATED, WRITERS.machida);
+    expect(prompt).toContain("各行は「。」で終え、行の途中に「。」「！」「？」を置かない");
+    expect(prompt).toContain("2 文を含む行がある要点は、本文が正しくても記事ごと破棄されます");
+  });
+
   // The count is the body without source numbers and whitespace, headings
   // included (what parseFeature measures). BODY is padded with a sentence of
   // commentary, then with single characters, to land on an exact count.

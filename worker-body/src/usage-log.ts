@@ -11,6 +11,7 @@
  */
 import type { AnthropicUsage } from "../../worker/src/anthropic-client.ts";
 import type { BodyJob } from "../../worker/src/body-generate.ts";
+import type { FeatureOutcomeDetail } from "../../worker/src/feature-outcomes.ts";
 
 /** Also in scripts/summary-usage.mjs. Raise the version when a field changes. */
 export const BODY_USAGE_EVENT = "body-usage.v1";
@@ -62,6 +63,8 @@ export interface Stage2Report {
   status: "skipped" | "applied" | "no-analysis" | "fallback";
   /** Why it was skipped or fell back. */
   reason?: string;
+  /** What was wrong with a rejected article (worker/src/feature-outcomes.ts). */
+  details?: FeatureOutcomeDetail[];
   /** The AI writer the article was assigned to (worker/src/writers.ts). */
   writer?: string;
   fullTextChars?: number;

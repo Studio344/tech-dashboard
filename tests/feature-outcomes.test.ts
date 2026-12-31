@@ -172,6 +172,38 @@ describe("feature outcome counts", () => {
     expect(Object.values(counts.reasons).reduce((sum, n) => sum + n, 0)).toBe(counts.fallback + counts.skipped);
   });
 
+  it("publishes the codes of the details and never their text", () => {
+    const flagged = (name: string, codes: string[]) => featureOutcomeFrom(url(name), {
+      status: "fallback",
+      reason: "verification-rejected",
+      details: codes.map((code) => ({ code, text: "SENTENCE", note: "NOTE" })),
+    }, at(HOUR))!;
+    let record = withFeatureOutcome(null, flagged("a", ["view-ja:verifier", "view-ja:verifier", "text-en:token"]), NOW);
+    record = withFeatureOutcome(record, flagged("b", ["view-ja:verifier"]), NOW);
+    const counts = countFeatureOutcomes(record, NOW);
+    // Articles, not sentences: two views of one article count once.
+    expect(counts.details).toEqual({
+      "verification-rejected:text-en:token": 1,
+      "verification-rejected:view-ja:verifier": 2,
+    });
+    expect(counts.reasons).toEqual({ "fallback:verification-rejected": 2 });
+    expect(JSON.stringify(counts)).not.toMatch(/SENTENCE|NOTE|example\.com/);
+  });
+
+  it("bounds the details of a line and does not trust their shape", () => {
+    const long = "あ".repeat(500);
+    const [stored] = readFeatureOutcomes({
+      recent: [{
+        url: url("a"), status: "fallback", reason: "verification-rejected", at: at(0),
+        details: [null, { text: "no code" }, { code: "free text!" }, ...Array(9).fill({ code: "fact-ja:verifier", text: long, note: long })],
+      }],
+    }, NOW);
+    expect(stored!.details).toHaveLength(5);
+    expect(stored!.details![0]).toEqual({ code: "other" });
+    expect(stored!.details![1]!.text).toHaveLength(200);
+    expect(stored!.details![1]!.note).toHaveLength(200);
+  });
+
   it("is all zeroes for an absent record", () => {
     expect(countFeatureOutcomes(null, NOW)).toEqual({
       windowHours: 168, requested: 0, applied: 0, fallback: 0, skipped: 0, reasons: {},

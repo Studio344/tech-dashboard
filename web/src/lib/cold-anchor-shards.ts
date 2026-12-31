@@ -1,5 +1,5 @@
 import { ARCHIVE_BY_MONTH, ARCHIVE_WARM_ENTRIES } from "./archive.ts";
-import { COLD_ARCHIVE_SEARCH_RECORDS } from "./cold-archive-search.ts";
+import { coldArchiveAnchorId } from "./cold-archive-search-core.ts";
 import { DETAIL_PAGE_ENTRIES } from "./data.ts";
 import { collectAddressableDetailEntries } from "./detail-addressability.ts";
 
@@ -9,10 +9,11 @@ import { collectAddressableDetailEntries } from "./detail-addressability.ts";
  * page is missing and redirects there (functions/_shared/cold-anchor.ts,
  * docs/08-cold-article-links.md).
  *
- * An article with a card points at that card: those are the records of the
- * cold archive search, which are the cards the monthly pages render with an
- * anchor. A summarized article withheld from listings for want of a body has
- * no card, so it points at the page of its month, which always exists
+ * An article with a card points at that card: every cold card on a monthly
+ * page carries the anchor coldArchiveAnchorId(url), with or without an
+ * explainer body (the cold archive search holds only the ones with a body, so
+ * it is not the source here). A summarized article the monthly page does not
+ * list has no card, so it points at the page of its month, which always exists
  * (ARCHIVE_ROUTE_MONTHS).
  */
 export const COLD_ANCHOR_SHARD_KEYS: readonly string[] = [..."0123456789abcdef"];
@@ -50,7 +51,17 @@ export function buildColdAnchorShards(
   return shards;
 }
 
-/** Cold articles the monthly pages do not list (no explainer body), so no card. */
+/** Cold cards of the monthly pages, in the order the archive stores them. */
+const CARD_COLD_RECORDS: readonly ColdAnchorRecord[] = Object.entries(ARCHIVE_BY_MONTH)
+  .flatMap(([archiveMonth, file]) => file.entries
+    .filter((entry) => entry.archiveTier === "cold")
+    .map((entry) => ({
+      entryId: entry.id,
+      archiveMonth,
+      anchorId: coldArchiveAnchorId(entry.url),
+    })));
+
+/** Cold articles the monthly pages do not list, so no card. */
 const WITHHELD_COLD_RECORDS: readonly ColdAnchorRecord[] = Object.entries(ARCHIVE_BY_MONTH)
   .flatMap(([archiveMonth, file]) => {
     const listed = new Set(file.entries);
@@ -61,7 +72,7 @@ const WITHHELD_COLD_RECORDS: readonly ColdAnchorRecord[] = Object.entries(ARCHIV
 
 export const COLD_ANCHOR_SHARDS = buildColdAnchorShards(
   // Cards first: an id that has a card in one month keeps pointing at it.
-  [...COLD_ARCHIVE_SEARCH_RECORDS, ...WITHHELD_COLD_RECORDS],
+  [...CARD_COLD_RECORDS, ...WITHHELD_COLD_RECORDS],
   new Set(
     collectAddressableDetailEntries(DETAIL_PAGE_ENTRIES, ARCHIVE_WARM_ENTRIES)
       .map((entry) => entry.id),

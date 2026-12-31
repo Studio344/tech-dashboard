@@ -21,6 +21,7 @@ import {
   COLD_ANCHOR_SHARD_KEYS,
   buildColdAnchorShards,
 } from "../web/src/lib/cold-anchor-shards.ts";
+import { hasRealBody } from "../web/src/lib/bodies.ts";
 import { coldArchiveAnchorId } from "../web/src/lib/cold-archive-search-core.ts";
 import { DETAIL_PAGE_ENTRIES } from "../web/src/lib/data.ts";
 import { collectAddressableDetailEntries } from "../web/src/lib/detail-addressability.ts";
@@ -281,9 +282,9 @@ describe("cold anchor shards", () => {
 
   it("point at the card the monthly archive page renders, or at the month when it lists no card", () => {
     // Premise, counted from the data instead of assumed: cold articles that are
-    // listed and have no page. It can be 0, because an article mostly loses its
-    // stored body when it leaves the live index; the fixture tests above and
-    // below cover a destination with a card either way.
+    // listed and have no page. The monthly pages list them with or without an
+    // explainer body (isArchiveListableEntry), so their cards include articles
+    // without one, and each of those points at its card too.
     const withCard = new Set(
       Object.values(ARCHIVE_BY_MONTH).flatMap((file) => file.entries)
         .filter((entry) =>
@@ -316,7 +317,23 @@ describe("cold anchor shards", () => {
       }
     }
     expect(checked).toBe(withCard.size);
-    expect(withoutCard).toBeGreaterThan(0);
+    expect(checked).toBeGreaterThan(0);
+    const bodylessWithCard = [...withCard].filter((id) => {
+      const entry = Object.values(ARCHIVE_BY_MONTH).flatMap((file) => file.entries)
+        .find((candidate) => candidate.id === id);
+      return !hasRealBody(entry!);
+    });
+    expect(bodylessWithCard.length, "cold cards without a body in this snapshot").toBeGreaterThan(0);
+    // A summarized cold article is always on its monthly page now; a bare
+    // month destination is left only for one that is not (the fixture tests
+    // cover that path), and this snapshot has as many as the data says.
+    const unlisted = Object.values(ARCHIVE_BY_MONTH).flatMap((file) => {
+      const listed = new Set(file.entries);
+      return file.retainedEntries.filter((entry) =>
+        entry.archiveTier === "cold" && !listed.has(entry)
+        && /^[0-9a-f]{16}$/.test(entry.id) && !pageIds.has(entry.id));
+    });
+    expect(withoutCard).toBe(new Set(unlisted.map((entry) => entry.id).filter((id) => !withCard.has(id))).size);
   });
 
   it("leave out ids with a page and ids that are no /e/ route, and keep the first month of a repeated id", () => {

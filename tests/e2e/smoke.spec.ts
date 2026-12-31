@@ -15,6 +15,7 @@ import {
 } from "../../web/src/lib/privacy-consent.ts";
 import { normalizeTagKey } from "../../web/src/lib/tag-normalize.ts";
 import { coldArchiveAnchorId, parseColdArchiveSearchPayload } from "../../web/src/lib/cold-archive-search-core.ts";
+import { isArchiveListableEntry } from "../../web/src/lib/entry-publication.ts";
 import { RELAXED_QUERY_LIMIT, relaxedCjkSearchQueries } from "../../web/src/lib/search-relaxation.ts";
 import { sectionizeBody } from "../../web/src/lib/body-sections.ts";
 import {
@@ -7394,6 +7395,11 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(sharingEn).toContainText(
       "Listings, search, Spotlight, Ranked Top 3, RSS, and JSON Feed carry only articles that have both an AI summary and an explainer.",
     );
+    // The one exception (owner's choice, 2026-12-31).
+    await expect(sharingJa).toContainText("月別アーカイブだけは、解説本文の有無にかかわらず AI 要約がある記事を載せます。");
+    await expect(sharingEn).toContainText(
+      "The monthly archive alone lists every article with an AI summary, with or without an explainer.",
+    );
     await expect(sharingJa).toContainText("そろう前の記事も個別ページは直接開けて、準備中と表示します。");
     await expect(sharingEn).toContainText(
       "The page of an article still waiting for either can be opened directly and says so.",
@@ -8835,8 +8841,9 @@ test.describe("TECH Dashboard smoke", () => {
           (candidate) =>
             candidate.archiveTier === "cold"
             && !liveIds.has(candidate.id)
-            // Monthly pages list only articles with an explainer body.
-            && isListedEntry(candidate as never),
+            // Monthly pages list every summarized article, with or without
+            // an explainer body (isArchiveListableEntry).
+            && isArchiveListableEntry(candidate as never),
         );
         if (entry) cold = { id: entry.id, month, url: entry.url };
       }
@@ -8849,9 +8856,9 @@ test.describe("TECH Dashboard smoke", () => {
     expect(warmResponse?.status()).toBeLessThan(400);
     await expect(page.locator("article.entry-detail")).toBeVisible();
 
-    // Premise: a cold article outside the live index is listed only if its body
-    // is still stored. Without one no card links to a source at all, which is
-    // then what the built archive must show.
+    // Premise: a cold article outside the live index is listed when it has a
+    // summary (isArchiveListableEntry). Without one no card links to a source at
+    // all, which is then what the built archive must show.
     if (!cold) {
       const sourceCards = readdirSync("web/dist/archive", { recursive: true, encoding: "utf8" })
         .filter((file) => file.endsWith("index.html"))

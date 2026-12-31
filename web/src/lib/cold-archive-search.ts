@@ -10,15 +10,20 @@ import {
   type ColdArchiveSearchBuildRecord,
   type ColdArchiveSearchWirePayload,
 } from "./cold-archive-search-core.ts";
-import { titleForLang } from "./data.ts";
+import { hasRealBody } from "./bodies.ts";
+import { isListableEntry, titleForLang } from "./data.ts";
 import { sourceAuthority } from "./source-meta.ts";
 
 const records: ColdArchiveSearchBuildRecord[] = [];
 const anchorIds = new Set<string>();
 
+// Site search, not the monthly page: the monthly pages also list articles
+// without an explainer body (isArchiveListableEntry), search does not
+// (docs/09-editorial-quality-plan.md 4.4).
 for (const [month, file] of Object.entries(ARCHIVE_BY_MONTH)) {
   for (const entry of file.entries) {
     if (entry.archiveTier !== "cold") continue;
+    if (!isListableEntry(entry, { hasBody: hasRealBody(entry) })) continue;
     const record = createColdArchiveSearchRecord({
       id: entry.id,
       url: entry.url,

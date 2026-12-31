@@ -49,6 +49,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { SITE_GATE, isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
+import { isArchiveListableEntry } from "../../web/src/lib/entry-publication.ts";
 import { isDefaultMutedCategory } from "../../web/src/lib/category-visibility.ts";
 import { isKnowledgeEligibleEntry } from "../../web/src/lib/knowledge-eligibility.ts";
 import { ADSENSE_CLIENT_ID, SITE_URL } from "../../web/src/lib/site.ts";
@@ -1358,8 +1359,9 @@ test.describe("Publisher generated artifact", () => {
           candidate.archiveTier === "cold"
           && !liveIdSet.has(candidate.id)
           && !isDefaultMutedCategory(candidate.category)
-          // Monthly pages list only articles with an explainer body.
-          && isListedEntry(candidate as never),
+          // Monthly pages list every summarized article, with or without an
+          // explainer body (isArchiveListableEntry).
+          && isArchiveListableEntry(candidate as never),
       );
       if (entry) {
         cold = { entry, route: `/archive/${month}/` };
@@ -1400,10 +1402,10 @@ test.describe("Publisher generated artifact", () => {
     expect(hot, "fixture includes a hot card on a generated timeline page").toBeTruthy();
     expect(warm, "fixture includes a warm card on a generated archive page").toBeTruthy();
 
-    // Premise: a cold article outside the live index is listed only if its body
-    // is still stored. The count can be 0, and this spec gates every Publisher
-    // full reconcile, so it must not require one. Without one, no archive card
-    // may link out.
+    // Premise: a cold article outside the live index is listed when it has a
+    // summary (isArchiveListableEntry). The count can be 0, and this spec gates
+    // every Publisher full reconcile, so it must not require one. Without one,
+    // no archive card may link out.
     if (!cold) {
       const sourceCards = readdirSync("web/dist/archive", { recursive: true, encoding: "utf8" })
         .filter((file) => file.endsWith("index.html"))

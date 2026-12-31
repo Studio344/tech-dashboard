@@ -67,6 +67,21 @@ export function isListableEntry(
 }
 
 /**
+ * The one exception to isListableEntry (docs/09-editorial-quality-plan.md
+ * 4.4, owner's choice of 2026-12-31): the monthly archive pages list every
+ * article with a real AI summary, with or without an explainer body. Bodies
+ * of articles that left the live index are neither kept nor regenerated, so
+ * the body condition would empty most past months.
+ *
+ * Only the monthly archive pages and their counts use this. Anything built
+ * from the archive for another surface (search, feeds, sitemap entries) still
+ * applies isListableEntry.
+ */
+export function isArchiveListableEntry(entry: PublicationEntry): boolean {
+  return isPublishableEntry(entry);
+}
+
+/**
  * Entries that get an /e/[id]/ page: every listable entry, plus entries still
  * waiting for a summary that have a real title. A summary-pending page is
  * `noindex`, carries no ad and is not in the search index; it exists so a

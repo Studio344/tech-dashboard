@@ -99,7 +99,7 @@ vi.mock("../web/src/lib/bodies.ts", () => ({
 }));
 
 const data = await import("../web/src/lib/data.ts");
-const { isDetailPageEntry, isListableEntry, isPublishableEntry } = await import(
+const { isArchiveListableEntry, isDetailPageEntry, isListableEntry, isPublishableEntry } = await import(
   "../web/src/lib/entry-publication.ts"
 );
 const { collectAddressableDetailEntries } = await import(
@@ -174,6 +174,25 @@ describe("listing gate decision", () => {
     for (const candidate of [READY_A, BODYLESS, PENDING, TITLE_ECHO, EMPTY, SYNTHETIC_TITLE]) {
       expect(isListableEntry(candidate, WITH_BODY)).toBe(isPublishableEntry(candidate));
       expect(isListableEntry(candidate, WITHOUT_BODY)).toBe(false);
+    }
+  });
+});
+
+describe("monthly archive exception (owner's choice, 2026-12-31)", () => {
+  it("lists a summarized entry without a body on the monthly archive, and nowhere else", () => {
+    expect(isArchiveListableEntry(BODYLESS)).toBe(true);
+    expect(isListableEntry(BODYLESS, WITHOUT_BODY)).toBe(false);
+  });
+
+  it("still withholds an entry without a real summary from the monthly archive", () => {
+    for (const held of [PENDING, TITLE_ECHO, EMPTY, LONE_PENDING, SYNTHETIC_TITLE]) {
+      expect(isArchiveListableEntry(held), held.id).toBe(false);
+    }
+  });
+
+  it("is the summary decision alone", () => {
+    for (const candidate of [READY_A, READY_B, BODYLESS, PENDING, TITLE_ECHO, EMPTY, SYNTHETIC_TITLE]) {
+      expect(isArchiveListableEntry(candidate), candidate.id).toBe(isPublishableEntry(candidate));
     }
   });
 });

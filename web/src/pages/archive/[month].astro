@@ -18,10 +18,11 @@ import { collectAddressableDetailEntries } from "../../lib/detail-addressability
 import { canonicalSourceUrl, sourceLabel } from "../../lib/source-meta.ts";
 import { coldArchiveAnchorId } from "../../lib/cold-archive-search-core.ts";
 import { archiveMonthPath } from "../../lib/route-inventory.ts";
+import { hasRealBody } from "../../lib/bodies.ts";
 
 export function getStaticPaths() {
   // Not only the months that list something: a month whose articles are all
-  // withheld (no explainer body) keeps its URL, as a noindex page with a note.
+  // withheld from its list keeps its URL, as a noindex page with a note.
   return ARCHIVE_ROUTE_MONTHS.map((month) => ({ params: { month } }));
 }
 
@@ -96,8 +97,8 @@ const monthHeroActions = [
   title={`${label} — Archive — TECH Dashboard`}
   canonicalPath={archiveMonthPath(month)}
   noindex={listsNothing}
-  description={`${label} の AI 技術アップデート ${file.storedCount} 件のアーカイブ。${dayCount} 日分を日付順にまとめ、うち ${file.entries.length} 件を出典付きの AI 要約と解説で閲覧できます。`}
-  descriptionEn={`Archive for ${label}: ${file.storedCount} AI technology updates across ${dayCount} days, ${file.entries.length} of them browsable with sourced AI summaries and explainers.`}
+  description={`${label} の AI 技術アップデート ${file.storedCount} 件のアーカイブ。${dayCount} 日分を日付順にまとめ、うち ${file.entries.length} 件を出典付きの AI 要約で閲覧できます。`}
+  descriptionEn={`Archive for ${label}: ${file.storedCount} AI technology updates across ${dayCount} days, ${file.entries.length} of them browsable with sourced AI summaries.`}
   breadcrumb={breadcrumb}
 >
   <PageHero
@@ -107,16 +108,16 @@ const monthHeroActions = [
     count={`${file.count} 閲覧可能 · ${file.storedCount} 保存行`}
     countEn={`${file.count} browsable · ${file.storedCount} stored`}
     headingId="archive-month-heading"
-    description="AI 要約と解説本文がそろった過去記事を日付順に表示します。最近の記事はトップページやカテゴリで読めるため、この月別一覧には含めていません。"
-    descriptionEn="Past articles with an AI summary and explainer, listed by date. Recent articles are read on the home and category pages, so they are not repeated in this monthly list."
+    description="AI 要約がある過去記事を日付順に表示します。最近の記事はトップページやカテゴリで読めるため、この月別一覧には含めていません。"
+    descriptionEn="Past articles with an AI summary, listed by date. Recent articles are read on the home and category pages, so they are not repeated in this monthly list."
     actions={monthHeroActions}
     metrics={[
       {
         label: "閲覧可能",
         labelEn: "Browsable",
         value: file.count,
-        detail: "月別一覧に表示する解説付き記事",
-        detailEn: "Entries with an explainer shown for this month",
+        detail: "月別一覧に表示する要約付き記事",
+        detailEn: "Entries with an AI summary shown for this month",
         scope: "month-browsable-count",
       },
       {
@@ -215,8 +216,8 @@ const monthHeroActions = [
             <span class="i18n-en" lang="en">No articles are listed for this month.</span>
           </strong>
           <p>
-            <span class="i18n-ja">一覧に載せるのは、AI 要約と解説本文がそろった記事だけです。</span>
-            <span class="i18n-en" lang="en">Lists show only articles that have both an AI summary and an explainer.</span>
+            <span class="i18n-ja">一覧に載せるのは、AI 要約がある記事だけです。</span>
+            <span class="i18n-en" lang="en">Lists show only articles that have an AI summary.</span>
           </p>
           <a href="/archive/">
             <span class="i18n-ja">ほかの月を見る</span>
@@ -241,6 +242,7 @@ const monthHeroActions = [
               anchorId={entry.archiveTier === "cold"
                 ? coldArchiveAnchorId(entry.url)
                 : undefined}
+              searchIndexed={hasRealBody(entry)}
             />
           ))}
         </section>

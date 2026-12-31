@@ -2,7 +2,10 @@
  * The listing gate of the editorial quality plan
  * (docs/09-editorial-quality-plan.md 4.2 and 4.4), checked on the built site:
  * an entry without a real AI summary, or without an explainer body, is on no
- * listing, feed or search index, and its own /e/ page still opens.
+ * listing, feed or search index, and its own /e/ page still opens. The one
+ * exception is the monthly archive pages, which list every summarized article
+ * with or without a body (isArchiveListableEntry, owner's choice of
+ * 2026-12-31); their cards without a body stay out of the search index.
  *
  * The built files are read directly so every surface is covered, including
  * ones added later. A snapshot where every entry has a summary (or a body) is
@@ -17,6 +20,7 @@ import { expect, test } from "./hermetic-test.ts";
 import { isListedEntry } from "./detail-route-fixture.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import {
+  isArchiveListableEntry,
   isDetailPageEntry,
   isPublishableEntry,
   type PublicationEntry,
@@ -58,6 +62,11 @@ const archiveOnly = archiveMonths.flatMap(({ month, entries: rows }) =>
 const archiveHeldIds = new Set(
   archiveOnly.filter(({ entry }) => !isListedEntry(entry)).map(({ entry }) => entry.id),
 );
+/** Every archive row a monthly page lists, with or without a body. */
+const archiveListedIds = new Set(
+  archiveMonths.flatMap(({ entries: rows }) => rows.filter(isArchiveListableEntry).map((entry) => entry.id)),
+);
+const ARCHIVE_MONTH_PAGE_RE = /^archive\/\d{4}-\d{2}\/index\.html$/;
 
 const TEXT_FILE_RE = /\.(?:html|xml|json|opml|txt)$/;
 const ENTRY_ID_RE = /(?<![0-9a-f])[0-9a-f]{16}(?![0-9a-f])/g;
@@ -109,21 +118,34 @@ test("no listing, feed or data file of the build refers to a withheld entry", ()
   );
   const leaks = new Set<string>();
   let sawListedId = false;
+  let sawBodylessOnArchivePage = false;
   const listedIds = new Set(listedEntries.map((entry) => entry.id));
   for (const file of builtTextFiles()) {
     if (NOT_A_LISTING_RE.test(file)) continue;
     const ownId = file.match(/^e\/([^/]+)\/index\.html$/)?.[1];
+    const archivePage = ARCHIVE_MONTH_PAGE_RE.test(file);
     const content = readFileSync(path.join(DIST, file), "utf8");
     for (const [id] of content.matchAll(ENTRY_ID_RE)) {
       // A held entry's own page is the one place it may appear.
       if (id === ownId) continue;
-      if (heldIds.has(id) || archiveHeldIds.has(id)) leaks.add(`${file} -> ${id}`);
+      const held = heldIds.has(id) || archiveHeldIds.has(id);
+      // The archive exception: a summarized article without a body is on its
+      // monthly page. One without a summary is not, there either.
+      if (held && archivePage && archiveListedIds.has(id)) {
+        sawBodylessOnArchivePage = true;
+        continue;
+      }
+      if (held) leaks.add(`${file} -> ${id}`);
       else if (listedIds.has(id)) sawListedId = true;
     }
   }
   expect([...leaks].slice(0, 20)).toEqual([]);
   // Positive control: the reader above does recognize entry ids.
   expect(sawListedId).toBe(true);
+  // The archive exception is in effect whenever the snapshot has such articles.
+  expect(sawBodylessOnArchivePage).toBe(
+    [...heldIds, ...archiveHeldIds].some((id) => archiveListedIds.has(id)),
+  );
 });
 
 test("entries with a summary and a body are still listed", () => {
@@ -187,6 +209,20 @@ test("the search index holds listed articles and no withheld page", () => {
   for (const id of [...heldIds, ...archiveHeldIds]) {
     expect(indexed.has(`/e/${id}/`), `/e/${id}/ is not searchable`).toBe(false);
   }
+  // The monthly pages list cards without a body, but mark only the cards with
+  // one as searchable, so their text does not reach site search either.
+  let unindexedCards = 0;
+  for (const { month } of archiveMonths) {
+    const file = path.join(DIST, "archive", month, "index.html");
+    if (!existsSync(file)) continue;
+    for (const [tag, id] of readFileSync(file, "utf8").matchAll(/<article[^>]*data-entry-id="([0-9a-f]{16})"[^>]*>/g)) {
+      const searchable = tag.includes("data-pagefind-body");
+      const held = heldIds.has(id!) || archiveHeldIds.has(id!);
+      expect(searchable, `${month} card ${id} is searchable only with a body`).toBe(!held);
+      if (!searchable) unindexedCards++;
+    }
+  }
+  expect(unindexedCards > 0).toBe([...heldIds, ...archiveHeldIds].some((id) => archiveListedIds.has(id)));
 });
 
 test("a summary-pending entry still opens at its own URL, noindex and without an ad", async ({
@@ -242,7 +278,7 @@ test("a summarized entry without a body still opens at its own URL and says so",
   await expect(page.locator(".ed-summary-only")).toBeVisible();
 });
 
-test("the archive keeps the URL of every month and of every warm article it no longer lists", async ({
+test("the monthly archive lists every summarized article, with or without a body, and counts what it lists", async ({
   page,
 }) => {
   test.skip(archiveHeldIds.size === 0, "every archived article in this snapshot has a body");
@@ -254,18 +290,37 @@ test("the archive keeps the URL of every month and of every warm article it no l
   const sitemap = readFileSync(path.join(DIST, "sitemap.xml"), "utf8");
   const archiveIndex = readFileSync(path.join(DIST, "archive", "index.html"), "utf8");
   const emptyMonths: string[] = [];
+  let listedWithoutBody = 0;
+  let total = 0;
   for (const { month, entries: rows } of archiveMonths) {
     if (!rows.some((entry) => isPublishableEntry(entry))) continue;
     const file = path.join(DIST, "archive", month, "index.html");
     expect(existsSync(file), `/archive/${month}/ is built`).toBe(true);
     const html = readFileSync(file, "utf8");
-    const listsNothing = !rows.some(isListedEntry);
+    const expected = rows.filter(isArchiveListableEntry).map((entry) => entry.id);
+    const cards = [...html.matchAll(/<article[^>]*data-entry-id="([0-9a-f]{16})"/g)].map((match) => match[1]!);
+    expect(cards.toSorted(), month).toEqual(expected.toSorted());
+    listedWithoutBody += expected.filter((id) => archiveHeldIds.has(id) || heldIds.has(id)).length;
+    total += cards.length;
+    // The count the page shows is the number of cards it renders.
+    const shown = html.match(/data-metric-scope="month-browsable-count"[\s\S]*?<strong[^>]*>\s*([\d,]+)\s*</)?.[1];
+    expect(Number(shown?.replace(/,/g, "")), `${month} count`).toBe(cards.length);
+    // Month card on the index: the same count.
+    const indexCount = archiveIndex.match(
+      new RegExp(`href="/archive/${month}"[^>]*data-browsable-count="(\\d+)"|data-browsable-count="(\\d+)"[^>]*href="/archive/${month}"`),
+    );
+    expect(Number(indexCount?.[1] ?? indexCount?.[2]), `${month} index count`).toBe(cards.length);
+    const listsNothing = cards.length === 0;
     if (listsNothing) emptyMonths.push(month);
     expect(html.includes("data-archive-month-empty"), month).toBe(listsNothing);
     expect(NOINDEX_RE.test(html), month).toBe(listsNothing);
     expect(sitemap.includes(`/archive/${month}/`), month).toBe(!listsNothing);
     expect(archiveIndex.includes(`href="/archive/${month}"`), month).toBe(!listsNothing);
   }
+  // Premise of the skip above: archived articles without a body are listed.
+  expect(listedWithoutBody).toBeGreaterThan(0);
+  const browsable = archiveIndex.match(/data-metric-scope="archive-browsable"[\s\S]*?<strong[^>]*>\s*([\d,]+)\s*</)?.[1];
+  expect(Number(browsable?.replace(/,/g, "")), "archive total").toBe(total);
 
   if (emptyMonths.length === 0) return;
   for (const width of [390, 1280]) {

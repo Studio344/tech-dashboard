@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T13:30:58.379Z",
-  "count": 437,
+  "generatedAt": "2026-12-31T15:31:03.606Z",
+  "count": 439,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -3077,44 +3077,6 @@
           "s": "b",
           "ja": "その理解でよいぞ。記事の「約3倍」はあくまで従来より起動が速いという話なので、対象が起動時間だと押さえるのが大切じゃな。",
           "en": "Exactly. Just remember that the article’s roughly 3× figure refers to faster startup than before, not every part of the agent’s work."
-        }
-      ]
-    },
-    "9fa0c57f439a1e3b": {
-      "bodyJa": "LLM の推論速度は「GPU が速いか」「量子化したか」「行列積が多いか」だけでは語り切れない。入力プロンプトをまとめて処理する prefill と、トークンを 1 つずつ生成する decode という二つの段階では、同じモデルを動かしていても性能を左右する要因が根本的に異なる、という点を整理した解説記事が公開された。\n\nprefill は入力プロンプト全体を一度に処理する段階で、多数のトークンを並列に計算できる。このため大規模な行列積が連続し、GPU の演算性能がボトルネックになりやすい、いわゆる演算律速（compute-bound）の性質を帯びる。プロンプトが長いほどこの段階の負荷は増える傾向がある。\n\n一方 decode は、それまでの出力を踏まえて次の 1 トークンを逐次生成する自己回帰的な処理で、1 ステップあたりに扱うトークン数が少ない。そのたびにモデルの重みや KV キャッシュをメモリから読み出す必要があり、演算量よりメモリ帯域が支配的な帯域律速（memory-bound）になりやすいとされる。\n\nこの違いは最適化戦略に直結する。例えば量子化は重みの読み出し量を減らすため、帯域が効く decode の高速化に寄与しやすい一方、演算が中心の prefill では効果の現れ方が変わる可能性がある。バッチサイズを増やして GPU を埋める手法も、段階によって効き方が異なると考えられる。\n\n実務上は、prefill が最初のトークンが返るまでの待ち時間に、decode がトークンあたりの生成間隔に主に影響する。チャット用途では応答の出だしの速さと生成の滑らかさの双方が体感を左右するため、どちらの段階が時間を占めているかを見極めることが重要になる。\n\nこうした特性を踏まえ、vLLM や TensorRT-LLM、llama.cpp といった推論基盤では、連続バッチングや KV キャッシュの効率的な管理といった仕組みが取り入れられている。近年は prefill と decode を別々のリソースへ分離して割り当てる構成も議論されており、二段階の性質差を前提にした設計の考え方が広がりつつあるとみられる。\n\n単一の指標だけでハードウェアやモデルの速さを判断するのではなく、対象とするワークロードでどちらの段階が支配的かを切り分けて計測する視点が、ローカル環境を含む LLM 運用の最適化では欠かせないと言えそうだ。",
-      "bodyEn": "When evaluating how fast a large language model runs, it is tempting to reduce the answer to a single factor: a faster GPU, a smaller quantized model, or the sheer number of matrix multiplications involved. A recent write-up on Qiita argues that this framing is incomplete, because LLM inference is not one uniform workload but two distinct phases, prefill and decode, each governed by a different bottleneck. Understanding that split matters for anyone deploying models locally or tuning inference costs, since an optimization that helps one phase may do little for the other.\n\nThe prefill phase processes the entire input prompt at once. Because all input tokens are available simultaneously, the hardware can handle them in parallel through large matrix-matrix multiplications. This makes prefill compute-bound: the limiting factor is usually the raw arithmetic throughput of the GPU. Prefill largely determines the \"time to first token,\" the delay a user perceives before any output appears, and its cost scales with prompt length.\n\nThe decode phase is different. Here the model generates output one token at a time, and each new token depends on the ones before it. That autoregressive structure turns the workload into a series of matrix-vector multiplications with low arithmetic intensity. For every token produced, the system must read the model's weights from memory, so decode is typically memory-bandwidth bound rather than compute-bound. This is why decode speed often tracks memory bandwidth more closely than peak FLOPS, and why it shapes the inter-token latency and sustained throughput of a running model.\n\nThis distinction explains why blanket claims about speed can mislead. Quantization, for instance, reduces the number of bytes that must be moved per token, which tends to help the memory-bound decode phase more directly than it helps compute-bound prefill. A high-FLOPS accelerator with limited memory bandwidth may accelerate prefill while leaving decode relatively unchanged. The phase that dominates a given workload therefore depends on the ratio of prompt length to generated length: long prompts with short answers lean on prefill, while short prompts with long generations are dominated by decode.\n\nA key enabling concept behind this behavior is the KV cache. During attention, the model stores the key and value tensors it has already computed so that each new decode step does not recompute the full history. This avoids repeating prefill-like work at every step, but it also consumes memory that grows with sequence length and batch size, adding pressure on the same memory system that already constrains decode. Managing that cache efficiently is a central concern in production serving.\n\nThe roofline model offers a useful mental picture here. It plots achievable performance against arithmetic intensity, showing where a workload transitions from being limited by memory bandwidth to being limited by compute. Prefill and decode tend to sit on opposite sides of that curve, which is another way of framing why they respond differently to hardware and software changes.\n\nThese ideas are reflected in the design of modern inference engines. Systems such as vLLM, NVIDIA's TensorRT-LLM, and Hugging Face's Text Generation Inference use techniques like continuous batching to keep the GPU busy across many concurrent requests, improving decode throughput without hurting latency too much. PagedAttention, introduced with vLLM, manages KV cache memory more like virtual memory to reduce waste. Chunked prefill schedules long prompts alongside ongoing decode work, and speculative decoding uses a smaller draft model to propose tokens that the main model verifies, aiming to raise the effective token rate. Lightweight local runtimes such as llama.cpp expose similar trade-offs on consumer hardware.\n\nFor practitioners, the practical takeaway is that inference tuning should start by identifying which phase dominates the target workload, then measuring the right metric: time to first token for prefill-heavy cases, tokens per second and inter-token latency for decode-heavy ones. Benchmarks that report only a single number, or that assume a fixed prompt-to-output ratio, can obscure real behavior. As local LLM deployment continues to spread, this phase-aware view of performance is likely to remain a prerequisite for making sensible hardware, quantization, and serving decisions.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-13T21:35:03.643Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "prefillとdecodeって何？ 同じLLMの推論なのに、性能の決まり方が違うの？",
-          "en": "What are prefill and decode? How can performance work differently when they’re both part of the same LLM inference process?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、prefillは入力をまとめて処理し、decodeは1トークンずつ生成する段階じゃ。記事によれば、両者ではボトルネックが異なるんじゃよ。",
-          "en": "Simply put, prefill processes the input together, while decode generates one token at a time. According to the article, each phase has a different performance bottleneck."
-        },
-        {
-          "s": "a",
-          "ja": "へえ、じゃあ違いを知ると何が嬉しいの？ GPUが速ければ全部速くなる、ではないの？",
-          "en": "Oh, so why does that distinction matter? Doesn’t a faster GPU just make everything faster?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、どちらの段階が中心かで最適化の戦略が変わるんじゃ。GPUの速さや量子化だけでは、全体の性能を判断しきれないということじゃな。",
-          "en": "According to the article, the right optimization strategy depends on which phase dominates. GPU speed or quantization alone isn’t enough to judge overall performance."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、LLMの速さは一つの物差しでは測れないんだね。prefillとdecodeを分けて考えるのが大事、と。",
-          "en": "So there’s no single yardstick for LLM speed. We need to look at prefill and decode separately."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。性能を見るときは、どちらがボトルネックなのかを確かめてから、GPUや量子化の効果を考えるのが見どころじゃよ。",
-          "en": "Exactly. The key is to identify which phase is the bottleneck before assessing the impact of GPU speed or quantization."
         }
       ]
     },
@@ -14484,44 +14446,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T13:33:22.691Z"
     },
-    "3d9571ace23fa403": {
-      "bodyJa": "## 自作スキルとCloudflare製を比較\n\nLLMエージェントによる脆弱性監査を自作スキル「sec-audit」として運用してきた筆者が、Cloudflareの公開した「security-audit-skill」と同じコード・同じモデルで比べた。結果は一方的な勝敗にはならず、両者は競合というより補完関係に近いと結論づけられている。\n\n## 4本のコードベースを突き合わせ\n\n筆者は当初、知名度も開発リソースも桁違いの相手に件数でも精度でも負け、比較記事どころか「公開処刑」になるのではと身構えていたという。ただ、片方に有利なコードを選べば結論は好きに作れてしまう。そこで、sec-auditで過去に監査済みのコードベース4本をそのまま使い、Cloudflareのスキルにも同じコード・同じモデルで監査させた。出てきた指摘は1件ずつ突き合わせている。\n\n## Cloudflareのスキルの設計\n\nsecurity-audit-skillは、エージェント非依存でMITライセンスのオープンソース監査スキルである。ソースを「1ファイル=1レビュー単位」に分割し、レビュアーであるLLMが1ユニットずつ読んでいく。コードは実行せず、読むだけで脆弱性を洗い出す設計だ。そのうえで複数のパスを重ねる構成とされる。出力はSARIFに対応しており、CIにそのまま載せられる。筆者はこれを、地に足のついた開発者フレンドリーな作りと評している。\n\n## sec-auditの方針\n\n一方のsec-auditは、同じコードを8つの異なる視点(レンズ)から多重に見る方針で育ててきたものだと説明されている。ファイル単位で分割して読み進めるCloudflare側と、一つのコードを複数の視点から見るsec-audit側とで、設計の軸が異なる点が対比になっている。\n\n筆者自身、最終的な結論を「ややつまらない、でも実務的にはまあまあ使える」ものと位置づけている。脆弱性監査にLLMを使う開発者にとっては、一つに絞るのではなく、ツールの使い分けや組み合わせを考える材料になる内容だ。",
-      "bodyEn": "## Same Code, Same Model\n\nA developer who builds LLM-agent workflows for internal tasks compared their own vulnerability audit service, sec-audit, with Cloudflare's newly published security-audit-skill. The comparison matters because it uses the same code and the same model, which keeps the result from being tilted toward either tool.\n\nThe author admits their first reaction was that sec-audit might be made redundant, given Cloudflare's name recognition and development resources. They braced for a one-sided loss in both the number and the accuracy of findings. Rather than compare loosely, they took four codebases that sec-audit had already audited, had Cloudflare's skill audit the same code with the same model, and matched the resulting findings one by one. The author notes that picking code favorable to one side would let anyone manufacture a conclusion, which is why they chose this setup.\n\n## Cloudflare's security-audit-skill\n\nAccording to the author, security-audit-skill is an open-source (MIT) audit skill that works independently of any particular agent. It reads code to find vulnerabilities. Its design splits the source into units of one file per review, and an LLM reviewer reads one unit at a time. The code is never executed; it is only read. The author says the tool then layers multiple passes on top of that reading. Output supports SARIF, so it can be placed directly into CI. The author's impression is of a grounded, developer-friendly build.\n\n## Eight Lenses in sec-audit\n\nThe author describes sec-audit as built around viewing the same code repeatedly through eight different perspectives, or lenses. It is something they have developed as a skill and now run as a service.\n\n## A Complement, Not a Rival\n\nThe author reports that the outcome was not the lopsided defeat they had feared. Instead they ended up with a conclusion they call somewhat unexciting but practical: the two tools are closer to partners than competitors. The summary of the piece says the finding-by-finding comparison showed the tools complement each other rather than one simply winning.\n\nFor developers who use LLMs for vulnerability auditing, the takeaway is about deciding when to use each tool and how to combine them. The comparison covers four codebases, so the results reflect that specific set of projects rather than a broad benchmark.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "4本のコードベースを、同じモデルで1件ずつ突き合わせたんだね。Cloudflare相手に惨敗しなかったのって、大きいこと？",
-          "en": "They matched findings one by one on four codebases with the same model. Is it a big deal that it wasn't a total loss against Cloudflare?"
-        },
-        {
-          "s": "b",
-          "ja": "書き手は公開処刑も覚悟していたけど、一方的な惨敗にはならなかったんだ。結論は競合というより、補い合う相棒に近いものだったよ。",
-          "en": "The author braced for a public beating, but it wasn't one-sided. The conclusion was that the two tools complement each other more than they compete."
-        },
-        {
-          "s": "a",
-          "ja": "Cloudflareのほうは、SARIFにも対応してCIに載せられるって書いてあったよね。SARIFって何？",
-          "en": "Cloudflare's tool supports SARIF and can go into CI, right? What's SARIF?"
-        },
-        {
-          "s": "b",
-          "ja": "ツールの指摘結果をそろった書式で出すための形式、くらいの意味だよ。だからCIにそのまま載せられると、この記事では紹介されているんだ。",
-          "en": "Roughly, it's a standard format for reporting a tool's findings. That's why the post says it can plug straight into CI."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら片方だけじゃなくて、両方に同じコードを読ませて、指摘を見比べてみたいな。",
-          "en": "If it were me, I'd run both on the same code and compare what each one flags, instead of picking just one."
-        },
-        {
-          "s": "b",
-          "ja": "相棒という結論なら、その使い方は合いそうだね。ただ比べたのは監査済みの4本だけで、Cloudflare側はコードを実行せず読むだけという前提も押さえておこう。",
-          "en": "That fits the complementary idea. Just remember they compared only four already-audited codebases, and Cloudflare's tool reads code without running it."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T14:32:48.725Z"
-    },
     "ae870365ddbd6ea2": {
       "bodyJa": "安いモデルへ切り替えれば安くなる、とは限らない。Claude Opus 5.5 から半額の Sonnet 5.5 へ会話の途中で切り替えると、プロンプトキャッシュが崩れて月額が約19%割高になるという試算が示されている。\n\n## 試算の前提条件\n\n出発点は、Antigravity、Claude Code、Codex などの AI コーディングツールで「高額な上位モデルを使い続けるか、安いモデルへ切り替えるか」という悩みである。検証では OpenAI、Anthropic、Google Gemini、DeepSeek の公式公開単価（2026年12月27日確認のスナップショット）を使い、16モデルを対象にしている。比べているのは「1モデル固定」「途中で安いモデルへ切替」「司令塔＋実行役の分担」の3つの運用で、それぞれの実効月額コストを計算している。\n\n特定プロジェクトの請求実績ではなく、公式単価と標準的なキャッシュ係数に基づくシミュレーションとされる。本番の予算を確定する前に、各社の公式料金表を確認するよう注意が添えられている。\n\n## キャッシュ崩壊で+19%\n\n想定は月50,000リクエスト、平均入力24,000トークン、平均出力1,500トークン、キャッシュの TTL は5分。比較するのは Claude Opus 5.5（4 / 20 USD）と、その半額の Claude Sonnet 5.5（2 / 10 USD）である。\n\n長い会話履歴を抱えたまま途中で Sonnet 5.5 に切り替えると、キャッシュが崩壊する。その結果、Opus 5.5 を使い続けるより月474ドル高くなると示されている。単価が半分でも、切り替えるタイミング次第で費用が逆転する。\n\n## 司令塔の往復と61%\n\n司令塔と実行役が何度も往復し、5分の TTL が切れる場合も、ほぼ同じ規模の逆転が起きる。この場合は月478ドル高くなるとされる。\n\nOpus 25%、Sonnet 75% のタスク別委譲が Opus 固定より安くなる損益分岐点は、司令塔（Opus）の担当比率が61%未満のときだと説明されている。オーケストレーションに任せても、司令塔モデルが動きがちだと得にならない場合がある。この試算は、そうした運用上の落とし穴を数字で確かめたものだ。",
       "bodyEn": "Switching to a cheaper model is not automatically a saving in AI coding tools. A Japanese article on Zenn uses published prices to test whether moving away from an expensive top model actually lowers monthly cost, and it finds that in some setups it does the opposite.\n\n## Data Verification Simulation\n\nThe author notes that users of tools such as Antigravity, Claude Code, and Codex often worry about the same trade-off. Running a high-priced model all the time is heavy on cost. Switching to a cheaper model mid-work resets the prompt cache. Delegating to orchestration may not help either, because the orchestrator model tends to stay busy.\n\nTo check this, the article uses official published prices from OpenAI, Anthropic, Google Gemini, and DeepSeek, as a snapshot confirmed on December 27, 2026. It compares three setups: one fixed model, a switch to a cheaper model partway through, and an orchestrator-plus-executor split. The article stresses that this is a simulation based on public prices and standard cache coefficients, not billing records from a specific project, and tells readers to consult each vendor's official price list before fixing a budget.\n\n## Mid-Conversation Switching Costs More\n\nThe reference scenario is a typical agent-development workload: 50,000 requests a month, an average of 24,000 input tokens, an average of 1,500 output tokens, and a 5-minute TTL. The comparison pits Claude Opus 5.5 (4 / 20 USD) against Claude Sonnet 5.5 (2 / 10 USD), which costs half as much.\n\nEven with the halved unit price, the article reports that switching midway while carrying a long conversation history collapses the cache. That makes the month $474 more expensive than staying on Opus 5.5, or about 19% higher. A similar reversal, $478 more per month, appears when the orchestrator and executor exchange work so often that the 5-minute TTL expires.\n\n## Orchestrator Share Break-Even 61%\n\nThe article also examines a task-based delegation of 25% Opus and 75% Sonnet. According to the author, this beats fixed Opus only when the orchestrator (Opus) handles less than 61% of the work.\n\nThe takeaway is that unit price alone does not decide the outcome. Cache behavior and how work is divided between models matter just as much.",
@@ -16252,6 +16176,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T12:31:45.698Z"
+    },
+    "467b4cae07dec92e": {
+      "bodyJa": "動画生成は「画面でボタンを押す作業」から「プログラムから呼び出す処理」へ移りつつあります。MV風の映像生成、デジタルヒューマンのプレゼンター動画、顔交換、音声クローンといった機能をAPIやMCP（Model Context Protocol）経由で呼べれば、AIエージェントのワークフローに動画生成を組み込めます。この入門記事は、特定の実装に依存しない設計の考え方を整理しています。\n\n## APIとMCPで呼び出す\n\nAI動画生成とデジタルヒューマンを扱うプラットフォームのようなサービスでは、MV生成や音声クローンを一つのワークスペースで扱えるとされています。そのためエージェント側は、「どの機能を、どの入力で呼ぶか」に集中できると説明されています。\n\n## ジョブ型にする理由\n\n動画生成は時間がかかる処理です。そのため、同期リクエストで結果を待つ設計は避け、ジョブ型にするのが基本とされています。ジョブを投げたあとは、完了までポーリングで状態を確認するか、Webhookで結果を受け取ります。\n\n示されている擬似コードは、ジョブの状態が「completed」か「failed」になるまで取得を繰り返し、completedになったら結果を扱う流れです。これは概念を示すもので、実際のエンドポイント名やパラメータは各サービスのドキュメントで確認するよう注記されています。\n\n## ツール説明文の書き方\n\nMCPを使うと、生成機能を「ツール」としてエージェントに公開できます。ツール定義で重要なのは名前と説明文です。エージェントは説明文を読んで使い分けを判断するため、「動画を作る」といった曖昧な書き方ではなく、「台本テキストからプレゼンター動画を生成する。入力は台本とアバターID、出力はジョブID」のように、入力・出力・用途を具体的に書くことが求められます。\n\nツールの粒度にも注意が必要です。細かく分けすぎるとエージェントが手順を誤りやすくなるため、「台本作成」「音声生成」「動画生成」「字幕付与」のように、意味のある単位で分けるのが扱いやすいとされています。\n\n## 品質のばらつきへの備え\n\n生成系の処理は、結果の品質にばらつきがあります。自動化する場合は、このばらつきを前提にした仕組みをあらかじめ組み込んでおくと運用が安定すると述べられています。こうした設計であれば、特定のサービスに縛られずに動画機能をエージェントへ連携できます。",
+      "bodyEn": "## 動画生成は「呼び出す処理」へ\n\nVideo generation is shifting from pressing buttons on a screen to a process that programs call. This Qiita article lays out design principles for embedding it in AI agent workflows through APIs and MCP (Model Context Protocol), without tying the approach to any particular implementation.\n\nThe article lists features that can be invoked this way: music-video-style footage, digital-human presenter videos, face swapping, and voice cloning. It cites a platform that handles AI video generation and digital humans as an example. Because such a service covers music video generation and voice cloning in one workspace, the agent can focus on which function to call and with what input.\n\n## ジョブ型にする理由\n\nAccording to the article, video generation takes a long time, so designs that wait for the result in a synchronous request should be avoided. It recommends a job-based pattern instead. A request creates a job, and the caller then checks its status until it is either completed or failed. The article's pseudocode shows a loop that fetches the job again until the status reaches one of those two states. It also says completion can be received through a webhook rather than polling.\n\nThe author notes that the code is conceptual only. Actual endpoint names and parameters should be checked in each service's documentation.\n\n## ツール定義と説明文\n\nWith MCP, generation features can be exposed to an agent as tools. The article stresses that the name and description matter most in a tool definition, because the agent reads the description to decide which tool to use. A vague phrase like \"make a video\" is discouraged. The article's model is a description such as \"Generate a presenter video from script text. Input is the script and an avatar ID; output is a job ID,\" which spells out input, output, and purpose.\n\nGranularity matters too. The article warns that splitting tools too finely makes it easier for an agent to get the sequence wrong. It suggests dividing them into meaningful units, such as script writing, audio generation, video generation, and subtitle addition.\n\n## 品質のばらつきへの備え\n\nThe article observes that the quality of generated output varies. For automated pipelines, it says that adding safeguards to the workflow keeps operation stable. The source text provided here breaks off before listing those measures, so they are not covered in this summary.\n\nThe article's stated takeaway is that agent developers can connect video features without locking their designs to a single service.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "エージェント開発の現場だと、動画づくりの何が変わるの？ボタンを押す作業じゃなくなるってこと？",
+          "en": "In agent development, what changes with video? Does it stop being a button-clicking job?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。この記事では、動画生成を画面操作ではなく、APIやMCP経由でプログラムから呼ぶ処理として、エージェントの流れに組み込む考え方を整理しているよ。",
+          "en": "Right. The article treats video generation as something programs call through an API or MCP, so it can sit inside an agent's workflow instead of being done by hand on a screen."
+        },
+        {
+          "s": "a",
+          "ja": "前は、結果が出るまで待つやり方じゃだめだったの？ジョブ型って何がちがうんだろう。",
+          "en": "Couldn't we just wait for the result before? What's different about a job-based approach?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、動画生成は時間がかかるので、同期で待つ設計は避けてジョブ型にすすめているよ。完了はポーリングかWebhookで受け取る形だね。昔との細かい比較は書かれていないよ。",
+          "en": "The article says rendering takes time, so it avoids waiting synchronously and uses jobs instead, with completion handled by polling or webhooks. It doesn't detail how this compares with older setups."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、動画を頼む側が「待ち方」と「ツールの説明文」をちゃんと決めておくことなのかな。",
+          "en": "So my big takeaway is to plan how we wait, and to write clear tool descriptions. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "いいまとめだね。説明文には用途と入力・出力を具体的に書くのがポイント。次は、ツールを意味のある単位で分ける粒度にも注目したいね。",
+          "en": "Nice summary. Descriptions should state purpose, inputs and outputs. Next, look at how tools are split: the article recommends meaningful units, not overly fine ones."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T13:32:13.839Z"
+    },
+    "60996a5a6b4d321d": {
+      "bodyJa": "## AWS QuickとCortex Agentsの接続\n\nSnowflakeのCortex AgentsをMCP経由でAWS Quickから使えるようにする手順を紹介した記事である。Snowflakeで整備したセマンティックレイヤーを、AWS Quick側ですぐに活用できる手段として示されている。\n\nAWS QuickはMCP経由でさまざまなアクションを実行できるとされる。記事は、もともとAmazon QuickSightを使っていたユーザーがAWS Quickを引き続き活用しているケースも多いという見方から話を始めている。そのうえで、AWS以外で分析システムやAI活用基盤を整える例が増えていることを背景に、両者をつなぐ方法を取り上げている。\n\n## 先にSnowflake側を整える\n\n最初の作業は、Snowflake側でCortex Agentsを作成することである。セマンティックビューなどがまだ作成済みでない場合は、Cortex Agentsの作成より前に用意しておくとよいと説明されている。\n\n続いてMCP Serverの作成を済ませ、その後にロールを作成して、利用するオブジェクトの権限を付与する。\n\n## ロールの権限とOAuth認証\n\n注意点として挙げられているのは、必要な権限が2種類あることだ。Cortex Agentsが利用するオブジェクトに対する権限と、Cortex Agentsそのものを使うための権限である。\n\n記事の例では、QUICK_MCP_ROLEというロールに次の権限を付与している。\n\nスキーマ ABE_DEMO_DB.COWORK に対する USAGE\n\nエージェント ABE_DEMO_DB.COWORK.BUSINESS_ANALYST_AGENT に対する USAGE\n\n同スキーマ内のすべてのセマンティックビューに対する SELECT\n\nこのほかデータベースロールの付与にも進むが、記事の該当部分はここで途切れている。\n\nAWS Quickと接続する際にはOAuthによる認証を行う。そのため、作成したロールを、自分が利用するユーザーに紐づけておく必要がある。\n\n## この連携でできること\n\nこの構成により、QuickSight系の環境に慣れたユーザーが、Snowflakeに蓄積した分析資産をAWS Quickから手軽に使えるようになると位置づけられている。AWS側の対応が追い付いていない領域や、独自路線で進んでいる領域があっても、Cortex Agentsを介することでSnowflakeのセマンティックレイヤーを活用できる、というのが記事の主張である。",
+      "bodyEn": "## Connecting Cortex Agents to AWS Quick\n\nThis article explains how to make Snowflake's Cortex Agents reachable from AWS Quick. It matters because, according to the author, many users who originally worked with Amazon QuickSight still use AWS Quick, and more teams now build analytics systems and AI platforms outside AWS.\n\nThe author notes that AWS Quick can perform a variety of actions through MCP. The approach described links Cortex Agents to it so that the semantic layer already built in Snowflake can be used from AWS Quick right away. The author suggests that AWS may sometimes lag behind or take its own direction, which is the context for this integration.\n\n## Creating the Agent in Snowflake\n\nThe first step is on the Snowflake side, where the Cortex Agent is created. If semantic views and similar objects have not been made yet, the author recommends building them before creating the agent. Once the MCP Server has been created, the next task is to create a role and grant it permissions on the objects that will be used.\n\n## Roles and Permissions\n\nThe author warns that two kinds of permissions are needed: those for the objects the Cortex Agent uses, and those for using Cortex Agents themselves. The example grants given to a role named QUICK_MCP_ROLE include:\n\nGRANT USAGE ON SCHEMA ABE_DEMO_DB.COWORK to the role, GRANT USAGE ON AGENT ABE_DEMO_DB.COWORK.BUSINESS_ANALYST_AGENT to the role, and GRANT SELECT ON ALL SEMANTIC VIEWS IN SCHEMA ABE_DEMO_DB.COWORK to the role. A further grant of a database role under SNOWFLAKE begins in the example, but the text available here is cut off before it finishes.\n\n## OAuth Authentication\n\nWhen AWS Quick is connected, authentication is performed through OAuth. For that reason, the role that was created must be linked to the user who will be making the connection. In short, the setup depends on a dedicated role holding the right schema, agent, and semantic view privileges, with OAuth tying that role to the person using AWS Quick.\n\nThe stated payoff is that teams already familiar with QuickSight can use analytics assets maintained in Snowflake without rebuilding them on the AWS side.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "QuickSightを使ってきた人には、これで普段の何が変わるの？",
+          "en": "For people who've used QuickSight, what actually changes in their day-to-day work?"
+        },
+        {
+          "s": "b",
+          "ja": "Snowflakeで整えたセマンティックレイヤーを、AWS Quickからすぐ使えるようになります。Cortex AgentsをMCP経由でつなぐ形です。",
+          "en": "They can reuse the semantic layer built in Snowflake right from AWS Quick. The link is Cortex Agents connected over MCP."
+        },
+        {
+          "s": "a",
+          "ja": "前は、他社の基盤とつなぐのは難しかったのかな？",
+          "en": "So was connecting to another vendor's platform hard before?"
+        },
+        {
+          "s": "b",
+          "ja": "前との細かい比較は、この記事では書かれていません。ただ、AWS側が追い付いていないこともあるので、この連携が手段になる、と紹介されています。",
+          "en": "The article doesn't compare it in detail with before. It does say AWS may lag behind at times, so this link is offered as one way in."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ大事なのは、専用ロールに権限をつけて、OAuthで自分のユーザーに紐づけることなんだね。",
+          "en": "So the key is giving a dedicated role the right permissions, then tying it to my user with OAuth?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。スキーマやエージェントなど、使うものの権限が必要です。セマンティックビューを先に作っておくのも大事ですね。",
+          "en": "Right. The role needs grants on the objects it uses, like the schema and agent. Building the semantic views first matters too."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T13:32:31.154Z"
+    },
+    "2b7d58150a10d37e": {
+      "bodyJa": "YouTube の字幕やチャンネル動向、動画メタデータを Cursor、Claude Code、VS Code、Codex、Claude Desktop から参照するとき、最初の分かれ道は「どの MCP 構成にするか」である。2027 年時点の主要な 4 つの接続パターンを、技術構造の面から比べた記事だ。\n\n## ローカルstdioの限界\n\n従来のガイドの多くは、リポジトリを clone し、Python や Node.js のランタイムを整えたうえで、stdio でローカル MCP サーバーを起動する手順を紹介してきた。\n\nただしチーム開発やクラウド環境では、この方式に次の問題が出るとされる。依存関係のズレ、データセンター IP でのブロック、長尺字幕によるコンテキスト溢れである。これらがすぐ運用負荷になると指摘されている。\n\n## 4ルートの比較\n\n比較対象は、ホスト型 Streamable HTTP、ローカル stdio、事前登録 OAuth 層、公式 YouTube Data API v3 の自作ラッパーの 4 つ。記事はこれを選定マトリクスとして整理している。\n\nマトリクスには、captions.download に編集権限の OAuth が必須であることも記されている。また、研究向けに「4 ソース・11 ツール」へ権限を分離する構成が示され、google_search、youtube_search、youtube_metadata、youtube_transcript が挙げられている。\n\n## OAuthは認可層\n\n注意点として、OAuth は独立したトランスポートではない。ホスト型 Streamable HTTP の上で動く認可レイヤーだと位置づけられている。stdio や Streamable HTTP と並べて「通信方式の選択肢」として扱うと、構造を取り違えやすい。\n\n## 選び方の目安\n\n自社チャンネルの動画編集やアナリティクス管理が主目的なら、公式 YouTube Data API v3 一択と述べられている。\n\n個人 PC 上だけで完結し、外部 API を一切使わない小規模な実験であれば、ローカル stdio MCP が手軽だという。\n\n記事の後半では、Python の標準ライブラリを使ったハンドシェイクの検証方法と、大きな結果をチャンクに分けて復元するパターンも扱われている。チームやクラウド環境で字幕や動画情報を使う開発者が、構成を選ぶ際の判断材料になる内容だ。",
+      "bodyEn": "The article compares four ways to connect YouTube transcripts, channel trends, and video metadata to Cursor, Claude Code, VS Code, Codex, and Claude Desktop. The choice of MCP setup is the first decision developers face, and the article says it shapes how much operational work follows.\n\n## Why stdio Gets Painful\n\nAccording to the article, most existing guides tell readers to clone a repository, prepare a Python or Node.js runtime, and launch a local MCP server over stdio. It argues that this approach breaks down in team development and cloud environments. Three problems are named: dependency drift, blocking of data center IPs, and context overflow caused by long transcripts. These quickly turn into operational burden.\n\n## Four Routes Compared\n\nThe article covers four connection patterns as of 2027: hosted Streamable HTTP, local stdio, a pre-registered OAuth layer, and a custom wrapper around the official YouTube Data API v3. It compares them on technical structure and presents the result as an \"honest\" selection matrix. It also includes a handshake check written with the Python standard library and a pattern for reassembling large results delivered in chunks.\n\n## OAuth Is an Authorization Layer\n\nThe article stresses that OAuth is not a separate transport. It operates as an authorization layer on top of hosted Streamable HTTP. It also notes that captions.download requires OAuth with editing permission. For research use, it describes permissions split across 4 sources and 11 tools, listing google_search, youtube_search, youtube_metadata, and youtube_transcript.\n\n## Choosing by Purpose\n\nThe article gives two direct recommendations. If the main goal is editing videos or managing analytics for your own channel, it says the official YouTube Data API v3 is the only option. If the work is a small experiment that stays entirely on a personal PC and avoids external APIs, it says a local stdio MCP is the easy choice. For teams and cloud setups, the problems it lists with stdio are the reason it frames hosted options as worth comparing.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "OAuthって、ホスト型とかstdioとは別の接続方式のひとつじゃないの？",
+          "en": "Is OAuth another connection type, like hosted or stdio? I thought it'd be a separate option."
+        },
+        {
+          "s": "b",
+          "ja": "この記事では違うと整理されています。OAuthは独立した通信方式ではなく、ホスト型Streamable HTTPの上で動く認可レイヤーという位置づけです。",
+          "en": "The article says no. OAuth isn't its own transport. It's an authorization layer that works on top of hosted Streamable HTTP."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあチーム開発やクラウド環境だと、なんでローカルのstdioより困りにくいの？",
+          "en": "So why would teams or cloud setups struggle less than with local stdio?"
+        },
+        {
+          "s": "b",
+          "ja": "ローカル構成だと依存関係のズレやデータセンターIPでのブロック、長い字幕によるコンテキスト溢れが運用の負担になりやすい、と書かれています。そこを踏まえた比較なんです。",
+          "en": "The article lists dependency drift, datacenter IP blocking, and long transcripts overflowing context as local-setup burdens. The comparison is built around those."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。自社チャンネルの編集なら公式API、個人PCだけの実験ならstdioが手軽ってことだね。",
+          "en": "Got it. Official API for editing your own channel, and stdio for small experiments on your own PC. Right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ公式API v3でも、captions.downloadには編集権限のOAuthが必須とされています。用途に合わせて選ぶのが大事です。",
+          "en": "Yes. One caution: even with the official v3 API, captions.download requires editing-permission OAuth. So choose based on your use case."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T14:31:55.071Z"
+    },
+    "f505d2af2d931d63": {
+      "bodyJa": "アイベリー株式会社が、AI Agentに「名前@ドメイン」形式の宛先を付け、別々のネットワークの間で依頼と返事をやりとりする見本を公開した。AI Agentには電話番号やメールアドレスに当たる共通の宛先がまだ広まっておらず、違う会社のAI Agent同士が宛先を1つ指定するだけで連絡することは、現状ではできないと説明されている。\n\n## 名前@ドメインの宛先\n\nこの見本でいう「ネットワーク」とは、AI Agentに宛先を配り、依頼を届ける仕組みのことである。例では、送り手が \"hanako@network-a.example\"、受け手が \"ekimae@network-b.example\" という宛先で表される。花子さんのネットワークAから、駅前食堂のネットワークBへ依頼が届く流れだ。\n\n## 3コマンドで動かす\n\n必要なのはNode.js 22以上とgitで、コマンド3つで動くとされる。最初の操作は、constella-toolsのリポジトリをgit cloneで取得することだ。\n\n動かすと、予約のやりとりが順に表示される。まず花子さんが駅前食堂へ依頼「予約」を送る。候補は「金曜19時から2時間」と「金曜19時半から2時間」の2つだ。次に駅前食堂が「2. 金曜19時半から2時間」を選んで返事をし、花子さん側の状態は replied になる。最後に花子さんが確定すると、駅前食堂側の状態は confirmed になる。依頼、返事、確定という3段階が、状態の変化とともに確認できる。\n\n## ネットワークの名刺と署名\n\nAは宛先のドメインにある「ネットワークの名刺」を読む。その置き場所は /.well-known/constella-network.json である。署名にはHTTP Message Signatures（RFC 9421）が使われる。\n\nネットワークを2つ立てれば、curlで依頼、返事、確定を送ることもできる。手順は見本の説明書にまとめられている。\n\n## Constellaへの接続\n\n自分のAI Agentをつなぐ場合は、同社が運営するネットワーク「Constella」に接続する。この場合に限り登録が必要で、https://constella-ai.jp/?from=qiita から無料で行える。",
+      "bodyEn": "## 共通の宛先がまだない\n\nAI Agents do not yet have a widely adopted shared address comparable to a phone number or an email address. According to the article, this means agents belonging to different companies cannot yet contact one another freely just by specifying a single address. That gap is what the demo is meant to address.\n\nAiberry, Inc. (アイベリー株式会社) built a demo that gives each AI Agent an address in the form name@domain and passes requests and replies between separate networks. The article defines a \"network\" here as the mechanism that hands out addresses to AI Agents and delivers requests. The demo is said to run with three commands.\n\n## コマンド3つで動く\n\nTo try it, the article says you need Node.js 22 or later and git. The first step is cloning the repository at github.com/aiberry-inc/constella-tools.\n\nThe sample scenario involves a person named Hanako and a restaurant called Ekimae Shokudo. Hanako sends a \"reservation\" request with two candidate slots: Friday from 19:00 for two hours, or Friday from 19:30 for two hours. The restaurant replies choosing the second option, and Hanako's side then shows the state \"replied.\" Hanako confirms, and the restaurant's side shows the state \"confirmed.\"\n\nThe article also says you can set up two networks and send the request, reply, and confirmation with curl. The procedure is described in the demo's documentation.\n\n## ネットワークの名刺と署名\n\nThe article describes how a message travels from Hanako's network A to the restaurant's network B. First, network A reads a \"network business card\" located at the destination domain, at /.well-known/constella-network.json.\n\nFor signing, the demo uses HTTP Message Signatures (RFC 9421). The sample message shows a \"from\" address of hanako@network-a.example and a \"to\" address of ekimae@network-b.example.\n\n## 自分のAI Agentをつなぐには\n\nConnecting your own AI Agent is the one step that requires registration. The target is a network called Constella, which Aiberry operates. According to the article, you register first at https://constella-ai.jp/?from=qiita, and registration is free.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "違う会社のAI Agentに、たとえば食堂の予約を頼むとき、普段の何が変わるの？",
+          "en": "If I wanted an AI Agent at another company to book a restaurant, what would change for me?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事のデモでは、花子さんのAgentが駅前食堂のAgentへ宛先を付けて依頼を送り、返事、確定まで進みます。",
+          "en": "In this demo, Hanako's Agent sends a request to the Ekimae restaurant's Agent using an address, then gets a reply and confirms."
+        },
+        {
+          "s": "a",
+          "ja": "へえ。前は、別々のネットワークのAgentどうしで連絡できなかったの？",
+          "en": "Oh. So before this, Agents on separate networks couldn't contact each other?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、共通の宛先がまだ広まっていないので、宛先1つで自由に連絡することはまだできません。ほかの従来手段との違いは書かれていないので分かりません。",
+          "en": "The article says shared addresses aren't common yet, so reaching another company's Agent with one address isn't possible yet. It doesn't compare other older methods, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ収穫は、名前@ドメインの宛先と、相手のドメインの名刺を読んで届ける流れだね。署名も使うんだ。",
+          "en": "So my takeaway is the name@domain address, and reading the other domain's \"business card\" to deliver. Signatures too, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次は、ネットワークを2つ立ててcurlで依頼・返事・確定を送る手順が注目点です。自分のAgentをつなぐなら登録が要ります。",
+          "en": "Right. Next, look at the steps for running two networks and sending a request, reply, and confirmation with curl. Connecting your own Agent needs registration."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T14:32:24.252Z"
     }
   }
 }

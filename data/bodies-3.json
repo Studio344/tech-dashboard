@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T13:30:58.379Z",
-  "count": 418,
+  "generatedAt": "2026-12-31T15:31:03.606Z",
+  "count": 416,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -12542,44 +12542,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T12:33:25.117Z"
     },
-    "0ac9329910c3c172": {
-      "bodyJa": "夜間に無人で回すページ生成パイプラインでは、終了コードに現れない「静かな不具合」が起きます。この記事は、その診断をクラウド LLM に毎回任せず、ローカルの3層 Watchdog で処理する実装をまとめたものです。最上位には 1M コンテキストの Muse Glimmer 1.5 が置かれています。\n\n## 静かな不具合\n\n対象になっているのは、スクレイプ自体は成功しているのに正規表現のズレで通過率が 0% に落ちるケースや、ビルドエラーがログの奥に埋もれるケースです。単純な終了コードの異常とは違い、実行が正常終了したように見えるため気づきにくい種類の障害です。\n\n## 3層の Watchdog\n\n構成は Python（0 GB）、qwen3.5:9b（7.6 GB）、Muse Glimmer 1.5（19 GB・1M ctx）の3段です。クラウド LLM へ毎回投げる代わりに、この3層を順に使う設計とされています。Muse Glimmer 1.5 を使う理由は、1M ctx という長いコンテキストにあると読み取れます。\n\n## 思考を medium に\n\n夜間運用で問題になるのがタイムアウトです。この構成では、既定の xhigh を避けて think を \"medium\" に固定しています。M5 Max での実測は約36秒で、これにより夜間のタイムアウトを防いでいると説明されています。\n\n## Ollama呼び出し実装\n\n実装の核は、Ollama を呼び出す処理と、結果を FIX_REQUEST.md として出力する処理です。コードでは接続先に http://127.0.0.1:11434 を指定し、モデル名は \"muse-glimmer-1.5:latest\" としています。呼び出し関数 ask_local_watchdog は、デフォルトのタイムアウトが 300 秒です。\n\nオプションは temperature が 0.1、num_ctx が 16384 です。リクエストは urllib.request で送り、返ってきた JSON の message の content を取り出します。さらに re.sub を使い、応答中の <think> に関わる部分を処理するコードも示されています。",
-      "bodyEn": "## Silent failures in overnight pipelines\n\nRunning a pipeline that generates and updates large numbers of pages unattended overnight can produce problems that a plain exit-code check will not catch. The article gives two examples: a scrape that succeeds technically but whose pass rate drops to 0% because a regular expression has drifted, and a build error buried deep in the logs. Catching these matters for anyone who relies on unattended runs.\n\n## A three-tier Watchdog\n\nRather than sending every such case to a cloud LLM, the author describes a Watchdog built in three layers. The first is plain Python, which needs 0 GB. The second is qwen3.5:9b at 7.6 GB. The third, at the top, is Muse Glimmer 1.5, listed at 19 GB with a 1M-token context window. The article refers to these as levels, with Muse Glimmer 1.5 serving as Lv.2. The stated aim is to detect quiet faults without depending on the cloud.\n\n## Fixing think at \"medium\"\n\nA central design choice concerns the model's reasoning setting. According to the article, the default is xhigh, which the author avoids. Setting think to \"medium\" is reported to take about 36 seconds when measured on an M5 Max. Pinning the level there is described as the way to prevent timeouts during overnight runs.\n\n## Implementation core\n\nThe implementation shown calls the model through Ollama at a local address, http://127.0.0.1:11434, with the model name set to muse-glimmer-1.5:latest. A function named ask_local_watchdog takes a model name, a prompt, and a timeout that defaults to 300 seconds. The request options include a temperature of 0.1 and num_ctx of 16384. The request is serialized as JSON and sent with Python's urllib, and the reply text is read from the message content field of the response. A regular-expression substitution then appears to strip think-tagged content from the raw output. The article also notes that the Watchdog writes its diagnosis to a file called FIX_REQUEST.md.\n\nTaken together, the article presents a local-only diagnostic setup in which cheaper layers come first, the largest model is held to a bounded reasoning effort, and results are written to a file for follow-up.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "夜に無人でパイプラインを回すとき、このWatchdogだと何が変わるの？",
-          "en": "If I leave a pipeline running unattended overnight, what changes with this Watchdog?"
-        },
-        {
-          "s": "b",
-          "ja": "終了コードに出ない静かな不具合を拾えます。たとえば正規表現のズレで通過率が0%になったり、ビルドエラーがログの奥に埋もれたりするケースです。",
-          "en": "It can catch quiet failures that exit codes miss. For example, a regex drift dropping the pass rate to 0%, or a build error buried deep in the logs."
-        },
-        {
-          "s": "a",
-          "ja": "前は、そういう不具合はどうしてたの？クラウドのLLMに毎回投げてた？",
-          "en": "How were those handled before? Did people send everything to a cloud LLM each time?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、毎回クラウドLLMに投げるのではなく、Python、qwen3.5:9b、Muse Glimmer 1.5の3層でローカルに組んでいます。以前の具体的な運用までは書かれていません。",
-          "en": "This article builds a three-tier local setup instead of sending everything to a cloud LLM: Python, qwen3.5:9b, then Muse Glimmer 1.5. How people handled it before isn't described."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、thinkをmediumに固定して、夜のタイムアウトを避けつつ約36秒で診断できることかな？",
-          "en": "So the big takeaway is fixing think at medium: diagnosis takes about 36 seconds and avoids overnight timeouts?"
-        },
-        {
-          "s": "b",
-          "ja": "その読みで合っています。M5 Maxでの実測値なので、次は自分の環境で同じ程度の時間に収まるかが気になります。",
-          "en": "Yes, that's right. Since 36 seconds was measured on an M5 Max, the next thing to check is whether your own setup lands in a similar range."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T12:33:50.262Z"
-    },
     "efcadadb39c30b7e": {
       "bodyJa": "Cognitionが、AIコーディングエージェント「Devin」をiPhoneとiPad向けに提供開始しました。スマートフォンだけでコーディング作業を始め、PRのマージまで進められる点が、今回の発表の核です。\n\n## スマホで完結する流れ\n\nCognitionは、評価額が780億ドルに達しているとされるAI応用研究の企業です。モバイル版では、開発者は手元の端末からコーディングセッションを開始できます。Devinが開発者の注意を必要とする場面では、通知が届きます。\n\nその後はプルリクエスト(PR)の内容を確認し、マージするところまで行えます。この一連の作業にパソコンを開く必要はない、と説明されています。\n\n## iOS版とAndroid版\n\niOS版は9月28日からウェイトリスト制のベータとして提供されてきました。今回、App Storeでの公開にゴーサインが出た形です。\n\nAndroid版は、iOS版のリリースと並行してGoogle Playでオープンテスト中です。Cognitionによると、このAndroidアプリはDevinのボットの一つが構築したものだといいます。\n\n## 人の監督のもとでの自動化\n\n今回の提供は、AIコーディングエージェントがソフトウェア開発のあり方を変えつつある例の一つとして位置づけられています。コーディングそのものの多くが自動化され、人間は監督する立場に回る、という流れです。\n\nモバイル版で用意されているのは、通知への対応、PRの確認、マージといった、人が担う部分の操作です。Devinに作業を任せつつ、判断が必要な場面だけ開発者が端末で応じる使い方が想定されています。",
       "bodyEn": "## Devin on iPhone and iPad\n\nCognition, the applied AI lab now valued at $78 billion, is bringing its AI coding assistant Devin to the iPhone and iPad. The launch matters because it moves a task that usually requires a computer, supervising an AI coding agent, onto a phone.\n\n## Start, Get Pinged, Merge\n\nAccording to the announcement, developers can start a coding session from their phone and get pinged when Devin needs their attention. They can then review and merge the pull request (PR) without ever getting on their computer. In practice, this means a developer can keep work moving while away from a desk, handling the session from kickoff through to the merge on a mobile device.\n\nThe source frames the launch as another example of how AI coding agents are changing the nature of software development, with much of the coding itself being automated under human oversight. The mobile app fits that pattern: the human role it supports is responding to alerts and reviewing and approving the resulting PR.\n\n## Android and App Store Status\n\nCognition noted that one of Devin's bots built the company's Android app. That app is currently in open testing on Google Play, running alongside the iOS release.\n\nThe iOS version had been in a waitlisted beta since September 28. It has now been given the green light to launch on the App Store, so it is no longer limited to waitlist access.\n\n## What the Source Confirms\n\nThe material describes the iOS release for iPhone and iPad as available through the App Store, with the Android app still in open testing on Google Play. It does not give pricing, regional availability, or a timeline for a wider Android release, so those points remain unspecified. What is stated is the core workflow: begin a session on a phone, respond when Devin requests attention, and review and merge the PR from the same device.",
@@ -12693,44 +12655,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T15:33:34.633Z"
-    },
-    "b569ead639341875": {
-      "bodyJa": "## 再送されるコンテキスト\n\n自律型コーディングエージェントを日常開発で使うと、月額コストを大きく左右するのはモデル単価そのものよりも、毎ターン再送されるコンテキストをどれだけキャッシュに乗せられるかだと説明されている。OpenCode や Cline / Roo Code で DeepSeek V4.1 Flash（deepseek-v4.1-flash-1214）を運用する際の Prompt Caching の仕組み、キャッシュを壊さない工夫、Plan/Act 分割設定、実コストの試算が扱われている。\n\nOpenCode や Cline は、ファイル編集・テスト実行・エラー修正を繰り返すたびに、長いプレフィックスを毎ターン送信する。この先頭部分のトークン列が前のリクエストと一致していれば、プレフィックスキャッシュ（Prompt Caching）が効く。\n\n## 85〜95%のヒット率\n\n実際の開発セッションでは、入力トークンの 85〜95% がキャッシュヒットするとされる。ただし、キャッシュ対応モデルを使っていても、ある種の設定が入るとヒット率が急落するという。だからこそプレフィックスを安定させることが、運用上の中心的な課題になる。\n\n## 月120M入力の試算\n\n試算の前提は、1か月で入力 120M トークン（キャッシュ率 85%）と出力 5M トークンを消費する日常開発である。単価は入力が $0.14 / 1M、キャッシュヒットが $0.003 / 1M、出力が $0.56 / 1M とされる。\n\n同じ 120M 入力でもキャッシュが効かない場合は、入力だけで $16.80 かかる。このためプレフィックスを安定させるだけで、入力コストを大幅に圧縮できると述べられている。\n\n## Plan/Act分割\n\n実務で最もバランスが良いのは、設計と実装でモデルを分ける構成だとされる。Cline の Plan / Act 分割と OpenCode の基本設定が、その構成を実現する手段として取り上げられている。",
-      "bodyEn": "## Why caching drives agent costs\n\nAccording to the article, when autonomous coding agents such as OpenCode and Cline / Roo Code are used in daily development, monthly cost depends less on the model's unit price than on how much of the context resent every turn can be served from cache. The piece covers DeepSeek V4.1 Flash (deepseek-v4.1-flash-1214) and what to keep in mind when running it in OpenCode and Cline: how Prompt Caching works, how to avoid breaking the cache, a Plan/Act split, and an actual cost estimate.\n\nThe reasoning is that these agents repeat file edits, test runs and error fixes, and each turn they send a long prefix. When the opening token sequence matches the previous request, prefix caching (Prompt Caching) applies. The article says that in real development sessions, 85 to 95 percent of input tokens hit the cache. It also warns that certain settings cause the hit rate to drop sharply even when a cache-capable model is used.\n\n## Pricing a month of development\n\nThe article works through a hypothetical month of everyday development: 120M input tokens with an 85 percent cache rate, plus 5M output tokens. It uses these unit prices: $0.14 per 1M for input, $0.003 per 1M for cache hits, and $0.56 per 1M for output.\n\nFor comparison, the article states that the same 120M input tokens with no caching would cost $16.80 for input alone. From this it concludes that simply keeping the prefix stable can compress input cost considerably.\n\n## Plan / Act and basic setup\n\nThe article then turns to Cline's Plan / Act split and the basic OpenCode configuration. Its stated view is that the most balanced arrangement in practice is to use different models for design and for implementation.\n\n## Who this helps\n\nThe guide is aimed at developers who want to hold down the monthly cost of agent-based development. Its core message is that keeping the repeated prefix unchanged, and configuring the tools so they do not disrupt it, matters more to the bill than the per-token price of the model alone.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "毎日エージェントで開発すると、お金がかかる一番の理由って何なの？",
-          "en": "If I use coding agents every day, what actually drives the monthly cost?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、モデル単価よりも、毎ターン再送される文脈をどれだけキャッシュに乗せられるかが大きいとされています。実際のセッションでは入力の85〜95%がヒットするそうです。",
-          "en": "The article says it's less about the model's unit price and more about how much of the resent context hits the cache. In real sessions, 85-95% of input does."
-        },
-        {
-          "s": "a",
-          "ja": "キャッシュが効かないと、どれくらい違うの？ 前はもっと高かったのかな？",
-          "en": "How big is the difference without caching? Was it a lot more expensive before?"
-        },
-        {
-          "s": "b",
-          "ja": "月120M入力の想定で、キャッシュなしだと入力だけで$16.80です。以前のバージョンとの比較は書かれていないので、そこは分かりません。",
-          "en": "For a 120M-input month, input alone would cost $16.80 without caching. It doesn't compare against earlier versions, so I can't say how that changed."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、先頭部分を安定させておくのが節約のコツ、ってことかな？",
-          "en": "So the big takeaway is that keeping the start of the prompt stable is the money-saving trick?"
-        },
-        {
-          "s": "b",
-          "ja": "そう読めます。あわせて、設計と実装でモデルを分けるPlan/Act構成が一番バランスが良いと書かれているので、その設定も気になりますね。",
-          "en": "That's how I read it. The article also calls splitting models between design and implementation, the Plan/Act setup, the best balance, so that setup is worth a look."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T18:02:34.455Z"
     },
     "06f153307d706fa1": {
       "bodyJa": "NVIDIA DGX Spark（GB10）3台をスイッチなしで直結し、DeepSeek-V4.1-Flash-1214 を Hyperflare の TP3 構成で動かす手順をまとめた記事である。合計384 GiBのメモリに763BパラメータのMoEモデルを載せる構成で、小規模な環境で巨大モデルを試す際の参考になる。\n\n## 三角形の直結構成\n\n3台のDGX Sparkは、ConnectX-7（CX7）のQSFPポートでスイッチレスの三角形に直結されている。各ユニットは128 GiBのユニファイドメモリを持ち、3台の合計は384 GiBになる。\n\nこの上に Hyperflare（gb10-tp3-cluster）を使い、Tensor Parallelism = 3（TP3）でモデルをデプロイしている。1台ずつのメモリには収まらない規模のモデルを、3台に分散して扱う形だ。\n\n## レシピ選定の理由\n\n筆者は複数のレシピを比較したうえで、Hyperflareを最初の一手として選んだ。決め手は「モデル変換・カーネル差し替え・MOK登録が不要」である点とされる。環境を大きく作り替えずに試せる方法を優先した選択といえる。\n\n## 763Bモデルの構造\n\nDeepSeek-V4.1-Flash-1214 の総パラメータ数は763Bである。内訳は、552BのMoEバックボーン、196BのEngram条件付きメモリ、14BのDSpark ドラフターと説明されている。\n\n## 記事で扱う手順\n\n記事では、レシピ選定の理由に続いて、次の流れが順に解説される。\n\nFlare v0.7.7 のインストール、Orbit によるクラスター構築、モデルコアの取得、TP3サービスの起動である。\n\nさらに、実際に遭遇した rendezvous ルート問題とその対処も含まれる。実機で起きたつまずきが記録されているため、同じ構成を試す際の手がかりになりそうだ。",

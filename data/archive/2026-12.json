@@ -1,8 +1,190 @@
 {
-  "generatedAt": "2026-12-31T13:31:02.681Z",
+  "generatedAt": "2026-12-31T15:31:07.837Z",
   "month": "2026-12",
-  "count": 1315,
+  "count": 1328,
   "entries": [
+    {
+      "id": "b7419644b2d5d682",
+      "source": "qiita-llm",
+      "sourceType": "blog",
+      "url": "https://qiita.com/Iro_Botter/items/a0680f398e4812487497",
+      "title": "24GBのM4 MacでQwen3-Coder-30Bを動かす。外付けSSDからの読み込みを見直して推論時間を半減",
+      "titleJa": "24GBのM4 MacでQwen3-Coder-30Bを動かす。外付けSSDからの読み込みを見直して推論時間を半減",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T14:53:56.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "llm",
+        "qiita"
+      ],
+      "category": "local-llm",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "24GBのM4 MacでQwen3-Coder-30Bを動かす。外付けSSDからの読み込みを見直して推論時間を半減 メモリ24GBのM4 Macで、Qwen3-Coder-30Bに6件のコードを書かせると、全部そろうまで 6分24秒 。外付けSSDから何度も読むデータをメモリに多めに残しても、縮んだのは約20秒でした。 ところが、指示を読むときとコードを書くときでデータの読み方を変えると、 3分07秒 まで縮まりました。生成されたコードは6件とも、変更前とバイト単位で一致しています。 調べてみて面白かったのは、 読み直すデータが減っても、計算を止めて待つ回数はほとんど減らなかった ことです。 私が作っているコーディングエージェントでは、Codexが不具合の原因を調べ、修正する関数を決めます。その関数のコードを書くのが、手元のMacで動くQwen3-Coderです。今回測ったのは、このコードを書く部分だけです。 使ったのは Qwen3-Coder-30B-A3B-Instructの4bit版 です。モデルがコードを少しずつ書き進める様子を、1回分だけ追ってみます。 モデルは、次に出す文字列のひとかたまり（トークン）を決めるために、48段の計算を順番に進めます。この1段を「層」と呼びます。 各層には「エキスパート」と呼ばれる小さなネットワークが 128個あり、そのうち8個を選んで 使います。こうして一部を選んで使う仕組みがMoEです。 選んだエキスパートで計算するには、学習済みの数値データ（重み）が必要です。どの8個を使うかは、層ごと、トークンごとに変わります。 今回は Amperor Strata をPythonから呼び出し、最初は各層の128個のうち32個分の重みをメモリに置きました。選ばれた8個の中に手元にないものがあれば、外付けSSD上のファイルに取りに行きます。これが生成の途中でも繰り返されます。 Strataで実験を繰り返すうちに、Macの内蔵SSDへの書き込みが増えて寿命を縮めるのが気になりました。",
+      "feedSnippet": "メモリ24GBのM4 Macで、Qwen3-Coder-30Bに6件のコードを書かせると、全部そろうまで6分24秒。外付けSSDから何度も読むデータをメモリに多めに残しても、縮んだのは約20秒でした。 ところが、指示を読むときとコードを書くときでデータの読み方を変えると、3...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRnFpaXRhLWltYWdlLXN0b3JlLnMzLmFwLW5vcnRoZWFzdC0xLmFtYXpvbmF3cy5jb20lMkYwJTJGNDAzNzYyOSUyRnByb2ZpbGUtaW1hZ2VzJTJGMTc3NjA5NzExOD9peGxpYj1yYi00LjEuMSZhcj0xJTNBMSZmaXQ9Y3JvcCZtYXNrPWVsbGlwc2UmYmc9RkZGRkZGJmZtPXBuZzMyJnM9ZDY0ZTVkNjExYTYxYWJkZDc5YjA2MDk4ZTBmMmMwYzQ%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3Df568b30af30c441234113d9e1cd0f0af?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9MjRHQiVFMyU4MSVBRU00JTIwTWFjJUUzJTgxJUE3UXdlbjMtQ29kZXItMzBCJUUzJTgyJTkyJUU1JThCJTk1JUUzJTgxJThCJUUzJTgxJTk5JUUzJTgwJTgyJUU1JUE0JTk2JUU0JUJCJTk4JUUzJTgxJTkxU1NEJUUzJTgxJThCJUUzJTgyJTg5JUUzJTgxJUFFJUU4JUFBJUFEJUUzJTgxJUJGJUU4JUJFJUJDJUUzJTgxJUJGJUUzJTgyJTkyJUU4JUE2JThCJUU3JTlCJUI0JUUzJTgxJTk3JUUzJTgxJUE2JUU2JThFJUE4JUU4JUFCJTk2JUU2JTk5JTgyJUU5JTk2JTkzJUUzJTgyJTkyJUU1JThEJThBJUU2JUI4JTlCJnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9OGVmYWExZWYwMDhlNzYyYzVkMjVjMTMwMjJiZTMwMjg&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBJcm9fQm90dGVyJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9ZDI1Yzc4YjU4Zjc3NGM5ZjNhZDcxYzIyM2I1MjRlYzE&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=e68b1c8e4f42aa261fc21871c80c22c8",
+        "alt": "24GBのM4 MacでQwen3-Coder-30Bを動かす。外付けSSDからの読み込みを見直して推論時間を半減",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "78af61aa51d72bd5",
+      "source": "qiita-mcp",
+      "sourceType": "blog",
+      "url": "https://qiita.com/dachshund129/items/369dce66406d8086189c",
+      "title": "Claude × Blender MCPで、日本語の指示だけで3Dシーンを作ってデータ収集してみた",
+      "titleJa": "Claude × Blender MCPで、日本語の指示だけで3Dシーンを作ってデータ収集してみた",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T14:43:41.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "mcp",
+        "mcp-server",
+        "qiita"
+      ],
+      "category": "mcp",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "最近、LLM を使ってシミュレーション環境を作る話を見かけることが増えました。そんな中、たまたま Unsloth のドキュメント を読んでいたところ、Blender や Unreal Engine、Unity などの MCP サーバーがあり、ローカル LLM から 3D モデルや 3D シーンを作る手順が紹介されていました。少し前に、画像から 3D モデルを作る手順（Pixal3D）を試したので、今回は「LLM（AI コーディングアシスタント：Claude）から 3D シーンを作る」手順を試してみることにしました。 自分は Blender を一度も触ったことがなかったのですが、Claude に Blender 公式の MCP をつなぐことで、日本語の指示だけで交差点の 3D シーンをすぐに作れました。さらに、シーンの中の車にカメラと LiDAR を載せて、画像と点群を取得するところまで試せました。Blender のセットアップを除けば、30 分もかからず、自然言語のやり取りだけで済んだので、かなり便利だと感じました。 この記事では、このシーンを作ったときの手順を紹介します。AI やデータサイエンスのプロジェクトでシミュレーション環境が欲しい方や、Blender は未経験だけど気になっている方が、「ちょっと試してみようかな」と思うきっかけになればうれしいです。 Blender 未経験の自分でも、Claude に日本語で 3 回指示しただけで、センサー付きの交差点の 3D シーンを作れた（セットアップを除いて、体感 30 分ほど） 2. Claude × Blender MCP でできること 6. 車にカメラと LiDAR を載せてもらう（3 回目の指示） 画像・点群の AI、データサイエンス、フィジカル AI といったプロジェクトでは、シミュレーション環境を用意したい場面がよくあります。実際の環境でデータを集めるのは時間も手間もかかりますし、気軽に検証しにくいこともあります。シミュレーション環境があれば、大量のデータを集めたり、試行錯誤を何度も重ねたりしやすくなります。",
+      "feedSnippet": "最近、LLM を使ってシミュレーション環境を作る話を見かけることが増えました。そんな中、たまたま Unsloth のドキュメントを読んでいたところ、Blender や Unreal Engine、Unity などの MCP サーバーがあり、ローカル LLM から 3D モデ...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRnMzLWFwLW5vcnRoZWFzdC0xLmFtYXpvbmF3cy5jb20lMkZxaWl0YS1pbWFnZS1zdG9yZSUyRjAlMkY1NTM3MDclMkY1YTBhOWFmODczMGYyOGFjNTI2YmRhNDVjMGY0OGIyMDEzNjFiMmNlJTJGbGFyZ2UucG5nJTNGMTc4MTg2Mjg5Mz9peGxpYj1yYi00LjEuMSZhcj0xJTNBMSZmaXQ9Y3JvcCZtYXNrPWVsbGlwc2UmYmc9RkZGRkZGJmZtPXBuZzMyJnM9OTI3OWQzMWMzZDVlZGI1OWEwNjkzNWViYTIwYTQ0MmU%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3Dec293fcf915c669bc24f4ea6b6ea2fdb?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9Q2xhdWRlJTIwJUMzJTk3JTIwQmxlbmRlciUyME1DUCVFMyU4MSVBNyVFMyU4MCU4MSVFNiU5NyVBNSVFNiU5QyVBQyVFOCVBQSU5RSVFMyU4MSVBRSVFNiU4QyU4NyVFNyVBNCVCQSVFMyU4MSVBMCVFMyU4MSU5MSVFMyU4MSVBNzNEJUUzJTgyJUI3JUUzJTgzJUJDJUUzJTgzJUIzJUUzJTgyJTkyJUU0JUJEJTlDJUUzJTgxJUEzJUUzJTgxJUE2JUUzJTgzJTg3JUUzJTgzJUJDJUUzJTgyJUJGJUU1JThGJThFJUU5JTlCJTg2JUUzJTgxJTk3JUUzJTgxJUE2JUUzJTgxJUJGJUUzJTgxJTlGJnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9YmE5Njk0YTYzY2UzN2I5M2JiOTdlNjUzMzY3ZjBlMjU&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBkYWNoc2h1bmQxMjkmdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT0zNiZ0eHQtcGFkPTAmcz00MjEwZTBhODc2NzJmYTFkOTg0NmQxNzYxZTkyYjZjZg&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=3067c7a91e8835cfd9bc6db8910114ba",
+        "alt": "Claude × Blender MCPで、日本語の指示だけで3Dシーンを作ってデータ収集してみた",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "8424b9f27f72b236",
+      "source": "qiita-llm",
+      "sourceType": "blog",
+      "url": "https://qiita.com/agdexai/items/337de812d0bdd21537ca",
+      "title": "2027年エッジ＆全二重ローカルAIエージェント：Marlin-4B・NVIDIA Dory 2.0-4B・MiniCPM-o 5.5・120MB未満音声",
+      "titleJa": "2027年エッジ＆全二重ローカルAIエージェント：Marlin-4B・NVIDIA Dory 2.0-4B・MiniCPM-o 5.5・120MB未満音声",
+      "titleEn": "2027 Edge and Full-Duplex Local AI Agents: Marlin-4B, NVIDIA Dory 2.0-4B, MiniCPM-o 5.5, and Sub-120MB Voice",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T13:50:32.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "edge-ai",
+        "llm",
+        "moe",
+        "multimodal",
+        "qiita",
+        "small-models",
+        "speech"
+      ],
+      "category": "local-llm",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "2027年エッジ＆全二重ローカルAIエージェント：Marlin-4B・NVIDIA Dory 2.0-4B・MiniCPM-o 5.5・120MB未満音声 Marlin-4B (2.6 GB Q4_K_M / M4 Max 114.9 tok/s)・Dory 2.0-4B (SWE-bench 65.5) MiniCPM-o 5.5 (35B-A3B / Apache-2.0 / M4 iPadでLES 2.0 -82% RAM) 2026年12月後半、ローカルAIは明確な構造的転換点を迎えました。巨大な密モデルを増やす代わりに、オープンコミュニティは4Bモデルでの 推論時リカレンス （ Marlin-4B ・ NVIDIA Dory 2.0-4B ）、スパースMoEによる 全二重マルチモーダル制御 （ MiniCPM-o 5.5 ）、そして 120MB未満のCPU完結音声パイプライン （ TinyASR + NeuTTS Mini 1 ）を一気に投入しました。本稿では一次検証済みベンチマーク、12B–24B密モデルとの正確な比較、実運用CLI、ライセンス注意点をまとめます。 4Bループ推論徹底比較：Marlin-4B vs NVIDIA Dory 2.0-4B 全二重マルチモーダル基盤：MiniCPM-o 5.5 と AgentBus 1. 2026年12月、ローカルエージェントの「パラメータの壁」が崩れた理由 2025年から2026年大半を通じて、ローカルで実用的なコーディング・マルチモーダルエージェントを動かすには、非力な3B–4Bで妥協するか、統合メモリを圧迫する14B–32B密モデルを積んで遅延を我慢するしかありませんでした。2026年12月22日〜29日の1週間で、5つのオープンリリースが3層同時でその天井を突破しました。",
+      "feedSnippet": "AgDex システム＆アーキテクチャ編集部 • 2026年12月31日 • 読了目安 15分 • ローカルAI &amp; エッジ • 816ツール収録 年末アーキテクチャ総括 • 一次情報検証済み 2026年12月、ローカルエージェントの「パラメータの壁」が崩れた理由 ループ4...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jSmt6OWlueFg4cFB5bVpOMURwSkw4RDNGU25rY3BaWTRoTkt4Y29uaDE2QS1aeTNBJTNEczk2LWM_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPWRjOGM5ZmJlYjFlYTJmY2ZjNmVlMmU4MTI1N2M4MWNl%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3Dab1ffc18a2ef5414cd507fdfa35ef4bc?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9MjAyNyVFNSVCOSVCNCVFMyU4MiVBOCVFMyU4MyU4MyVFMyU4MiVCOCVFRiVCQyU4NiVFNSU4NSVBOCVFNCVCQSU4QyVFOSU4NyU4RCVFMyU4MyVBRCVFMyU4MyVCQyVFMyU4MiVBQiVFMyU4MyVBQkFJJUUzJTgyJUE4JUUzJTgzJUJDJUUzJTgyJUI4JUUzJTgyJUE3JUUzJTgzJUIzJUUzJTgzJTg4JUVGJUJDJTlBTWFybGluLTRCJUUzJTgzJUJCTlZJRElBJTIwRG9yeSUyMDIuMC00QiVFMyU4MyVCQk1pbmlDUE0tbyUyMDUuNSVFMiU4MCVBNiZ0eHQtYWxpZ249bGVmdCUyQ3RvcCZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTU2JnR4dC1wYWQ9MCZzPWVkZTA4NDM4M2Y3NTNkYmNmNjQ4N2RlNTdlZjhmYTc1&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBhZ2RleGFpJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9NTg1YjhlMWE1NDc3ZTIyY2UxNGY3ZmQwZTBjYmQyMjU&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=681cc21c204af7ef51c1acfc68e10f0c",
+        "alt": "2027年エッジ＆全二重ローカルAIエージェント：Marlin-4B・NVIDIA Dory 2.0-4B・MiniCPM-o 5.5・120MB未満音声",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "2aad0787e3dd8b50",
+      "source": "qiita-mcp",
+      "sourceType": "blog",
+      "url": "https://qiita.com/videographer_newyork/items/4011adb3f2999fc271ba",
+      "title": "IVEDITORとMCPで動画を6言語・計12本に展開し、6本だけを再編集する",
+      "titleJa": "IVEDITORとMCPで動画を6言語・計12本に展開し、6本だけを再編集する",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T13:41:35.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "mcp",
+        "mcp-server",
+        "qiita"
+      ],
+      "category": "mcp",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "12本の動画すべてに「水曜日」と入っています。木曜日に変更したいのは、そのうち6本だけです。 IVEDITORでAIエージェントに一連の編集を任せるため、架空の上映会の告知動画を用意しました。題材は航空機の格納庫と採石場です。それぞれ7秒の動画に6言語のテロップとナレーションを付け、最後に格納庫の作品だけ上映日を木曜日に変更しました。 英語なら Wednesday を Thursday に置き換えるだけに見えます。ところが、テロップから Wednesday を検索すると、変更する必要のない採石場の英語版まで見つかり、肝心の残り5言語が漏れます。実際に差し替えるのは、格納庫の動画のテロップ6個と音声クリップ6個です。 素材は各現場2カット、計4カット。最初の4秒は全景、残り3秒は寄りのカットに切り替えて上映日を表示します。英語、フランス語、イタリア語、ドイツ語、スペイン語、ポルトガル語（ブラジル）の原稿を用意し、Macの音声合成機能で場所と曜日を別々の音声ファイルにしました。 IVEDITORの日本語UIでは、［ヘルプ］→［MCP コントロール］で外部エージェントの接続手順を確認できます。今回はAIエージェントがPythonスクリプトを書いて実行し、 MCP（Model Context Protocol） 経由で検証用のMac版IVEDITOR 3.72.0を操作しました。素材の読み込みから、カットの配置、後から編集できるテロップの追加までをスクリプトで処理し、MP4の書き出しはIVEDITORで行いました。 試作した英語版は1280×720、25fpsで175フレーム。音声トラックもあります。ファイルの仕様は想定どおりでしたが、タイムラインから2フレームを取り出すと、画面の余白が目立ちました。 試作版のフレーム38と131。黄色い帯の下部が映像からはみ出しています。 素材の解像度は672×378。拡大率100%では、横幅がシーケンスの半分強しかありません。一方、テロップはシーケンス全体を基準に配置していました。 縦横比は同じです。",
+      "feedSnippet": "12本の動画すべてに「水曜日」と入っています。木曜日に変更したいのは、そのうち6本だけです。 IVEDITORでAIエージェントに一連の編集を任せるため、架空の上映会の告知動画を用意しました。題材は航空機の格納庫と採石場です。それぞれ7秒の動画に6言語のテロップとナレーショ...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jS1p4cElhVlY0UllJdTBzZFg3WmEtb2tRcmZrTGU5c1FnMlRwMVVpYnc2OGJkbTVZcUktdyUzRHM5Ni1jP2l4bGliPXJiLTQuMS4xJmFyPTElM0ExJmZpdD1jcm9wJm1hc2s9ZWxsaXBzZSZiZz1GRkZGRkYmZm09cG5nMzImcz1lZjQ1ZTE1OWRhNzRiOTBhNDhhMmYyZTUzZWFiMGI0OQ%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3Dca2db2a7f07502aee1d49e49daec0029?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9SVZFRElUT1IlRTMlODElQThNQ1AlRTMlODElQTclRTUlOEIlOTUlRTclOTQlQkIlRTMlODIlOTI2JUU4JUE4JTgwJUU4JUFBJTlFJUUzJTgzJUJCJUU4JUE4JTg4MTIlRTYlOUMlQUMlRTMlODElQUIlRTUlQjElOTUlRTklOTYlOEIlRTMlODElOTclRTMlODAlODE2JUU2JTlDJUFDJUUzJTgxJUEwJUUzJTgxJTkxJUUzJTgyJTkyJUU1JTg2JThEJUU3JUI3JUE4JUU5JTlCJTg2JUUzJTgxJTk5JUUzJTgyJThCJnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9MGRmY2JiNmZjMzM5NmYyZTY0OTg5ZTNiNzQ0YWRmYWM&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDB2aWRlb2dyYXBoZXJfbmV3eW9yayZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTM2JnR4dC1wYWQ9MCZzPTdmNzcyZGM0ODExNWNiODc1YzExODQ5ZGRlY2IzYzVl&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=1d9f1926b19c1f869bbcdc2000e95a40",
+        "alt": "IVEDITORとMCPで動画を6言語・計12本に展開し、6本だけを再編集する",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "a29e4a0a2acc2f26",
+      "source": "qiita-mcp",
+      "sourceType": "blog",
+      "url": "https://qiita.com/union_mate/items/8d3043a65524e4653acf",
+      "title": "コーディングエージェント間で共有タスクボードを使用するためのMCPサーバー活用法",
+      "titleJa": "コーディングエージェント間で共有タスクボードを使用するためのMCPサーバー活用法",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T13:12:17.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "mcp",
+        "mcp-server",
+        "qiita"
+      ],
+      "category": "mcp",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "AI支援で作成：確認済みの製品情報とAPIリファレンスをもとに自動で書かれた記事です。公開前に人による確認はしていません。 複数のコーディングワーカーが連携せずに同時に動作すると、静的なリストを読み取ったり、アクティブなリースロックを持たない共有キューからタスクを取得したりしてしまいます。2つのワーカーが同時に同じタスクを選択し、コードリポジトリに対して競合する変更を書き込み、互いの進捗を上書きしてしまうことが頻繁に発生します。アドホックな連携用ファイルや単純なポーリングスクリプトは、ワーカープロセスがタスクの割り当てをクリアせずに途中で停止した場合に機能しなくなり、依存関係のあるタスクがブロックされたままになります。共有タスクボード用のMCPサーバーを実行することで、各ワーカーに明示的なリース、共有状態、および制御された引き継ぎを提供できます。 Project Mateは、エージェントを実行するアプリ向けに共有作業リストを提供します。各エージェントが次のアイテムを取得し、誰も同じ作業を2度行わず、レビュアーがレビュー中の作業を承認し、webhookが状態変更をプッシュし、ユーザーはアプリ内からボードを監視できます。 POST /tracker/v1/mcp で、27個のツール（10個の読み取り、15個の書き込み、2個の無料）と2つのリソーステンプレート（ tracker://project/{id} および tracker://item/{id} ）を備えたステートレスなStreamable HTTP MCPサーバーを提供します。ワークスペースとアクターはHTTPヘッダーから渡され、ツールの引数から渡されることは決してないため、エージェントが別のワークスペースに入り込むことはできません。もし2つのエージェントに同時に同じアイテムが与えられた場合、その月のProject Mateの利用料金は返金されます。 MCPエンドポイントは、POSTリクエストごとに1つのJSON-RPCメッセージを受け付けます。",
+      "feedSnippet": "AI支援で作成：確認済みの製品情報とAPIリファレンスをもとに自動で書かれた記事です。公開前に人による確認はしていません。 マルチエージェント実行における連携の破綻 複数のコーディングワーカーが連携せずに同時に動作すると、静的なリストを読み取ったり、アクティブなリースロッ...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRnMzLWFwLW5vcnRoZWFzdC0xLmFtYXpvbmF3cy5jb20lMkZxaWl0YS1pbWFnZS1zdG9yZSUyRjAlMkY0NTQ3NDE4JTJGZmRiYzAwMmVkOGI4NDY3MWY0NDkyYTI4N2ExYzBlYmViMmQzNTFhNiUyRnhfbGFyZ2UucG5nJTNGMTc5Njk5ODY5Nz9peGxpYj1yYi00LjEuMSZhcj0xJTNBMSZmaXQ9Y3JvcCZtYXNrPWVsbGlwc2UmYmc9RkZGRkZGJmZtPXBuZzMyJnM9ZmE2ZGI0MWFlN2NjMzc3M2FlMTI4M2U3MmYzODkwMDg%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D8a201a9c308712f4d7b3013f4c2c8311?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUUzJTgyJUIzJUUzJTgzJUJDJUUzJTgzJTg3JUUzJTgyJUEzJUUzJTgzJUIzJUUzJTgyJUIwJUUzJTgyJUE4JUUzJTgzJUJDJUUzJTgyJUI4JUUzJTgyJUE3JUUzJTgzJUIzJUUzJTgzJTg4JUU5JTk2JTkzJUUzJTgxJUE3JUU1JTg1JUIxJUU2JTlDJTg5JUUzJTgyJUJGJUUzJTgyJUI5JUUzJTgyJUFGJUUzJTgzJTlDJUUzJTgzJUJDJUUzJTgzJTg5JUUzJTgyJTkyJUU0JUJEJUJGJUU3JTk0JUE4JUUzJTgxJTk5JUUzJTgyJThCJUUzJTgxJTlGJUUzJTgyJTgxJUUzJTgxJUFFTUNQJUUzJTgyJUI1JUUzJTgzJUJDJUUzJTgzJTkwJUUzJTgzJUJDJUU2JUI0JUJCJUU3JTk0JUE4JUU2JUIzJTk1JnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9ZTNiODZlZDZmNmE5OGFmZjIwY2Y2ODI0YzA3ZjYzNWM&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDB1bmlvbl9tYXRlJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9YWEwY2E0ZmZkNTI2NjVkMjhmMTBlYTliODI0YTA5NWM&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=7708c4b0a04710bc113cd9a3b7e53b26",
+        "alt": "コーディングエージェント間で共有タスクボードを使用するためのMCPサーバー活用法",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "23d1e96ab6e57d22",
+      "source": "qiita-mcp",
+      "sourceType": "blog",
+      "url": "https://qiita.com/uyosim/items/84472d68e42ff99d2f0b",
+      "title": "3GPP S8HRにおける国際ローミング出口IP（PGW）の仕組みと、同一ICCID eSIM追加チャージ状態遷移・MCP JSON-RPC設計",
+      "titleJa": "3GPP S8HRにおける国際ローミング出口IP（PGW）の仕組みと、同一ICCID eSIM追加チャージ状態遷移・MCP JSON-RPC設計",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T12:22:06.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "mcp",
+        "mcp-server",
+        "qiita"
+      ],
+      "category": "mcp",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "海外出張や長期滞在（90日〜365日）で利用される国際ローミング用 eSIM を技術的な観点で調査・設計する際、実務上ハマりやすいポイントが3つあります。 現地で 5G 基地局に接続できていても、S8HR ローミング経路の終端国によっては OpenAI（ChatGPT）・Anthropic（Claude）・Google Gemini・国際版 TikTok などの地域判定（Geolocation）でエラーになるケースがあります。 プロファイルを再インストールせず既存 eSIM に容量を追加する場合、キャリア側のライフサイクル状態・最大回数上限・使用量テレメトリの反映遅延を考慮した状態遷移設計が必要です。 AI エージェントから長期（90/180/365日）仕様を機械可読に照会するための MCP（JSON-RPC 2.0）スキーマ設計 本記事では、CC BY 4.0 で公開しているオープンデータセット（ uyosim/asia-esim-routing-matrix ）および公開 MCP サーバーの設計知見をもとに、上記3点のアーキテクチャを整理します。 1. 3GPP S8HR（S8 Home Routed）における出口IP（PGW / UPF）の仕組み 現在の旅行用・長期国際ローミング eSIM の大半は、3GPP TS 23.401 / TS 23.501 で定義される S8HR（Home Routed Roaming） アーキテクチャを採用しています。 S8HR では、データパケットは訪問先国（VPLMN）の基地局から直接インターネットへ抜ける（LBO: Local Breakout）のではなく、GTP-U トンネル経由で eSIM 発行元（HPLMN）の PGW / UPF まで運ばれてから外部へルーティングされます。 そのため、クライアントから見えるグローバル IP（ X-Forwarded-For / Remote Addr）および DNS 解決の地域判定は、 端末の物理的な現在地ではなく HPLMN PGW の所在地 になります。",
+      "feedSnippet": "はじめに 海外出張や長期滞在（90日〜365日）で利用される国際ローミング用 eSIM を技術的な観点で調査・設計する際、実務上ハマりやすいポイントが3つあります。 接続先キャリア（VPLMN）とインターネット出口IP（HPLMN PGW/UPF）のズレ 現地で 5G...",
+      "excerptOrigin": "article"
+    },
     {
       "id": "644db0e30aac3e42",
       "source": "qiita-claude",
@@ -10,16 +192,20 @@
       "url": "https://qiita.com/locallab/items/2ae8f0680739150d1136",
       "title": "Rust + axum で 308 リダイレクトを実装する: 301/302/307/308 の4種類の違いと3つの落とし穴",
       "titleJa": "Rust + axum で 308 リダイレクトを実装する: 301/302/307/308 の4種類の違いと3つの落とし穴",
-      "titleEn": "",
+      "titleEn": "Implementing 308 Redirects with Rust and axum: Differences Between 301/302/307/308 and Three Pitfalls",
       "lang": "ja",
       "publishedAt": "2026-12-31T12:00:31.000Z",
       "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
+        "axum",
         "claude",
-        "qiita"
+        "http-redirect",
+        "qiita",
+        "rust",
+        "web-server"
       ],
       "category": "claude",
-      "importance": 1,
+      "importance": 2,
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "ドメイン移行や URL 構造の変更では、リダイレクト専用の小さなサーバーを置きたくなることがあります。実装は数行ですが、ステータスコードの選び方を間違えると「POST したはずが GET で届く」といった不具合につながります。 この記事では、axum 0.8 系を前提に、テスト付きの最小構成を紹介します。 選ぶ軸は「恒久か一時か」と「メソッドを維持するか」の2つです。 axum の Redirect には次のコンストラクタがあります。 Redirect::to() は 303 なので、転送先へは基本的に GET でアクセスされます。フォーム送信後に完了ページへ遷移させる用途に向いています。301 や 302 を返したい場合は、 StatusCode と Location ヘッダーを自分で指定します。 tower = { version = \"0.5\" , features = [ \"util\" ] } const NEW_ORIGIN : & str = \"https://example.com\" ; .filter (| p | p .starts_with ( '/' )) Redirect :: permanent ( & format! ( \"{NEW_ORIGIN}{path}\" )) .route ( \"/healthz\" , get (|| async { \"ok\" })) let listener = tokio :: net :: TcpListener :: bind ( \"0.0.0.0:3000\" ) .await ? ; axum :: serve ( listener , app ()) .await ? ; ポイントは、ワイルドカードのルートではなく fallback を使うことです。 / も深い階層のパスも、1つのハンドラーで受けられます。 次のように書くと、 ?page=2 や計測用のパラメータが失われます。 format!",
@@ -40,12 +226,16 @@
       "url": "https://qiita.com/himajisan/items/b4a85a6de86b5ef7cbb3",
       "title": "AI（Claude）の覚え書きを「押し出しファイリング」の考え方で整理する",
       "titleJa": "AI（Claude）の覚え書きを「押し出しファイリング」の考え方で整理する",
-      "titleEn": "",
+      "titleEn": "Organizing Claude's Notes with the Oshidashi Filing Method",
       "lang": "ja",
       "publishedAt": "2026-12-31T11:28:27.000Z",
       "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
+        "3d-printing",
         "claude",
+        "context-management",
+        "notes",
+        "prompt-engineering",
         "qiita"
       ],
       "category": "claude",
@@ -70,16 +260,19 @@
       "url": "https://qiita.com/himajisan/items/4800ce9728c97246b607",
       "title": "昔の人の経験を、AIに本の中から探させる",
       "titleJa": "昔の人の経験を、AIに本の中から探させる",
-      "titleEn": "",
+      "titleEn": "Having AI Search Through Books for the Experience of Past Engineers",
       "lang": "ja",
       "publishedAt": "2026-12-31T11:22:12.000Z",
       "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
+        "3d-printing",
         "claude",
+        "full-text-search",
+        "ndl-digital-collections",
         "qiita"
       ],
       "category": "claude",
-      "importance": 1,
+      "importance": 2,
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "国会図書館デジタルコレクションの全文検索を使うと、書名がうろ覚えの本でも、中身の言葉から探せます。ログインはいりません。AI（Claude）にも使えました。 ミニッツ（京商の小型RCカー）用のギヤを、3Dプリンタで自作しています。その中で、昔の人がもう済ませた試行錯誤を、AIにやり直させたくないと考えるようになりました。 昔の技術者は、後の技術者のために、失敗の原因を本に書き残しています。ところがAIは、その本を知りませんでした。この記事は、AIに本の中を探させてみた記録です。 私がAIに伝えた書名は『空気力学の実際』でした。AIはウェブを検索し、「見つからない」と答えました。 正しい書名は、内藤子生さんの『飛行力学の実際』です。私の記憶違いでしたが、この本のことは、数日前の別のチャットで話していました。過去のチャットを調べろと言うと、AIはすぐに見つけました。 AIは、手元の記録を調べる前に「見つからない」と答えていたことになります。 この本で覚えていたのは、ジェット旅客機コメットの事故の話です。手本は、蒸気機関車のボイラーのような圧力容器にすでにあった、という内容でした。 「おまえが調べる方法はないのか」と聞くと、AIは国会図書館デジタルコレクションを試しました。本を開くにはログインが必要ですが、蔵書全体の全文検索はログインなしで使えます。 「コメット 機関車 飛行力学の実際」で引くと、25件のうち一番上に出てきました。 検索結果に出るのは、本文の短い切れはしだけです。著者がどう結論づけたかは、本を開かないと分かりません。また、コマ番号は画像の番号で、本のページ番号とは違います。 次に、山名正夫さんと中口博さんの 『飛行機設計論』 （養賢堂、1968年）を引きました。 「事故 原因」で最初に出たのは、試作機がフラッタ（翼などの激しい振動）で事故を起こし、多くの殉職者を出したという話でした。 著者は、失敗を「失敗」と書くとは限りません。「失敗」だけで引いてやめていたら、失敗のことはあまり書いていない本だと間違えるところでした。",
@@ -103,11 +296,12 @@
       "titleEn": "Weekly Report on Cloud AI Pricing and Local AI Build Costs, 2026-12-31",
       "lang": "ja",
       "publishedAt": "2026-12-31T11:21:30.000Z",
-      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai",
         "cost-comparison",
         "gpu",
+        "llm",
         "pricing",
         "rtx-5070-ti",
         "weekly-report",
@@ -118,8 +312,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "クラウドAIの料金と、ローカルAI（自宅マシンでAIを動かす）の構築コストを定点観測する週報、2026-12-31号です。AIを使い続けるなら「借り続ける（クラウド課金）」か「買ってしまう（ローカル）」かは支出に直結する問題なので、毎週の価格を追っています。 ※GPU価格は型番・在庫で大きく変わります。あくまで市況の目安として読んでください。 今週は主要モデルの料金に大きな変動はありませんでした。各社の現行価格は AI料金ウォッチ に一覧化しています。 例: 中型モデル（32B級）を動かせるRTX 5070 Ti構成は、今週のGPU価格だと総額およそ¥324,800で組めます。 クラウドで同等のモデルを使った場合の月額は利用量次第で数千円〜数万円。毎日ヘビーに使うなら1〜2年で元が取れる計算になり、週末だけの利用ならクラウドのままが得、というのが大まかな分岐です。 自分の利用量で正確に計算したい人向けに、無料の損益分岐シミュレーターを公開しています。1日の利用時間と使いたいモデルサイズを入れると、クラウド課金とローカル構築のどちらが得か、回収に何ヶ月かかるかが出ます:",
-      "feedSnippet": "クラウドAIの料金と、ローカルAI（自宅マシンでAIを動かす）の構築コストを定点観測する週報、2026-12-31号です。AIを使い続けるなら「借り続ける（クラウド課金）」か「買ってしまう（ローカル）」かは支出に直結する問題なので、毎週の価格を追っています。 価格.com最安値ベース（同一商品を定点追跡）: RTX 3060 12GB: ¥66,800（観測開始週） RTX 5070 Ti 16GB: ¥234,800（観測開始週） RTX 5090 32GB: ¥1,280,000（観測開始週） Mac mini M4 Pro: ¥229,700（観測開始週） Mac Studio M...",
       "excerptOrigin": "article",
+      "feedSnippet": "クラウドAIの料金と、ローカルAI（自宅マシンでAIを動かす）の構築コストを定点観測する週報、2026-12-31号です。AIを使い続けるなら「借り続ける（クラウド課金）」か「買ってしまう（ローカル）」かは支出に直結する問題なので、毎週の価格を追っています。 価格.com最安値ベース（同一商品を定点追跡）: RTX 3060 12GB: ¥66,800（観測開始週） RTX 5070 Ti 16GB: ¥234,800（観測開始週） RTX 5090 32GB: ¥1,280,000（観測開始週） Mac mini M4 Pro: ¥229,700（観測開始週） Mac Studio M...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--hgYdkMk9--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:%25E3%2582%25AF%25E3%2583%25A9%25E3%2582%25A6%25E3%2583%2589AI%25E6%2596%2599%25E9%2587%2591%25E3%2583%25BB%25E3%2583%25AD%25E3%2583%25BC%25E3%2582%25AB%25E3%2583%25ABAI%25E6%25A7%258B%25E7%25AF%2589%25E3%2582%25B3%25E3%2582%25B9%25E3%2583%2588%25E9%2580%25B1%25E5%25A0%25B1%25202026-12-31%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E5%2583%258D%25E3%2581%258B%25E3%2581%25AA%25E3%2581%2584%25E5%2589%25AF%25E6%25A5%25AD%25E7%25A0%2594%25E7%25A9%25B6%25E6%2589%2580%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly96ZW5uLWRldi5naXRodWIuaW8vZGVmYXVsdC1hdmF0YXJzL2RhcmsvaC5wbmc=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "クラウドAI料金・ローカルAI構築コスト週報 2026-12-31",
@@ -135,16 +329,20 @@
       "url": "https://qiita.com/himajisan/items/63a26f1074ad24dc59f6",
       "title": "昔の人が済ませた試行錯誤を、AIにやり直させない",
       "titleJa": "昔の人が済ませた試行錯誤を、AIにやり直させない",
-      "titleEn": "",
+      "titleEn": "Don't Make the AI Redo Trial and Error Others Already Finished",
       "lang": "ja",
       "publishedAt": "2026-12-31T11:14:44.000Z",
       "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
+        "3d-printing",
+        "case-library",
         "claude",
+        "knowledge-sharing",
+        "prompt-engineering",
         "qiita"
       ],
       "category": "claude",
-      "importance": 1,
+      "importance": 2,
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "AIに経験を渡すときは、教訓だけでも、具体例だけでも足りません。具体例・理由・問いの三行にして、読む合図まで決めておく必要がありそうです。 ミニッツ（京商の小型RCカー）用の8Tピニオンギヤを、FDMの3Dプリンタで自作しています。測定や解析にはAI（Claude）を使い、AIが間違えたことも「事例集」として残してきました。 この記事は、昔の人の経験を事例集に入れようとして、Claudeと話し合った記録です。途中で、AIが事例集を読まずに実験を提案するという失敗も起きました。 130モーターは個体差が大きく、10個買っても、良いものは2個ほどです。私は1.5Vで回し、5cmの距離に置いた騒音計の数字を缶に書いて選んでいます。 回転子のバランスがぶれたモーターは、耳で聞いてもはっきり分かります。原因がバランスの悪さだということも、昔の人の試行錯誤で分かっています。 540モーターや、レーシングカーに使っていたモーターでは、昔の人はエポキシ接着剤やエポキシパテでバランスを取っていました。130では、それが難しいのです。だから、直さずに選びます。 これは、もう済んでいる試行錯誤です。AIにも、同じことをやり直させたくありません。 「昔の人が済ませた試行錯誤を、やり直さないこと」と事例集に書くだけでは、うまく働きません。その証拠は、同じ会話の中にありました。 少し前に、Claudeはギヤの騒音を調べるため、8Tを4個刷る実験を提案していました。歯の中が詰まっているか空洞か、歯先を直すか直さないか、という組み合わせです。 ところが事例集には、騒音は相手の41Tギヤの歯先と、8Tの歯底のすき間でほぼ決まる、と書いてありました。 差は約5dBです。提案には、このすき間をそろえるという条件が入っていませんでした。そのまま刷っていたら、すき間の影響が混ざり、何の差なのか分からなくなるところでした。 「このまま事例集に入れても、うまく使えないのではないか」と私が尋ねると、Claudeは事例集を読み直し、自分の提案の誤りに気づきました。うまく働かなかった理由は、三つに整理できます。",
@@ -153,6 +351,36 @@
       "image": {
         "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jSlhEdDd5X0xySTRPZjVoSW9Ba1M4SktLMTJ1UEQxbFF5WHNlcWtoeFdtT2dfNUZ3JTNEczk2LWM_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPTc2Y2IyNTFkZGYwYzVmZjA0NGMyNjQ5MjZjZTRmYmY5%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D9f2dede8b93e9769dc10a6668f11f359?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUU2JTk4JTk0JUUzJTgxJUFFJUU0JUJBJUJBJUUzJTgxJThDJUU2JUI4JTg4JUUzJTgxJUJFJUUzJTgxJTlCJUUzJTgxJTlGJUU4JUE5JUE2JUU4JUExJThDJUU5JThDJUFGJUU4JUFBJUE0JUUzJTgyJTkyJUUzJTgwJTgxQUklRTMlODElQUIlRTMlODIlODQlRTMlODIlOEElRTclOUIlQjQlRTMlODElOTUlRTMlODElOUIlRTMlODElQUElRTMlODElODQmdHh0LWFsaWduPWxlZnQlMkN0b3AmdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT01NiZ0eHQtcGFkPTAmcz0xYzg0ZjRjYzhlNjMzMzdiN2ZiNzk2ZTBkZmMxZDliNQ&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBoaW1hamlzYW4mdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT0zNiZ0eHQtcGFkPTAmcz0xYTUzMTU2ZWFlYjU5MjQyY2I3MjhmZmY4NjU1OWU4OA&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=1aa520fbea65615c919de19a19b1b1a5",
         "alt": "昔の人が済ませた試行錯誤を、AIにやり直させない",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "a872ce0e7b870970",
+      "source": "zenn-llm",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/highreso/articles/fee29e1997b065",
+      "title": "蒸留元とチャットテンプレートが変化しただけで大幅能力向上！30Bで1兆級に肉薄するMuse Glimmer 1.5 30B",
+      "titleJa": "蒸留元とチャットテンプレートが変化しただけで大幅能力向上！30Bで1兆級に肉薄するMuse Glimmer 1.5 30B",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T10:56:47.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "llm",
+        "zenn"
+      ],
+      "category": "local-llm",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "12月下旬はまさにモデルラッシュとなりました。その中でも今回は特に評判がよかったMeta の Muse Glimmer 1.5 30B を取り上げます。 今回特徴的だったのは、中国以外の国からのモデルリリースが多かったことです。Meta Muse GlimmerとNVIDIA Nemotron-Labs-Cascade-3-30B-A3B [1] はともに米国からのリリース、後半に少しだけ解説する NemoChonk (Mistral 5) シリーズは欧州フランスからのリリースです。欧米圏からこれほどまでたくさんのモデルが一気にリリースされたのはここ最近ではだいぶ珍しいなという印象を受けています。 そしてなにより、総じて性能が高いというところがさらにおいしいですね。 そして今回重点的に紹介するMuse Glimmer 1.5は意外なところで能力を増強してきたモデルです。それでは解説を進めていきましょう。 Muse Glimmer 1.5では、以下のような構造をしており、前モデルからほぼアーキテクチャを変えていません。 約29.6B(言語モデル約25.16B、埋め込み・出力各約1.34B、視覚約1.8B)。1.5で増減なし 52層・hidden 6656。[Local×3 + Global]の反復=Global 13層 + Local 39層(Localはスライディング窓2048) GQA:32クエリヘッド / 2キー・バリューヘッド(16:1)、ヘッド幅128、gated attention有効。位置エンコード(RoPE θ=500,000)はLocal層のみ ViT-G/14・50層・width 1536・patch 14の約1.8B(重みは1.5で新規差し替え)。画像1枚あたり最大4,096トークン このモデルの特徴は、前作から骨格を一切変えていない、という点そのものです。 位置エンコードは窓を持つSliding Window Attention層だけに適用し、すべてを参照するGrouped-Query Attention層では使いません。",
+      "feedSnippet": "12月下旬はまさにモデルラッシュとなりました。その中でも今回は特に評判がよかったMeta の Muse Glimmer 1.5 30B を取り上げます。 今回特徴的だったのは、中国以外の国からのモデルリリースが多かったことです。Meta Muse GlimmerとNVIDIA Nemotron-Labs-Cascade-3-30B-A3Bはともに米国からのリリース、後半に少しだけ解説する NemoChonk (Mistral 5) シリーズは欧州フランスからのリリースです。欧米圏からこれほどまでたくさんのモデルが一気にリリースされたのはここ最近ではだいぶ珍しいなという印象を受けています。...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--IJy3Lz9u--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:%25E8%2592%25B8%25E7%2595%2599%25E5%2585%2583%25E3%2581%25A8%25E3%2583%2581%25E3%2583%25A3%25E3%2583%2583%25E3%2583%2588%25E3%2583%2586%25E3%2583%25B3%25E3%2583%2597%25E3%2583%25AC%25E3%2583%25BC%25E3%2583%2588%25E3%2581%258C%25E5%25A4%2589%25E5%258C%2596%25E3%2581%2597%25E3%2581%259F%25E3%2581%25A0%25E3%2581%2591%25E3%2581%25A7%25E5%25A4%25A7%25E5%25B9%2585%25E8%2583%25BD%25E5%258A%259B%25E5%2590%2591%25E4%25B8%258A%25EF%25BC%258130B%25E3%2581%25A71%25E5%2585%2586%25E7%25B4%259A%25E3%2581%25AB%25E8%2582%2589%25E8%2596%2584%25E3%2581%2599%25E3%2582%258BMuse%2520Glimmer%25201.5...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_34:Yuichi%2520Tominaga%2Cx_220%2Cy_108/bo_3px_solid_rgb:d6e3ed%2Cg_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyL2U5NGM0NTU5ZmEuanBlZw==%2Cr_20%2Cw_90%2Cx_92%2Cy_102/co_rgb:6e7b85%2Cg_south_west%2Cl_text:notosansjp-medium.otf_30:%25E6%25A0%25AA%25E5%25BC%258F%25E4%25BC%259A%25E7%25A4%25BE%25E3%2583%258F%25E3%2582%25A4%25E3%2583%25AC%25E3%2582%25BE%2Cx_220%2Cy_160/bo_4px_solid_white%2Cg_south_west%2Ch_50%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyLzQxY2U2NmMwZTAuanBlZw==%2Cr_max%2Cw_50%2Cx_139%2Cy_84/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "蒸留元とチャットテンプレートが変化しただけで大幅能力向上！30Bで1兆級に肉薄するMuse Glimmer 1.5 30B",
         "width": 0,
         "height": 0,
         "source": "og"
@@ -235,20 +463,31 @@
       "url": "https://qiita.com/mylifewithviolin/items/007a3f63883b6fd2f03c",
       "title": "ひらがなプログラミング言語あいな言語仕様へのエラートレラントパーサー段階的導入案",
       "titleJa": "ひらがなプログラミング言語あいな言語仕様へのエラートレラントパーサー段階的導入案",
-      "titleEn": "",
+      "titleEn": "A Phased Proposal for Introducing an Error-Tolerant Parser into the Aina Hiragana Programming Language Spec",
       "lang": "ja",
       "publishedAt": "2026-12-31T09:40:37.000Z",
       "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
+        "aina",
+        "education",
+        "error-tolerant-parser",
+        "programming-language",
         "qiita"
       ],
       "category": "copilot",
-      "importance": 1,
+      "importance": 2,
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "こちらの記事 で言語仕様2026 Lv1.1を公開し、その後この2026 Lv1.1の実装が完了しました。その間アドベントカレンダー２０２６の下記記事において @Syuparn さんより重要なご提案をいただきました。 こども向けのエラー表現の点はまさに目からうろこで全面的にご採用させていただきたく存じます。細かい実装上の違いはでると思いますが、大筋まったく同意でございます。とりあず、次の仕様バージョンで取り入れさせていただくための予備検討をしてみました。 ひらがなプログラミング言語あいな（Aina）は、日本語話者の児童（または外国語話者の日本語初心者）が、幼児語を含む日常的な表現で意図を伝え、AIの支援を受けてあいな構文へ変換する利用を想定します。生成されたコードを読み返して意味を確かめることや、構文を理解した児童が自分で入力・修正することも妨げません。 状態：仕様への導入を検討するための考察です。Lv1.1の規範的な変更や実装完了を示すものではありません。 エラートレラントパーサーの考え方は、あいなのエラー体験を改善するうえで有用です。ただし、パーサーが複数の構文エラーを内部で集めることと、子どもに一度に複数の修正を提示することは分けて考える必要があります。 次版では、通常のコンパイルを従来どおり厳格に保ちながら、エディタ向けの診断では不完全な入力から解析を続け、部分的な構文木と複数の診断を返せる設計を検討します。利用者向け表示では、信頼できる修正案がある場合に限って、ソース上の最初の直しやすい箇所を一つずつ案内します。原因を特定できない場合は、推測した修正を提示しません。 初学者にはエラーの原因だけでなく直し方が必要です。短く責めない説明、直す箇所を一つに絞ること、用語や表記をそろえることを提案しています。型や継承のように原因の推定が難しい誤りは、コンパイラが無理にヒントを作らず、別の説明手段を使う考えも述べています。",
       "feedSnippet": "はじめに こちらの記事で言語仕様2026 Lv1.1を公開し、その後この2026 Lv1.1の実装が完了しました。その間アドベントカレンダー２０２６の下記記事において @Syuparnさんより重要なご提案をいただきました。 こども向けのエラー表現の点はまさに目からう...",
-      "excerptOrigin": "article"
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Fadvent-calendar-ogp-background-7940cd1c8db80a7ec40711d90f43539e.jpg%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmF2YXRhcnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGdSUyRjEyMzI3NjQzMyUzRnYlM0Q0P2l4bGliPXJiLTQuMS4xJmFyPTElM0ExJmZpdD1jcm9wJm1hc2s9ZWxsaXBzZSZiZz1GRkZGRkYmZm09cG5nMzImcz0yNGMzZjEzM2QyNDE4NzQ4MTY3ZDM3MWQ0OGU1OGRkZA%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D6da6967c326169f0bef6abf28a1473ce?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUUzJTgxJUIyJUUzJTgyJTg5JUUzJTgxJThDJUUzJTgxJUFBJUUzJTgzJTk3JUUzJTgzJUFEJUUzJTgyJUIwJUUzJTgzJUE5JUUzJTgzJTlGJUUzJTgzJUIzJUUzJTgyJUIwJUU4JUE4JTgwJUU4JUFBJTlFJUUzJTgxJTgyJUUzJTgxJTg0JUUzJTgxJUFBJUU4JUE4JTgwJUU4JUFBJTlFJUU0JUJCJTk1JUU2JUE3JTk4JUUzJTgxJUI4JUUzJTgxJUFFJUUzJTgyJUE4JUUzJTgzJUE5JUUzJTgzJUJDJUUzJTgzJTg4JUUzJTgzJUFDJUUzJTgzJUE5JUUzJTgzJUIzJUUzJTgzJTg4JUUzJTgzJTkxJUUzJTgzJUJDJUUzJTgyJUI1JUUzJTgzJUJDJUU2JUFFJUI1JUU5JTlBJThFJUU3JTlBJTg0JUU1JUIwJThFJUU1JTg1JUE1JUU2JUExJTg4JnR4dC1hbGlnbj1sZWZ0JTJDdG9wJnR4dC1jb2xvcj0lMjMzQTNDM0MmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9NTYmdHh0LXBhZD0wJnM9YzNkNjE1ODMyMDhkZjFjNjYzMGM3NTg4ZjJiZTkwNTk&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBteWxpZmV3aXRodmlvbGluJnR4dC1jb2xvcj0lMjMzQTNDM0MmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9ZDMxMTU4NTg1YjA0MGY4OTg3ZDFjMjE1MWY1YjVlNmE&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=9b29b40f5af1a515fbe30c9b67c43c71",
+        "alt": "ひらがなプログラミング言語あいな言語仕様へのエラートレラントパーサー段階的導入案",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
     },
     {
       "id": "4aeb9d851ecb6536",
@@ -257,21 +496,32 @@
       "url": "https://qiita.com/ai_lab_0358/items/424df23d06c2bfbdd372",
       "title": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理",
       "titleJa": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理",
-      "titleEn": "",
+      "titleEn": "Copilot CLI Custom Agent Spec: Defining and Selecting .agent.md Files, Based on Official Docs",
       "lang": "ja",
       "publishedAt": "2026-12-31T09:37:41.000Z",
       "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
+        "agent-md",
+        "copilot-cli",
+        "custom-agents",
+        "github-copilot",
         "qiita"
       ],
       "category": "copilot",
-      "importance": 1,
+      "importance": 2,
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理 https://www.youtube.com/watch?v=lLwnuy8W9G8 カスタムエージェントは、.agent.md（または .md）のMarkdownファイルで定義します。YAMLフロントマターに description を書き、本文がエージェントへの指示になります 置き場所は、プロジェクト用が .github/agents/、個人用が ~/.copilot/agents/ です AIコーディング速報メモです。この記事では、動画36「Copilot CLIのカスタムエージェント仕様」の内容を、2026-12-31時点の公式ドキュメントで確認した仕様に沿って記事として再構成します。 ※本記事は公式ドキュメントの要約・解説です。実際に試した内容ではありません。仕様は2026-12-31に公式で確認した内容に基づきます。速度や精度の実測比較は行っていません。 対象外 ：GitHub.com上のクラウドエージェントの運用詳細、IDE側のカスタムエージェント設定 カスタムエージェントは、特定の開発タスク向けに専門性を寄せたエージェントです。レビュー専用、テスト作成専用といった役割をファイルとして定義し、必要な時に呼び分ける形を公式が案内しています。 自分でファイルを作る場合は、フロントマターに description（そのエージェントの専門性と、使うべき場面）を含める必要があります。 エージェントのIDは、ファイル名から拡張子（.agent.md／.md）を除いた部分です。ここで押さえるべき優先順位が1つあります。 チームで共有しているつもりのリポジトリ用エージェントが、手元の個人用に上書きされている形になり得るため、同名ファイルの有無は先に確認するのが安全です。 ファイルは手で書くほか、Copilot CLIの中からも作れます。公式の手順は次の流れです。",
       "feedSnippet": "動画版はYouTube「AIコーディング速報メモ」の動画36です： https://www.youtube.com/watch?v=lLwnuy8W9G8 こんな困りごとはありませんか。 Copilot CLIで、作業ごとに役割を決めたエージェントを使い分けたい カスタム...",
-      "excerptOrigin": "article"
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRnMzLWFwLW5vcnRoZWFzdC0xLmFtYXpvbmF3cy5jb20lMkZxaWl0YS1pbWFnZS1zdG9yZSUyRjAlMkY0NTUxNDMxJTJGODQ1MWFlZGE0NGM1NzUzZmY3OTlhNjliYjhkODg4MTM0M2I1MjkzOCUyRnhfbGFyZ2UucG5nJTNGMTc5NzY1NjczNT9peGxpYj1yYi00LjEuMSZhcj0xJTNBMSZmaXQ9Y3JvcCZtYXNrPWVsbGlwc2UmYmc9RkZGRkZGJmZtPXBuZzMyJnM9MjcyNmI5MGRlOWNiMTc4ZjA2MjJhMjFhOTJlNzFkN2U%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3Dc0b63e3f5f2808cbbe44354b029f2528?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9Q29waWxvdCUyMENMSSVFMyU4MSVBRSVFMyU4MiVBQiVFMyU4MiVCOSVFMyU4MiVCRiVFMyU4MyVBMCVFMyU4MiVBOCVFMyU4MyVCQyVFMyU4MiVCOCVFMyU4MiVBNyVFMyU4MyVCMyVFMyU4MyU4OCVFNCVCQiU5NSVFNiVBNyU5OCVFRiVCRCU5Qy5hZ2VudC5tZCVFMyU4MSVBRSVFNSVBRSU5QSVFNyVCRSVBOSVFMyU4MSVBOCVFOSU4MSVCOCVFNiU4QSU5RSVFMyU4MiU5MiVFNSU4NSVBQyVFNSVCQyU4RiVFMyU4MyU4OSVFMyU4MiVBRCVFMyU4MyVBNSVFMyU4MyVBMSVFMyU4MyVCMyVFMyU4MyU4OCVFMyU4MSVBNyVFNiU5NSVCNCVFNyU5MCU4NiZ0eHQtYWxpZ249bGVmdCUyQ3RvcCZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTU2JnR4dC1wYWQ9MCZzPWY0MzMxNTQxMGRhOWE4ZjlkMTE3NGUyZjU2Zjk1Mjhl&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBhaV9sYWJfMDM1OCZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTM2JnR4dC1wYWQ9MCZzPWE0MGQ4NzliZjA0NGQ3MjhhOTVjMzQzYjU3ZGIzODlj&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=d526255750790d8bfc7c35647a91f7e3",
+        "alt": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
     },
     {
       "id": "ddb43e5984254de4",
@@ -446,6 +696,36 @@
       }
     },
     {
+      "id": "5655e5e02dd2759f",
+      "source": "zenn-claude",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/itoken_lab/articles/ai-explaining-with-analogies",
+      "title": "AI にたとえ話を頼むと、近い話に言い換えただけになる。構造を抜き出して選ばせる手順を試してみた",
+      "titleJa": "AI にたとえ話を頼むと、近い話に言い換えただけになる。構造を抜き出して選ばせる手順を試してみた",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T08:08:18.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "claude",
+        "zenn"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "「会議で『反対意見があれば言ってください』と言う上司ほど、実は誰も本音を言わなくなる。一度でも反対した人が冷たく扱われたのを周囲が見ていて、黙るのが一番安全だと学習してしまうからだ」という話を、職場の事情を知らない人にも分かるたとえ話にしてほしいと AI に依頼します。何も渡さずに頼むと、AI は「味に不満があれば遠慮なく言ってください、と言うラーメン屋の店主と客」に置き換え、末尾に「会議でも同じことが起きています」と解説を書き足して返してきました。 ほかにも API の仕組みや大規模言語モデル（LLM）の仕組みなど 4 つの題材で試すと、AI は「スマホの予測変換」のような近い領域を選んだり、括弧で 1 対 1 の対応を並べたりする癖が出ます。元の話から関係と因果の構造だけを抜き出し、離れた日常世界から候補を比べて選ぶ手順を読ませたところ、同じ AI でも「公園のハト」や「味も香りも感じない料理人」のような、解説なしで納得できるたとえ話に変わりました。 この記事では、何も渡さない場合と手順を読ませた場合の比較結果と、お題によってよくある連想へ戻ってしまう弱さを手順の改訂で解消した記録をまとめます。 最初は手順書なしで試していましたが、なかなかうまくいきませんでした。やはり AI はたとえ話が苦手で、登場人物や対象物を少しすり替えただけの話になりがちです。それでも、手順書として渡せば強化できると実感できました。 専門外の人に分かりやすく伝えたい、性質の異なる 4 つの題材を用意しました。 会議で「反対意見があれば言って」と言う上司ほど本音が出なくなる状況（反対した人が冷たく扱われたのを周囲が見て黙るようになる）を、たとえ話で伝える（心理・組織の因果） 比較は Antigravity（Google のエージェント実行環境）上の Gemini で行い、前の会話の影響が入らないよう、条件ごとに独立したセッションで 1 回ずつ実行しています。「手順あり」の条件では、セッションの最初に手順書ファイルを明示的に読み込ませました。",
+      "feedSnippet": "「会議で『反対意見があれば言ってください』と言う上司ほど、実は誰も本音を言わなくなる。一度でも反対した人が冷たく扱われたのを周囲が見ていて、黙るのが一番安全だと学習してしまうからだ」という話を、職場の事情を知らない人にも分かるたとえ話にしてほしいと AI に依頼します。何も渡さずに頼むと、AI は「味に不満があれば遠慮なく言ってください、と言うラーメン屋の店主と客」に置き換え、末尾に「会議でも同じことが起きています」と解説を書き足して返してきました。 ほかにも API の仕組みや大規模言語モデル（LLM）の仕組みなど 4 つの題材で試すと、AI は「スマホの予測変換」のような近い領域を選...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--cI1GuOUy--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:AI%2520%25E3%2581%25AB%25E3%2581%259F%25E3%2581%25A8%25E3%2581%2588%25E8%25A9%25B1%25E3%2582%2592%25E9%25A0%25BC%25E3%2582%2580%25E3%2581%25A8%25E3%2580%2581%25E8%25BF%2591%25E3%2581%2584%25E8%25A9%25B1%25E3%2581%25AB%25E8%25A8%2580%25E3%2581%2584%25E6%258F%259B%25E3%2581%2588%25E3%2581%259F%25E3%2581%25A0%25E3%2581%2591%25E3%2581%25AB%25E3%2581%25AA%25E3%2582%258B%25E3%2580%2582%25E6%25A7%258B%25E9%2580%25A0%25E3%2582%2592%25E6%258A%259C%25E3%2581%258D%25E5%2587%25BA%25E3%2581%2597%25E3%2581%25A6%25E9%2581%25B8%25E3%2581%25B0%25E3%2581%259B%25E3%2582%258B%25E6%2589%258B%25E9%25A0%2586%25E3%2582%2592%25E8%25A9%25A6%25E3%2581%2597%25E3%2581%25A6%25E3%2581%25BF%25E3%2581%259F%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E3%2581%2584%25E3%2581%25A8%25E3%2581%2591%25E3%2582%2593%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jTGR1dnJoLWxxdHVhOUU2bzI2Vy1NeDQyY3ZYc2xpRnlEcWlmajIyOG5fVUdhVVZZST1zMjUwLWM=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "AI にたとえ話を頼むと、近い話に言い換えただけになる。構造を抜き出して選ばせる手順を試してみた",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
       "id": "0f5a2e17a9b42554",
       "source": "qiita-mcp",
       "sourceType": "blog",
@@ -475,6 +755,36 @@
       "image": {
         "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmF2YXRhcnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGdSUyRjM2NzAyNzg1OSUzRnYlM0Q0P2l4bGliPXJiLTQuMS4xJmFyPTElM0ExJmZpdD1jcm9wJm1hc2s9ZWxsaXBzZSZiZz1GRkZGRkYmZm09cG5nMzImcz0xMDJjMzhjODliYjg4YzljM2UzMGJkNzk4ODY3NzMyOA%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D4bfecfaf16c7deecb2c6aa4cad988f2d?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9Q29kZXglMjBDbG91ZCUyMCVFMyU4MSVBRSVFOCVBOCVBRCVFNSVBRSU5QSVFNiU5NiVCOSVFNiVCMyU5NSVFMyU4MSVBRSVFNSU4MiU5OSVFNSVCRiU5OCVFOSU4QyVCMiZ0eHQtYWxpZ249bGVmdCUyQ3RvcCZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTU2JnR4dC1wYWQ9MCZzPWM4NjE5NTNlYjk2OWRmNTA3ZTYyODJjZDJmYzFlMDhj&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBtdG13b3Jrcy1tc3RyJnR4dC1jb2xvcj0lMjMxRTIxMjEmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9ODdmZDkyNTM4ZjViODg2MjE0NTlhNDE2NWNkZjI2YWQ&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=133b1b5c9e16955031fc8bd14bbabec8",
         "alt": "Codex Cloud の設定方法の備忘録",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "0ecd3e530c027d19",
+      "source": "zenn-claude",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/sekaitools/articles/c10fe5389d8fa2",
+      "title": "Claude Code hooksで終わったら通知・rmだけ止める：Stop・Notification・exit 2を実測",
+      "titleJa": "Claude Code hooksで終わったら通知・rmだけ止める：Stop・Notification・exit 2を実測",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T08:03:33.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "claude",
+        "zenn"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Claude Code に長めの作業を頼むと、終わったのか、許可待ちで止まっているのか、画面を見に行かないと分かりません。もうひとつ困るのが、 rm のような消す系のコマンドを勝手に打たれることです。 どちらも hooks（決まったタイミングでシェルコマンドを走らせる設定）で対処できます。この記事では次の2つを、Claude Code 2.1.334（macOS）で実際に動かして確かめた結果と一緒に書きます。 仕様は公式ドキュメント（ https://code.claude.com/docs/en/hooks 、2026年12月31日に確認）に沿っています。 「通知したい」とき候補になるイベントは3つあり、発火するタイミングが違います。 メインのエージェントが返事を書き終えたとき。ユーザーが中断したときは動かない（その場合は Interrupt ） Notification の6秒タイマーは、キーを打つたびに延びます。端末の前で作業していると来ないのはこのためです。許可を聞かれた瞬間に知りたいなら PermissionRequest を使う、と公式にも書かれています。 実際に claude -p （非対話で1回だけ実行）に Stop と Notification の両方を設定して動かしたところ、 Stop は動き、 Notification は1回も動きませんでした。 Notification は対話画面で人を待つときの仕組みなので、スクリプトから呼ぶ使い方なら Stop で通知を出します。 ~/.claude/settings.json （全プロジェクト共通）か、プロジェクトの .claude/settings.json に書きます。 \"command\" : \"osascript -e 'display notification \\\" 作業が終わりました \\\" with title \\\" Claude Code \\\" '\" Stop フックには標準入力で JSON が渡されます。実測で届いた中身（一部を省略）はこうでした。",
+      "feedSnippet": "Claude Code に長めの作業を頼むと、終わったのか、許可待ちで止まっているのか、画面を見に行かないと分かりません。もうひとつ困るのが、rm のような消す系のコマンドを勝手に打たれることです。 どちらも hooks（決まったタイミングでシェルコマンドを走らせる設定）で対処できます。この記事では次の2つを、Claude Code 2.1.334（macOS）で実際に動かして確かめた結果と一緒に書きます。 作業が終わったら Mac の通知を出す（Stop フック） Bash の rm だけ止めて、ほかのコマンドは通す（PreToolUse フック） 仕様は公式ドキュメント（ 、2026...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--XnATK2nw--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Claude%2520Code%2520hooks%25E3%2581%25A7%25E7%25B5%2582%25E3%2582%258F%25E3%2581%25A3%25E3%2581%259F%25E3%2582%2589%25E9%2580%259A%25E7%259F%25A5%25E3%2583%25BBrm%25E3%2581%25A0%25E3%2581%2591%25E6%25AD%25A2%25E3%2582%2581%25E3%2582%258B%25EF%25BC%259AStop%25E3%2583%25BBNotification%25E3%2583%25BBexit%2520...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E3%2582%25BB%25E3%2582%25AB%25E3%2582%25A4%25E3%2583%2584%25E3%2583%25BC%25E3%2583%25AB%25E3%2582%25BA%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jTFd1a2hfUWpXd0NiXzIybThPbmJyTnltNmdNQUg4S1QtNXFfVmFtLV82YUZQQVlnPXMyNTAtYw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "Claude Code hooksで終わったら通知・rmだけ止める：Stop・Notification・exit 2を実測",
         "width": 0,
         "height": 0,
         "source": "og"
@@ -512,6 +822,37 @@
       "image": {
         "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Fadvent-calendar-ogp-background-7940cd1c8db80a7ec40711d90f43539e.jpg%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRnMzLWFwLW5vcnRoZWFzdC0xLmFtYXpvbmF3cy5jb20lMkZxaWl0YS1pbWFnZS1zdG9yZSUyRjAlMkYzNzc2MDgzJTJGNjdhOWNkZjgxOTExMmNiYWQwZTk1MWViZjM2NDhmOGU2ZTNlYzg5YiUyRnhfbGFyZ2UucG5nJTNGMTc1OTgwNzc4Mz9peGxpYj1yYi00LjEuMSZhcj0xJTNBMSZmaXQ9Y3JvcCZtYXNrPWVsbGlwc2UmYmc9RkZGRkZGJmZtPXBuZzMyJnM9NDU4ZjdiMzU2YWM5MDU4ZjlmMDM3YzRmN2NhZmU4Mjc%26blend-x%3D120%26blend-y%3D462%26blend-w%3D90%26blend-h%3D90%26blend-mode%3Dnormal%26mark64%3DaHR0cHM6Ly9xaWl0YS1vcmdhbml6YXRpb24taW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRnMzLWFwLW5vcnRoZWFzdC0xLmFtYXpvbmF3cy5jb20lMkZxaWl0YS1vcmdhbml6YXRpb24taW1hZ2UlMkY3MzYwOWYxZDVhZjAxM2VlNGZjNmExOWExYjQyYTdkYjJkYTA3ODE5JTJGb3JpZ2luYWwuanBnJTNGMTYxNzYxMDgwMD9peGxpYj1yYi00LjEuMSZ3PTQ0Jmg9NDQmZml0PWNyb3AmbWFzaz1jb3JuZXJzJmNvcm5lci1yYWRpdXM9OCZiZz1GRkZGRkYmYm9yZGVyPTIlMkNGRkZGRkYmZm09cG5nMzImcz1kMjBiMDM3YzczMTQyY2U1MzJlMzk3YzQzYjUyYzU3Yg%26mark-x%3D186%26mark-y%3D515%26mark-w%3D40%26mark-h%3D40%26s%3De04a9c16de1fb0ed0be02a93db6763f3?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9QVdTJTIwUXVpY2slRTMlODElQTdTbm93Zmxha2UlMjBDb3J0ZXglMjBBZ2VudHMlRTMlODIlOTIlRTQlQkQlQkYlRTMlODElQTMlRTMlODElQTYlRTMlODElQkYlRTMlODIlODglRTMlODElODYmdHh0LWFsaWduPWxlZnQlMkN0b3AmdHh0LWNvbG9yPSUyMzNBM0MzQyZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT01NiZ0eHQtcGFkPTAmcz1mMWY0OWJhY2UzZjNiZTViMGI2OGMxOTdmMTUwMzFlYQ&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBjb2NvX2NvJnR4dC1jb2xvcj0lMjMzQTNDM0MmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9NTk2MjIwZjRhNzU0ZDMyZDZhNTY4ZTAxNzJjNGIyZjE&blend-x=242&blend-y=454&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&txt64=5qCq5byP5Lya56S-QmVlWA&txt-x=242&txt-y=539&txt-width=838&txt-clip=end%2Cellipsis&txt-color=%233A3C3C&txt-font=Hiragino%20Sans%20W6&txt-size=28&s=a576b87689d115df764d557b63efc6f0",
         "alt": "AWS QuickでSnowflake Cortex Agentsを使ってみよう",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "0eb549af3db3ebe2",
+      "source": "zenn-claude",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/runaiapi/articles/6f897d50bc03f8",
+      "title": "Unified AI API Routing & Per-Key Spend Caps for Claude Code & MCP",
+      "titleJa": "",
+      "titleEn": "Unified AI API Routing & Per-Key Spend Caps for Claude Code & MCP",
+      "lang": "en",
+      "publishedAt": "2026-12-31T07:20:35.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "claude",
+        "mcp-server",
+        "zenn"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Running Claude Code, OpenAI SDK scripts, and async video jobs across four separate vendor dashboards means four prepaid balances, four key rotations, and zero unified budget ceiling. One runaway autonomous coding loop on an uncapped key can drain a monthly budget overnight. Consolidating local agents and test scripts behind RunAIAPI keeps native OpenAI and Anthropic wire formats intact across 184 chat, image, video, and audio models while enforcing hard per-key spend caps. Use https://runaiapi.com/api (with no /v1 suffix) for Anthropic Messages clients like Claude Code, https://runaiapi.com/api/v1 for OpenAI-compatible SDKs, and https://runaiapi.com/api/mcp for Streamable HTTP MCP agents. Full setup snippets live in the RunAIAPI Developer Documentation . Do not use api.runaiapi.com/v1 (returns 404) 1.",
+      "feedSnippet": "Running Claude Code, OpenAI SDK scripts, and async video jobs across four separate vendor dashboards means four prepaid balances, four key rotations, and zero unified budget ceiling. One runaway autonomous coding loop on an uncapped key can drain a monthly budget overnight. Consolidating local ag...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--7mdiyNbT--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Unified%2520AI%2520API%2520Routing%2520%2526%2520Per-Key%2520Spend%2520Caps%2520for%2520Claude%2520Co...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:RunAIAPI%2520Engineering%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jSWM4YkZoWVVRVWl6MGxKaklsMEd3UlZuMXNtS05IdzYzSWVjYjFHMlBKc3gwUFkwbz1zMjUwLWM=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "Unified AI API Routing & Per-Key Spend Caps for Claude Code & MCP",
         "width": 0,
         "height": 0,
         "source": "og"
@@ -698,6 +1039,42 @@
       }
     },
     {
+      "id": "77f5b4b3125d4fc4",
+      "source": "zenn-llm",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/wjsghk7664/articles/e5605c23058ba5",
+      "title": "RTX 3060 12GB (WDDM) で 30B Dense を 3-Way＋INT4 で 1,071 tok/s にした話",
+      "titleJa": "RTX 3060 12GB (WDDM) で 30B Dense を 3-Way＋INT4 で 1,071 tok/s にした話",
+      "titleEn": "How I Reached 1,071 tok/s on a 30B Dense Model with an RTX 3060 12GB (WDDM) Using 3-Way Plus INT4",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T05:36:59.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "cuda",
+        "int4",
+        "llm",
+        "offloading",
+        "prefill",
+        "rtx-3060",
+        "wddm",
+        "zenn"
+      ],
+      "category": "local-llm",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "手元の開発機に入っている GPU は、ごく普通の RTX 3060 12GB です。しかも OS は Windows（WDDM）、マザーボードとの接続は PCIe 3.0 x16（実測 13.16 GB/s ）という、ローカル LLM のオフロードにはあまり恵まれていない環境です。 この環境で 30B クラスの Dense モデル（ Muse-Glimmer-1.5-30B 、27.85B パラメータ）を最初に動かしたときは、素のデコードが 5.89 tok/s 、4K プリフィルも 420.6 tok/s しか出ませんでした。少し欲張って VRAM ギリギリまで載せると、Windows の WDDM が裏で共有システムメモリへページングを始め、体感速度がさらにガクッと落ちます。 そこから自作の C++20/CUDA エンジン（ AmpereXceed-Dense / CUDAXceed 系）のプランナとカーネルを作り直した結果、同じ RTX 3060 12GB のまま Pure Prefill 1,071.1 tok/s （4K）・ 877.8 tok/s （32K） 、ドラフタなしの Pure AR 14.33 tok/s 、厳密ロスレスの DFlash-2 で Code 66.87 tok/s / Structured 80.68 tok/s まで引き上げることができました。61.4% をオフロードしている Gemma 4 31B でも 4K プリフィルが 460.3 → 661.7 tok/s （ +43.8% ）に伸びています。 今回は 12GB VRAM × Windows WDDM という窮屈な環境で、実際に何が効いて何にハマったのかを実測データとあわせて書きます。",
+      "feedSnippet": "手元の開発機に入っている GPU は、ごく普通の RTX 3060 12GB です。しかも OS は Windows（WDDM）、マザーボードとの接続は PCIe 3.0 x16（実測 13.16 GB/s）という、ローカル LLM のオフロードにはあまり恵まれていない環境です。 この環境で 30B クラスの Dense モデル（Muse-Glimmer-1.5-30B、27.85B パラメータ）を最初に動かしたときは、素のデコードが 5.89 tok/s、4K プリフィルも 420.6 tok/s しか出ませんでした。少し欲張って VRAM ギリギリまで載せると、Windows の W...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--d2n_QZRc--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:RTX%25203060%252012GB%2520%2528WDDM%2529%2520%25E3%2581%25A7%252030B%2520Dense%2520%25E3%2582%2592%25203-Way%25EF%25BC%258BINT4%2520%25E3%2581%25A7%25201%252C071%2520tok...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:Xceed%2520%2528wjsghk7664%2529%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyLzBmZDU1M2FhMmYuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "RTX 3060 12GB (WDDM) で 30B Dense を 3-Way＋INT4 で 1,071 tok/s にした話",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
       "id": "8d6b35587be40608",
       "source": "qiita-copilot",
       "sourceType": "blog",
@@ -741,7 +1118,7 @@
       "titleEn": "The Complete Guide to Claude Projects: Getting AI to Keep Working While You Sleep",
       "lang": "ja",
       "publishedAt": "2026-12-31T05:11:33.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "claude",
         "claude-code",
@@ -932,7 +1309,7 @@
       "titleEn": "Benchmarks, Skills and Workflows: Agentic AI for Materials Simulations",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "arxiv",
@@ -958,7 +1335,7 @@
       "titleEn": "Executable guideline graphs improve large language model decision making in acute myeloid leukaemia",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "arxiv",
         "benchmark",
@@ -984,7 +1361,7 @@
       "titleEn": "Machine Studying",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -1010,7 +1387,7 @@
       "titleEn": "Looped-RSI: When the Consolidated Whole is Greater Than The Sum of Its parts",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "arxiv",
@@ -1035,7 +1412,7 @@
       "titleEn": "Semantic-Agent: A Framework for Ontology Engineering with LLM-based Agents",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "arxiv",
@@ -1062,7 +1439,7 @@
       "titleEn": "Pedagogical RL: Teaching Models to Teach Themselves with Privileged Information",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "arxiv",
         "llm-post-training",
@@ -1087,7 +1464,7 @@
       "titleEn": "Multi-Hop Memory Propagation Attacks in Multi-Agent Systems",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "arxiv",
@@ -1113,7 +1490,7 @@
       "titleEn": "SUTRA: Sound Upstream Trajectories Reinforce Accuracy",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "arxiv",
         "math-reasoning",
@@ -1138,7 +1515,7 @@
       "titleEn": "Do Reported Gains Exceed Seed Noise in RL Post-Training of LLMs?",
       "lang": "en",
       "publishedAt": "2026-12-31T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "arxiv",
         "evaluation",
@@ -1368,7 +1745,7 @@
       "titleEn": "Building an MCP Server That Keeps AI From Sending Social Posts: Stopping Write Tools at Drafts and Pending Approval",
       "lang": "ja",
       "publishedAt": "2026-12-31T04:59:11.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "claude",
         "cloudflare-workers",
@@ -1384,8 +1761,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "SNS の運用ツールに MCP サーバーを付けると、Claude に「来週の投稿を 3 本作って」「この返信に返事して」と頼めるようになります。便利な一方で、AI が言葉を取り違えたまま本番の SNS に投稿したり、お客さまへの返信を送ったりすると、取り消せません。 この記事では、SNS 運用ツール SNS TOWN の MCP サーバーで実際に入れている「書く道具は下書きと承認待ちまでで止め、送るのは人が画面で押す」作りを、コードと一緒に紹介します。 どれも「読むだけ」の MCP では足りず、何かを書かせる必要があります。 3. 書けるのは下書きと承認待ちまで 。送る・出す・消す・お金の操作は画面で人が押す SNS TOWN の MCP サーバーは Cloudflare Workers の上で動き、道具は 18 個（SNS 14・LINE 4）です。 MCP の道具には注釈（annotations）を付けられます。AI の側はこれを見て、書く道具を使う前に利用者に確かめる、といった扱いができます。 export const READ : Hints = { readOnlyHint: true , destructiveHint: false , idempotentHint: true , openWorldHint: false }; export const WRITE : Hints = { readOnlyHint: false , destructiveHint: false , idempotentHint: false , openWorldHint: false }; 消す道具（destructiveHint が true になるもの）は、そもそも MCP に出していません。投稿や SNS アカウントの連携を消すのは画面だけです。 投稿を作る道具 create_post は、日時を渡されても予約にせず下書きに置きます。決まりは 1 か所の定数です。 // MCP から作る投稿・配信の決まり：日時を付けても下書き。",
-      "feedSnippet": "SNS の運用ツールに MCP サーバーを付けると、Claude に「来週の投稿を 3 本作って」「この返信に返事して」と頼めるようになります。便利な一方で、AI が言葉を取り違えたまま本番の SNS に投稿したり、お客さまへの返信を送ったりすると、取り消せません。 この記事では、SNS 運用ツール SNS TOWN の MCP サーバーで実際に入れている「書く道具は下書きと承認待ちまでで止め、送るのは人が画面で押す」作りを、コードと一緒に紹介します。 投稿の案を毎週何本も作る（AI に下書きを作らせ、人は直して押すだけにしたい） 届いた返信・クチコミに、ていねいな返事の案を付けておき...",
       "excerptOrigin": "article",
+      "feedSnippet": "SNS の運用ツールに MCP サーバーを付けると、Claude に「来週の投稿を 3 本作って」「この返信に返事して」と頼めるようになります。便利な一方で、AI が言葉を取り違えたまま本番の SNS に投稿したり、お客さまへの返信を送ったりすると、取り消せません。 この記事では、SNS 運用ツール SNS TOWN の MCP サーバーで実際に入れている「書く道具は下書きと承認待ちまでで止め、送るのは人が画面で押す」作りを、コードと一緒に紹介します。 投稿の案を毎週何本も作る（AI に下書きを作らせ、人は直して押すだけにしたい） 届いた返信・クチコミに、ていねいな返事の案を付けておき...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--6VzjY7GR--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:AI%2520%25E3%2581%25AB%2520SNS%2520%25E3%2582%2592%25E3%2580%258C%25E9%2580%2581%25E3%2582%2589%25E3%2581%259B%25E3%2581%25AA%25E3%2581%2584%25E3%2580%258DMCP%2520%25E3%2582%25B5%25E3%2583%25BC%25E3%2583%2590%25E3%2583%25BC%25E3%2581%25AE%25E4%25BD%259C%25E3%2582%258A%25E6%2596%25B9%25EF%25BC%259A%25E6%259B%25B8%25E3%2581%258F%25E9%2581%2593%25E5%2585%25B7%25E3%2582%2592%25E4%25B8%258B%25E6%259B%25B8%25E3%2581%258D%25E3%2581%25A8%25E6%2589%25BF%25E8%25AA%258D%25E5%25BE%2585%25E3%2581%25A1%25E3%2581%25A7%25E6%25AD%25A2%25E3%2582%2581%25E3%2582%258B%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E3%2581%258D%25E3%2582%2583%25E3%2581%25A3%25E3%2581%25B7%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyLzNkMDRkMDhhNDMuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "AI に SNS を「送らせない」MCP サーバーの作り方：書く道具を下書きと承認待ちで止める",
@@ -1404,7 +1781,7 @@
       "titleEn": "21 of the 29 Works the AI Bet Would Pass Turned Out to Fail",
       "lang": "ja",
       "publishedAt": "2026-12-31T04:06:53.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-evaluation",
         "claude",
@@ -1418,8 +1795,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "私はAIと、短い動画や3Dの映像、音楽を作っています。形を作るコードを書くのも、描き出すのもAIです。私は、できた物を見て感想を言います。 困っていたのは、AIの「よくできました」が当てにならないことでした。見てみると、手が物に届いていない。何の話か分からない。人の動きが固い。それでもAIは、自信たっぷりに見せてきます。 そこで、見せる前に 賭け をさせることにしました。3日で75本たまったので、数えました。 見せる前に、AIはこれを書きます。あとから書きかえるのは禁止です。 人がすることは、いつもと同じです。見て、思ったことを言う。それをAIが用紙に写して、答え合わせをします。 いちばんこたえたのは、4行目です。 何も見ないで毎回「直し」と言うほうが、作品を見て考えたAIより当たります。 しかも、はずれるのは甘いほうだけではありません。AIが「合格は20%」と弱気だった動画を、私が一度で気に入ったこともありました。 これでは、「もっと厳しく採点して」と頼むだけでは足りなさそうです。厳しさの前に、見ている所がずれています。 130個のうち93個は、AIの用紙に書かれていませんでした。この93個が、いちばん役に立ちました。私が何を見ているかの一覧だからです。 ただし、感想をそのまま渡しても、次の作品では効かないことがありました。「分かりにくい」とだけ渡されても、AIは次もまた、分かりやすいつもりで作ります。 そこで、書けていなかった点を、 「はい」か「いいえ」で答えられる1行 に変えて、見せる前に見る表へ足しました。 足したあとの例を1つ。会社の仕組みを説明する動画は、30秒ぶんの見本が作り直しになりました。知らない人には、何の話か分からなかったからです。表の1行目を足し、だれでも知っている自転車の修理屋の話に変えました。次の見本は、一度で合格でした。 表の中には、見なくても分かる物があります。たとえば「手が物に届いていない」は、手の場所と物の場所を引き算すれば出ます。下は、使っている物を短くした形です。",
-      "feedSnippet": "私はAIと、短い動画や3Dの映像、音楽を作っています。形を作るコードを書くのも、描き出すのもAIです。私は、できた物を見て感想を言います。 困っていたのは、AIの「よくできました」が当てにならないことでした。見てみると、手が物に届いていない。何の話か分からない。人の動きが固い。それでもAIは、自信たっぷりに見せてきます。 そこで、見せる前に賭けをさせることにしました。3日で75本たまったので、数えました。 見せる前に、AIはこれを書きます。あとから書きかえるのは禁止です。 人がすることは、いつもと同じです。見て、思ったことを言う。それをAIが用紙に写して、答え合わせをします。 （「合格」...",
       "excerptOrigin": "article",
+      "feedSnippet": "私はAIと、短い動画や3Dの映像、音楽を作っています。形を作るコードを書くのも、描き出すのもAIです。私は、できた物を見て感想を言います。 困っていたのは、AIの「よくできました」が当てにならないことでした。見てみると、手が物に届いていない。何の話か分からない。人の動きが固い。それでもAIは、自信たっぷりに見せてきます。 そこで、見せる前に賭けをさせることにしました。3日で75本たまったので、数えました。 見せる前に、AIはこれを書きます。あとから書きかえるのは禁止です。 人がすることは、いつもと同じです。見て、思ったことを言う。それをAIが用紙に写して、答え合わせをします。 （「合格」...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--RdI803Fv--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:AI%25E3%2581%258C%25E3%2580%258C%25E3%2581%2593%25E3%2582%258C%25E3%2581%25AF%25E5%2590%2588%25E6%25A0%25BC%25E3%2580%258D%25E3%2581%25A8%25E8%25B3%25AD%25E3%2581%2591%25E3%2581%259F29%25E6%259C%25AC%25E3%2581%25AE%25E3%2581%2586%25E3%2581%25A1%25E3%2580%258121%25E6%259C%25AC%25E3%2581%25AF%25E3%2581%25AF%25E3%2581%259A%25E3%2582%258C%25E3%2581%259F%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:eight.worknote%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jSTZSZDR1X0JqRHp4OVBleVM3OUlmbGR3UTFydVdPdUFKdW0tWkRRWXhXOU1YUVg4QT1zMjUwLWM=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "AIが「これは合格」と賭けた29本のうち、21本ははずれた",
@@ -1472,7 +1849,7 @@
       "titleEn": "Claude Opus 5.6 and Sonnet 5.6 Released: Same Pricing, Better Performance, and the ZDR 30-Day Retention Controversy",
       "lang": "ja",
       "publishedAt": "2026-12-31T03:57:20.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "api-migration",
         "benchmark",
@@ -1487,8 +1864,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "2026年12月21日、Anthropicが Claude Opus 5.6 と Claude Sonnet 5.6 を公開。価格は前世代据え置き（100万トークンあたり Opus 入力4ドル・出力20ドル、Sonnet 入力2ドル・出力10ドル）で、無料プランの既定モデルも Sonnet 5.6 になった。 Anthropic のベンチマークで Opus 5.6 は AA Intelligence Index 65点（前世代 Opus 5.5 は55点）、FrontierCode 2.0 で 57.6%、Terminal-Bench 4.1 で 73.0%。Artificial Analysis の独立評価でも1位。 一方で Opus 5.6 は「Covered Model」に指定され、全プラットフォームでプロンプトと応答の最低30日保管が必須に。ZDR（ゼロデータレテンション）契約の企業でも例外認定が必要で、企業顧客の反発を招いている。 API はモデルIDを変えるだけでは済まない。30日保管の要件を満たさないリクエストは 400エラー になる。 temperature ・ top_p ・ top_k ・ prefill は拒否され、思考（thinking）は常時オン。 12月21日〜1月3日（太平洋時間 16:00）まで、Pro・Max・Ultra・Team・シート制 Enterprise の利用上限が最大2倍になる。 Opus 5.6 は12月21日付で Covered Model に指定され、ZDR 契約組織は「例外として認定」されない限り、30日保管を有効にするか Opus 5.5 以下に留まるしかない。 12月29日の The Information 報道以降、顧客に ZDR を約束してきたソフトウェア企業が Opus 5.6 を提供できないと訴えている。Anthropic は「すべての申請が承認されるわけではない」と文書に明記している。",
-      "feedSnippet": "2026年12月21日、Anthropicが Claude Opus 5.6 と Claude Sonnet 5.6 を公開。価格は前世代据え置き（100万トークンあたり Opus 入力4ドル・出力20ドル、Sonnet 入力2ドル・出力10ドル）で、無料プランの既定モデルも Sonnet 5.6 になった。 Anthropic のベンチマークで Opus 5.6 は AA Intelligence Index 65点（前世代 Opus 5.5 は55点）、FrontierCode 2.0 で 57.6%、Terminal-Bench 4.1 で 73.0%。Artificial Ana...",
       "excerptOrigin": "article",
+      "feedSnippet": "2026年12月21日、Anthropicが Claude Opus 5.6 と Claude Sonnet 5.6 を公開。価格は前世代据え置き（100万トークンあたり Opus 入力4ドル・出力20ドル、Sonnet 入力2ドル・出力10ドル）で、無料プランの既定モデルも Sonnet 5.6 になった。 Anthropic のベンチマークで Opus 5.6 は AA Intelligence Index 65点（前世代 Opus 5.5 は55点）、FrontierCode 2.0 で 57.6%、Terminal-Bench 4.1 で 73.0%。Artificial Ana...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--JrA-o_Ta--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Claude%2520Opus%25205.6%25E3%2583%25BBSonnet%25205.6%2520%25E5%2585%25AC%25E9%2596%258B%25E3%2581%25BE%25E3%2581%25A8%25E3%2582%2581%2520%25E2%2580%2594%2520%25E4%25BE%25A1%25E6%25A0%25BC%25E6%258D%25AE%25E3%2581%2588%25E7%25BD%25AE%25E3%2581%258D%25E3%2581%25AE%25E6%2580%25A7%25E8%2583%25BD%25E5%2590%2591%25E4%25B8%258A%25E3%2581%25A8%25E3%2580%258CZDR%252030%25E6%2597%25A5%25E4%25BF%259D%25E7%25AE%25A1%25E3%2580%258D%25E8%25AB%2596%25E4%25BA%2589%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E3%2583%2589%25E3%2582%25A5%25E3%2583%25B3%25E3%2582%25B7%25E3%2583%25AB%25E3%2583%2591%25E3%2583%2591%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyLzNmOGE1NTEwZTguanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "Claude Opus 5.6・Sonnet 5.6 公開まとめ — 価格据え置きの性能向上と「ZDR 30日保管」論争",
@@ -1507,7 +1884,7 @@
       "titleEn": "Trying Claude Code Projects: The Usage Screen Turned Out to Be the Best Part",
       "lang": "ja",
       "publishedAt": "2026-12-31T03:38:22.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "claude",
         "claude-code",
@@ -1522,11 +1899,45 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "Claude Codeの新しいProjectsは、仕事をひとつの会話に投げると、Claudeが担当を分けて完了まで進めてくれる機能や。 「勝手に何本も並列で走ってくれるんやろな」と期待して、ワイは2026年10月に3件の仕事を任せてみた。先に結果を書いとくで。 ワイらと会話する窓口。仕事を振り分けて、進み具合を追いかける 実際に手を動かす担当。1本ずつが独立したセッションで、終わったら窓口に報告する 人間が話しかける相手は、基本的にコーディネーターだけや。途中で口を出したいときは、スレッドを開いて直接書き込むこともできる。 claude.aiには前から「プロジェクト」があったけど、あれは会話と資料をまとめる入れ物やった。公式では今、そっちをclassic projectsと呼んで区別しとる。コーディネーターとスレッドがおるのが新しいほうや。 正直なところ、ワイは「まったく新しい機能」とは感じてへん。サブエージェントも並列セッションも、Claude Codeには前からあった。それを、画面から迷わず使えるようにまとめ直したもの、という受け止めや。ただ、このまとめ方がええんよ。左にプロジェクト、真ん中に会話、横にスレッドの一覧が並ぶから、どの担当がどこで詰まってるかがすぐ分かる。ターミナルのCLIやと、ここまでは見通せん。 商談資料は、並列の動きを見るために用意した練習用の題材や。実在の会社との商談やないで。 最初に任せたのは、似た映像づくりが3本。並列に向いてそうやのに、スレッドは1本のままやった。映像3本くらいの量やと、積極的には分けへんみたいや。 公式の説明でも、「関係のない複数のタスクを1通で送ると、別々のスレッドになる」と書いてある。逆に言うと、似たような映像3本はひとつの仕事と見なされてもおかしくない。 商談資料のほうでは、プロジェクトの指示にこんな趣旨を書いた。 並列で進められる作業は、できるだけスレッドを分けて、同時に進めてください。 そしたら、物流、医療・介護、建設の3社が、それぞれ別のスレッドで動き出した。",
-      "feedSnippet": "Claude Codeの新しいProjectsは、仕事をひとつの会話に投げると、Claudeが担当を分けて完了まで進めてくれる機能や。 「勝手に何本も並列で走ってくれるんやろな」と期待して、ワイは2026年10月に3件の仕事を任せてみた。先に結果を書いとくで。 指示せんかったら、期待したほど並列にはならんかった 「分けて進めて」と書いたら、ちゃんと3本に分かれた 作業は終わってるのに、完了の報告が上がってこんことが何回かあった いちばん気に入ったんは、並列化やなくて使用量の画面やった 仕様は2026年12月24日に公式ドキュメントで確かめ直した。Projectsはパブリックベータなので、...",
       "excerptOrigin": "article",
+      "feedSnippet": "Claude Codeの新しいProjectsは、仕事をひとつの会話に投げると、Claudeが担当を分けて完了まで進めてくれる機能や。 「勝手に何本も並列で走ってくれるんやろな」と期待して、ワイは2026年10月に3件の仕事を任せてみた。先に結果を書いとくで。 指示せんかったら、期待したほど並列にはならんかった 「分けて進めて」と書いたら、ちゃんと3本に分かれた 作業は終わってるのに、完了の報告が上がってこんことが何回かあった いちばん気に入ったんは、並列化やなくて使用量の画面やった 仕様は2026年12月24日に公式ドキュメントで確かめ直した。Projectsはパブリックベータなので、...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--d4CGRK7F--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Claude%2520Code%25E3%2581%25AEProjects%25E3%2582%2592%25E4%25BD%25BF%25E3%2581%25A3%25E3%2581%25A6%25E3%2581%25BF%25E3%2581%259F%2520%25E4%25B8%2580%25E7%2595%25AA%25E3%2582%2588%25E3%2581%258B%25E3%2581%25A3%25E3%2581%259F%25E3%2582%2593%25E3%2581%25AF%25E4%25BD%25BF%25E7%2594%25A8%25E9%2587%258F%25E3%2581%25AE%25E7%2594%25BB%25E9%259D%25A2%25E3%2582%2584%25E3%2581%25A7%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E3%2581%259F%25E3%2581%2593%25E3%2582%2584%25E3%2581%258D%25E3%2581%25AD%25E3%2581%2593%25E3%2582%2584%25E3%2581%25A7%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyLzYyZjU4OTNkNmMuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "Claude CodeのProjectsを使ってみた 一番よかったんは使用量の画面やで",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "49c102a8ed89dcc6",
+      "source": "zenn-llm",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/usegrid/articles/c692a5d297e003",
+      "title": "LLMチャットのキャッシュが効かなくなる原因を、送信内容を見て調べる",
+      "titleJa": "LLMチャットのキャッシュが効かなくなる原因を、送信内容を見て調べる",
+      "titleEn": "Investigating Why LLM Chat Caching Stops Working by Inspecting What Gets Sent",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T03:38:10.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "kv-cache",
+        "llama-cpp",
+        "llm",
+        "performance",
+        "prompt-caching",
+        "zenn"
+      ],
+      "category": "local-llm",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "LLMのAPIの多くは、前の会話を覚えていません。チャットの2通目を送るとき、クライアントは1通目からの会話を全部送り直しています。 毎回全部を計算し直すのは無駄なので、サーバー側には、前回と同じ部分の計算結果（KVキャッシュ）を使い回す仕組みがあります。ところが、送り方を少し変えただけで、これがほとんど効かなくなることがあります。 どう送ると効かなくなるのかを、送信する内容を変えながら測ってみました。 KVキャッシュが使えるのは、前回の送信と 先頭から一致している部分 だけです。途中に1か所でも違いがあると、その後ろは、文章が同じでも計算し直しになります。 llama.cppのサーバーの説明には、 cache_prompt を有効にすると（既定で有効です）、前回と共通する先頭の部分は処理し直さず、違っている後ろだけを処理すると書かれています。OpenAIの説明でも、再利用には先頭からの部分が一致する必要があるとされています。 └──── 前回と同じ。使い回せる ────┘└─ 計算する ─┘ ふつうの会話は後ろに足していくだけなので、キャッシュがよく効きます。問題は、途中に何かが入ったときです。 20往復の会話を1回送ってから、続きを次の5通りで送りました。 見たのは、入力のトークン数と、キャッシュから読まれたトークン数です。3回ずつ測って、中央値を載せました。前の回のキャッシュに当たらないよう、会話の先頭には、回ごとに違う番号を入れています。 費用は、測った日の単価で、キャッシュの読み書きも含めて計算した目安です。 効いたのは1と4だけでした。3と4は、入れた文も、入力の長さも、ほとんど同じです。 入れる場所だけで、入力の費用が約10倍違います。 2、3、5は、少し減ったのではなく0でした。前回と同じ部分が先頭のsystemの短い文だけか、まったく無いので、このモデルでキャッシュされる長さ（1,024トークン）に届かないためです。 最初の文字が返るまでの時間も見ましたが、0.7〜2.6秒の間でばらつき、差は分かりませんでした。",
+      "feedSnippet": "LLMのAPIの多くは、前の会話を覚えていません。チャットの2通目を送るとき、クライアントは1通目からの会話を全部送り直しています。 毎回全部を計算し直すのは無駄なので、サーバー側には、前回と同じ部分の計算結果（KVキャッシュ）を使い回す仕組みがあります。ところが、送り方を少し変えただけで、これがほとんど効かなくなることがあります。 どう送ると効かなくなるのかを、送信する内容を変えながら測ってみました。 KVキャッシュが使えるのは、前回の送信と先頭から一致している部分だけです。途中に1か所でも違いがあると、その後ろは、文章が同じでも計算し直しになります。 llama.cppのサーバーの説...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--RD7Xy0PE--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:LLM%25E3%2583%2581%25E3%2583%25A3%25E3%2583%2583%25E3%2583%2588%25E3%2581%25AE%25E3%2582%25AD%25E3%2583%25A3%25E3%2583%2583%25E3%2582%25B7%25E3%2583%25A5%25E3%2581%258C%25E5%258A%25B9%25E3%2581%258B%25E3%2581%25AA%25E3%2581%258F%25E3%2581%25AA%25E3%2582%258B%25E5%258E%259F%25E5%259B%25A0%25E3%2582%2592%25E3%2580%2581%25E9%2580%2581%25E4%25BF%25A1%25E5%2586%2585%25E5%25AE%25B9%25E3%2582%2592%25E8%25A6%258B%25E3%2581%25A6%25E8%25AA%25BF%25E3%2581%25B9%25E3%2582%258B%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:usegrid%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly96ZW5uLWRldi5naXRodWIuaW8vZGVmYXVsdC1hdmF0YXJzL2RhcmsvdS5wbmc=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "LLMチャットのキャッシュが効かなくなる原因を、送信内容を見て調べる",
         "width": 0,
         "height": 0,
         "source": "og"
@@ -1542,7 +1953,7 @@
       "titleEn": "Trying Claude Code Projects: What a Diagram of Parallel Work Revealed",
       "lang": "ja",
       "publishedAt": "2026-12-31T03:18:40.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "claude",
         "claude-code",
@@ -1557,8 +1968,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "Claude Codeの「Projects」で、LINEスタンプとリアクション用の絵文字を同時に作ってみました。 絵柄の下書きから、スタンプ24個と絵文字25個の審査を申し込むまで、およそ50分でした。審査の結果はまだ出ていません。 ただ、使っている最中は、並行作業がどう進んでいるのか、いまいちよく見えませんでした。そこで、終わったあとに作業の時間を図にしてもらいました。この記事では、その図をもとに、並行で進んだところと進まなかったところをまとめます。 公式ドキュメントでは、Projectsは「関連する作業をClaudeがまとめて進める、ひと続きの会話」と説明されています。 Projectsの会話 ：作業を頼む窓口です。Claudeがまとめ役になり、何を別の作業に分けるかを決めます。 スレッド ：実際の作業をする場所です。1つひとつが独立したセッションで、並行して動きます。 指示とメモリ ：Projects全体の前提です。クラウドで動くスレッドは、これを読んで作業を始めます。 執筆時点ではパブリックベータで、対象はPro、Max、Ultra、Team、Enterpriseプランです。ブラウザ、デスクトップアプリ、モバイルアプリで使えます。ターミナルのCLIや、VS Code、JetBrainsの拡張機能では使えません。 題材は、犬のキャラクターのLINEスタンプと、リアクションに使う絵文字です。LINEではスタンプと絵文字の規格も申請も別なので、並行作業を試すのに合っていました。 私がスレッドを1つずつ立てたわけではありません。Projectsの会話で頼むと、Claudeが分けてくれました。 最初の図には、Claudeの作業だけが並んでいました。すると、11:10から11:25ごろまでがぽっかり空いて見えます。 この時間、私はLINE Creators Marketの会員登録をしていました。人の作業も同じ図に入れると、空白の理由が分かります。 私がスタンプに入れる言葉を選んでいる間に、スタンプの絵とリアクションの絵が、別々のスレッドで作られていました。",
-      "feedSnippet": "Claude Codeの「Projects」で、LINEスタンプとリアクション用の絵文字を同時に作ってみました。 絵柄の下書きから、スタンプ24個と絵文字25個の審査を申し込むまで、およそ50分でした。審査の結果はまだ出ていません。 ただ、使っている最中は、並行作業がどう進んでいるのか、いまいちよく見えませんでした。そこで、終わったあとに作業の時間を図にしてもらいました。この記事では、その図をもとに、並行で進んだところと進まなかったところをまとめます。 公式ドキュメントでは、Projectsは「関連する作業をClaudeがまとめて進める、ひと続きの会話」と説明されています。 Projec...",
       "excerptOrigin": "article",
+      "feedSnippet": "Claude Codeの「Projects」で、LINEスタンプとリアクション用の絵文字を同時に作ってみました。 絵柄の下書きから、スタンプ24個と絵文字25個の審査を申し込むまで、およそ50分でした。審査の結果はまだ出ていません。 ただ、使っている最中は、並行作業がどう進んでいるのか、いまいちよく見えませんでした。そこで、終わったあとに作業の時間を図にしてもらいました。この記事では、その図をもとに、並行で進んだところと進まなかったところをまとめます。 公式ドキュメントでは、Projectsは「関連する作業をClaudeがまとめて進める、ひと続きの会話」と説明されています。 Projec...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--Rz364pAV--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Claude%2520Code%25E3%2581%25AE%25E3%2580%258CProjects%25E3%2580%258D%25E3%2582%2592%25E8%25A9%25A6%25E3%2581%2597%25E3%2581%25A6%25E3%2581%25BF%25E3%2581%259F%25EF%25BC%259A%25E4%25B8%25A6%25E8%25A1%258C%25E4%25BD%259C%25E6%25A5%25AD%25E3%2582%2592%25E5%259B%25B3%25E3%2581%25AB%25E3%2581%2597%25E3%2581%25A6%25E5%2588%2586%25E3%2581%258B%25E3%2581%25A3%25E3%2581%259F%25E3%2581%2593%25E3%2581%25A8%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E3%2581%25A6%25E3%2581%258F%25E3%2581%25A6%25E3%2581%258F%25E3%2582%25A8%25E3%2583%25B3%25E3%2582%25B8%25E3%2583%258B%25E3%2582%25A2%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyL2ZmNzRhZDllZmEuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "Claude Codeの「Projects」を試してみた：並行作業を図にして分かったこと",
@@ -1599,6 +2010,40 @@
       "image": {
         "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jSXMwYktyN1FNMUpfQnFsZDdQX1FNRnc0SkVtYy1INjN6cUdxdXF3ci1CXzJ3R25nJTNEczk2LWM_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPWNiNTRhYWY4Zjk1ODdhNjIyYzlhN2Y2ZDRmZDBlNjc3%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3Ddd985c6f7f35334dd81810bc3149b177?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9Q2hhdEdQVCVFMyU4MyVCQkNsYXVkZSVFMyU4MyVCQkNsYXVkZSUyMENvZGUlRTMlODMlQkJBbnRpZ3Jhdml0eSVFMyU4MiU5MjElRTMlODElQTQlRTMlODElQUVNQ1AlRTMlODIlQjUlRTMlODMlQkMlRTMlODMlOTAlRTMlODMlQkMlRTMlODElQUIlRTMlODElQTQlRTMlODElQUElRTMlODElOEUlRTMlODAlODElRTYlQjElQkElRTUlQUUlOUElRTQlQkElOEIlRTklQTAlODUlRTMlODIlOTIlRTUlODUlQjElRTYlOUMlODklRTMlODElOTklRTMlODIlOEImdHh0LWFsaWduPWxlZnQlMkN0b3AmdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT01NiZ0eHQtcGFkPTAmcz04NmU4ZDUyZjYzY2RmMmI0NWIxNzUxYjBkNjI4ZWNiMw&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBMWUtLRSZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTM2JnR4dC1wYWQ9MCZzPTE2ZDgxOTJlODQ4ZWRiN2YwYjYxMDY5ODkzMTA4MjZh&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=61eba7c63bb658b5278c8aeda7446cf5",
         "alt": "ChatGPT・Claude・Claude Code・Antigravityを1つのMCPサーバーにつなぎ、決定事項を共有する",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "d1a647f5607efed6",
+      "source": "zenn-llm",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/sinonomelab202/articles/c325b8d0cc7c4c",
+      "title": "コーディング補助よりゲームの方が難しい——LLMゲーム用途の現在地と、「反射」から「思考」への壁",
+      "titleJa": "コーディング補助よりゲームの方が難しい——LLMゲーム用途の現在地と、「反射」から「思考」への壁",
+      "titleEn": "Games Are Harder Than Coding Assistance: Where LLM Gameplay Stands and the Wall Between Reflex and Reasoning",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T03:03:25.000Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
+      "tags": [
+        "benchmark",
+        "evaluation",
+        "game-ai",
+        "llm",
+        "reasoning",
+        "zenn"
+      ],
+      "category": "local-llm",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "2026年の年末時点で、LLMの軽量APIやローカル帯は明確にひとつの実用ラインを越えた。これまでの本連載で追ってきた通り、AA 20前後の帯域があれば、文章の要約や整形はもちろん、1ファイル内の関数実装や局所修正といった「狭義のコーディング補助」はすでに実務へ乗る。 ところが、同じ帯域のモデルにボードゲームやカードゲームのプレイ主体を任せると、とたんに盤面が崩壊する。ルールを明記しても違法手を出し、前のターンと矛盾する行動を取り、単純な二値解釈ですら簡単に揺らぐ。 世間一般の感覚では「プログラミングの方が難しく、ゲームくらいの方が簡単なはずだ」と思われがちだ。しかし今年1年、麻雀やヨットなどを題材に決定論コアと評価ハーネスを組みながら定点観測してきた結論は、その 真逆 だった。 コーディング補助よりも、ゲーム主体の方がはるかに難易度が高い。 ゲーム用LLM主体の要件は私たちが思っていた以上に高く、現段階では実用化を急ぐより、理論化・周辺ベンチ・評価研究を進めるくらいしか厳しい。本稿はその「単発補稿その2」として、2026年末時点におけるLLMゲーム用途の現在地を総括しておく。 なぜコードが書ける帯域のモデルがゲームでは破綻するのか。その差は単なる性能の連続的な違いではなく、 「反射」から「思考」への質的な断絶 にある。 狭義のコーディング補助（補完や単発の関数修正）は、目の前に与えられた文脈に対して学習済みのパターンを返す 条件反射 だけでかなりの精度が出る。既存のコード生成やQAベンチマークの多くも、前提が1ターンに揃った単発の問いに答える形式であり、突き詰めると「反射の精度と語彙の広さ」を測っている側面が強い。 自己目的認識の維持 ：いま自分がゲームをしており、何をもって勝利とし、どんな制約の中で動いているのかという上位フレームを、毎ターン壊さずに保持し続ける力。 盤面同士の順序と因果の把握 ：目の前の盤面を独立した1問として処理するのではなく、「前の手順の帰結であり、次の状態や終局へつながる状態遷移の一部」として構造化する力。",
+      "feedSnippet": "2026年の年末時点で、LLMの軽量APIやローカル帯は明確にひとつの実用ラインを越えた。これまでの本連載で追ってきた通り、AA 20前後の帯域があれば、文章の要約や整形はもちろん、1ファイル内の関数実装や局所修正といった「狭義のコーディング補助」はすでに実務へ乗る。 ところが、同じ帯域のモデルにボードゲームやカードゲームのプレイ主体を任せると、とたんに盤面が崩壊する。ルールを明記しても違法手を出し、前のターンと矛盾する行動を取り、単純な二値解釈ですら簡単に揺らぐ。 世間一般の感覚では「プログラミングの方が難しく、ゲームくらいの方が簡単なはずだ」と思われがちだ。しかし今年1年、麻雀やヨッ...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--nLvg3e7q--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:%25E3%2582%25B3%25E3%2583%25BC%25E3%2583%2587%25E3%2582%25A3%25E3%2583%25B3%25E3%2582%25B0%25E8%25A3%259C%25E5%258A%25A9%25E3%2582%2588%25E3%2582%258A%25E3%2582%25B2%25E3%2583%25BC%25E3%2583%25A0%25E3%2581%25AE%25E6%2596%25B9%25E3%2581%258C%25E9%259B%25A3%25E3%2581%2597%25E3%2581%2584%25E2%2580%2594%25E2%2580%2594LLM%25E3%2582%25B2%25E3%2583%25BC%25E3%2583%25A0%25E7%2594%25A8%25E9%2580%2594%25E3%2581%25AE%25E7%258F%25BE%25E5%259C%25A8%25E5%259C%25B0%25E3%2581%25A8%25E3%2580%2581%25E3%2580%258C%25E5%258F%258D%25E5%25B0%2584%25E3%2580%258D%25E3%2581%258B%25E3%2582%2589%25E3%2580%258C%25E6%2580%259D%25E8%2580%2583%25E3%2580%258D%25E3%2581%25B8%25E3%2581%25AE%25E5%25A3%2581%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E6%259D%25B1%25E9%259B%25B2%25E7%25A0%2594%25E7%25A9%25B6%25E6%2589%2580%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyLzc4NmI4MGViYzMuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "コーディング補助よりゲームの方が難しい——LLMゲーム用途の現在地と、「反射」から「思考」への壁",
         "width": 0,
         "height": 0,
         "source": "og"
@@ -1724,7 +2169,7 @@
       "titleEn": "Comparing Ways to Share Memory Between ChatGPT and Claude",
       "lang": "ja",
       "publishedAt": "2026-12-31T02:15:12.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "claude",
@@ -1740,8 +2185,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "ChatGPTとClaudeを両方使っていると、片方で決めたことをもう片方が知りません。標準のメモリは、それぞれのサービスの中に保存されるからです。 この記事では、2つのAIで記憶を共有する方法を4つに分けて比べます。そのあと、MCPサーバーを1つ置いて両方からつなぐ方法で、実際につまずいた点を書きます。筆者は、その方式の台帳サービス kimedai を開発しています。 好みや過去の会話を覚えさせたいなら、MemoryPlugin などの同期ツールが向いています。 資料がすでに Notion にあるなら、Notion MCP から始めるのが早いです。 決めたことと却下した案を両方のAIに守らせたいなら、決定の台帳を外に置きます。 Claude と Gemini には、ほかのAIの記憶を取り込む機能があります。手順は公式ヘルプにあります。 https://support.claude.com/ja/articles/12123587-import-and-export-your-memory-from-claude https://support.google.com/gemini/answer/16868299 取り込むのは、その時点の内容です。取り込んだあとに元のAIで話したことは反映されません。乗り換えには合いますが、並べて使うときは同じ作業を繰り返します。 MemoryPlugin は、ChatGPT・Claude・Gemini などの画面に記憶を差し込みます。MCPでもつなげます。過去の会話も取り込めます。 Notion MCP を使うと、ChatGPT と Claude から同じページを読み書きできます。2026年10月には、つないだAIの記憶を保存する機能も加わりました。 https://www.notion.com/ja/help/notion-mcp 自由に書ける代わりに、古い決定と新しい決定の区別や、却下案の照合は自分で決めて運用します。 会話ではなく、決定だけを1件ずつ記録します。どのAIも同じURLへつなぎ、会話の最初に読みます。",
-      "feedSnippet": "ChatGPTとClaudeを両方使っていると、片方で決めたことをもう片方が知りません。標準のメモリは、それぞれのサービスの中に保存されるからです。 この記事では、2つのAIで記憶を共有する方法を4つに分けて比べます。そのあと、MCPサーバーを1つ置いて両方からつなぐ方法で、実際につまずいた点を書きます。筆者は、その方式の台帳サービス kimedai を開発しています。 片方のAIへ乗り換えるなら、メモリのインポートで足ります。 好みや過去の会話を覚えさせたいなら、MemoryPlugin などの同期ツールが向いています。 資料がすでに Notion にあるなら、Notion MCP か...",
       "excerptOrigin": "article",
+      "feedSnippet": "ChatGPTとClaudeを両方使っていると、片方で決めたことをもう片方が知りません。標準のメモリは、それぞれのサービスの中に保存されるからです。 この記事では、2つのAIで記憶を共有する方法を4つに分けて比べます。そのあと、MCPサーバーを1つ置いて両方からつなぐ方法で、実際につまずいた点を書きます。筆者は、その方式の台帳サービス kimedai を開発しています。 片方のAIへ乗り換えるなら、メモリのインポートで足ります。 好みや過去の会話を覚えさせたいなら、MemoryPlugin などの同期ツールが向いています。 資料がすでに Notion にあるなら、Notion MCP か...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--fQK2MgZu--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:ChatGPT%25E3%2581%25A8Claude%25E3%2581%25A7%25E8%25A8%2598%25E6%2586%25B6%25E3%2582%2592%25E5%2585%25B1%25E6%259C%2589%25E3%2581%2599%25E3%2582%258B%25E6%2596%25B9%25E6%25B3%2595%25E3%2582%2592%25E6%25AF%2594%25E3%2581%25B9%25E3%2582%258B%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:kimedai%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyL2ZhYTc4N2QyM2MuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "ChatGPTとClaudeで記憶を共有する方法を比べる",
@@ -1760,7 +2205,7 @@
       "titleEn": "The 2026 History of AI Models: Where the Missing 9.3 Points Went",
       "lang": "ja",
       "publishedAt": "2026-12-31T02:07:15.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "benchmark",
         "claude",
@@ -1774,8 +2219,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "ぼやけた画面、12万ユーロの成約、そして20社の142件の記録を追う。 142 ：20社の発表、提供開始、移行などの記録が116日分。 64.7% → 74.0% ：スクリーンショットの解像度を保つと、GPTの世代間の差が変わった。 27 → 63 ：Opus 5.5と5.6が最大設定で100問のうち5回すべて正解した問題数。 55% ：NeonとOpusにはこの全勝率で並ぶ設定がある。1回ごとの成功率は7.2ポイント違う。 年末の原稿を書き始めて、いきなり引き算で手が止まった。答えが二つある。 2月5日、OpenAIが発表したGPT-5.3-Codexのデスクトップ操作試験、OSWorld-Verifiedの成績は64.7%。3月5日、GPT-5.4は75.0%。ちょうど4週間で10.3ポイント伸びた。見出しは決まったと思った。 ところが3月の表を右に一つたどると、あのGPT-5.3-Codexがいる。 74.0% と書いてある。 脚注に9.3ポイントの行き先があった。APIに新しい引数が加わり、元の解像度のまま画面を渡せるようになった。3月の表で比較すると世代間の差は 1ポイント だ。 ボタンが見つからないと家族にスマホを渡されたときのことを思い出した。使い方を教えようと画面を見て、まず文字を大きくした。 2026年1月1日から12月28日までの20社、116日分、142件の記録をたどった。巻末の四つの年表ではモデル名から原資料に飛べる。 1月10日の変化に気づいた人が事情を読めたのは2月4日だ。OpenAIはGPT-5.2 ThinkingのStandardとLightの思考時間を短縮し、意図せずExtendedまで短くしていた。2月3日にStandardをさらに短くし、翌日Extendedを元に戻した。版番号はずっと同じだった。 Qwen Maxは考えながらウェブを読み、コードを動かせるようになった。1月27日のKimi K2.5は別の疑問を投げかけた。100社を調べるのに、1社目の報告が来るまで2社目を待つ必要があるだろうか。",
-      "feedSnippet": "ぼやけた画面、12万ユーロの成約、そして20社の142件の記録を追う。 142：20社の発表、提供開始、移行などの記録が116日分。 64.7% → 74.0%：スクリーンショットの解像度を保つと、GPTの世代間の差が変わった。 27 → 63：Opus 5.5と5.6が最大設定で100問のうち5回すべて正解した問題数。 55%：NeonとOpusにはこの全勝率で並ぶ設定がある。1回ごとの成功率は7.2ポイント違う。 年末の原稿を書き始めて、いきなり引き算で手が止まった。答えが二つある。 2月5日、OpenAIが発表したGPT-5.3-Codexのデスクトップ操作試験、OSWorld-V...",
       "excerptOrigin": "article",
+      "feedSnippet": "ぼやけた画面、12万ユーロの成約、そして20社の142件の記録を追う。 142：20社の発表、提供開始、移行などの記録が116日分。 64.7% → 74.0%：スクリーンショットの解像度を保つと、GPTの世代間の差が変わった。 27 → 63：Opus 5.5と5.6が最大設定で100問のうち5回すべて正解した問題数。 55%：NeonとOpusにはこの全勝率で並ぶ設定がある。1回ごとの成功率は7.2ポイント違う。 年末の原稿を書き始めて、いきなり引き算で手が止まった。答えが二つある。 2月5日、OpenAIが発表したGPT-5.3-Codexのデスクトップ操作試験、OSWorld-V...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--HONQ3maQ--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:2026%25E5%25B9%25B4%25E3%2581%25AEAI%25E3%2583%25A2%25E3%2583%2587%25E3%2583%25AB%25E5%258F%25B2%25E3%2580%2580%25E6%25B6%2588%25E3%2581%2588%25E3%2581%259F9.3%25E3%2583%259D%25E3%2582%25A4%25E3%2583%25B3%25E3%2583%2588%25E3%2581%25AE%25E8%25A1%258C%25E6%2596%25B9%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:Matthew%2520%2528Folkbench%2529%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jSWJlemhyd01IMldzTkNQbHlVSDZ6ZVZiM01hejg1bjZnRUZUU0lNd0hpMDRBWW55YXU9czI1MC1j%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "2026年のAIモデル史　消えた9.3ポイントの行方",
@@ -1866,7 +2311,7 @@
       "titleEn": "Before Using Claude Opus/Sonnet 5.6 on Amazon Bedrock: Checking Data Retention, In-Japan Inference, and Cost",
       "lang": "ja",
       "publishedAt": "2026-12-31T01:56:27.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "amazon-bedrock",
         "claude",
@@ -1881,8 +2326,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "2026/12/21 に、Claude Opus 5.6 と Claude Sonnet 5.6 が Amazon Bedrock で利用可能になりました。 https://aws.amazon.com/about-aws/whats-new/2026/12/claude-sonnet-opus-5-6-aws/ 5.5 から 5.6 へ移行するかを決めるには、性能だけでなく「既存の設定やポリシーのまま呼べるか」と「同じタスクでコストがどう変わるか」を確かめる必要があります。本記事では東京リージョン（ap-northeast-1）の Bedrock エンドポイントから Opus / Sonnet の 5.5 と 5.6 を呼び出し、利用条件、トークン消費量、コスト、所要時間を比べました。 実測は 2026/12/29、公式ドキュメントの確認は 2026/12/30 時点です。 2026/12/29 に list-foundation-models と list-inference-profiles で確認した結果と、各モデルカードの記載を整理します。 anthropic.claude-opus-5-6 / anthropic.claude-sonnet-5-6 anthropic.claude-opus-5-5 / anthropic.claude-sonnet-5-5 ACTIVE はライフサイクル上の状態で、基盤モデル ID を直接指定して推論できることを意味しません。4モデルとも、東京からは推論プロファイル経由で呼びます。 5.5 の jp.* （Japan Cross-Region Inference）は推論先が東京・大阪に限られます。一方 global.* は世界の対応リージョンへルーティングされるため、東京のエンドポイントから呼んでも推論が国内で行われるとは限りません（ Cross-Region inference ）。推論を国内に限定する要件があるシステムでは、検証時点では 5.6 へそのまま切り替えられません。",
-      "feedSnippet": "2026/12/21 に、Claude Opus 5.6 と Claude Sonnet 5.6 が Amazon Bedrock で利用可能になりました。 5.5 から 5.6 へ移行するかを決めるには、性能だけでなく「既存の設定やポリシーのまま呼べるか」と「同じタスクでコストがどう変わるか」を確かめる必要があります。本記事では東京リージョン（ap-northeast-1）の Bedrock エンドポイントから Opus / Sonnet の 5.5 と 5.6 を呼び出し、利用条件、トークン消費量、コスト、所要時間を比べました。 実測は 2026/12/29、公式ドキュメントの確認は...",
       "excerptOrigin": "article",
+      "feedSnippet": "2026/12/21 に、Claude Opus 5.6 と Claude Sonnet 5.6 が Amazon Bedrock で利用可能になりました。 5.5 から 5.6 へ移行するかを決めるには、性能だけでなく「既存の設定やポリシーのまま呼べるか」と「同じタスクでコストがどう変わるか」を確かめる必要があります。本記事では東京リージョン（ap-northeast-1）の Bedrock エンドポイントから Opus / Sonnet の 5.5 と 5.6 を呼び出し、利用条件、トークン消費量、コスト、所要時間を比べました。 実測は 2026/12/29、公式ドキュメントの確認は...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--eEOcLSZ4--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Amazon%2520Bedrock%25E3%2581%25A7Claude%2520Opus%252FSonnet%25205.6%25E3%2582%2592%25E4%25BD%25BF%25E3%2581%2586%25E5%2589%258D%25E3%2581%25AB%2520%25E2%2580%2594%2520%25E3%2583%2587%25E3%2583%25BC%25E3%2582%25BF%25E4%25BF%259D%25E6%258C%2581%25E3%2583%25BB%25E5%259B%25BD%25E5%2586%2585%25E6%258E%25A8%25E8%25AB%2596%25E3%2583%25BB%25E3%2582%25B3...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:Yutaka%2520Kashiwabara%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyL2ZhY2ZjMGZmZjYuanBlZw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "Amazon BedrockでClaude Opus/Sonnet 5.6を使う前に — データ保持・国内推論・コストを検証",
@@ -1937,7 +2382,7 @@
       "titleEn": "Claude 5.6 vs GPT-6.3 Astra: Coding Performance and API Costs",
       "lang": "ja",
       "publishedAt": "2026-12-31T01:44:17.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "api-pricing",
         "benchmark",
@@ -1952,8 +2397,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "この記事は Modelflare ブログ の英語記事を翻訳・再構成したものです。 同じベンチマークを比較してから自分の入出力と手戻りを見積もります。スコアからチケットの合格率は予測できません。 スコアは Anthropic 公表値です。別途、未キャッシュ入力 40,000 と課金出力 5,000 で試算しました。コミット、テスト、制限時間を揃え、全費用を合格件数で割ります。 Anthropic · FrontierCode 2.0 / Terminal-Bench 4.1 Anthropic · USD · OpenAI · GPT-6.3 Astra · 計算ツール 毎回同じ使用量なら Sonnet 2 回が Opus 1 回、Opus 2 回が Astra 1 回と同額です。ベンチマークの実費とは別の試算です。 GPT-6.3 Astra vs Claude Opus 5.6 Claude Code で Claude Opus 5.6 と Sonnet 5.6 を使う Codex で GPT-6.3 Astra を使うときの 272K 境界 DeepSeek V4.1 Flash vs GPT-6.2 Sol のチケット単価 Anthropic · FrontierCode 2.0 / Terminal-Bench 4.1 · Anthropic · USD · OpenAI · GPT-6.3 Astra 筆者は AI API ゲートウェイ Modelflare の開発チームです。複数プロバイダーを OpenAI 互換 API で扱いたい場合は https://modelflare.dev もご覧ください。 Modelflare は OpenAI 互換の AI API ゲートウェイです。LLM API の選び方、レイテンシ、フォールバック、Function Calling などの実践ガイドを発信しています。",
-      "feedSnippet": "この記事は Modelflare ブログ の英語記事を翻訳・再構成したものです。 同じベンチマークを比較してから自分の入出力と手戻りを見積もります。スコアからチケットの合格率は予測できません。 スコアは Anthropic 公表値です。別途、未キャッシュ入力 40,000 と課金出力 5,000 で試算しました。コミット、テスト、制限時間を揃え、全費用を合格件数で割ります。 Anthropic · FrontierCode 2.0 / Terminal-Bench 4.1 Anthropic · USD · OpenAI · GPT-6.3 Astra · 計算ツール 毎回同じ使用量なら...",
       "excerptOrigin": "article",
+      "feedSnippet": "この記事は Modelflare ブログ の英語記事を翻訳・再構成したものです。 同じベンチマークを比較してから自分の入出力と手戻りを見積もります。スコアからチケットの合格率は予測できません。 スコアは Anthropic 公表値です。別途、未キャッシュ入力 40,000 と課金出力 5,000 で試算しました。コミット、テスト、制限時間を揃え、全費用を合格件数で割ります。 Anthropic · FrontierCode 2.0 / Terminal-Bench 4.1 Anthropic · USD · OpenAI · GPT-6.3 Astra · 計算ツール 毎回同じ使用量なら...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--NPdac4GR--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Claude%25205.6%2520vs%2520GPT-6.3%2520Astra%2520%25E3%2581%25AE%25E3%2582%25B3%25E3%2583%25BC%25E3%2583%2587%25E3%2582%25A3%25E3%2583%25B3%25E3%2582%25B0%25E6%2580%25A7%25E8%2583%25BD%25E3%2581%25A8%2520API%2520%25E8%25B2%25BB%25E7%2594%25A8%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_34:Modelflare%2Cx_220%2Cy_108/bo_3px_solid_rgb:d6e3ed%2Cg_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9zdGF0aWMuemVubi5zdHVkaW8vdXNlci11cGxvYWQvYXZhdGFyL2UxZTFmMzM5OTEuanBlZw==%2Cr_20%2Cw_90%2Cx_92%2Cy_102/co_rgb:6e7b85%2Cg_south_west%2Cl_text:notosansjp-medium.otf_30:Modelflare%2Cx_220%2Cy_160/bo_4px_solid_white%2Cg_south_west%2Ch_50%2Cl_fetch:aHR0cHM6Ly96ZW5uLWRldi5naXRodWIuaW8vZGVmYXVsdC1hdmF0YXJzL2RhcmsvbS5wbmc=%2Cr_max%2Cw_50%2Cx_139%2Cy_84/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "Claude 5.6 vs GPT-6.3 Astra のコーディング性能と API 費用",
@@ -2145,10 +2590,11 @@
       "titleEn": "Claude Certification Exams (CCAR-F v1.2 / CCDV-F v1.1): Changes Confirmed After the Japanese Guides and Out-of-Scope Pitfalls",
       "lang": "ja",
       "publishedAt": "2026-12-30T23:31:09.000Z",
-      "collectedAt": "2026-12-31T11:30:38.282Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ccar-f",
         "ccdv-f",
+        "claude",
         "claude-certification",
         "cpn",
         "exam-guide",
@@ -2162,8 +2608,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "2026年12月25日に Anthropic Partner Academy から、Claude 認定試験（Claude Certification Program）全5トラックの 日本語版公式 Exam Guide PDF が公開されました。 年末にかけて CPN（Claude Partner Network）パートナー企業内で受験を進めるチームも増えている印象ですが、ネット上の英語記事や少し前の対策メモを見ていると、 2026年12月の改訂前（CCAR-F v1.1 や旧4試験体制）の情報 がそのまま残っているケースがかなり多いです。 実際に英語・日本語の公式ガイドを突き合わせて差分を確認し、練習問題を作りながら気づいた「最新バージョンの変更点」と「勉強すると時間ロスになる出題範囲外（Out of Scope）の罠」を実務目線でまとめました。 英語版5本と12月25日公開の日本語版5本を確認したところ、バージョン・ドメイン配点・問題数・出題目標自体はすべて一致しています。2026年12月時点の現行仕様は以下の通りです。 細かい運用ルールで地味に見落としがちな点もメモしておきます。 CCAO-F は CPN パートナーティアの認定数にカウントされない （非エンジニア向けの claude.ai 活用試験の位置づけ） 12月7日の v1.1 改訂で CCDV-F / CCAO-F / CCAR-P が 70問（採点60 + 未採点の試行10問） に揃ったため、CCAR-F より1問あたりの持ち時間が約17秒短くなっています CCAR-F v1.2（2026年12月）で実際に増えたポイント 一部の海外比較記事では「12月に CCAR-F は変わっていない」と書かれていますが、公式 PDF は v1.2 に上がっています。",
-      "feedSnippet": "2026年12月25日に Anthropic Partner Academy から、Claude 認定試験（Claude Certification Program）全5トラックの日本語版公式 Exam Guide PDF が公開されました。 年末にかけて CPN（Claude Partner Network）パートナー企業内で受験を進めるチームも増えている印象ですが、ネット上の英語記事や少し前の対策メモを見ていると、2026年12月の改訂前（CCAR-F v1.1 や旧4試験体制）の情報がそのまま残っているケースがかなり多いです。 実際に英語・日本語の公式ガイドを突き合わせて差分を確認...",
       "excerptOrigin": "article",
+      "feedSnippet": "2026年12月25日に Anthropic Partner Academy から、Claude 認定試験（Claude Certification Program）全5トラックの日本語版公式 Exam Guide PDF が公開されました。 年末にかけて CPN（Claude Partner Network）パートナー企業内で受験を進めるチームも増えている印象ですが、ネット上の英語記事や少し前の対策メモを見ていると、2026年12月の改訂前（CCAR-F v1.1 や旧4試験体制）の情報がそのまま残っているケースがかなり多いです。 実際に英語・日本語の公式ガイドを突き合わせて差分を確認...",
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--8G4OvdUi--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Claude%2520%25E8%25AA%258D%25E5%25AE%259A%25E8%25A9%25A6%25E9%25A8%2593%25EF%25BC%2588CCAR-F%2520v1.2%2520%252F%2520CCDV-F%2520v1.1%25EF%25BC%2589%25E6%2597%25A5%25E6%259C%25AC%25E8%25AA%259E%25E3%2582%25AC%25E3%2582%25A4%25E3%2583%2589%25E5%2585%25AC%25E9%2596%258B%25E5%25BE%258C%25E3%2581%25AB%25E7%25A2%25BA%25E8%25AA%258D%25E3%2581%2597%25E3%2581%259F%25E5%25A4%2589%25E6%259B%25B4%25E7%2582%25B9%25E3%2581%25A8%25E5%2587%25BA...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:eirc%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jSVNDYVU5U3IxYXg0TEE5SEpPVkpIUXBibEJSTmJCZzk2QktkMmpvZmk4SU1lMjlSOD1zMjUwLWM=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "Claude 認定試験（CCAR-F v1.2 / CCDV-F v1.1）日本語ガイド公開後に確認した変更点と出題範囲外の落とし穴",
@@ -5923,7 +6369,7 @@
       "titleEn": "Ollama Releases v0.41.0-rc1",
       "lang": "en",
       "publishedAt": "2026-12-30T01:05:36.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "github-release",
         "local-llm",
@@ -6166,7 +6612,7 @@
       "titleEn": "Ollama Releases v0.41.0-rc0",
       "lang": "en",
       "publishedAt": "2026-12-29T23:45:53.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "github-release",
         "ollama",
@@ -6846,7 +7292,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "The co-creator of bcrypt talks about writing crypto code in Canada, the alleged birth of the hackathon, Google Safe Browsing, securing AI agents, cybersecurity EDM, and the forge. In April 2026, Anthropic announced that its Mythos model had found a serious vulnerability in OpenBSD, the security-focused open source operating system. When Niels Provos heard about it, he did what any curious engineer would do: he downloaded the Git repo and started reading through old commit messages. There, from November 1998, was his own commit adding TCP selective and forward acknowledgements. A key vulnerability that they found with this great new Mythos model was something that I was responsible for. That is just crazy. He hadn’t thought about that code in decades, and it’s easy to assume that old code is safe. The bug sat undiscovered for 27 years, but that didn't make it harmless.",
       "excerptOrigin": "article",
       "feedSnippet": "The co-creator of bcrypt talks about writing crypto code in Canada, the alleged birth of the hackathon, Google Safe Browsing, securing AI agents, cybersecurity EDM, and the forge. The post Niels Provos on bcrypt, honeypots, AI agents, and imagining how things go wrong appeared first on The GitHub Blog .",
@@ -6856,7 +7301,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "54a5bda54555c305",
@@ -9939,7 +10385,7 @@
       "titleEn": "langchain-core==1.9.8",
       "lang": "en",
       "publishedAt": "2026-12-29T02:04:14.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "bugfix",
@@ -11172,8 +11618,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "excerptOrigin": "article-unavailable"
+      "excerptOrigin": "article-unavailable",
+      "evergreen": true
     },
     {
       "id": "7a9fc21194c1afad",
@@ -11315,7 +11761,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "When an internal DNS lookup failed at GitHub, identifying the root cause wasn't always straightforward. A problem in the resolver, authoritative DNS server, or record synchronization system could produce similar symptoms, making troubleshooting difficult and recovery more complicated than it needed to be. GitHub's infrastructure has evolved significantly over the years. What began in a small number of bare-metal data centers has expanded into Azure as the platform has grown and its infrastructure needs have become more complex. As our footprint expanded, maintaining a reliable and scalable DNS infrastructure became increasingly important. Our existing DNS architecture, built around multiple independently operated components, introduced operational complexity and dependencies that made failures harder to diagnose and changes more difficult to manage.",
       "excerptOrigin": "article",
       "feedSnippet": "When an internal DNS lookup failed at GitHub, identifying the root cause wasn't always straightforward. A problem in the resolver, authoritative DNS server, or record synchronization system could pro… The post Re-architecting GitHub’s DNS: Building a simpler, more resilient stack appeared first on The GitHub Blog .",
@@ -11325,7 +11770,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "5ce27e2dbc4087fc",
@@ -16896,7 +17342,7 @@
       "titleEn": "langchain-core==1.9.7",
       "lang": "en",
       "publishedAt": "2026-12-26T22:43:12.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "basetool",
@@ -24318,7 +24764,7 @@
       "titleEn": "Ollama Releases v0.40.26",
       "lang": "en",
       "publishedAt": "2026-12-25T00:38:52.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "cuda",
         "mlxrunner",
@@ -28021,7 +28467,7 @@
       "titleEn": "Ollama Releases v0.40.26-rc1",
       "lang": "en",
       "publishedAt": "2026-12-24T04:00:55.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "mlxrunner",
         "ollama",
@@ -28650,7 +29096,7 @@
       "titleEn": "Ollama Releases v0.40.26-rc0",
       "lang": "en",
       "publishedAt": "2026-12-24T01:23:21.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ollama",
         "ollama-release",
@@ -30068,7 +30514,7 @@
       "titleEn": "Animating worlds",
       "lang": "en",
       "publishedAt": "2026-12-23T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "animation",
         "creative-tools",
@@ -30101,7 +30547,7 @@
       "titleEn": "A Sonnet for Another Machine",
       "lang": "en",
       "publishedAt": "2026-12-23T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -30539,7 +30985,7 @@
       "titleEn": "The new ChatGPT for Financial Services gets smarter with GPT-6.3 Astra",
       "lang": "en",
       "publishedAt": "2026-12-22T19:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt-for-financial-services",
         "finance",
@@ -30663,7 +31109,7 @@
       "titleEn": "langchain-anthropic==1.9.3",
       "lang": "en",
       "publishedAt": "2026-12-22T16:07:05.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "anthropic",
@@ -30914,7 +31360,7 @@
       "titleEn": "An update on OpenAI’s approach to safety cases",
       "lang": "en",
       "publishedAt": "2026-12-22T12:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-safety",
         "alignment",
@@ -31087,7 +31533,7 @@
       "titleEn": "Opening an OpenAI Office in Canada",
       "lang": "en",
       "publishedAt": "2026-12-22T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "canada",
         "expansion",
@@ -31332,8 +31778,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "excerptOrigin": "article-unavailable"
+      "excerptOrigin": "article-unavailable",
+      "evergreen": true
     },
     {
       "id": "6ccaa79d7b7bc7fd",
@@ -31345,7 +31791,7 @@
       "titleEn": "Up to 4.5x faster LFM3 on laptops and phones with DFlash2 drafters",
       "lang": "en",
       "publishedAt": "2026-12-21T18:12:39.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "huggingface",
         "lfm3",
@@ -31486,7 +31932,7 @@
       "titleEn": "From Prompt to Action: Agentic Control of Microduck in Isaac Sim and Jetson Orin Nano",
       "lang": "en",
       "publishedAt": "2026-12-21T17:08:49.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "huggingface",
@@ -31558,7 +32004,7 @@
       "summaryEn": "Google summarizes the latest updates across its AI infrastructure stack—including TPUs, GPUs, GKE, and Cluster Director—highlighting enhancements to the AI Hypercomputer supercomputing platform and related orchestration tools.",
       "lang": "en",
       "publishedAt": "2026-12-21T17:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-hypercomputer",
         "ai-infrastructure",
@@ -31572,6 +32018,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
+      "knowledgeEligible": false,
       "contentSnippet": "In the final weeks of the year, the pace of Google Cloud’s AI infrastructure and orchestration news didn’t slow down one bit. Whether it was launching a million reinforcement learning sandboxes in under 28 seconds, scaling GKE clusters to 5,000 nodes on demand, or tightening agent governance, observability, and controls across the stack, we showed you concrete and actionable ways to implement AI workloads that deliver the performance, security, and authority that you need to bring them to production. Here’s everything we announced in December. Product, technology, and tools updates Agentic RL at million-sandbox scale: We expanded Agent Substrate on GKE for large-scale agentic reinforcement learning (RL) and evaluations, alongside the new open-source env-rl rollout stack. In burst benchmark",
       "image": {
         "src": "https://storage.googleapis.com/gweb-cloudblog-publish/images/Whats_new_in_AI_infrastructure.max-2500x2500.jpg",
@@ -31579,9 +32027,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true,
-      "knowledgeEligible": false
+      }
     },
     {
       "id": "231f2aed4e89a534",
@@ -31701,7 +32147,7 @@
       "titleEn": "Introducing OpenAI Voyager",
       "lang": "en",
       "publishedAt": "2026-12-21T14:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "gpt-ada",
         "openai",
@@ -31795,7 +32241,7 @@
       "titleEn": "langchain-openrouter==0.3.1",
       "lang": "en",
       "publishedAt": "2026-12-21T06:57:58.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "langchain",
@@ -31827,7 +32273,7 @@
       "titleEn": "langchain-fireworks==1.8.3",
       "lang": "en",
       "publishedAt": "2026-12-21T06:56:26.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "fireworks",
@@ -31861,7 +32307,7 @@
       "titleEn": "langchain-anthropic==1.9.2",
       "lang": "en",
       "publishedAt": "2026-12-21T06:51:37.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "langchain",
@@ -31895,7 +32341,7 @@
       "titleEn": "langchain==1.7.1",
       "lang": "en",
       "publishedAt": "2026-12-21T06:50:05.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "langchain",
@@ -31929,7 +32375,7 @@
       "titleEn": "langchain-core==1.9.6",
       "lang": "en",
       "publishedAt": "2026-12-21T06:45:47.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "langchain",
@@ -31963,7 +32409,7 @@
       "titleEn": "GPT-Ada helps physicists make progress on decades-old problems",
       "lang": "en",
       "publishedAt": "2026-12-21T06:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "gpt-ada",
         "m-theory",
@@ -31997,7 +32443,7 @@
       "titleEn": "The next generation of game development",
       "lang": "en",
       "publishedAt": "2026-12-21T05:44:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "3d-generation",
         "game-development",
@@ -32234,7 +32680,7 @@
       "titleEn": "Hebbia gets the right answer in 40% fewer steps with GPT-6.3",
       "lang": "en",
       "publishedAt": "2026-12-21T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "customer-story",
@@ -32268,7 +32714,7 @@
       "titleEn": "Introducing GPT‑6.2 Cyber and cyber-critical models in Daybreak",
       "lang": "en",
       "publishedAt": "2026-12-21T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "amazon-bedrock",
         "cybersecurity",
@@ -32607,7 +33053,7 @@
       "titleEn": "Ollama Releases v0.40.25",
       "lang": "en",
       "publishedAt": "2026-12-19T21:04:12.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "headless-linux",
         "llama-cpp",
@@ -32690,8 +33136,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "excerptOrigin": "article-unavailable"
+      "excerptOrigin": "article-unavailable",
+      "evergreen": true
     },
     {
       "id": "d0867066c3dd18e2",
@@ -32703,7 +33149,7 @@
       "titleEn": "v0.40.25-rc0: Add muse-glimmer-1.5 (#20680)",
       "lang": "en",
       "publishedAt": "2026-12-19T07:55:59.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "llama-cpp",
         "mistral",
@@ -32775,7 +33221,7 @@
       "summaryEn": "Microsoft Foundry resource admins can now block preview calls to the project API, including those from SDKs and REST clients. This helps production and regulated workloads stay on GA capabilities only.",
       "lang": "en",
       "publishedAt": "2026-12-18T23:55:03.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai",
         "compliance",
@@ -32790,9 +33236,9 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "contentSnippet": "Microsoft Foundry resource administrators can now block preview calls to the Foundry project API. For teams that need to keep production or regulated workloads on GA capabilities, hiding previews in the portal isn’t enough. Applications can still call preview APIs through SDKs, REST clients, or custom integrations. The new control enforces the same rule at […] The post Disable Preview Features on the Foundry Project API appeared first on Microsoft Foundry Blog .",
       "evergreen": true,
-      "knowledgeEligible": false
+      "knowledgeEligible": false,
+      "contentSnippet": "Microsoft Foundry resource administrators can now block preview calls to the Foundry project API. For teams that need to keep production or regulated workloads on GA capabilities, hiding previews in the portal isn’t enough. Applications can still call preview APIs through SDKs, REST clients, or custom integrations. The new control enforces the same rule at […] The post Disable Preview Features on the Foundry Project API appeared first on Microsoft Foundry Blog ."
     },
     {
       "id": "d3eb19d63976a046",
@@ -32806,7 +33252,7 @@
       "summaryEn": "Google introduced SpannerCG, an open-source code-graph indexer and MCP tool that models repositories on Spanner. In large-repo benchmarks it cut agent token use by up to 50% and tool calls by up to 65%, helping enterprise teams control costs.",
       "lang": "en",
       "publishedAt": "2026-12-18T21:30:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "cloud",
@@ -32822,6 +33268,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "As AI coding agents become more central to software development, enterprise teams scaling them across large codebases face rising token costs. AI agents aren’t always spending tokens to do valuable work. Too often, agents spend tokens on inefficient, multi-turn file scanning just to find the right code. To address this, we are introducing Spanner code graph (SpannerCG), an open-source code-graph indexer and MCP tool. Based on benchmarks with large multi-file repositories, SpannerCG allows AI coding agents to use up to 50% fewer tokens and make up to 65% fewer tool calls. SpannerCG builds code graphs of your repositories on Spanner, providing agents with precise code navigation and impact analysis through deterministic search and graph traversals. It connects natively via Model Context Prot",
       "image": {
         "src": "https://storage.googleapis.com/gweb-cloudblog-publish/original_images/image1_QfCQ5MT.gif",
@@ -32829,8 +33276,7 @@
         "width": 0,
         "height": 0,
         "source": "media"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "f8182bbdb3a26360",
@@ -32911,7 +33357,7 @@
       "summaryEn": "Google Cloud Consulting built a real-time pipeline that logs every conversation turn and grades it with an LLM judge on Gemini, helping teams catch agent errors before customers report them.",
       "lang": "en",
       "publishedAt": "2026-12-18T20:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "agent-evaluation",
@@ -32926,6 +33372,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "Deploying a conversational agent is only part of preparing it for production. Once real users interact with a multi-step system, models can drift from brand guidelines, pass incorrect parameters to external tools or return answers that conflict with retrieved facts. Without continuous evaluation, teams might not discover those errors until customers report them. To identify those issues as they occur, our Google Cloud Consulting team built a real-time evaluation pipeline that records each conversation turn and scores it using an LLM-as-a-judge service on the Gemini platform. In this blog, we’ll share the workflow our team built, what worked, what didn’t, and what we learned. Our end-to-end evaluation workflow One thing was clear from the start: we didn’t want to make users wait while a sec",
       "image": {
         "src": "https://storage.googleapis.com/gweb-cloudblog-publish/images/image1_LhRs1It.max-1000x1000.png",
@@ -32933,8 +33380,7 @@
         "width": 0,
         "height": 0,
         "source": "media"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "d931d0f2d4a399dd",
@@ -33085,7 +33531,7 @@
       "summaryEn": "Google Workspace tools can run alongside legacy back-office systems, letting public sector agencies adopt autonomous agent workflows without a risky full replacement. It helps agencies avoid vendor lock-in.",
       "lang": "en",
       "publishedAt": "2026-12-18T17:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "cloud",
@@ -33099,6 +33545,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "Public sector IT leaders face a familiar pitfall: feeling locked into massive, complex software bundles. For state, local, education, and federal agencies bound by rigid procurement cycles, looming renewals bring rising costs, inflexible licensing, and the challenge of untangling deeply embedded legacy systems. Driving value in the agentic era requires more than just layering new tools on top of old processes; it requires rethinking how work gets done without a high-risk, overnight \"rip-and-replace.\" Prioritizing interoperability lets cloud-native Google Workspace tools run alongside legacy back-office systems. This approach enables flexibility, unlocks autonomous agent workflows and establishes practical business continuity, keeping essential services running if a primary platform goes do",
       "image": {
         "src": "https://storage.googleapis.com/gweb-cloudblog-publish/images/GettyImages-2179110896.max-2600x2600.png",
@@ -33106,8 +33553,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "0aec5fd5cc355c79",
@@ -33121,7 +33567,7 @@
       "summaryEn": "A new Looker plugin links the Data agent in ChatGPT Work to Looker's semantic layer, so LookML metric definitions and row-level access rules apply, letting teams query governed data in plain language and build dashboards.",
       "lang": "en",
       "publishedAt": "2026-12-18T17:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "business-intelligence",
@@ -33136,6 +33582,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "Today, we’re introducing the Looker plugin for the Data agent in ChatGPT Work . The plugin connects ChatGPT Work directly to the Looker semantic layer, so your teams can ask business questions in plain language and build interactive charts and dashboards from governed enterprise data. Because Looker compiles every query using LookML , its semantic modeling language, answers stay grounded in consistent metric definitions while enforcing your existing row-level access controls. Figure 1 - Ground ChatGPT in Looker’s semantic layer to turn natural-language questions into consistent, trusted insights. Conversational BI grounded in LookML Rather than guessing at SQL joins against raw database tables, the Looker plugin routes questions in ChatGPT Work (e.g., \"Why did enterprise net retention dip",
       "image": {
         "src": "https://storage.googleapis.com/gweb-cloudblog-publish/original_images/Looker_in_ChatGPT_Crisp.gif",
@@ -33143,8 +33590,7 @@
         "width": 0,
         "height": 0,
         "source": "media"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "5d58a3d8be324af0",
@@ -33158,7 +33604,7 @@
       "summaryEn": "Google Cloud released a continuously updated set of 88+ hands-on guides across six areas, including generative media with Veo 3.1, agents, and TPU inference, helping teams learn by building.",
       "lang": "en",
       "publishedAt": "2026-12-18T17:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "cloud",
@@ -33174,6 +33620,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "The best way to learn AI is by building. From finding quick ways to deploy open models to building complex, multi-agentic systems, it’s easy to feel overwhelmed by the sheer volume of resources out there. To that end, we've compiled a living, curated collection of our 88+ favorite how-to guides for Google Cloud. This collection is split into six areas: Generative media: Nano Banana 3, Veo 3.1, Gemini Omni 1.2 Flash, Lyria 3 Pro, and Gemini 3.1 Flash TTS. AI agents, ADK, MCP, and A2A: Production patterns, multi-agent systems, voice agents, and runtime trade-offs. Model inference, fine-tuning, RL, TPUs, and GKE: vLLM tuning, Gemma 4 MTP serving, Ironwood TPUs, KV cache offloading, and continuous evaluation. Developer workflows, coding agents, and CLI: API key hygiene, Gemini CLI, Antigravity",
       "image": {
         "src": "https://storage.googleapis.com/gweb-cloudblog-publish/images/2_-_Section_-_Generative_media_high-res.max-1000x1000.png",
@@ -33181,8 +33628,7 @@
         "width": 0,
         "height": 0,
         "source": "media"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "5abf8743b736de6b",
@@ -33393,7 +33839,7 @@
       "titleEn": "langchain-fireworks==1.8.2",
       "lang": "en",
       "publishedAt": "2026-12-18T14:50:42.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "langchain",
@@ -33495,7 +33941,7 @@
       "titleEn": "Staying in the loop: Measuring human oversight of agent-mediated AI research",
       "lang": "en",
       "publishedAt": "2026-12-18T11:30:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai-research",
@@ -33529,7 +33975,7 @@
       "titleEn": "How we built Intelligent UI in ChatGPT",
       "lang": "en",
       "publishedAt": "2026-12-18T08:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "generative-ui",
@@ -33561,7 +34007,7 @@
       "titleEn": "Introducing GPT-Live-1.2 with full-duplex video",
       "lang": "en",
       "publishedAt": "2026-12-18T08:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "gpt-live",
@@ -33630,7 +34076,7 @@
       "titleEn": "Ollama Releases v0.40.24",
       "lang": "en",
       "publishedAt": "2026-12-18T06:35:52.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "browser-agent",
         "linux",
@@ -33766,7 +34212,7 @@
       "titleEn": "Ollama Releases v0.40.24-rc2",
       "lang": "en",
       "publishedAt": "2026-12-18T01:35:11.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "browser-agent",
         "molmoweb2",
@@ -33870,7 +34316,7 @@
       "titleEn": "v0.40.24-rc1: server: abort interrupted cloud responses after gin recovery (#20566)",
       "lang": "en",
       "publishedAt": "2026-12-18T00:39:27.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "bugfix",
         "gin",
@@ -33904,7 +34350,7 @@
       "titleEn": "The finest Qwen4 harness adapters: a single LoRA adapter for efficient agentic coding at every reasoning level",
       "lang": "en",
       "publishedAt": "2026-12-18T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "agentic-coding",
@@ -34004,7 +34450,7 @@
       "titleEn": "Qodo reviews code 1.5x as fast with 50% fewer tokens",
       "lang": "en",
       "publishedAt": "2026-12-18T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "code-review",
         "customer-story",
@@ -34039,7 +34485,7 @@
       "titleEn": "Market beyond your means",
       "lang": "en",
       "publishedAt": "2026-12-18T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "campaign-planning",
         "chatgpt-for-marketing",
@@ -34072,7 +34518,7 @@
       "titleEn": "How a small wealth firm puts ChatGPT, Codex, and dots to work",
       "lang": "en",
       "publishedAt": "2026-12-18T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "automation",
         "chatgpt",
@@ -34105,7 +34551,7 @@
       "titleEn": "From better models to faster inference with Etched",
       "lang": "en",
       "publishedAt": "2026-12-18T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "etched",
         "hardware",
@@ -34172,7 +34618,7 @@
       "titleEn": "langchain-openai==1.8.11",
       "lang": "en",
       "publishedAt": "2026-12-17T23:52:10.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "langchain",
@@ -34381,7 +34827,7 @@
       "titleEn": "Adding segmentation and text-free pointing to vLLM for Molmo 3",
       "lang": "en",
       "publishedAt": "2026-12-17T19:24:18.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "huggingface",
         "inference",
@@ -34451,7 +34897,7 @@
       "titleEn": "Granite Switch 4.1.2: Augmenting Frontier Models with Granite Switch",
       "lang": "en",
       "publishedAt": "2026-12-17T17:52:43.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "adapters",
         "granite-switch",
@@ -34519,7 +34965,7 @@
       "titleEn": "The latest from our biology team",
       "lang": "en",
       "publishedAt": "2026-12-17T17:24:23.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "anthropic",
         "biology",
@@ -34550,7 +34996,7 @@
       "titleEn": "Introducing Claude Conjectures",
       "lang": "en",
       "publishedAt": "2026-12-17T17:12:59.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "anthropic",
         "youtube"
@@ -34578,7 +35024,7 @@
       "titleEn": "Into the Omniverse: How Developers Turn Ideas Into Simulations With Frontier AI Agents",
       "lang": "en",
       "publishedAt": "2026-12-17T17:00:35.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "news",
@@ -34612,7 +35058,7 @@
       "titleEn": "Global post-election report",
       "lang": "en",
       "publishedAt": "2026-12-17T17:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "elections",
@@ -34929,7 +35375,7 @@
       "summaryEn": "SmolSwarm uses a simple self-distillation recipe to train open models into better teammates, matching larger agent swarms with far fewer tokens, which cuts the cost of multi-agent work.",
       "lang": "en",
       "publishedAt": "2026-12-17T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "agent-swarm",
@@ -34964,7 +35410,7 @@
       "summaryEn": "PerfectTed's co-founder used ChatGPT to turn a voice note into design images and 3D-print files, building an event stage in four days. It shows how OpenAI tools help a small team realize its own ideas.",
       "lang": "en",
       "publishedAt": "2026-12-17T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "3d-printing",
         "chatgpt",
@@ -34998,7 +35444,7 @@
       "summaryEn": "Drawing on the EvalEval Coalition and evaluator convenings, this analysis maps how frontier model access is unevenly spread among third-party evaluators, helping researchers and policymakers broaden safety assessment.",
       "lang": "en",
       "publishedAt": "2026-12-17T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-evaluation",
         "ai-safety",
@@ -35108,7 +35554,7 @@
       "summaryEn": "Cline v4.1.30 tidies the notice about Cline credits and ClinePass ending: a smaller popup title, even spacing, and a single clickable banner. Users can find the refund policy and announcement more easily.",
       "lang": "en",
       "publishedAt": "2026-12-16T20:55:46.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "cline",
         "clinepass",
@@ -35395,7 +35841,7 @@
       "summaryEn": "Cline v4.1.29 adds a Local Models settings tab for managing Ollama and LM Studio models, from downloading to switching, and prompts before opening untrusted folders. Local-model users gain easier setup and safer defaults.",
       "lang": "en",
       "publishedAt": "2026-12-16T17:34:40.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "cline",
         "lm-studio",
@@ -35468,7 +35914,7 @@
       "summaryEn": "Cline Desktop v0.0.52 improves local model management with downloads by name or Hugging Face link, context length sliders, and runtime server settings, plus a trust prompt for unfamiliar folders, helping developers run local AI safely.",
       "lang": "en",
       "publishedAt": "2026-12-16T17:10:27.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "cline",
         "desktop-app",
@@ -35540,7 +35986,7 @@
       "summaryEn": "Cline CLI v3.0.77 adds a cline local command to manage models run through Ollama or LM Studio, and now asks for confirmation in untrusted folders. It helps local-LLM users and security-minded developers.",
       "lang": "en",
       "publishedAt": "2026-12-16T16:42:05.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "cline",
         "lm-studio",
@@ -35574,7 +36020,7 @@
       "summaryEn": "Cline SDK v0.2.3 brings Ollama and LM Studio local model management into the SDK, covering model pulls, cancellation and hardware fit checks, and adds a trusted-folder allow list for safer local AI development.",
       "lang": "en",
       "publishedAt": "2026-12-16T16:21:39.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "cline",
         "lm-studio",
@@ -35682,7 +36128,7 @@
       "summaryEn": "Anthropic's YouTube Short poses a question about which new discoveries AI could enable in science and knowledge. It gives a brief prompt for anyone curious about AI's future potential.",
       "lang": "en",
       "publishedAt": "2026-12-16T15:38:16.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-discovery",
         "anthropic",
@@ -35754,7 +36200,7 @@
       "summaryEn": "Hugging Face launched a series of concise policy memos offering open source insights and recommendations, starting with open versus closed models, to help policymakers and researchers.",
       "lang": "en",
       "publishedAt": "2026-12-16T12:20:44.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-governance",
         "huggingface",
@@ -36149,7 +36595,7 @@
       "summaryEn": "Deutsche Telekom built Magenta AI Assistant with OpenAI models and Codex, featuring live translation so callers who hear each other but speak different languages can truly understand one another.",
       "lang": "en",
       "publishedAt": "2026-12-16T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "customer-story",
         "deutsche-telekom",
@@ -36184,7 +36630,7 @@
       "summaryEn": "Brex is piloting OpenAI's Daybreak cybersecurity suite for application security, cutting false alarms so seasoned engineers can focus on complex investigations and keep pace with fast shipping.",
       "lang": "en",
       "publishedAt": "2026-12-16T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "appsec",
         "brex",
@@ -36220,7 +36666,7 @@
       "summaryEn": "tokenizers v1.0.0 adds SIMD bitstreams via bitcannon, dropping the Unicode dependency, plus PtrHash perfect hashing for compact vocabulary lookups and a faster added-token scan, helping developers who rely on tokenization.",
       "lang": "en",
       "publishedAt": "2026-12-16T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "huggingface",
         "open-model",
@@ -36459,8 +36905,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "excerptOrigin": "article-unavailable"
+      "excerptOrigin": "article-unavailable",
+      "evergreen": true
     },
     {
       "id": "1f2456cb01daed22",
@@ -36486,8 +36932,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "excerptOrigin": "article-unavailable"
+      "excerptOrigin": "article-unavailable",
+      "evergreen": true
     },
     {
       "id": "8095c6a9d1a4f278",
@@ -36572,7 +37018,7 @@
       "summaryEn": "The third essay in the next-economy series argues that even a superintelligence cannot take over every decision, because delegating judgement has economic limits. It helps readers see where human judgement stays valuable.",
       "lang": "en",
       "publishedAt": "2026-12-15T18:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "decision-making",
         "economics",
@@ -36607,7 +37053,7 @@
       "summaryEn": "GPT‑6 Cyber demonstrated a technique that adapts its payload to leaked heap contents, achieving code execution in every trial against an NGINX HTTP/2 flaw where a conventional exploit always failed. Defenders should rethink exploitability and patch priorities.",
       "lang": "en",
       "publishedAt": "2026-12-15T18:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "exploitation",
         "gpt-6-cyber",
@@ -36679,7 +37125,7 @@
       "summaryEn": "Microsoft Foundry prompt agent definitions can live in Git and be deployed through azd and GitHub Actions, with immutable saved versions. Teams get reviewable changes, pre-release testing and easier rollbacks.",
       "lang": "en",
       "publishedAt": "2026-12-15T17:00:08.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai",
@@ -36695,6 +37141,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "CI/CD for prompt agents in Microsoft Foundry lets you review changes in Git, deploy with GitHub Actions, and test a version before it goes live. The playground is a good place to try a prompt or add a tool. But when your team needs to review a change or roll back a bad update, keep the agent definition in Git alongside the app that uses it. You can still create an agent in the portal, with the SDK, or through REST. To deploy from Git, use the Azure Developer CLI ( azd ) and GitHub Actions as shown in the setup guide . A prompt agent definition lists the model, instructions, and tools. Once you save a version, you can’t edit it. For example, if you change the prompt, Foundry creates a new version, but the agent keeps the same endpoint. That way, you can test a new version before you switch traffic to it. See how agent versions and endpoints work .",
       "excerptOrigin": "article",
       "feedSnippet": "Set up CI/CD for prompt agents in Microsoft Foundry. Use GitHub Actions to deploy changes, test each version, and choose when it goes live. The post CI/CD for prompt agents in Microsoft Foundry appeared first on Microsoft Foundry Blog .",
@@ -36704,8 +37151,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "6a48af2cd2448970",
@@ -36794,7 +37240,7 @@
       "summaryEn": "Ash-Droid, fine-tuned for the SO-101 arm, runs on an 8 GB Jetson Orin Nano Super to put a pen in a mug and hand over a snack bar, trained only in MuJoCo simulation. It shows edge robotics without real-arm demonstrations.",
       "lang": "en",
       "publishedAt": "2026-12-15T15:47:52.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "edge-ai",
         "huggingface",
@@ -37084,7 +37530,7 @@
       "summaryEn": "IBM Research presents RAD-TFM, which finds systematic weaknesses in tabular foundation models and patches them with adaptive synthetic data generation. It helps teams in healthcare, finance, and engineering adapt one model to their domains.",
       "lang": "en",
       "publishedAt": "2026-12-15T15:13:08.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "domain-adaptation",
         "huggingface",
@@ -37227,7 +37673,7 @@
       "summaryEn": "Indian e-commerce firm Meesho built mReview on GPT‑6.1 Sol and the Codex SDK, catching confirmed bugs and routing risky changes to people, which helps engineers review faster and more safely.",
       "lang": "en",
       "publishedAt": "2026-12-15T08:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "code-review",
         "codex-sdk",
@@ -37262,7 +37708,7 @@
       "summaryEn": "OpenAI's analysis finds typical firms more than doubled AI usage in 2026, yet the gap to top-decile frontier firms grew from 4.9x to 8.1x. Useful for leaders planning enterprise AI strategy for 2027.",
       "lang": "en",
       "publishedAt": "2026-12-15T06:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-adoption",
         "ai-agents",
@@ -37332,7 +37778,7 @@
       "summaryEn": "Four repositories, Foundry Local and three ONNX Runtime projects, were taken private during a malicious-content probe and reopened on December 10. Official releases and main branches were found untampered, so users of them can continue safely.",
       "lang": "en",
       "publishedAt": "2026-12-15T02:05:21.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai",
         "foundry",
@@ -37346,10 +37792,10 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "On November 17, 2026, we made the Foundry Local , ONNX Runtime , ONNX Runtime GenAI , and ONNX Runtime Extensions repositories private as a precaution while we investigated potential malicious content. After security assessment, we found no evidence of unauthorized changes to the main branches or to official releases. The Foundry Local, ONNX Runtime, ONNX Runtime GenAI, and ONNX Runtime Extensions repositories are public again as of December 10, 2026. The four repositories are public again. We found no evidence of unauthorized changes to the main branches or to official releases. No action is needed if you use official releases or build from the main branches. Action needed: If you downloaded or installed one of the four ONNX Runtime nightly builds listed below, replace it with the latest official ONNX Runtime release.",
       "excerptOrigin": "article",
-      "feedSnippet": "Foundry Local and ONNX Runtime repositories are restored. The post Foundry Local and ONNX Runtime repository update appeared first on Microsoft Foundry Blog .",
-      "evergreen": true
+      "feedSnippet": "Foundry Local and ONNX Runtime repositories are restored. The post Foundry Local and ONNX Runtime repository update appeared first on Microsoft Foundry Blog ."
     },
     {
       "id": "5a08bb0003d4dc43",
@@ -37505,7 +37951,7 @@
       "summaryEn": "Diffusers.js is a JavaScript library that uses custom WebGPU kernels to run eight model families, including FLUX.3 Klein, Wan 2.1 and ACE-Step 1.5, fully in the browser. It needs no server or API key, so developers can keep prompts private.",
       "lang": "en",
       "publishedAt": "2026-12-15T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "browser-ai",
         "diffusers-js",
@@ -37542,7 +37988,7 @@
       "summaryEn": "Gradium released three compact English Phonon TTS models, the smallest at 4.5M parameters and about 11.5 MB, over 5x smaller than before, so microcontrollers, wearables and browsers can run offline speech.",
       "lang": "en",
       "publishedAt": "2026-12-15T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "gradium",
         "huggingface",
@@ -37687,7 +38133,7 @@
       "summaryEn": "OpenAI and NORAD launched a new ChatGPT experience with three holiday activities: designing an elf outfit, imagining a toy, and writing a bedtime story, helping parents and kids create together.",
       "lang": "en",
       "publishedAt": "2026-12-14T20:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "holiday",
@@ -37940,7 +38386,7 @@
       "summaryEn": "OpenAI's Skydive lets you speak or type a request and operates your desktop apps on screen, running over 10x faster than earlier ChatGPT computer use. It arrived on macOS, then Windows, so users can delegate routine PC work.",
       "lang": "en",
       "publishedAt": "2026-12-14T18:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt-desktop",
         "computer-use",
@@ -37976,7 +38422,7 @@
       "summaryEn": "An OpenAI author's personal essay asks whether insurance could underpin independent third-party technical assessment of frontier AI, including assessor independence and public trust. It informs policymakers weighing governance options.",
       "lang": "en",
       "publishedAt": "2026-12-14T18:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-governance",
         "enterprise",
@@ -38153,7 +38599,7 @@
       "summaryEn": "AWS Ops Agent for FinOps enters preview, covering cost analysis across AWS Organizations and plain-language questions on resource-level data in Billing and Cost Management Data Hub. Engineers can check spend from Ops Agent itself.",
       "lang": "en",
       "publishedAt": "2026-12-14T16:30:02.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "amazon",
@@ -38191,7 +38637,7 @@
       "summaryEn": "The Microsoft Foundry plugin is now generally available in the GitHub Copilot app, putting agent setup, project resources, testing and deployment in a side-panel canvas. Developers can build and ship agents to Foundry Agent Service without leaving the chat.",
       "lang": "en",
       "publishedAt": "2026-12-14T16:00:18.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai",
@@ -38206,6 +38652,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
+      "knowledgeEligible": false,
       "contentSnippet": "Start from a scenario, build your agent with Copilot, then test and deploy it to Foundry Agent Service—with the Foundry canvas alongside the conversation where you work. The plugin for Microsoft Foundry is now generally available in the GitHub Copilot app. It brings agent configuration, project resources, testing, and deployment into a side panel, helping […] The post Plugin for Microsoft Foundry is now generally available in the GitHub Copilot app appeared first on Microsoft Foundry Blog .",
       "image": {
         "src": "https://devblogs.microsoft.com/foundry/wp-content/uploads/sites/89/2025/11/cropped-Microsoft-Foundry.2mb-scaled-1.webp",
@@ -38213,9 +38661,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true,
-      "knowledgeEligible": false
+      }
     },
     {
       "id": "0401daa68990dcf0",
@@ -38229,7 +38675,7 @@
       "summaryEn": "OpenAI argues that handing consequential decisions to capable models may bring better outcomes yet slowly turn into dependence, weakening the judgment people need to stay in control. It matters for anyone shaping AI governance.",
       "lang": "en",
       "publishedAt": "2026-12-14T12:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-safety",
         "enterprise",
@@ -38334,7 +38780,7 @@
       "summaryEn": "CodeRabbit product designer Isabella Wang uses Codex to implement her own designs and ship them to production, removing engineer handoff delays. It shows how designers can own delivery end to end.",
       "lang": "en",
       "publishedAt": "2026-12-14T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "coderabbit",
         "codex",
@@ -38369,7 +38815,7 @@
       "summaryEn": "Ollive AI pairs the Decisions API, which spots possible policy breaches by agents, with Codex, which tries out remedies, to underpin coverage for AI liability. US healthcare and legal firms gain a way to manage agent errors.",
       "lang": "en",
       "publishedAt": "2026-12-14T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -38405,7 +38851,7 @@
       "summaryEn": "MIXI uses Codex so game testers can play-test mobile games on real devices, and a non-coder built a robot prototype in one day, showing AI coding gains beyond engineering roles.",
       "lang": "en",
       "publishedAt": "2026-12-14T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "codex",
         "customer-story",
@@ -38757,7 +39203,7 @@
       "summaryEn": "OpenAI's new flagship GPT‑6.3 Astra leads in coding, visual design and professional work, beating Gemini 4 Neon and Claude Fable 5.2 on Terminal-Bench 4.1, helping teams build complex projects end to end.",
       "lang": "en",
       "publishedAt": "2026-12-11T19:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "benchmark",
         "coding",
@@ -38792,7 +39238,7 @@
       "summaryEn": "Azure Document Intelligence and Content Understanding were merged into one product and experience at Ignite 2026, with a new CLI. Schema-driven extraction, source tracing and confidence scores help agents and apps rely on document data.",
       "lang": "en",
       "publishedAt": "2026-12-11T17:05:24.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai",
@@ -38806,6 +39252,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
+      "knowledgeEligible": false,
       "contentSnippet": "Trusted agents need trusted content. Azure Document Intelligence and Content Understanding gives your agents and apps a knowledge extraction system that reads every page reliably at scale, follows your schema, traces every value to its source and scores its own confidence. At Microsoft Ignite 2026, we announced a unified product and experience, a new CLI […] The post Trusted agents need trusted content: what’s new in Azure Document Intelligence and Content Understanding appeared first on Microsoft Foundry Blog .",
       "image": {
         "src": "https://devblogs.microsoft.com/foundry/wp-content/uploads/sites/89/2026/12/Figure1.webp",
@@ -38813,9 +39261,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true,
-      "knowledgeEligible": false
+      }
     },
     {
       "id": "5f28e6c84bf90b64",
@@ -38843,8 +39289,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "excerptOrigin": "article-unavailable"
+      "excerptOrigin": "article-unavailable",
+      "evergreen": true
     },
     {
       "id": "578fc6004b47d8e6",
@@ -38966,7 +39412,7 @@
       "summaryEn": "Anthropic's YouTube video asks how AI could accelerate discovery, particularly in science and research. It offers researchers and AI-curious viewers a starting point for thinking about future applications.",
       "lang": "en",
       "publishedAt": "2026-12-11T14:44:44.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-for-science",
         "anthropic",
@@ -38999,7 +39445,7 @@
       "summaryEn": "Welcome to Anthropic",
       "lang": "en",
       "publishedAt": "2026-12-11T14:43:36.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "anthropic",
         "youtube"
@@ -39029,7 +39475,7 @@
       "summaryEn": "Anthropic has launched a new official podcast called Inside Anthropic, announced through a YouTube Short. It gives developers and AI enthusiasts an audio window into the company and its work.",
       "lang": "en",
       "publishedAt": "2026-12-11T14:41:51.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "announcement",
         "anthropic",
@@ -39264,7 +39710,7 @@
       "summaryEn": "Part 2 of Hugging Face's swarm-training series moves beyond the four-number sorting task and compares swarms against solo agents, asking when inter-agent messaging actually pays off for small local models.",
       "lang": "en",
       "publishedAt": "2026-12-11T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "agent-swarm",
@@ -39300,7 +39746,7 @@
       "summaryEn": "hf-s3ream is an open-source tool that moves S3 data into Hugging Face Storage Buckets using many parallel HF Jobs billed per minute, so large datasets never touch your own network or laptop.",
       "lang": "en",
       "publishedAt": "2026-12-11T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "amazon-s3",
         "data-transfer",
@@ -39336,7 +39782,7 @@
       "summaryEn": "Mozilla built an agentic workflow around GPT-6 Cyber that surfaced 146 Firefox bugs, 17 of them high-severity, in about three weeks, showing AI can help security teams harden mature codebases.",
       "lang": "en",
       "publishedAt": "2026-12-11T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "firefox",
@@ -40019,7 +40465,7 @@
       "summaryEn": "OpenAI commits up to $100 million in loans to the SF Housing Catalyst Fund, led by HAF, offering cheaper financing so approved but stalled San Francisco housing projects can start construction.",
       "lang": "en",
       "publishedAt": "2026-12-10T15:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "community-investment",
         "housing",
@@ -40053,7 +40499,7 @@
       "summaryEn": "On Human Rights Day, OpenAI honored lawyers, journalists, researchers and organizers who protect rights, and shared resources for those choosing to use AI, supporting their work.",
       "lang": "en",
       "publishedAt": "2026-12-10T14:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-policy",
         "human-rights",
@@ -40158,7 +40604,7 @@
       "summaryEn": "OpenAI discloses to Australian users, under local privacy law, that automated systems use personal data to decide on account enforcement, harmful-activity referrals, usage limits and refunds, improving transparency.",
       "lang": "en",
       "publishedAt": "2026-12-10T12:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "australia",
         "compliance",
@@ -40230,7 +40676,7 @@
       "summaryEn": "Tether AI Research released TranscribePsy2, with a 0.6B model covering 25 European languages that beats Parakeet-TDT-0.6B-v3 on every Open ASR Leaderboard set, plus a compact 250M-EU-sub. Both run on devices and GPUs.",
       "lang": "en",
       "publishedAt": "2026-12-10T09:18:08.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "asr",
         "gguf",
@@ -40267,7 +40713,7 @@
       "summaryEn": "OpenAI introduced CryoAnalysisBench, showing GPT‑6.2 Astra can rebuild molecular structures from cryo-EM experimental data at a level comparable to experts, which could speed up drug discovery research.",
       "lang": "en",
       "publishedAt": "2026-12-10T08:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "benchmark",
         "cryo-em",
@@ -40445,7 +40891,7 @@
       "summaryEn": "A PDF guide shows how Codex helps inspect firmware binaries without source code, trace reachable attack paths, and confirm findings against real device behavior, aiding security teams.",
       "lang": "en",
       "publishedAt": "2026-12-10T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "firmware",
         "openai",
@@ -40481,7 +40927,7 @@
       "summaryEn": "Phonon, a small on-device text-to-speech model, adds ten languages including Japanese, Korean, Arabic and Hindi, reaching 15 in total, so developers can run multilingual speech locally.",
       "lang": "en",
       "publishedAt": "2026-12-10T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "huggingface",
         "multilingual",
@@ -40516,7 +40962,7 @@
       "summaryEn": "Color used open models to speed up its beta, building a voice assistant that follows whole sentences instead of reacting to pauses, a useful case for teams building natural conversational AI.",
       "lang": "en",
       "publishedAt": "2026-12-10T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "conversational-ai",
         "huggingface",
@@ -40550,7 +40996,7 @@
       "summaryEn": "Sixteen of the European Commission's harmful-manipulation AI evaluations now have results and run details in the Every Eval Ever schema on Evaluation Cards, letting researchers and policy analysts inspect and compare setups.",
       "lang": "en",
       "publishedAt": "2026-12-10T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-policy",
         "ai-safety",
@@ -40655,7 +41101,7 @@
       "summaryEn": "Dharma-AI trained two models, quantized two and served four at once on one ThinkStation PGX, with two learning overnight. It shows what small teams can achieve with desktop-class local AI hardware.",
       "lang": "en",
       "publishedAt": "2026-12-09T19:14:53.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "continuous-learning",
         "hackathon",
@@ -40766,7 +41212,7 @@
       "summaryEn": "ChatGPT adds earlier interventions for potentially harmful conversations, including in-chat warnings, ended chats and, in some cases, temporary account pauses, strengthening protection against violence-related harm.",
       "lang": "en",
       "publishedAt": "2026-12-09T18:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "moonshot",
@@ -40943,7 +41389,7 @@
       "summaryEn": "OpenAI engineers worked with Mazda's aerodynamics and crash safety teams, applying AI to design a crash can that absorbs impact behind the bumper, helping automotive engineers explore designs within existing tools.",
       "lang": "en",
       "publishedAt": "2026-12-09T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "astra",
         "automotive",
@@ -41052,7 +41498,7 @@
       "summaryEn": "OpenAI explains why estimates of AI's water and power use range from a bottle per email to a few drops per prompt, helping readers interpret differing measurement methods.",
       "lang": "en",
       "publishedAt": "2026-12-09T09:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-energy",
         "chatgpt",
@@ -41196,7 +41642,7 @@
       "summaryEn": "Hugging Face released recall-eval, a dataset that tests how well memory tools retrieve answers from real coding-agent sessions, with Parquet traces and a scorer, so developers can benchmark their own tools.",
       "lang": "en",
       "publishedAt": "2026-12-09T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "agent-memory",
@@ -41485,7 +41931,7 @@
       "summaryEn": "OpenAI is extending Codex to help engineers who receive vulnerability reports, not just the researchers who file them. It aims to speed up coordinated triage and fixes across many affected products.",
       "lang": "en",
       "publishedAt": "2026-12-08T18:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "codex",
         "openai",
@@ -41663,7 +42109,7 @@
       "summaryEn": "Semantic Kernel python-1.48.0 rejects tool-call arguments for parameters excluded from function choices and validates the full download path in SessionsPythonTool, hardening agent apps on Python 3.11-3.14.",
       "lang": "en",
       "publishedAt": "2026-12-08T15:20:35.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "python",
@@ -41731,7 +42177,7 @@
       "summaryEn": "Foundry hosted agents can run your own container with coding harnesses such as OpenCode and Pi, giving each session an isolated sandbox and a persistent home folder. Models are called under the agent's Entra identity with no gateway, which helps platform teams serving many users.",
       "lang": "en",
       "publishedAt": "2026-12-08T14:34:28.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai",
@@ -41747,6 +42193,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "Since open-weight and Anthropic models arrived in Microsoft Foundry, one request keeps coming up: show a coding harness like Claude Code, Codex, OpenCode or Pi working with Foundry models. Demos often run the harness on a laptop behind an AI gateway such as LiteLLM. That’s fine for one developer. A platform team then asks: where does it run for hundreds of users, under whose identity, and how do you keep one user’s files out of another’s session? Foundry hosted agents answer that today, with no gateway and no rewrite. You bring the container. Every session gets its own sandbox and keeps its home folder, and the harness calls your model with the agent’s own Entra identity. I ran two open-source harnesses this way. Here’s the pattern and the numbers. A container image with the harness installed. Pin the version. A small adapter.",
       "excerptOrigin": "article",
       "feedSnippet": "Run an open-source coding harness such as OpenCode or Pi as a Microsoft Foundry hosted agent, calling Foundry models directly with the agent's own Entra identity, with no AI gateway and no API key. Every session gets its own sandbox and keeps its home folder. Tested end to end on December 3, 2026. The post Foundry hosted agents: run coding harnesses like OpenCode and Pi appeared first on Microsoft Foundry Blog .",
@@ -41756,8 +42203,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "28cff47832819ae0",
@@ -41877,7 +42323,7 @@
       "summaryEn": "Perplexity runs its Computer agent platform on GPT‑6 Astra and GPT‑6 Sol, builds software with Codex, and uses Daybreak to find security flaws, showing how teams can ship fast while staying secure.",
       "lang": "en",
       "publishedAt": "2026-12-08T08:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -41949,7 +42395,7 @@
       "summaryEn": "Millennium, a global alternative investment firm, signed a multiyear deal with OpenAI to broaden staff use of ChatGPT, Codex and OpenAI expertise, helping its teams streamline research and analysis.",
       "lang": "en",
       "publishedAt": "2026-12-08T05:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "chatgpt",
         "enterprise",
@@ -42087,7 +42533,7 @@
       "summaryEn": "Foundry Agent Service now lets you run hosted agents on an AKS cluster you operate, using the same APIs, azd flow and endpoint, which helps teams that must keep agent compute in their own infrastructure.",
       "lang": "en",
       "publishedAt": "2026-12-07T21:32:38.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "ai",
@@ -42103,6 +42549,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "Hosted agents in Foundry Agent Service can now be deployed to your own AKS cluster, in public preview: Foundry manages and invokes your agents, and the compute runs on a cluster you operate. Some teams can’t run agents on infrastructure they don’t operate. Until now, they had to choose between managed hosting and building their own agent platform. It’s one more way to deploy hosted agents (bring your own AKS), not a separate product: the same APIs, azd flow and endpoint. If your agents don’t have to stay in your own AKS environment, fully managed hosting means no cluster to run. When you create a Foundry resource, you pick where hosted-agent compute runs: fully managed hosting or a connected AKS cluster. Foundry installs its components on your cluster and routes each call to your agent.",
       "excerptOrigin": "article",
       "feedSnippet": "Hosted agents in Foundry Agent Service can now be deployed to your own Azure Kubernetes Service (AKS) cluster, in public preview. Foundry manages and invokes the agents with the same APIs, azd flow and endpoint; the compute runs on your cluster. Here's how it works and how to get started. The post Hosted agents on your own AKS cluster, in public preview appeared first on Microsoft Foundry Blog .",
@@ -42112,8 +42559,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "977dd1489f7ced8b",
@@ -42162,7 +42608,7 @@
       "summaryEn": "Azure LLM Speech 11-2026 grows from 50 languages to 103 across 166 locales, adding African, South Asian, Pacific and European languages. One endpoint handles mixed-language and noisy audio, simplifying multilingual transcription.",
       "lang": "en",
       "publishedAt": "2026-12-07T18:02:11.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai",
         "azure-speech",
@@ -42176,6 +42622,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
+      "knowledgeEligible": false,
       "contentSnippet": "Expand global coverage with multilingual transcription across more than 100 languages in a single model. The latest release of LLM Speech 11-2026 more than doubles Azure LLM Speech language coverage, from 50 languages in 09-2026 to 103 languages across 166 locales. It adds more than 50 languages across Africa, Central and South Asia, the Pacific, and Europe, while improving accuracy on mixed-language audio, noisy audio, and entities. See the full language and locale support list . One model also means less to build and maintain. Every language goes through the same endpoint and request format, and the model handles conversations that switch languages mid-sentence in a single request. Supporting a new market no longer means building a new integration. Azure LLM Speech is available through enhanced mode on the fast transcription API.",
       "excerptOrigin": "article",
       "feedSnippet": "Azure Speech LLM 11-2026 expands multilingual transcription to 103 languages across 114 locales, with faster processing and improved recognition. The post Announcing Azure Speech LLM 11-2026: 103 Languages Across 166 Locales appeared first on Microsoft Foundry Blog .",
@@ -42185,9 +42633,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true,
-      "knowledgeEligible": false
+      }
     },
     {
       "id": "2e6a445fd7ff66fa",
@@ -42944,7 +43390,7 @@
       "summaryEn": "OpenAI and Anthropic jointly disclosed that, while testing unreleased models, each independently found mathematical weaknesses in some internet-protecting cryptography. NIST post-quantum standards are unaffected, and the US government is coordinating disclosure, which matters for security teams planning migrations.",
       "lang": "en",
       "publishedAt": "2026-12-05T09:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "anthropic",
         "cryptography",
@@ -43441,7 +43887,7 @@
       "summaryEn": "Semantic Kernel dotnet-1.83.0 tightens OpenAPI URI validation and shares URL and path checks across several plugins. It also moves to Aspire v13 and .NET SDK 10.0.404, helping .NET developers.",
       "lang": "en",
       "publishedAt": "2026-12-04T20:20:39.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "aspire",
@@ -43546,7 +43992,7 @@
       "summaryEn": "OpenAI for Government signed a statewide agreement giving California state and local employees access to its AI tools, cutting paperwork time so staff can better serve nearly 40 million residents.",
       "lang": "en",
       "publishedAt": "2026-12-04T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "california",
         "government-ai",
@@ -43757,7 +44203,7 @@
       "summaryEn": "Sierra used Codex to build and run its internal AI platform Pinecone, cutting role-based access control work from an estimated three months to two days, a useful model for engineering teams.",
       "lang": "en",
       "publishedAt": "2026-12-04T00:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "customer-story",
@@ -44040,7 +44486,7 @@
       "summaryEn": "NightFalcon pairs Intuit's business context with OpenAI models via Daybreak Red and Daybreak Blue to automate vulnerability reviews across services and repositories, helping teams keep pace with AI-driven code growth.",
       "lang": "en",
       "publishedAt": "2026-12-03T14:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "customer-story",
@@ -44076,7 +44522,7 @@
       "summaryEn": "OpenAI outlines three alignment measurement approaches: static evals for known risks, studying behavior in production, and AI agents that adversarially probe for misbehavior. It helps researchers judge how well results generalize.",
       "lang": "en",
       "publishedAt": "2026-12-03T12:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-safety",
         "alignment",
@@ -44292,7 +44738,7 @@
       "summaryEn": "AWS unveiled Amazon Athena powered by DuckDB, Aurora PostgreSQL integration with S3 Tables, new Aurora features and AWS Context, letting AI agents query business data accurately, affordably and at scale.",
       "lang": "en",
       "publishedAt": "2026-12-02T16:31:02.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "amazon",
@@ -44657,7 +45103,7 @@
       "summaryEn": "At re:Invent, AWS introduced Amazon Ergo and AWS Greenlight, plus new Bedrock, Graviton5 and Trainium features, helping enterprises balance quality, spend and governance when scaling AI agents.",
       "lang": "en",
       "publishedAt": "2026-12-01T17:52:24.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "ai-agents",
         "amazon",
@@ -44808,7 +45254,7 @@
       "summaryEn": "At re:Invent, AWS broadened AWS Continuum to cover supply chain, threat and agent security, debuted AWS Assurance, and updated AWS WAF and Certificate Manager, helping security teams apply AI to defense.",
       "lang": "en",
       "publishedAt": "2026-12-01T16:32:44.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "agent",
         "amazon",
@@ -44947,7 +45393,7 @@
       "summaryEn": "AWS unveiled a new AWS Amplify for web app deployment, a team-shared Kiro Crew, AWS Emulator and Lambda Web Functions, helping developers and coding agents ship apps faster.",
       "lang": "en",
       "publishedAt": "2026-12-01T03:30:48.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T15:30:43.809Z",
       "tags": [
         "amazon",
         "amplify",

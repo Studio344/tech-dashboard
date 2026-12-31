@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30T23:01:02.881Z",
-  "count": 428,
+  "generatedAt": "2026-12-31T02:01:06.757Z",
+  "count": 430,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -16105,6 +16105,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T21:50:45.181Z"
+    },
+    "c7424c318f30108a": {
+      "bodyJa": "Claude Code、Cursor、Codex CLI などのコーディングエージェントで、AGENTS.md や CLAUDE.md にルールを足し続けても守られなくなる。この記事は、その原因をモデルの性能より「ルールを全部ひとつの Markdown に詰め込む設計」に求めている。いわゆる「バイブコーディング疲れ」「AIレビュー疲れ」の正体も、多くの場合そこにあると説明されている。\n\n## ルールが無視される理由\n\n記事は、長大な AGENTS.md が機能しなくなる理由を3点挙げている。1点目は、数百行の細則を毎回プロンプトに流し込むと、本当に守ってほしい最重要ルールがノイズに埋もれることだ。その結果、エージェントは「世間でよくある一般的な実装」に引っ張られやすくなるとされる。\n\n2点目は、Markdown に「rm -rf を実行しないでください」「型エラーを残さないでください」と書いても、それは確率的なお願いにとどまり、防壁にならないことである。3点目は、フロントエンド、API層、インフラの規約がルートに混在していると、無関係な作業中にも余計な制約が読み込まれ、判断がブレることだ。\n\n## お願いと強制の分離\n\n解決策は、もっと丁寧に書くことではないという。役割ごとにレイヤーを分け、Markdown の責務を減らすことが提案されている。記事はこれを、「お願い(プロンプト)」と「強制(仕組み)」を分ける3層設計として整理している。運用が安定したプロジェクトでは、ルールをこの3層に切り分けるとうまく回るという。\n\n## 第3層に追い出すもの\n\n設計の要点は、「機械でチェックできることは1行も Markdown に書かない」ことである。インデント、import 順、未使用変数、禁止コマンドのブロックは、すべて第3層へ追い出すとされる。守らせたい内容を確率的なお願いに頼らず、仕組みの側で扱うという考え方だ。\n\n## ルート用の最小テンプレート\n\n記事は、そのままリポジトリに置けるコピペ用テンプレートも用意している。最初に紹介されるのは、肥大化を防ぐ型としてのルート用の最小 AGENTS.md だ。ルートの AGENTS.md は「新メンバーに最初の5分で渡す地図」に徹するものと位置づけられている。細則を並べる場所ではなく、全体を示す入口に役割を絞る設計である。",
+      "bodyEn": "## Why Long AGENTS.md Files Fail\n\nA Zenn article in the cursor category argues that the \"vibe coding fatigue\" and \"AI review fatigue\" many developers feel with coding agents such as Claude Code, Cursor and Codex CLI usually comes from design, not from a lack of model intelligence. The author says the cause is, in most cases, packing every rule into a single Markdown file.\n\nThe article describes a familiar pattern. The first weeks with a coding agent are impressive. As the project grows, people keep adding rules to AGENTS.md or CLAUDE.md, such as \"please follow this too\" or \"this incident must never happen again.\" Eventually the rules stop working as intended.\n\n## Requests Versus Enforcement\n\nThe article gives three reasons a long AGENTS.md breaks down. First, pushing hundreds of lines of detailed rules into the prompt every time buries the few rules that matter most under noise. The agent then tends to be pulled toward generic, commonly seen implementations.\n\nSecond, writing \"do not run rm -rf\" or \"leave no type errors\" in Markdown is only a probabilistic request. The author says plainly that it is not a safeguard.\n\nThird, when frontend, API-layer and infrastructure conventions are mixed at the root, irrelevant constraints are loaded during unrelated work, and the agent's judgment becomes inconsistent.\n\nFrom this the article concludes that the fix is not more careful writing. It is to split rules by role and reduce what the Markdown is responsible for.\n\n## A Three-Layer Design\n\nThe proposed approach separates \"requests (prompts)\" from \"enforcement (mechanisms)\" across three layers. The article says projects with stable operations tend to run well with this split.\n\nIts central principle is to write not a single line in Markdown about anything a machine can check. Indentation, import order, unused variables and blocking of forbidden commands are all pushed out to the third layer.\n\n## A Minimal Root Template\n\nThe article also offers copy-and-paste templates that can be placed directly in a repository. The first is a minimal root AGENTS.md, designed to prevent bloat. According to the author, the root file should serve as \"a map handed to a new team member in their first five minutes.\"\n\nThe summary says the approach is meant to help users of Claude Code, Cursor and Codex CLI reduce review fatigue.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「数百行の細則」って書いてあったけど、ルールが多いとそんなに困るの？",
+          "en": "The article mentions hundreds of lines of rules. Is having that many really a problem?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、数百行を毎回流すと大事なルールがノイズに埋もれて、「よくある一般的な実装」に引っ張られやすくなると整理してるよ。",
+          "en": "Here, the point is that pouring hundreds of lines in every time buries the key rules in noise, so the agent drifts toward the generic, common way of doing things."
+        },
+        {
+          "s": "a",
+          "ja": "「確率的なお願い」って、どういうこと？ 書いたのに守られないことがあるの？",
+          "en": "What does \"probabilistic request\" mean? Can it be written down and still not followed?"
+        },
+        {
+          "s": "b",
+          "ja": "rm -rf をしないでと書いても、毎回必ず守られる保証はないってこと。だから記事では、Markdownの禁止事項は防壁にならないと言ってるよ。",
+          "en": "Even if you write \"don't run rm -rf,\" there's no guarantee it's followed every time. That's why the article says Markdown prohibitions aren't a real barrier."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ私なら、インデントとかimportの順番はMarkdownから外しちゃうかも。",
+          "en": "Then I'd probably take things like indentation and import order out of the Markdown. Would that work?"
+        },
+        {
+          "s": "b",
+          "ja": "その方向だね。機械でチェックできることは1行も書かず、禁止コマンドのブロックも第3層へ。ルートは「最初の5分で渡す地図」にとどめる設計だよ。",
+          "en": "That's the direction. Anything a machine can check stays out of Markdown, and blocking forbidden commands moves to layer 3. The root file is just a map for a newcomer's first five minutes."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-30T23:03:07.613Z"
+    },
+    "a5e0e0cd03e56121": {
+      "bodyJa": "複数のAI企業と個別に契約するのが面倒になった人に向けて、最初に契約すべきハブAPIの選び方を整理した記事である。OpenRouterやHedraなど8つのハブが比較対象で、ハブが落ちた日の備えをどう書くかも扱われている。\n\n## キー7本と請求書7通\n\n出発点は筆者自身の .env ファイルだという。OPENAI_API_KEY、ANTHROPIC_API_KEY、GOOGLE_API_KEY、DEEPSEEK_API_KEY に加え、画像と動画の生成サービスのキーまで並び、合計7本になっていた。請求書も7通届き、残高が尽きたサービスに気づかないまま夜間バッチが止まったこともあったと述べられている。\n\nそこで「1本のキーで全部のモデルを呼べるサービス」を調べ始めたところ、OpenRouterのほかVercel、Cloudflare、Hugging Face、fal、Replicate、アバター動画で知られるHedraなどが見つかった。2026年は誰もが「ハブ」を名乗っていた、というのが筆者の見立てである。\n\n## ハブが手放させるもの\n\n記事の問題意識は、ハブを使うと何を手放すのか、という点にある。キーが1本になる代わりに、手数料が乗り、障害点が1つ増え、プロンプトが通る経路も1つ増える。筆者はこれを、空港使用料を知らずに航空券を買うことにたとえ、便利さの値段を数字で言えないまま契約するのは避けたいと考えている。\n\nここから、自分の用途に合う1本目を決める作業と、ハブが止まった日に備える実装を書く作業の二つが導かれる。\n\n## 対象読者と前提\n\n想定読者は、PythonからLLMのAPIを1回以上呼んだことがある人である。ハブAPIの利用経験は前提にしていない。GPTやClaude、DeepSeekに加えて動画生成モデルも使いたい、という使い方が例に挙がっている。\n\n扱わない範囲も明示されている。各モデルの性能比較、AWS BedrockやGoogle Vertex AIなどクラウド事業者のモデル基盤、エンタープライズ契約の個別割引は対象外である。料金と仕様は2026年12月17日時点で各社の公式ドキュメントを確認したもので、変わる可能性がある。検証はLinux（4コア、メモリ15GiB）のクラウド環境で行われた。",
+      "bodyEn": "## Seven keys, seven invoices\n\nThis Qiita article looks at \"hub\" APIs that let a developer call many models with a single API key. It matters for anyone tired of managing separate contracts with multiple AI companies. The stated goal is to help readers decide which hub to subscribe to first, and how to write a safeguard for the day a hub goes down.\n\nThe starting point is the author's own situation. Opening a .env file, they found OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY and DEEPSEEK_API_KEY, plus keys for image and video generation services, seven in total. That meant seven invoices. The author also describes a night batch job that stopped because one service ran out of balance without anyone noticing.\n\n## Eight hubs under comparison\n\nSearching for a service that calls every model with one key, the author knew OpenRouter, but the candidate list kept growing. The article names Vercel, Cloudflare, Hugging Face, fal, Replicate and Hedra, which the author notes is known for avatar video. According to the author, in 2026 everyone was calling themselves a \"hub.\" The eight-hub comparison covers these services and targets people who want GPT, Claude, DeepSeek and video generation models together.\n\n## What you give up\n\nThe central question the author poses is what a user surrenders by adopting a hub. In exchange for a single key, a fee is added, one more point of failure appears, and the route the prompt travels gains one more stop. The author argues that signing up without being able to put a number on this convenience is like buying a plane ticket without knowing the airport charges.\n\n## Scope and conditions\n\nThe intended reader has called an LLM API from Python at least once; prior experience with hub APIs is not assumed. The article explicitly leaves out per-model performance comparisons, cloud-provider model platforms such as AWS Bedrock and Google Vertex AI, and individual enterprise discounts.\n\nPrices and specifications were checked against each company's official documentation as of December 17, 2026, and the author warns they may change. The author ran their verification in a Linux cloud environment with four cores and 15 GiB of memory.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "キーが7本、請求書も7通って、けっこう大変そう。ハブを使うと何を手放すことになるの？",
+          "en": "Seven keys and seven invoices sounds rough. So what do you give up by using a hub?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では3つ挙げています。手数料が乗ること、障害点が1つ増えること、プロンプトが通る経路が1つ増えることです。",
+          "en": "The article names three things: fees get added, there's one more point of failure, and your prompts travel through one more route."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、複数社のキー管理に疲れてて、LLMも動画生成も使いたい人向けってことかな？",
+          "en": "So it's for people tired of juggling keys who want both LLMs and video generation models?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。Pythonで一度はLLMのAPIを叩いた人が対象で、1本目にどのハブを契約するかと、ハブが落ちた日の備えの書き方を決める内容です。",
+          "en": "Right. It targets people who've called an LLM API from Python, and helps pick a first hub and write fallback code for outage days."
+        },
+        {
+          "s": "a",
+          "ja": "便利になる代わりに手数料や障害のリスクがあるから、その値段を数字で見て選ぶんだね。",
+          "en": "So convenience has a price, like fees and outage risk, and you weigh it in numbers before choosing."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、料金や仕様は2026年12月17日時点の公式情報なので、変わる可能性があります。契約前に最新を確認したいですね。",
+          "en": "Yes. But pricing and specs are as of December 17, 2026 and may change, so check the latest before you sign up."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T01:01:28.689Z"
     }
   }
 }

@@ -1,8 +1,278 @@
 {
-  "generatedAt": "2026-12-31T11:30:56.876Z",
+  "generatedAt": "2026-12-31T13:31:02.681Z",
   "month": "2026-12",
-  "count": 1305,
+  "count": 1315,
   "entries": [
+    {
+      "id": "644db0e30aac3e42",
+      "source": "qiita-claude",
+      "sourceType": "blog",
+      "url": "https://qiita.com/locallab/items/2ae8f0680739150d1136",
+      "title": "Rust + axum で 308 リダイレクトを実装する: 301/302/307/308 の4種類の違いと3つの落とし穴",
+      "titleJa": "Rust + axum で 308 リダイレクトを実装する: 301/302/307/308 の4種類の違いと3つの落とし穴",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T12:00:31.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "claude",
+        "qiita"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "ドメイン移行や URL 構造の変更では、リダイレクト専用の小さなサーバーを置きたくなることがあります。実装は数行ですが、ステータスコードの選び方を間違えると「POST したはずが GET で届く」といった不具合につながります。 この記事では、axum 0.8 系を前提に、テスト付きの最小構成を紹介します。 選ぶ軸は「恒久か一時か」と「メソッドを維持するか」の2つです。 axum の Redirect には次のコンストラクタがあります。 Redirect::to() は 303 なので、転送先へは基本的に GET でアクセスされます。フォーム送信後に完了ページへ遷移させる用途に向いています。301 や 302 を返したい場合は、 StatusCode と Location ヘッダーを自分で指定します。 tower = { version = \"0.5\" , features = [ \"util\" ] } const NEW_ORIGIN : & str = \"https://example.com\" ; .filter (| p | p .starts_with ( '/' )) Redirect :: permanent ( & format! ( \"{NEW_ORIGIN}{path}\" )) .route ( \"/healthz\" , get (|| async { \"ok\" })) let listener = tokio :: net :: TcpListener :: bind ( \"0.0.0.0:3000\" ) .await ? ; axum :: serve ( listener , app ()) .await ? ; ポイントは、ワイルドカードのルートではなく fallback を使うことです。 / も深い階層のパスも、1つのハンドラーで受けられます。 次のように書くと、 ?page=2 や計測用のパラメータが失われます。 format!",
+      "feedSnippet": "TL;DR POST などのメソッドとボディを維持して恒久的に転送したいなら 308 Permanent Redirect axum では Redirect::permanent() が 308 を返す 落とし穴は「クエリの欠落」「転送先の組み立て」「ブラウザキャッシ...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jS2ZuWlN6eUZwRTRLWEppdXNpakx5dm5aczlKMVgxdXlJX0ZCZGFxaXdDbC1yMXVjUSUzRHM5Ni1jP2l4bGliPXJiLTQuMS4xJmFyPTElM0ExJmZpdD1jcm9wJm1hc2s9ZWxsaXBzZSZiZz1GRkZGRkYmZm09cG5nMzImcz0wNmU4ZDAzNjI5N2Q0NTRmOGMzMDk1MTQ3ZDQ4OTg1OQ%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D6b9dd9d4b2cb70a5b4abb956c8bd7df5?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9UnVzdCUyMCUyQiUyMGF4dW0lMjAlRTMlODElQTclMjAzMDglMjAlRTMlODMlQUElRTMlODMlODAlRTMlODIlQTQlRTMlODMlQUMlRTMlODIlQUYlRTMlODMlODglRTMlODIlOTIlRTUlQUUlOUYlRTglQTMlODUlRTMlODElOTklRTMlODIlOEIlM0ElMjAzMDElMkYzMDIlMkYzMDclMkYzMDglMjAlRTMlODElQUU0JUU3JUE4JUFFJUU5JUExJTlFJUUzJTgxJUFFJUU5JTgxJTk1JUUzJTgxJTg0JUUzJTgxJUE4MyVFMyU4MSVBNCVFMyU4MSVBRSVFOCU5MCVCRCVFMyU4MSVBOCVFMyU4MSU5NyVFNyVBOSVCNCZ0eHQtYWxpZ249bGVmdCUyQ3RvcCZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTU2JnR4dC1wYWQ9MCZzPTM0Y2Y0YzNlYzFhNTg1NjQwNjQ0MTMwOWNkYjM3Y2Yy&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBsb2NhbGxhYiZ0eHQtY29sb3I9JTIzMUUyMTIxJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTM2JnR4dC1wYWQ9MCZzPWM1NGIxN2U0ZjAxZTM1M2Q5ZDAwZDk5OWQ3NTZmMzQ1&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=d7eb43d76b6117e8b01eb32a7b785238",
+        "alt": "Rust + axum で 308 リダイレクトを実装する: 301/302/307/308 の4種類の違いと3つの落とし穴",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "f1b36cdedeac17e7",
+      "source": "qiita-claude",
+      "sourceType": "blog",
+      "url": "https://qiita.com/himajisan/items/b4a85a6de86b5ef7cbb3",
+      "title": "AI（Claude）の覚え書きを「押し出しファイリング」の考え方で整理する",
+      "titleJa": "AI（Claude）の覚え書きを「押し出しファイリング」の考え方で整理する",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T11:28:27.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "claude",
+        "qiita"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "AI（Claude）の覚え書きは、新しいことを下に書き足していくだけで、使っても位置が変わりません。そこで、よく使うものが手前に集まる「押し出しファイリング」の考え方を、覚え書きに取り入れてみました。 ミニッツ（京商の小型RCカー）用のギヤを3Dプリンタで自作し、測定や解析に Claude を使っています。前の記事では、昔の人の経験を、AIに本の中から探させました。この記事はその続きで、集めたものの置き方の話です。 困るのは、ためた量より、一度に読む量です。本棚に千冊あっても、要る一冊を抜けるなら困りません。千冊を机に広げると、大事な一行を見落とします。 開発元のAnthropicも、 文章が長くなるほど、中の情報を正しく思い出しにくくなる と説明しています。 ギヤの覚え書きでは、古い話が上にあり、最新の結論が下にありました。同じことの「訂正」と「再訂正」も並んでいます。しかも、入れられる量の約87%まで来ていました。 押し出しファイリング は、野口悠紀雄さんが提案した書類の整理法です。使ったものを左端に戻していくと、よく使うものが左に集まり、使わないものは右へ押し出されます。私は、服の整理にこの方法を使っています。 AIは、読んだ行が役に立っても、その跡を残しません。だから、よく使うものが手前に集まらないのです。 最初に戻したのは、「騒音は、相手の41Tギヤの歯先と、8Tギヤの歯底のすき間でほぼ決まる」という一行です。AIがこれを読まずに実験を提案し、すき間をそろえる条件を落としたことがあったからです。 ファイルの一覧に出る説明文にも、同じ決め手を入れました。一覧は毎回AIの目に入るので、ファイルを開き忘れても見えます。 戻すのは、読むたびではなく、一つの仕事が終わった時に一度だけにします。書き換える回数が増えると、行が落ちたり、言葉が変わったりするおそれがあるからです。 右端に来ても、すぐには捨てません。使った回数で候補を選び、残すかどうかは別の物差しで決めます。 服でいえば、礼服が「神様ファイル」です。何年も着ませんが、捨てると要る日に困ります。",
+      "feedSnippet": "はじめに AI（Claude）の覚え書きは、新しいことを下に書き足していくだけで、使っても位置が変わりません。そこで、よく使うものが手前に集まる「押し出しファイリング」の考え方を、覚え書きに取り入れてみました。 ミニッツ（京商の小型RCカー）用のギヤを3Dプリンタで自作し...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jSlhEdDd5X0xySTRPZjVoSW9Ba1M4SktLMTJ1UEQxbFF5WHNlcWtoeFdtT2dfNUZ3JTNEczk2LWM_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPTc2Y2IyNTFkZGYwYzVmZjA0NGMyNjQ5MjZjZTRmYmY5%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D9f2dede8b93e9769dc10a6668f11f359?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9QUklRUYlQkMlODhDbGF1ZGUlRUYlQkMlODklRTMlODElQUUlRTglQTYlOUElRTMlODElODglRTYlOUIlQjglRTMlODElOEQlRTMlODIlOTIlRTMlODAlOEMlRTYlOEElQkMlRTMlODElOTclRTUlODclQkElRTMlODElOTclRTMlODMlOTUlRTMlODIlQTElRTMlODIlQTQlRTMlODMlQUElRTMlODMlQjMlRTMlODIlQjAlRTMlODAlOEQlRTMlODElQUUlRTglODAlODMlRTMlODElODglRTYlOTYlQjklRTMlODElQTclRTYlOTUlQjQlRTclOTAlODYlRTMlODElOTklRTMlODIlOEImdHh0LWFsaWduPWxlZnQlMkN0b3AmdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT01NiZ0eHQtcGFkPTAmcz0zODE0ZGMzMmFmODZiOTMxMjdiYmE1OTUxNzE3MDQ1MQ&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBoaW1hamlzYW4mdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT0zNiZ0eHQtcGFkPTAmcz0xYTUzMTU2ZWFlYjU5MjQyY2I3MjhmZmY4NjU1OWU4OA&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=17efac1d821148ba4198e7715620e3d9",
+        "alt": "AI（Claude）の覚え書きを「押し出しファイリング」の考え方で整理する",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "3c882e11d1245f8b",
+      "source": "qiita-claude",
+      "sourceType": "blog",
+      "url": "https://qiita.com/himajisan/items/4800ce9728c97246b607",
+      "title": "昔の人の経験を、AIに本の中から探させる",
+      "titleJa": "昔の人の経験を、AIに本の中から探させる",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T11:22:12.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "claude",
+        "qiita"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "国会図書館デジタルコレクションの全文検索を使うと、書名がうろ覚えの本でも、中身の言葉から探せます。ログインはいりません。AI（Claude）にも使えました。 ミニッツ（京商の小型RCカー）用のギヤを、3Dプリンタで自作しています。その中で、昔の人がもう済ませた試行錯誤を、AIにやり直させたくないと考えるようになりました。 昔の技術者は、後の技術者のために、失敗の原因を本に書き残しています。ところがAIは、その本を知りませんでした。この記事は、AIに本の中を探させてみた記録です。 私がAIに伝えた書名は『空気力学の実際』でした。AIはウェブを検索し、「見つからない」と答えました。 正しい書名は、内藤子生さんの『飛行力学の実際』です。私の記憶違いでしたが、この本のことは、数日前の別のチャットで話していました。過去のチャットを調べろと言うと、AIはすぐに見つけました。 AIは、手元の記録を調べる前に「見つからない」と答えていたことになります。 この本で覚えていたのは、ジェット旅客機コメットの事故の話です。手本は、蒸気機関車のボイラーのような圧力容器にすでにあった、という内容でした。 「おまえが調べる方法はないのか」と聞くと、AIは国会図書館デジタルコレクションを試しました。本を開くにはログインが必要ですが、蔵書全体の全文検索はログインなしで使えます。 「コメット 機関車 飛行力学の実際」で引くと、25件のうち一番上に出てきました。 検索結果に出るのは、本文の短い切れはしだけです。著者がどう結論づけたかは、本を開かないと分かりません。また、コマ番号は画像の番号で、本のページ番号とは違います。 次に、山名正夫さんと中口博さんの 『飛行機設計論』 （養賢堂、1968年）を引きました。 「事故 原因」で最初に出たのは、試作機がフラッタ（翼などの激しい振動）で事故を起こし、多くの殉職者を出したという話でした。 著者は、失敗を「失敗」と書くとは限りません。「失敗」だけで引いてやめていたら、失敗のことはあまり書いていない本だと間違えるところでした。",
+      "feedSnippet": "はじめに 国会図書館デジタルコレクションの全文検索を使うと、書名がうろ覚えの本でも、中身の言葉から探せます。ログインはいりません。AI（Claude）にも使えました。 ミニッツ（京商の小型RCカー）用のギヤを、3Dプリンタで自作しています。その中で、昔の人がもう済ませた試...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jSlhEdDd5X0xySTRPZjVoSW9Ba1M4SktLMTJ1UEQxbFF5WHNlcWtoeFdtT2dfNUZ3JTNEczk2LWM_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPTc2Y2IyNTFkZGYwYzVmZjA0NGMyNjQ5MjZjZTRmYmY5%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D9f2dede8b93e9769dc10a6668f11f359?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUU2JTk4JTk0JUUzJTgxJUFFJUU0JUJBJUJBJUUzJTgxJUFFJUU3JUI1JThDJUU5JUE4JTkzJUUzJTgyJTkyJUUzJTgwJTgxQUklRTMlODElQUIlRTYlOUMlQUMlRTMlODElQUUlRTQlQjglQUQlRTMlODElOEIlRTMlODIlODklRTYlOEUlQTIlRTMlODElOTUlRTMlODElOUIlRTMlODIlOEImdHh0LWFsaWduPWxlZnQlMkN0b3AmdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT01NiZ0eHQtcGFkPTAmcz0wMWM1NzcwYTMyMmVmNDIwNWNlZjJjY2YxMWZjYzEyZA&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBoaW1hamlzYW4mdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT0zNiZ0eHQtcGFkPTAmcz0xYTUzMTU2ZWFlYjU5MjQyY2I3MjhmZmY4NjU1OWU4OA&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=2e0819af34b6677f5f7a1cc8613b83e4",
+        "alt": "昔の人の経験を、AIに本の中から探させる",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "ccecc4e9d1f2f65f",
+      "source": "zenn-ai",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/hatarakanai_ken/articles/aipw-weekly-20261231",
+      "title": "クラウドAI料金・ローカルAI構築コスト週報 2026-12-31",
+      "titleJa": "クラウドAI料金・ローカルAI構築コスト週報 2026-12-31",
+      "titleEn": "Weekly Report on Cloud AI Pricing and Local AI Build Costs, 2026-12-31",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T11:21:30.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "ai",
+        "cost-comparison",
+        "gpu",
+        "pricing",
+        "rtx-5070-ti",
+        "weekly-report",
+        "zenn"
+      ],
+      "category": "local-llm",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "クラウドAIの料金と、ローカルAI（自宅マシンでAIを動かす）の構築コストを定点観測する週報、2026-12-31号です。AIを使い続けるなら「借り続ける（クラウド課金）」か「買ってしまう（ローカル）」かは支出に直結する問題なので、毎週の価格を追っています。 ※GPU価格は型番・在庫で大きく変わります。あくまで市況の目安として読んでください。 今週は主要モデルの料金に大きな変動はありませんでした。各社の現行価格は AI料金ウォッチ に一覧化しています。 例: 中型モデル（32B級）を動かせるRTX 5070 Ti構成は、今週のGPU価格だと総額およそ¥324,800で組めます。 クラウドで同等のモデルを使った場合の月額は利用量次第で数千円〜数万円。毎日ヘビーに使うなら1〜2年で元が取れる計算になり、週末だけの利用ならクラウドのままが得、というのが大まかな分岐です。 自分の利用量で正確に計算したい人向けに、無料の損益分岐シミュレーターを公開しています。1日の利用時間と使いたいモデルサイズを入れると、クラウド課金とローカル構築のどちらが得か、回収に何ヶ月かかるかが出ます:",
+      "feedSnippet": "クラウドAIの料金と、ローカルAI（自宅マシンでAIを動かす）の構築コストを定点観測する週報、2026-12-31号です。AIを使い続けるなら「借り続ける（クラウド課金）」か「買ってしまう（ローカル）」かは支出に直結する問題なので、毎週の価格を追っています。 価格.com最安値ベース（同一商品を定点追跡）: RTX 3060 12GB: ¥66,800（観測開始週） RTX 5070 Ti 16GB: ¥234,800（観測開始週） RTX 5090 32GB: ¥1,280,000（観測開始週） Mac mini M4 Pro: ¥229,700（観測開始週） Mac Studio M...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--hgYdkMk9--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:%25E3%2582%25AF%25E3%2583%25A9%25E3%2582%25A6%25E3%2583%2589AI%25E6%2596%2599%25E9%2587%2591%25E3%2583%25BB%25E3%2583%25AD%25E3%2583%25BC%25E3%2582%25AB%25E3%2583%25ABAI%25E6%25A7%258B%25E7%25AF%2589%25E3%2582%25B3%25E3%2582%25B9%25E3%2583%2588%25E9%2580%25B1%25E5%25A0%25B1%25202026-12-31%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:%25E5%2583%258D%25E3%2581%258B%25E3%2581%25AA%25E3%2581%2584%25E5%2589%25AF%25E6%25A5%25AD%25E7%25A0%2594%25E7%25A9%25B6%25E6%2589%2580%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly96ZW5uLWRldi5naXRodWIuaW8vZGVmYXVsdC1hdmF0YXJzL2RhcmsvaC5wbmc=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "クラウドAI料金・ローカルAI構築コスト週報 2026-12-31",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "058ca10b0c3d366b",
+      "source": "qiita-claude",
+      "sourceType": "blog",
+      "url": "https://qiita.com/himajisan/items/63a26f1074ad24dc59f6",
+      "title": "昔の人が済ませた試行錯誤を、AIにやり直させない",
+      "titleJa": "昔の人が済ませた試行錯誤を、AIにやり直させない",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T11:14:44.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "claude",
+        "qiita"
+      ],
+      "category": "claude",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "AIに経験を渡すときは、教訓だけでも、具体例だけでも足りません。具体例・理由・問いの三行にして、読む合図まで決めておく必要がありそうです。 ミニッツ（京商の小型RCカー）用の8Tピニオンギヤを、FDMの3Dプリンタで自作しています。測定や解析にはAI（Claude）を使い、AIが間違えたことも「事例集」として残してきました。 この記事は、昔の人の経験を事例集に入れようとして、Claudeと話し合った記録です。途中で、AIが事例集を読まずに実験を提案するという失敗も起きました。 130モーターは個体差が大きく、10個買っても、良いものは2個ほどです。私は1.5Vで回し、5cmの距離に置いた騒音計の数字を缶に書いて選んでいます。 回転子のバランスがぶれたモーターは、耳で聞いてもはっきり分かります。原因がバランスの悪さだということも、昔の人の試行錯誤で分かっています。 540モーターや、レーシングカーに使っていたモーターでは、昔の人はエポキシ接着剤やエポキシパテでバランスを取っていました。130では、それが難しいのです。だから、直さずに選びます。 これは、もう済んでいる試行錯誤です。AIにも、同じことをやり直させたくありません。 「昔の人が済ませた試行錯誤を、やり直さないこと」と事例集に書くだけでは、うまく働きません。その証拠は、同じ会話の中にありました。 少し前に、Claudeはギヤの騒音を調べるため、8Tを4個刷る実験を提案していました。歯の中が詰まっているか空洞か、歯先を直すか直さないか、という組み合わせです。 ところが事例集には、騒音は相手の41Tギヤの歯先と、8Tの歯底のすき間でほぼ決まる、と書いてありました。 差は約5dBです。提案には、このすき間をそろえるという条件が入っていませんでした。そのまま刷っていたら、すき間の影響が混ざり、何の差なのか分からなくなるところでした。 「このまま事例集に入れても、うまく使えないのではないか」と私が尋ねると、Claudeは事例集を読み直し、自分の提案の誤りに気づきました。うまく働かなかった理由は、三つに整理できます。",
+      "feedSnippet": "はじめに AIに経験を渡すときは、教訓だけでも、具体例だけでも足りません。具体例・理由・問いの三行にして、読む合図まで決めておく必要がありそうです。 ミニッツ（京商の小型RCカー）用の8Tピニオンギヤを、FDMの3Dプリンタで自作しています。測定や解析にはAI（Claud...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Farticle-ogp-background-afbab5eb44e0b055cce1258705637a91.png%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmxoMy5nb29nbGV1c2VyY29udGVudC5jb20lMkZhJTJGQUNnOG9jSlhEdDd5X0xySTRPZjVoSW9Ba1M4SktLMTJ1UEQxbFF5WHNlcWtoeFdtT2dfNUZ3JTNEczk2LWM_aXhsaWI9cmItNC4xLjEmYXI9MSUzQTEmZml0PWNyb3AmbWFzaz1lbGxpcHNlJmJnPUZGRkZGRiZmbT1wbmczMiZzPTc2Y2IyNTFkZGYwYzVmZjA0NGMyNjQ5MjZjZTRmYmY5%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D9f2dede8b93e9769dc10a6668f11f359?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUU2JTk4JTk0JUUzJTgxJUFFJUU0JUJBJUJBJUUzJTgxJThDJUU2JUI4JTg4JUUzJTgxJUJFJUUzJTgxJTlCJUUzJTgxJTlGJUU4JUE5JUE2JUU4JUExJThDJUU5JThDJUFGJUU4JUFBJUE0JUUzJTgyJTkyJUUzJTgwJTgxQUklRTMlODElQUIlRTMlODIlODQlRTMlODIlOEElRTclOUIlQjQlRTMlODElOTUlRTMlODElOUIlRTMlODElQUElRTMlODElODQmdHh0LWFsaWduPWxlZnQlMkN0b3AmdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT01NiZ0eHQtcGFkPTAmcz0xYzg0ZjRjYzhlNjMzMzdiN2ZiNzk2ZTBkZmMxZDliNQ&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBoaW1hamlzYW4mdHh0LWNvbG9yPSUyMzFFMjEyMSZ0eHQtZm9udD1IaXJhZ2lubyUyMFNhbnMlMjBXNiZ0eHQtc2l6ZT0zNiZ0eHQtcGFkPTAmcz0xYTUzMTU2ZWFlYjU5MjQyY2I3MjhmZmY4NjU1OWU4OA&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=1aa520fbea65615c919de19a19b1b1a5",
+        "alt": "昔の人が済ませた試行錯誤を、AIにやり直させない",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "2b7d58150a10d37e",
+      "source": "zenn-cursor",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/flashdatadev/articles/6211946bda79a5",
+      "title": "2027年版 ホスト型YouTube MCP比較：Streamable HTTP・stdio・OAuth・公式v3",
+      "titleJa": "2027年版 ホスト型YouTube MCP比較：Streamable HTTP・stdio・OAuth・公式v3",
+      "titleEn": "2027 Hosted YouTube MCP Comparison: Streamable HTTP, stdio, OAuth, and Official v3",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T10:23:18.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "cursor",
+        "mcp-server",
+        "oauth",
+        "stdio",
+        "streamable-http",
+        "youtube",
+        "youtube-data-api",
+        "zenn"
+      ],
+      "category": "cursor",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Cursor、Claude Code、VS Code、Codex、Claude Desktop から YouTube の字幕・チャンネル動向・動画メタデータを直接参照したいとき、最初にぶつかる選択が「どの MCP 構成を採るか」です。 従来のガイドの多くは、ローカル環境にリポジトリを clone して Python や Node.js ランタイムを整え、 stdio でローカル MCP サーバーを起動する手順を紹介します。しかしチーム開発やクラウド環境では、依存関係のズレ、データセンター IP でのブロック、そして長尺字幕によるコンテキスト溢れがすぐに運用負荷へ転じます。 本記事では、2027 年時点の主要な 4 つの接続パターン（ ホスト型 Streamable HTTP ・ ローカル stdio ・ 事前登録 OAuth 層 ・ 公式 YouTube Data API v3 自作ラッパー ）を技術構造ベースで比較し、標準ライブラリ Python によるハンドシェイク検証と大きな結果のチャンク復元パターンまでまとめます。 1. 4 ルートのアーキテクチャ比較（正直な選定マトリクス） ※ OAuth は独立したトランスポートではなく、ホスト型 Streamable HTTP 上の認可レイヤーとして動作する点に注意してください。 captions.download は編集権限 OAuth 必須 研究向け 4 ソース・11 ツールへ権限分離（ google_search , youtube_search , youtube_metadata , youtube_transcript ） 自社チャンネルの動画編集・アナリティクス管理 が主目的なら、公式 YouTube Data API v3 一択です。 個人 PC 上だけで完結し、外部 API を一切使いたくない小規模実験 なら、ローカル stdio MCP が手軽です。",
+      "feedSnippet": "Cursor、Claude Code、VS Code、Codex、Claude Desktop から YouTube の字幕・チャンネル動向・動画メタデータを直接参照したいとき、最初にぶつかる選択が「どの MCP 構成を採るか」です。 従来のガイドの多くは、ローカル環境にリポジトリを clone して Python や Node.js ランタイムを整え、stdio でローカル MCP サーバーを起動する手順を紹介します。しかしチーム開発やクラウド環境では、依存関係のズレ、データセンター IP でのブロック、そして長尺字幕によるコンテキスト溢れがすぐに運用負荷へ転じます。 本記事では、20...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--7J-ryxL5--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:2027%25E5%25B9%25B4%25E7%2589%2588%2520%25E3%2583%259B%25E3%2582%25B9%25E3%2583%2588%25E5%259E%258BYouTube%2520MCP%25E6%25AF%2594%25E8%25BC%2583%25EF%25BC%259AStreamable%2520HTTP%25E3%2583%25BBstdio%25E3%2583%25BBOAuth%25E3%2583%25BB%25E5%2585%25AC%25E5%25BC%258Fv3%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:FlashData%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly96ZW5uLWRldi5naXRodWIuaW8vZGVmYXVsdC1hdmF0YXJzL2RhcmsvZi5wbmc=%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "2027年版 ホスト型YouTube MCP比較：Streamable HTTP・stdio・OAuth・公式v3",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "55757f20a62c90bb",
+      "source": "zenn-cursor",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/takumimacaron/articles/ai-coding-lightweight-handoff-template",
+      "title": "AIコーディングの記憶飛びを防ぐ軽量HANDOFF設計と雛形",
+      "titleJa": "AIコーディングの記憶飛びを防ぐ軽量HANDOFF設計と雛形",
+      "titleEn": "A Lightweight HANDOFF Design and Template to Prevent Memory Loss in AI Coding",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T09:59:01.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "claude-code",
+        "context-management",
+        "cursor",
+        "handoff",
+        "prompt-engineering",
+        "zenn"
+      ],
+      "category": "cursor",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Claude Code や Cursor で長めに開発していると、自動圧縮（auto compact）が走った瞬間に「さっき言った制約を全部忘れた」「急に精度が落ちて同じバグを踏み始めた」と感じたことはありませんか？ かといって毎回丁寧な引き継ぎドキュメントを書かせると、今度は引き継ぎファイル自体が肥大化して次のセッションのコンテキストを最初から食い潰してしまいます。 この記事では、 /compact で粘るか /clear で切り替えるかの判断基準 と、 コンテキストを圧迫しない「軽量 HANDOFF.md 」＆自動保存のコピペ用雛形 をまとめます。 長いセッションでAIに「さっき〇〇って言ったよね？」と言いたくなる原因は、大きく2つの罠に集約されます。 コンテキストが満杯に近づくと会話履歴が自動要約されますが、AIにとって重要そうに見える一般的な流れが残り、 「このファイルだけは触らない」「既存APIの互換性は維持する」といった局所的な制約 が要約からこぼれ落ちやすくなります。 過去の試行錯誤ログやコード断片まで丸ごと引き継ぎファイルに書かせると、新しいセッションを開いた瞬間にノイズだらけの文脈を読み込むことになり、せっかく /clear した意味が薄れます。 つまり必要なのは「全部覚えておくこと」ではなく、 「次の一手に必要な事実だけを残して、試行錯誤のゴミを捨てる仕組み」 です。 /compact で粘るか、 HANDOFF.md ＋ /clear で切り替えるかの判断基準 1. コンテキストを食い潰さない「軽量 HANDOFF.md 」雛形 ポイントは 「やり取りの経緯は書かない」「コード全文を貼らない」「最大40〜60行に収める」 の3点です。",
+      "feedSnippet": "Claude Code や Cursor で長めに開発していると、自動圧縮（auto compact）が走った瞬間に「さっき言った制約を全部忘れた」「急に精度が落ちて同じバグを踏み始めた」と感じたことはありませんか？ かといって毎回丁寧な引き継ぎドキュメントを書かせると、今度は引き継ぎファイル自体が肥大化して次のセッションのコンテキストを最初から食い潰してしまいます。 この記事では、/compact で粘るか /clear で切り替えるかの判断基準 と、コンテキストを圧迫しない「軽量 HANDOFF.md」＆自動保存のコピペ用雛形 をまとめます。 この記事は「AIコーディングの運用を仕組...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--1I9dIxWC--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:AI%25E3%2582%25B3%25E3%2583%25BC%25E3%2583%2587%25E3%2582%25A3%25E3%2583%25B3%25E3%2582%25B0%25E3%2581%25AE%25E8%25A8%2598%25E6%2586%25B6%25E9%25A3%259B%25E3%2581%25B3%25E3%2582%2592%25E9%2598%25B2%25E3%2581%2590%25E8%25BB%25BD%25E9%2587%258FHANDOFF%25E8%25A8%25AD%25E8%25A8%2588%25E3%2581%25A8%25E9%259B%259B%25E5%25BD%25A2%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:Takumi%25EF%25BD%259CAI%25E3%2583%25AF%25E3%2583%25BC%25E3%2582%25AF%25E3%2583%2595%25E3%2583%25AD%25E3%2583%25BC%25E8%25A8%25AD%25E8%25A8%2588%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jSmp3Slk0OHkzMzdwdjBQbFN1MF9KSjBrVUV5TUJTZWoxUzNnRmhHNkFnaTF5a29PRlo9czI1MC1j%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "AIコーディングの記憶飛びを防ぐ軽量HANDOFF設計と雛形",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "42ddd2b46379bd46",
+      "source": "qiita-copilot",
+      "sourceType": "blog",
+      "url": "https://qiita.com/mylifewithviolin/items/007a3f63883b6fd2f03c",
+      "title": "ひらがなプログラミング言語あいな言語仕様へのエラートレラントパーサー段階的導入案",
+      "titleJa": "ひらがなプログラミング言語あいな言語仕様へのエラートレラントパーサー段階的導入案",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T09:40:37.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "qiita"
+      ],
+      "category": "copilot",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "こちらの記事 で言語仕様2026 Lv1.1を公開し、その後この2026 Lv1.1の実装が完了しました。その間アドベントカレンダー２０２６の下記記事において @Syuparn さんより重要なご提案をいただきました。 こども向けのエラー表現の点はまさに目からうろこで全面的にご採用させていただきたく存じます。細かい実装上の違いはでると思いますが、大筋まったく同意でございます。とりあず、次の仕様バージョンで取り入れさせていただくための予備検討をしてみました。 ひらがなプログラミング言語あいな（Aina）は、日本語話者の児童（または外国語話者の日本語初心者）が、幼児語を含む日常的な表現で意図を伝え、AIの支援を受けてあいな構文へ変換する利用を想定します。生成されたコードを読み返して意味を確かめることや、構文を理解した児童が自分で入力・修正することも妨げません。 状態：仕様への導入を検討するための考察です。Lv1.1の規範的な変更や実装完了を示すものではありません。 エラートレラントパーサーの考え方は、あいなのエラー体験を改善するうえで有用です。ただし、パーサーが複数の構文エラーを内部で集めることと、子どもに一度に複数の修正を提示することは分けて考える必要があります。 次版では、通常のコンパイルを従来どおり厳格に保ちながら、エディタ向けの診断では不完全な入力から解析を続け、部分的な構文木と複数の診断を返せる設計を検討します。利用者向け表示では、信頼できる修正案がある場合に限って、ソース上の最初の直しやすい箇所を一つずつ案内します。原因を特定できない場合は、推測した修正を提示しません。 初学者にはエラーの原因だけでなく直し方が必要です。短く責めない説明、直す箇所を一つに絞ること、用語や表記をそろえることを提案しています。型や継承のように原因の推定が難しい誤りは、コンパイラが無理にヒントを作らず、別の説明手段を使う考えも述べています。",
+      "feedSnippet": "はじめに こちらの記事で言語仕様2026 Lv1.1を公開し、その後この2026 Lv1.1の実装が完了しました。その間アドベントカレンダー２０２６の下記記事において @Syuparnさんより重要なご提案をいただきました。 こども向けのエラー表現の点はまさに目からう...",
+      "excerptOrigin": "article"
+    },
+    {
+      "id": "4aeb9d851ecb6536",
+      "source": "qiita-copilot",
+      "sourceType": "blog",
+      "url": "https://qiita.com/ai_lab_0358/items/424df23d06c2bfbdd372",
+      "title": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理",
+      "titleJa": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理",
+      "titleEn": "",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T09:37:41.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "agent",
+        "qiita"
+      ],
+      "category": "copilot",
+      "importance": 1,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "Copilot CLIのカスタムエージェント仕様｜.agent.mdの定義と選択を公式ドキュメントで整理 https://www.youtube.com/watch?v=lLwnuy8W9G8 カスタムエージェントは、.agent.md（または .md）のMarkdownファイルで定義します。YAMLフロントマターに description を書き、本文がエージェントへの指示になります 置き場所は、プロジェクト用が .github/agents/、個人用が ~/.copilot/agents/ です AIコーディング速報メモです。この記事では、動画36「Copilot CLIのカスタムエージェント仕様」の内容を、2026-12-31時点の公式ドキュメントで確認した仕様に沿って記事として再構成します。 ※本記事は公式ドキュメントの要約・解説です。実際に試した内容ではありません。仕様は2026-12-31に公式で確認した内容に基づきます。速度や精度の実測比較は行っていません。 対象外 ：GitHub.com上のクラウドエージェントの運用詳細、IDE側のカスタムエージェント設定 カスタムエージェントは、特定の開発タスク向けに専門性を寄せたエージェントです。レビュー専用、テスト作成専用といった役割をファイルとして定義し、必要な時に呼び分ける形を公式が案内しています。 自分でファイルを作る場合は、フロントマターに description（そのエージェントの専門性と、使うべき場面）を含める必要があります。 エージェントのIDは、ファイル名から拡張子（.agent.md／.md）を除いた部分です。ここで押さえるべき優先順位が1つあります。 チームで共有しているつもりのリポジトリ用エージェントが、手元の個人用に上書きされている形になり得るため、同名ファイルの有無は先に確認するのが安全です。 ファイルは手で書くほか、Copilot CLIの中からも作れます。公式の手順は次の流れです。",
+      "feedSnippet": "動画版はYouTube「AIコーディング速報メモ」の動画36です： https://www.youtube.com/watch?v=lLwnuy8W9G8 こんな困りごとはありませんか。 Copilot CLIで、作業ごとに役割を決めたエージェントを使い分けたい カスタム...",
+      "excerptOrigin": "article"
+    },
     {
       "id": "ddb43e5984254de4",
       "source": "qiita-claude",
@@ -47,7 +317,7 @@
       "titleEn": "Spec-Driven AI Code Editor for the Hiragana Language Aina, Step 3: Connecting to the 2026 Lv1.1 Compiler",
       "lang": "ja",
       "publishedAt": "2026-12-31T09:08:32.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "aina",
         "compiler",
@@ -61,8 +331,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "小学生用ひらがなプログラミング言語あいな AI コードエディタをAI仕様駆動開発（ステップ３）～2026 Lv1.1コンパイラと連携～ この投稿では「小学生用ひらがなプログラミング言語あいな（Aina）」という自作コンパイラ言語のAI コードエディタを実装していきます。今回はローカルAIのFoundry Localを導入しつつ、コンパイラ側が 言語仕様2026 Lv1.1 の実装が完了したので、そちらとの連携がメインとなります。実際はFoundry Localモデルも入っていますので現状の実力などもご紹介いたします。 ひらがなプログラミング言語あいな（Aina）は、日本語話者の児童（または外国語話者の日本語初心者）が、幼児語を含む日常的な表現で意図を伝え、AIの支援を受けてあいな構文へ変換する利用を想定します。生成されたコードを読み返して意味を確かめることや、構文を理解した児童が自分で入力・修正することも妨げません。 制御構文の開始シンボルとして、◇、〇、□、・などの全角記号を用い、箇条書きされた日本文としての体裁を日本語プログラミング言語 あおい（Aoi）いずみ（Izumi）の構文と共有します。小学生の方でも直感的に◇、〇が分岐とループだとわかってもらえそうな気がします こどもたちがひらがなでやりたいことをAIチャットゾーンにひらがな入力パネルから入力すると、エディタパネルにひらがなのあいな（Aina）構文が展開されて、それをなんらかのボタン操作でぽちっとやると、なにかがうごく．．．というイメージでございます。 本書では、 開発環境回復後の実装完了レポート の対応状況を簡潔に整理しています。個別の検証条件や制限は、リンク先のレポートをご確認ください。",
-      "feedSnippet": "はじめに この投稿では「小学生用ひらがなプログラミング言語あいな（Aina）」という自作コンパイラ言語のAI コードエディタを実装していきます。今回はローカルAIのFoundry Localを導入しつつ、コンパイラ側が言語仕様2026 Lv1.1の実装が完了したので、そち...",
       "excerptOrigin": "article",
+      "feedSnippet": "はじめに この投稿では「小学生用ひらがなプログラミング言語あいな（Aina）」という自作コンパイラ言語のAI コードエディタを実装していきます。今回はローカルAIのFoundry Localを導入しつつ、コンパイラ側が言語仕様2026 Lv1.1の実装が完了したので、そち...",
       "image": {
         "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Fadvent-calendar-ogp-background-7940cd1c8db80a7ec40711d90f43539e.jpg%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmF2YXRhcnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGdSUyRjEyMzI3NjQzMyUzRnYlM0Q0P2l4bGliPXJiLTQuMS4xJmFyPTElM0ExJmZpdD1jcm9wJm1hc2s9ZWxsaXBzZSZiZz1GRkZGRkYmZm09cG5nMzImcz0yNGMzZjEzM2QyNDE4NzQ4MTY3ZDM3MWQ0OGU1OGRkZA%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D6da6967c326169f0bef6abf28a1473ce?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUU1JUIwJThGJUU1JUFEJUE2JUU3JTk0JTlGJUU3JTk0JUE4JUUzJTgxJUIyJUUzJTgyJTg5JUUzJTgxJThDJUUzJTgxJUFBJUUzJTgzJTk3JUUzJTgzJUFEJUUzJTgyJUIwJUUzJTgzJUE5JUUzJTgzJTlGJUUzJTgzJUIzJUUzJTgyJUIwJUU4JUE4JTgwJUU4JUFBJTlFJUUzJTgxJTgyJUUzJTgxJTg0JUUzJTgxJUFBJTIwQUklMjAlRTMlODIlQjMlRTMlODMlQkMlRTMlODMlODklRTMlODIlQTglRTMlODMlODclRTMlODIlQTMlRTMlODIlQkYlRTMlODIlOTJBSSVFNCVCQiU5NSVFNiVBNyU5OCVFOSVBNyU4NiVFNSU4QiU5NSVFOSU5NiU4QiVFNyU5OSVCQSVFRiVCQyU4OCVFMyU4MiVCOSVFMyU4MyU4NiVFMyU4MyU4MyVFMyU4MyU5NyVFRiVCQyU5MyVFRiVCQyU4OSVFRiVCRCU5RTIwMjYlMjBMdiVFMiU4MCVBNiZ0eHQtYWxpZ249bGVmdCUyQ3RvcCZ0eHQtY29sb3I9JTIzM0EzQzNDJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTU2JnR4dC1wYWQ9MCZzPTc2MjkwNWYxZjJkYTEyOTY0NzgwY2I2OGM4MzVhNTI2&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBteWxpZmV3aXRodmlvbGluJnR4dC1jb2xvcj0lMjMzQTNDM0MmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9ZDMxMTU4NTg1YjA0MGY4OTg3ZDFjMjE1MWY1YjVlNmE&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=b3e86b442b26637674a7610c5a93feec",
         "alt": "小学生用ひらがなプログラミング言語あいな AI コードエディタをAI仕様駆動開発（ステップ３）～2026 Lv1.1コンパイラと連携～",
@@ -117,6 +387,7 @@
       "publishedAt": "2026-12-31T08:59:37.000Z",
       "collectedAt": "2026-12-31T09:22:54.325Z",
       "tags": [
+        "agent",
         "ai-agents",
         "mcp",
         "mcp-server",
@@ -150,7 +421,7 @@
       "titleEn": "Hiragana Programming Language Aina 2026 Lv1.1 Implementation Completed",
       "lang": "ja",
       "publishedAt": "2026-12-31T08:31:27.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "aina",
         "compiler",
@@ -164,8 +435,8 @@
       "halfLife": "tutorial",
       "archiveTier": "hot",
       "contentSnippet": "ひらがなプログラミング言語 あいな（Aina）2026 Lv1.1の実装完了 こちらの記事 で言語仕様2026 Lv1.1を公開し、コードエディタ向けのPoCを実装しましたが、その後とりあえず2026 Lv1.1の実装が完了しました。この開発中アドベントカレンダー２０２６の下記記事において @Syuparn さんより重要なご提案をいただきました。 このバージョンは未反映ですが、エラー応答の点はまさに目からうろこで全面的にご採用させていただきたく存じます。細かい実装上の違いはでると思いますが、大筋まったく同意でございます。とりあず、このバージョンは未反映状態で、次の仕様バージョンで取り入れさせていただきます。 ひらがなプログラミング言語あいな（Aina）は、日本語話者の児童（または外国語話者の日本語初心者）が、幼児語を含む日常的な表現で意図を伝え、AIの支援を受けてあいな構文へ変換する利用を想定します。生成されたコードを読み返して意味を確かめることや、構文を理解した児童が自分で入力・修正することも妨げません。 ひらがなプログラミング言語 あいな言語仕様2026 Lv1.1 実装完了レポート 以下は、コンパイラ／CLIの実装と受入試験についての要約です。全体の試験条件と証拠は、次節の「TEST-01仕様ID対応表」をご確認ください。 Windows x64向け自己完結型・単一exeの発行、オフライン発行、SDKなしでの起動を確認しています。 Lv1.1の対象外となる構文・機能や、C#以外の生成先を受理しないことを確認しています。 引数検証、UTF-8入力、既存出力の保護、発行中の出力競合を確認しています。 ソースの文字種と不正文字の拒否を確認しています。仕様に記載された入力候補パネルUIは本リポジトリの対象外です。 BOM、厳密なUTF-8、改行、NFC正規化、文字列・コメント内容の保持を確認しています。 読点・全角カンマの同義処理と混在入力を確認しています。読点の推奨表示を含む入力パネルUIとソース整形機能は本対象外です。",
-      "feedSnippet": "はじめに こちらの記事で言語仕様2026 Lv1.1を公開し、コードエディタ向けのPoCを実装しましたが、その後とりあえず2026 Lv1.1の実装が完了しました。この開発中アドベントカレンダー２０２６の下記記事において @Syuparnさんより重要なご提案をいただきまし...",
       "excerptOrigin": "article",
+      "feedSnippet": "はじめに こちらの記事で言語仕様2026 Lv1.1を公開し、コードエディタ向けのPoCを実装しましたが、その後とりあえず2026 Lv1.1の実装が完了しました。この開発中アドベントカレンダー２０２６の下記記事において @Syuparnさんより重要なご提案をいただきまし...",
       "image": {
         "src": "https://qiita-user-contents.imgix.net/https%3A%2F%2Fqiita-user-contents.imgix.net%2Fhttps%253A%252F%252Fcdn.qiita.com%252Fassets%252Fpublic%252Fadvent-calendar-ogp-background-7940cd1c8db80a7ec40711d90f43539e.jpg%3Fixlib%3Drb-4.1.1%26w%3D1200%26blend64%3DaHR0cHM6Ly9xaWl0YS11c2VyLXByb2ZpbGUtaW1hZ2VzLmltZ2l4Lm5ldC9odHRwcyUzQSUyRiUyRmF2YXRhcnMuZ2l0aHVidXNlcmNvbnRlbnQuY29tJTJGdSUyRjEyMzI3NjQzMyUzRnYlM0Q0P2l4bGliPXJiLTQuMS4xJmFyPTElM0ExJmZpdD1jcm9wJm1hc2s9ZWxsaXBzZSZiZz1GRkZGRkYmZm09cG5nMzImcz0yNGMzZjEzM2QyNDE4NzQ4MTY3ZDM3MWQ0OGU1OGRkZA%26blend-x%3D120%26blend-y%3D467%26blend-w%3D82%26blend-h%3D82%26blend-mode%3Dnormal%26s%3D6da6967c326169f0bef6abf28a1473ce?ixlib=rb-4.1.1&w=1200&fm=jpg&mark64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTk2MCZoPTMyNCZ0eHQ9JUUzJTgxJUIyJUUzJTgyJTg5JUUzJTgxJThDJUUzJTgxJUFBJUUzJTgzJTk3JUUzJTgzJUFEJUUzJTgyJUIwJUUzJTgzJUE5JUUzJTgzJTlGJUUzJTgzJUIzJUUzJTgyJUIwJUU4JUE4JTgwJUU4JUFBJTlFJTIwJUUzJTgxJTgyJUUzJTgxJTg0JUUzJTgxJUFBJUVGJUJDJTg4QWluYSVFRiVCQyU4OTIwMjYlMjBMdjEuMSVFMyU4MSVBRSVFNSVBRSU5RiVFOCVBMyU4NSVFNSVBRSU4QyVFNCVCQSU4NiZ0eHQtYWxpZ249bGVmdCUyQ3RvcCZ0eHQtY29sb3I9JTIzM0EzQzNDJnR4dC1mb250PUhpcmFnaW5vJTIwU2FucyUyMFc2JnR4dC1zaXplPTU2JnR4dC1wYWQ9MCZzPWQ1NGM4MDJhMjQyZGRlNTc1Y2NlNTdiYWMxMjJlYTk4&mark-x=120&mark-y=112&blend64=aHR0cHM6Ly9xaWl0YS11c2VyLWNvbnRlbnRzLmltZ2l4Lm5ldC9-dGV4dD9peGxpYj1yYi00LjEuMSZ3PTgzOCZoPTU4JnR4dD0lNDBteWxpZmV3aXRodmlvbGluJnR4dC1jb2xvcj0lMjMzQTNDM0MmdHh0LWZvbnQ9SGlyYWdpbm8lMjBTYW5zJTIwVzYmdHh0LXNpemU9MzYmdHh0LXBhZD0wJnM9ZDMxMTU4NTg1YjA0MGY4OTg3ZDFjMjE1MWY1YjVlNmE&blend-x=242&blend-y=480&blend-w=838&blend-h=46&blend-fit=crop&blend-crop=left%2Cbottom&blend-mode=normal&s=5bb8c7ed0060341d0f8a044bb6206274",
         "alt": "ひらがなプログラミング言語 あいな（Aina）2026 Lv1.1の実装完了",
@@ -221,6 +492,7 @@
       "publishedAt": "2026-12-31T07:28:58.000Z",
       "collectedAt": "2026-12-31T09:22:54.325Z",
       "tags": [
+        "agent",
         "aws-quick",
         "cortex-agents",
         "mcp",
@@ -264,7 +536,8 @@
         "mcp",
         "mcp-server",
         "nodejs",
-        "qiita"
+        "qiita",
+        "release"
       ],
       "category": "mcp",
       "importance": 2,
@@ -370,6 +643,7 @@
         "prh",
         "qiita",
         "textlint",
+        "tutorial",
         "vscode"
       ],
       "category": "vscode",
@@ -1018,6 +1292,7 @@
       "publishedAt": "2026-12-31T05:00:00.000Z",
       "collectedAt": "2026-12-31T11:30:38.282Z",
       "tags": [
+        "agent",
         "ai-safety",
         "arxiv",
         "benchmark",
@@ -1378,6 +1653,7 @@
       "publishedAt": "2026-12-31T02:41:37.000Z",
       "collectedAt": "2026-12-31T11:30:38.282Z",
       "tags": [
+        "agent",
         "ai-ide",
         "copilot",
         "devin-desktop",
@@ -1396,6 +1672,43 @@
       "image": {
         "src": "https://res.cloudinary.com/zenn/image/upload/s--jjOEK-yD--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:AI%25E3%2582%25B3%25E3%2583%25BC%25E3%2583%2587%25E3%2582%25A3%25E3%2583%25B3%25E3%2582%25B0IDE%25E6%2596%2599%25E9%2587%2591%25E6%25AF%2594%25E8%25BC%2583%25EF%25BC%259AGrok%2520Build%25E3%2583%25BBDevin%2520Desktop%25E3%2583%25BBGitHub%2520Copilot%25E3%2583%25BBZ...%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:AiBoss%2520AI%2520Research%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jSkR0aVdTTGFfMVFNNWxsbC0wRWFfSmp1QzEzd0pKYWdwcUxRWWszNGZtMHBnOFJnPXMyNTAtYw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
         "alt": "AIコーディングIDE料金比較：Grok Build・Devin Desktop・GitHub Copilot・Zed AI",
+        "width": 0,
+        "height": 0,
+        "source": "og"
+      }
+    },
+    {
+      "id": "f2ee0fcbf4a12897",
+      "source": "zenn-cursor",
+      "sourceType": "blog",
+      "url": "https://zenn.dev/chatvault/articles/dd9eeda7d52a66",
+      "title": "Rust + SQLite FTS5 + ローカルMCPで26種のAIチャット履歴をオフライン統合した設計メモ",
+      "titleJa": "Rust + SQLite FTS5 + ローカルMCPで26種のAIチャット履歴をオフライン統合した設計メモ",
+      "titleEn": "Designing an Offline Hub for 26 AI Chat Histories with Rust, SQLite FTS5 and a Local MCP Server",
+      "lang": "ja",
+      "publishedAt": "2026-12-31T02:35:05.000Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
+      "tags": [
+        "chat-history",
+        "cursor",
+        "fts5",
+        "local-first",
+        "mcp-server",
+        "privacy",
+        "rust",
+        "sqlite",
+        "zenn"
+      ],
+      "category": "cursor",
+      "importance": 2,
+      "halfLife": "tutorial",
+      "archiveTier": "hot",
+      "contentSnippet": "普段の開発で Claude Code、OpenAI Codex CLI、Cursor、Gemini CLI 、さらにブラウザ側の ChatGPT、Claude、DeepSeek、Qwen などを併用していると、毎週のように次の2つの壁にぶつかります。 過去の解決策がバラバラに埋もれる ：先週 Claude Code で苦労して直したバグや設計判断を、今週 Cursor や Codex にまた最初から説明し直す羽目になる。 ~/.claude/projects/*.jsonl を直接 grep しようにも、1ファイル数十MBのJSONLに大量のツール出力や <system-reminder> が混ざっていて読む気が失せる。 クラウド型「AIメモリ」に私的なコードやプロンプトを預けたくない ：既存のメモリ系サービスの多くは月額 $15〜20 で、会話やコード片を外部クラウドのベクトルDBに送信する設計になっている。 「アカウント登録もクラウド送信も一切なし。単一のローカル SQLite に 26 種類の AI ツール履歴を集約し、ローカル MCP 経由でどのコーディングエージェントからもミリ秒で過去の文脈を引けるツールが欲しい」 そう考えて純 Rust コアで個人開発したのが ChatVault です。 この記事では、実装の中で特に工夫した 4つの設計ポイント（Rust 単一コア構成 / SQLite FTS5 のノイズ対策 / ロック競合しない読み取り専用ローカル MCP / 通信権限ゼロの E2EE モバイル同期） を技術メモとしてまとめます。 プラットフォームごとにパーサや検索ロジックを書き直すのは破綻が目に見えていたため、コア部分を厳密な一方向依存の 8 クレートに分離しました。 vault-adapters ：各プラットフォームのログ・エクスポート形式を純粋関数（ &[u8] -> ParseReport ）としてパースし、ファイルシステムやDBには一切触らない。破損行はエラーではなく警告としてスキップする。",
+      "feedSnippet": "普段の開発で Claude Code、OpenAI Codex CLI、Cursor、Gemini CLI、さらにブラウザ側の ChatGPT、Claude、DeepSeek、Qwen などを併用していると、毎週のように次の2つの壁にぶつかります。 過去の解決策がバラバラに埋もれる：先週 Claude Code で苦労して直したバグや設計判断を、今週 Cursor や Codex にまた最初から説明し直す羽目になる。~/.claude/projects/*.jsonl を直接 grep しようにも、1ファイル数十MBのJSONLに大量のツール出力や が...",
+      "excerptOrigin": "article",
+      "image": {
+        "src": "https://res.cloudinary.com/zenn/image/upload/s--fkvip7WT--/c_fit%2Cg_north_west%2Cl_text:notosansjp-medium.otf_55:Rust%2520%252B%2520SQLite%2520FTS5%2520%252B%2520%25E3%2583%25AD%25E3%2583%25BC%25E3%2582%25AB%25E3%2583%25ABMCP%25E3%2581%25A726%25E7%25A8%25AE%25E3%2581%25AEAI%25E3%2583%2581%25E3%2583%25A3%25E3%2583%2583%25E3%2583%2588%25E5%25B1%25A5%25E6%25AD%25B4%25E3%2582%2592%25E3%2582%25AA%25E3%2583%2595%25E3%2583%25A9%25E3%2582%25A4%25E3%2583%25B3%25E7%25B5%25B1%25E5%2590%2588%25E3%2581%2597%25E3%2581%259F%25E8%25A8%25AD%25E8%25A8%2588%25E3%2583%25A1%25E3%2583%25A2%2Cw_1010%2Cx_90%2Cy_100/g_south_west%2Cl_text:notosansjp-medium.otf_37:chatvaultBox%2Cx_203%2Cy_121/g_south_west%2Ch_90%2Cl_fetch:aHR0cHM6Ly9saDMuZ29vZ2xldXNlcmNvbnRlbnQuY29tL2EvQUNnOG9jS29lQzI1aFI5aVY4Qkd5c0ZoV3d5RFV5UEVkeldqR0ZGTWNxR0FBT19TLW1ZN1dBPXMyNTAtYw==%2Cr_max%2Cw_90%2Cx_87%2Cy_95/v1627283836/default/og-base-w1200-v2.png?_a=BACMTiAE",
+        "alt": "Rust + SQLite FTS5 + ローカルMCPで26種のAIチャット履歴をオフライン統合した設計メモ",
         "width": 0,
         "height": 0,
         "source": "og"
@@ -1840,6 +2153,8 @@
         "cpn",
         "exam-guide",
         "mcp",
+        "release",
+        "tutorial",
         "zenn"
       ],
       "category": "mcp",
@@ -1884,8 +2199,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "knowledgeEligible": false,
       "contentSnippet": "Amazon SageMaker AI inference recommendations now run on your Amazon SageMaker HyperPod clusters. A recommendation job benchmarks candidate serving configurations on a node it adds to your cluster, against your own traffic, and returns a ranked, deployment-ready Kubernetes manifest for each one.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -1894,7 +2207,9 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true,
+      "knowledgeEligible": false
     },
     {
       "id": "c96c672b6aba4413",
@@ -2030,7 +2345,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "Senpex, a last-mile delivery platform across the US and Canada, built a self-serve logistics agent on Amazon Bedrock AgentCore. Dispatchers now query live operational data in plain language, often in under 60 seconds, and driver performance reports generate automatically. See how New Math Data built the MCP server.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -2039,7 +2353,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "e207704caaa7b82b",
@@ -2301,7 +2616,7 @@
       "summaryEn": "GitHub Blog's 2026 roundup highlights its most-read posts on coding agents, automation, and Git architecture. Topics include isolating parallel agents' changes, reviewing their work, concurrent pushes, agent memory, and second opinions. It helps developers building with agents quickly catch up on key lessons.",
       "lang": "en",
       "publishedAt": "2026-12-30T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "automation",
@@ -2440,7 +2755,7 @@
       "titleEn": "Don't Let AI Output Stop at \"Almost There\": Five Principles, Pre-Submission Checks, and Preventing Repeat Mistakes",
       "lang": "ja",
       "publishedAt": "2026-12-30T14:55:24.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-quality",
         "checklist",
@@ -3888,7 +4203,7 @@
       "titleEn": "A Practical Guide to Stopping Claude Code and Cursor MCP Agents from Burning Your AI Video API Budget: Spend-Cap Guardrail Design",
       "lang": "ja",
       "publishedAt": "2026-12-30T07:47:17.000Z",
-      "collectedAt": "2026-12-31T11:30:38.282Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "claude",
@@ -4143,7 +4458,7 @@
       "titleEn": "Why AI Ignores Your AGENTS.md Rules and a Design Template to End Review Fatigue",
       "lang": "ja",
       "publishedAt": "2026-12-30T06:44:36.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agents-md",
         "claude-code",
@@ -5676,7 +5991,7 @@
       "titleEn": "What Is pstack? Learning Senior Engineers' Design and Verification Practices from 63 Skill Definitions",
       "lang": "ja",
       "publishedAt": "2026-12-30T00:47:52.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-agents",
         "code-review",
@@ -6194,7 +6509,7 @@
       "titleEn": "A Personal Retrospective on My AI Coding Setup in 2026",
       "lang": "ja",
       "publishedAt": "2026-12-29T18:08:25.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-workflow",
         "claude-code",
@@ -6384,7 +6699,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "When forward-deployed AI engineers rotate off, the prompts, pipelines, and reviews they tuned leave with them. This post lays out the architecture of a Reuse Layer, a governed catalog that ingests, enriches, and surfaces validated building blocks by intent, so both engineers and AI agents can find, trust, and reuse what already exists.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -6393,7 +6707,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "a753c558e81394e5",
@@ -6424,7 +6739,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "Coding agents increasingly run unattended, with no human present to complete a browser sign-in. This post shows how to give each agent its own short-lived, revocable machine identity and governed access to models through Amazon Bedrock AgentCore gateway inference targets, using the OAuth 2.0 client credentials grant.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -6433,7 +6747,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "856244912e760700",
@@ -6517,7 +6832,7 @@
       "summaryEn": "Bcrypt co-creator Niels Provos discusses crypto coding, hackathon origins, Google Safe Browsing and securing AI agents. He recalls how Anthropic's Mythos flagged an OpenBSD flaw traced to his own 1998 TCP commit. Security engineers gain lessons on anticipating failures.",
       "lang": "en",
       "publishedAt": "2026-12-29T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-agents",
         "bcrypt",
@@ -6531,6 +6846,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "The co-creator of bcrypt talks about writing crypto code in Canada, the alleged birth of the hackathon, Google Safe Browsing, securing AI agents, cybersecurity EDM, and the forge. In April 2026, Anthropic announced that its Mythos model had found a serious vulnerability in OpenBSD, the security-focused open source operating system. When Niels Provos heard about it, he did what any curious engineer would do: he downloaded the Git repo and started reading through old commit messages. There, from November 1998, was his own commit adding TCP selective and forward acknowledgements. A key vulnerability that they found with this great new Mythos model was something that I was responsible for. That is just crazy. He hadn’t thought about that code in decades, and it’s easy to assume that old code is safe. The bug sat undiscovered for 27 years, but that didn't make it harmless.",
       "excerptOrigin": "article",
       "feedSnippet": "The co-creator of bcrypt talks about writing crypto code in Canada, the alleged birth of the hackathon, Google Safe Browsing, securing AI agents, cybersecurity EDM, and the forge. The post Niels Provos on bcrypt, honeypots, AI agents, and imagining how things go wrong appeared first on The GitHub Blog .",
@@ -6540,8 +6856,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "54a5bda54555c305",
@@ -6692,7 +7007,7 @@
       "titleEn": "The latest AI news we announced in December 2026",
       "lang": "en",
       "publishedAt": "2026-12-29T15:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-roundup",
         "gemini",
@@ -7216,7 +7531,7 @@
       "titleEn": "How to Avoid Full-Width Spaces and Type Japanese and English Prompts Without Switching in VS Code, Cursor, and Claude Code",
       "lang": "ja",
       "publishedAt": "2026-12-29T11:48:54.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "claude-code",
         "cursor",
@@ -9237,7 +9552,7 @@
       "titleEn": "2026 Cross-Market AI Tool Alternatives Guide: Regional Availability in Japan, China and the US",
       "lang": "ja",
       "publishedAt": "2026-12-29T03:01:16.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-tools",
         "cross-market",
@@ -10708,7 +11023,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "How WEX and AWS Professional Services built a shared, identity-aware Model Context Protocol (MCP) gateway on Amazon Bedrock AgentCore. It gives nearly 6,500 people and a growing number of AI agents governed, Okta-authenticated access to enterprise systems like Jira, GitHub, and Splunk, with every action attributable to a named identity.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -10717,7 +11031,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "250e41ff3da2fa90",
@@ -10784,8 +11099,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
-      "knowledgeEligible": false,
       "contentSnippet": "Amazon Bedrock Managed Agents for OpenAI (BMA) runs OpenAI's Codex agent loop as a managed capability on Amazon Bedrock, so you can build and run stateful, long-running agents while keeping inference and session state on Amazon Bedrock and tool execution on compute you control. Learn what an agent is and create your first agent and session.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -10794,7 +11107,9 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true,
+      "knowledgeEligible": false
     },
     {
       "id": "a674c698b98fb44c",
@@ -10822,7 +11137,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "In June 2026, we open-sourced Astryx, a design system built from eight years of lessons learned from our own internal usage at Meta. Astryx rebuilds that foundation for customization, open contribution, and interfaces created by both people and AI agents. In the months since Astryx went public, the project has grown with new features, community [...] Read More... The post Astryx: Building a Design System With the Community appeared first on Engineering at Meta .",
       "image": {
         "src": "https://engineering.fb.com/wp-content/uploads/2026/12/Astryx-Building-a-Design-System-With-the-Community-hero.png",
@@ -10830,7 +11144,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "4613d1e13377eae6",
@@ -10844,7 +11159,7 @@
       "summaryEn": "Netflix rethought how it runs machine learning over its catalog, cutting processing time from nine hours to one. The title points to a redesign of large-scale catalog workloads. It is useful for engineers scaling ML pipelines.",
       "lang": "en",
       "publishedAt": "2026-12-28T16:47:45.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "catalog",
         "data-pipeline",
@@ -10857,8 +11172,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "excerptOrigin": "article-unavailable",
-      "evergreen": true
+      "evergreen": true,
+      "excerptOrigin": "article-unavailable"
     },
     {
       "id": "7a9fc21194c1afad",
@@ -10956,13 +11271,13 @@
         "foundation-models",
         "migration",
         "ml",
-        "model-lifecycle"
+        "model-lifecycle",
+        "tutorial"
       ],
       "category": "agent-fw",
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "Foundation models on Amazon Bedrock follow a published Active, Legacy, and End-of-Life lifecycle, yet many teams treat it as permanent and scramble when the Legacy notice lands. This post shows how to build model-lifecycle readiness at design time: a model-by-Region inventory, model ID as configuration, a standing evaluation harness, and a pre-qualified fallback.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -10971,7 +11286,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "e6f05c7184fe190d",
@@ -10985,7 +11301,7 @@
       "summaryEn": "GitHub rebuilt its internal DNS stack to be simpler and more resilient. Failures in the resolver, authoritative servers, or record sync looked alike, which slowed diagnosis, and growth from bare metal into Azure raised the stakes. Operators gain faster troubleshooting and steadier infrastructure.",
       "lang": "en",
       "publishedAt": "2026-12-28T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "azure",
         "copilot",
@@ -10999,6 +11315,7 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
+      "evergreen": true,
       "contentSnippet": "When an internal DNS lookup failed at GitHub, identifying the root cause wasn't always straightforward. A problem in the resolver, authoritative DNS server, or record synchronization system could produce similar symptoms, making troubleshooting difficult and recovery more complicated than it needed to be. GitHub's infrastructure has evolved significantly over the years. What began in a small number of bare-metal data centers has expanded into Azure as the platform has grown and its infrastructure needs have become more complex. As our footprint expanded, maintaining a reliable and scalable DNS infrastructure became increasingly important. Our existing DNS architecture, built around multiple independently operated components, introduced operational complexity and dependencies that made failures harder to diagnose and changes more difficult to manage.",
       "excerptOrigin": "article",
       "feedSnippet": "When an internal DNS lookup failed at GitHub, identifying the root cause wasn't always straightforward. A problem in the resolver, authoritative DNS server, or record synchronization system could pro… The post Re-architecting GitHub’s DNS: Building a simpler, more resilient stack appeared first on The GitHub Blog .",
@@ -11008,8 +11325,7 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      },
-      "evergreen": true
+      }
     },
     {
       "id": "5ce27e2dbc4087fc",
@@ -11516,7 +11832,7 @@
       "titleEn": "2026 was the year that AI changed security forever",
       "lang": "en",
       "publishedAt": "2026-12-28T13:00:38.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "agentic-ai",
@@ -13178,7 +13494,7 @@
       "titleEn": "A Deep Dive into the Custom Skills I Added to pstack",
       "lang": "ja",
       "publishedAt": "2026-12-28T03:00:05.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent-workflow",
         "cursor",
@@ -15130,7 +15446,7 @@
       "titleEn": "Building an MCP Server That Shares Memory Across Claude Code, Cursor, and Gemini to Prevent Context Loss After /compact",
       "lang": "ja",
       "publishedAt": "2026-12-27T09:03:38.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "claude-code",
         "codex",
@@ -16823,7 +17139,7 @@
       "titleEn": "Secret scanning adds Anthropic and Baseten detectors",
       "lang": "en",
       "publishedAt": "2026-12-26T20:43:11.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "anthropic",
         "baseten",
@@ -19209,7 +19525,7 @@
       "titleEn": "Intl.Segmenter Splits Katakana Words: A Search Path from Japanese Queries to English Records",
       "lang": "ja",
       "publishedAt": "2026-12-26T03:30:03.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "agent-memory",
@@ -24034,7 +24350,7 @@
       "titleEn": "In-Depth Comparison: Orca AI IDE vs Existing AI Editors – Reasons to Choose It and Caveats",
       "lang": "ja",
       "publishedAt": "2026-12-25T00:34:37.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ade",
         "agent",
@@ -24491,7 +24807,7 @@
       "titleEn": "Automations cron trigger and more in Copilot for JetBrains",
       "lang": "en",
       "publishedAt": "2026-12-24T19:35:18.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "automations",
         "changelog",
@@ -25022,7 +25338,7 @@
       "titleEn": "3TA Remote MCP Launches with Zero Card Data, Covering 2,393 Luxury Hotels Worldwide and Private Jets",
       "lang": "ja",
       "publishedAt": "2026-12-24T15:13:47.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-agents",
         "booking",
@@ -25829,7 +26145,7 @@
       "titleEn": "Tracing a Repeatedly Clicked Button to the One Place in Code to Fix",
       "lang": "ja",
       "publishedAt": "2026-12-24T12:44:13.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "claude-code",
         "cursor",
@@ -28276,7 +28592,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "Amazon Bedrock AgentCore now supports third-party guardrails, so you can apply security checks from providers you already use to agent prompts, model responses, and tool interactions. AgentCore policy makes the final allow or deny decision outside the agent's code.",
       "excerptOrigin": "article-unavailable",
       "image": {
@@ -28285,7 +28600,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "d6262c6eb7119cb1",
@@ -28746,7 +29062,7 @@
       "titleEn": "Secret scanning adds CrowdStrike and GoDaddy detectors",
       "lang": "en",
       "publishedAt": "2026-12-23T18:35:45.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "changelog",
         "github",
@@ -29052,7 +29368,7 @@
       "titleEn": "Zed Editor Releases v1.34.0",
       "lang": "en",
       "publishedAt": "2026-12-23T15:11:10.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "code-editor",
         "editor",
@@ -29085,7 +29401,7 @@
       "titleEn": "Zed Editor Releases v1.35.0-pre",
       "lang": "en",
       "publishedAt": "2026-12-23T15:10:58.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "code-editor",
         "editor",
@@ -29223,7 +29539,7 @@
       "titleEn": "Comparing pstack and TanStack Oracles",
       "lang": "ja",
       "publishedAt": "2026-12-23T10:21:28.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent-skills",
         "coding-agent",
@@ -29259,7 +29575,7 @@
       "titleEn": "Multi-Shot AI Video Generation in Claude Code and Cursor with Plot Party MCP and Agent Skills",
       "lang": "ja",
       "publishedAt": "2026-12-23T08:40:25.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "agent-skills",
@@ -29679,7 +29995,7 @@
       "titleEn": "How we’re partnering with Japan’s creative community to build AI responsibly",
       "lang": "en",
       "publishedAt": "2026-12-23T02:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "gemini",
         "generative-ai",
@@ -30188,7 +30504,7 @@
       "titleEn": "How we got Gemini back to the frontier",
       "lang": "en",
       "publishedAt": "2026-12-22T19:20:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-agents",
         "gemini",
@@ -30255,7 +30571,7 @@
       "titleEn": "Secret scanning adds a detector for Confluent",
       "lang": "en",
       "publishedAt": "2026-12-22T17:07:53.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "changelog",
         "confluent",
@@ -30282,7 +30598,7 @@
       "titleEn": "Public monitoring adds alerts for generic patterns",
       "lang": "en",
       "publishedAt": "2026-12-22T17:03:34.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "changelog",
         "enterprise",
@@ -30383,7 +30699,7 @@
       "summaryEn": "GitHub's in-house analytics agent Qubot now mines everyday queries and its own session logs, including repeated errors and retries, as a first step toward self-improvement for internal data teams.",
       "lang": "en",
       "publishedAt": "2026-12-22T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "analytics-agent",
@@ -30419,7 +30735,7 @@
       "titleEn": "GM is building its new in-car OnStar assistant with Google Cloud and Gemini",
       "lang": "en",
       "publishedAt": "2026-12-22T16:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "ai-assistant",
@@ -30492,7 +30808,7 @@
       "titleEn": "Bringing real-time security oversight to AI agents",
       "lang": "en",
       "publishedAt": "2026-12-22T14:30:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -30904,7 +31220,7 @@
       "titleEn": "Email notification fixes on github.com",
       "lang": "en",
       "publishedAt": "2026-12-21T22:29:48.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "bugfix",
         "changelog",
@@ -30930,7 +31246,7 @@
       "titleEn": "Claude Opus 5.6 and Claude Sonnet 5.6 in GitHub Copilot",
       "lang": "en",
       "publishedAt": "2026-12-21T22:00:36.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "agentic-coding",
@@ -31003,7 +31319,7 @@
       "summaryEn": "Netflix's engineering team describes how it built a real-time entity graph that links ads-related data, offering a useful design reference for ad platform developers and data engineers.",
       "lang": "en",
       "publishedAt": "2026-12-21T18:20:37.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ads-platform",
         "data-engineering",
@@ -31016,8 +31332,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "excerptOrigin": "article-unavailable",
-      "evergreen": true
+      "evergreen": true,
+      "excerptOrigin": "article-unavailable"
     },
     {
       "id": "6ccaa79d7b7bc7fd",
@@ -31063,7 +31379,7 @@
       "titleEn": "Issue timeline preview on by default and draft issue status",
       "lang": "en",
       "publishedAt": "2026-12-21T18:07:50.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "changelog",
         "github",
@@ -31134,7 +31450,7 @@
       "summaryEn": "Git 2.98 makes pushes into large repositories faster and improves performance when repositories share objects via alternates. Built from 707 commits by 161 contributors, it also lays groundwork for Git 3.0.",
       "lang": "en",
       "publishedAt": "2026-12-21T17:30:16.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "copilot",
         "git",
@@ -31220,7 +31536,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "We are accelerating our transition from classical-only public-key cryptography to vetted post-quantum protection. Recent AI-assisted cryptanalysis has made progress on the estimated security margins of current encryption standards, and it makes sense for us to accelerate our transition in order to make sure our systems and users are secure for the long term. We plan [...] Read More... The post Accelerating Meta’s Migration to Post-Quantum Cryptography appeared first on Engineering at Meta .",
       "image": {
         "src": "https://engineering.fb.com/wp-content/uploads/2026/12/Acclerating-Post-Quantum-Cryptography-Migration-1.png",
@@ -31228,7 +31543,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "6e1e2b1edfbef0ab",
@@ -31279,7 +31595,7 @@
       "summaryEn": "Five GitHub employees show real Copilot agent skills, built as folders with a SKILL.md file, such as one that finds doc pages to review. It helps readers design their own skills.",
       "lang": "en",
       "publishedAt": "2026-12-21T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "agent-skills",
@@ -31350,7 +31666,7 @@
       "titleEn": "GPT-Ada is now in private preview for GitHub Copilot",
       "lang": "en",
       "publishedAt": "2026-12-21T14:43:59.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "changelog",
@@ -31452,7 +31768,7 @@
       "titleEn": "Code scanning webhook for completed SARIF uploads",
       "lang": "en",
       "publishedAt": "2026-12-21T08:46:08.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "changelog",
         "code-scanning",
@@ -31784,7 +32100,7 @@
       "titleEn": "Updating Claude’s constitution",
       "lang": "en",
       "publishedAt": "2026-12-21T00:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-safety",
         "alignment",
@@ -31818,7 +32134,7 @@
       "titleEn": "Policy",
       "lang": "en",
       "publishedAt": "2026-12-21T00:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-safety",
         "anthropic",
@@ -31853,7 +32169,7 @@
       "titleEn": "Announcements",
       "lang": "en",
       "publishedAt": "2026-12-21T00:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "anthropic",
         "claude",
@@ -31886,7 +32202,7 @@
       "titleEn": "Piloting a speed limit on AI self-improvement",
       "lang": "en",
       "publishedAt": "2026-12-21T00:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-safety",
         "anthropic",
@@ -32362,7 +32678,7 @@
       "summaryEn": "Netflix presents a recommendation approach that represents titles with discrete Semantic IDs and uses a generative model to predict what members watch next, offering a useful reference for engineers building large-scale recommenders.",
       "lang": "en",
       "publishedAt": "2026-12-19T11:16:31.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "engineering",
         "generative-ai",
@@ -32374,8 +32690,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "excerptOrigin": "article-unavailable",
-      "evergreen": true
+      "evergreen": true,
+      "excerptOrigin": "article-unavailable"
     },
     {
       "id": "d0867066c3dd18e2",
@@ -32558,7 +32874,7 @@
       "titleEn": "Meta’s 2026 Highlights: Muse, AI Glasses, and Building a Positive AI Future",
       "lang": "en",
       "publishedAt": "2026-12-18T20:00:47.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -32914,7 +33230,7 @@
       "summaryEn": "Explains how to use advanced setup in GitHub Code Scanning to add custom CodeQL queries, helping teams detect bug classes unique to their own codebase beyond the default checks.",
       "lang": "en",
       "publishedAt": "2026-12-18T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "code-scanning",
         "codeql",
@@ -32950,7 +33266,7 @@
       "titleEn": "Google’s 2026 year in review: Research breakthroughs for the agentic era",
       "lang": "en",
       "publishedAt": "2026-12-18T16:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "gemini",
@@ -32984,7 +33300,7 @@
       "titleEn": "Introducing Gemini Helium",
       "lang": "en",
       "publishedAt": "2026-12-18T16:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "gemini",
         "gemini-api",
@@ -33892,7 +34208,7 @@
       "summaryEn": "GitHub Copilot Fusion chooses a model or model mix per task at your chosen effort level, and is said to cost 58% less than Opus 5.5 Max with Claude Code, helping teams keep AI spend predictable.",
       "lang": "en",
       "publishedAt": "2026-12-17T23:34:10.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "code-review",
         "copilot",
@@ -34330,7 +34646,7 @@
       "titleEn": "A new fund to help scientists validate AI-generated ideas",
       "lang": "en",
       "publishedAt": "2026-12-17T17:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-for-science",
         "google",
@@ -34591,7 +34907,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "Anonymization of unstructured data is a hard problem for the industry to solve. At Meta, we’ve developed a set of data transformation techniques that reduce identifiability rates of unstructured text so that the possibility of re-identification, whether by an external intruder or through internal attempts to reverse the process, is very low. This blog post [...] Read More... The post A Framework for Anonymizing Unstructured Data appeared first on Engineering at Meta .",
       "image": {
         "src": "https://engineering.fb.com/wp-content/uploads/2026/12/A-Framework-For-Anonymizing-Unstructured-Data-1.png",
@@ -34599,7 +34914,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "24174c11f2b35734",
@@ -35010,7 +35326,7 @@
       "summaryEn": "Zed v1.34.0-pre adds full-title tooltips for threads in the Agent Sidebar, skips symlinks in the agent's project grep to avoid duplicates, and tightens zed://agent prompt safeguards, helping daily AI-assisted coding.",
       "lang": "en",
       "publishedAt": "2026-12-16T17:51:50.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "c-cpp",
@@ -35044,7 +35360,7 @@
       "summaryEn": "Zed v1.33.0 introduces experimental settings governing automatic npm package downloads and npm command runs, plus macOS Quick Look, wider Mermaid support, and faster multibuffer editing for developers.",
       "lang": "en",
       "publishedAt": "2026-12-16T17:49:42.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "editor",
@@ -35114,7 +35430,7 @@
       "summaryEn": "A step-by-step guide to GitHub Copilot Evals: define what a good result looks like, build a skill, run the eval, fix weak spots, and compare models. It helps developers make recurring tasks reliable.",
       "lang": "en",
       "publishedAt": "2026-12-16T17:31:44.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent-skills",
         "benchmark",
@@ -35546,7 +35862,7 @@
       "summaryEn": "Meta's Muse agent launches in India with Connectors for popular Indian brands and retailers, on iOS and WhatsApp for users 18 and older, with Android to follow. It asks before sending emails or buying, so users stay in control.",
       "lang": "en",
       "publishedAt": "2026-12-16T05:16:27.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "ai-agents",
@@ -36130,7 +36446,7 @@
       "summaryEn": "Netflix's tech blog covers a three-part approach to running AI agents safely: isolating their execution, observing their behavior, and controlling their actions. It offers guidance for platform and engineering teams.",
       "lang": "en",
       "publishedAt": "2026-12-15T18:05:53.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent-safety",
         "ai-agents",
@@ -36143,8 +36459,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "excerptOrigin": "article-unavailable",
-      "evergreen": true
+      "evergreen": true,
+      "excerptOrigin": "article-unavailable"
     },
     {
       "id": "1f2456cb01daed22",
@@ -36158,7 +36474,7 @@
       "summaryEn": "Netflix describes how its engineering teams gain visibility into generative AI requests across its systems. The topic helps engineers running AI platforms understand usage, debug issues and improve quality.",
       "lang": "en",
       "publishedAt": "2026-12-15T18:05:43.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "engineering",
         "genai",
@@ -36170,8 +36486,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "excerptOrigin": "article-unavailable",
-      "evergreen": true
+      "evergreen": true,
+      "excerptOrigin": "article-unavailable"
     },
     {
       "id": "8095c6a9d1a4f278",
@@ -36403,7 +36719,7 @@
       "summaryEn": "VS Code 1.151 makes GitHub environments generally available so agent sessions can resume from another device, and adds preview Automations plus experimental Apple container support for Dev Containers, helping developers keep agent work going.",
       "lang": "en",
       "publishedAt": "2026-12-15T17:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "automations",
@@ -36439,7 +36755,7 @@
       "summaryEn": "GitHub Copilot Fusion used an estimated 41% less energy per attempt than the next-best entry on Terminal-Bench 4.1, per a Microsoft AI for Good Lab analysis, helping teams weigh efficiency alongside coding performance.",
       "lang": "en",
       "publishedAt": "2026-12-15T16:00:00.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "benchmark",
@@ -37695,7 +38011,7 @@
       "titleEn": "Small model edits can remove AI refusal behavior, but a training-based defense persists",
       "lang": "en",
       "publishedAt": "2026-12-14T17:01:03.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-safety",
         "fools-gold",
@@ -37744,7 +38060,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "Part of privacy compliance is continuously testing for privacy vulnerabilities — checking whether implementations meet the privacy requirements they are built against. We’re experimenting with an AI-assisted pipeline that takes our large library of privacy requirements as input, makes them specific enough to test, and tests them against our codebase. By bringing the AI-assisted techniques [...] Read More... The post Exploring AI-Assisted Privacy Vulnerability Discovery appeared first on Engineering at Meta .",
       "image": {
         "src": "https://engineering.fb.com/wp-content/uploads/2026/12/Exploring-AI-Assisted-Privacy-Vulnerability-Discovery.png",
@@ -37752,7 +38067,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "ea340751208d996e",
@@ -37779,7 +38095,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "We’re sharing how we applied the methodology we recently used to migrate Meta’s data ingestion system to the migration of our ads ranking data pipelines. This post covers what we reused, what we had to build from scratch, and where we see opportunities to make the next migration easier still. In our previous post, we [...] Read More... The post From Batch to Streaming: Reusing a Migration Methodology at Meta Scale appeared first on Engineering at Meta .",
       "image": {
         "src": "https://engineering.fb.com/wp-content/uploads/2026/12/From-Batch-to-Streaming-Meta.png",
@@ -37787,7 +38102,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "7b9ec00f6f263c33",
@@ -38513,7 +38829,7 @@
       "summaryEn": "Netflix's engineering blog looks at how its model serving platform handles inference across workloads, from classical machine learning models to LLMs, offering design lessons for teams running ML infrastructure.",
       "lang": "en",
       "publishedAt": "2026-12-11T17:01:03.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "engineering",
         "inference",
@@ -38527,8 +38843,8 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "excerptOrigin": "article-unavailable",
-      "evergreen": true
+      "evergreen": true,
+      "excerptOrigin": "article-unavailable"
     },
     {
       "id": "578fc6004b47d8e6",
@@ -38914,7 +39230,7 @@
       "titleEn": "Research Shaping the Future of AI: Microsoft at NeurIPS 2026",
       "lang": "en",
       "publishedAt": "2026-12-11T02:00:19.000Z",
-      "collectedAt": "2026-12-31T09:22:54.325Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "ai-research",
         "conference",
@@ -39429,7 +39745,6 @@
       "importance": 2,
       "halfLife": "architecture",
       "archiveTier": "hot",
-      "evergreen": true,
       "contentSnippet": "As part of our ongoing commitment to enhancing privacy across our products and services, we use Oblivious HTTP (OHTTP) for select features in WhatsApp and Messenger. OHTTP is used to separate a user’s identity from the requests they make on WhatsApp and Messenger to help ensure that no single party — including Meta and third [...] Read More... The post Oblivious HTTP (OHTTP): Raising the Bar for Privacy at Meta appeared first on Engineering at Meta .",
       "image": {
         "src": "https://engineering.fb.com/wp-content/uploads/2026/12/OHTTP-at-Meta.png",
@@ -39437,7 +39752,8 @@
         "width": 0,
         "height": 0,
         "source": "og"
-      }
+      },
+      "evergreen": true
     },
     {
       "id": "1b3c47f5f6080d07",
@@ -40522,7 +40838,7 @@
       "summaryEn": "VS Code 1.150 adds experimental multi-root workspaces so one Agents window session can span several local folders and Git repos, plus remote sessions with your own model routers and API keys. Developers can keep working from web or mobile.",
       "lang": "en",
       "publishedAt": "2026-12-09T17:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "github-copilot",
@@ -40558,7 +40874,7 @@
       "summaryEn": "Zed v1.33.0-pre adds experimental settings governing automatic npm package downloads and npm command execution, plus macOS Quick Look, wider Mermaid support, and an agent terminal output cap. It helps security-minded developers.",
       "lang": "en",
       "publishedAt": "2026-12-09T16:26:46.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "agent",
         "editor",
@@ -40593,7 +40909,7 @@
       "summaryEn": "Zed v1.32.0 lets you compare themes against your current one in the picker and switch between staged and unstaged views in single-file Git diffs, plus faster editing, rendering and lower memory use in large projects.",
       "lang": "en",
       "publishedAt": "2026-12-09T16:06:59.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "editor",
         "git-diff",
@@ -42233,7 +42549,7 @@
       "summaryEn": "Cursor cloud agents now support multiplayer steering by default, so teammates can call @Build in Slack, Teams, Linear, GitHub or Jira and guide a running task together without exposing personal credentials.",
       "lang": "en",
       "publishedAt": "2026-12-07T00:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "changelog",
         "cloud-agents",
@@ -42734,7 +43050,7 @@
       "summaryEn": "Anthropic and OpenAI each found mathematical flaws in some internet-securing cryptography while testing unreleased models, and reported them to the US government. NIST post-quantum standards are unaffected, so the public faces no immediate danger.",
       "lang": "en",
       "publishedAt": "2026-12-05T00:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "anthropic",
         "claude",
@@ -43902,7 +44218,7 @@
       "summaryEn": "VS Code 1.149 adds opt-in GPU-accelerated scrolling and WebAssembly-based syntax highlighting, plus built-in PDF preview. The Local harness will be removed in February 2027, so teams should plan their migration.",
       "lang": "en",
       "publishedAt": "2026-12-02T17:00:00.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "deprecation",
         "gpu-rendering",
@@ -44013,7 +44329,7 @@
       "summaryEn": "Zed v1.32.0-pre adds a picker to switch single-file Git diffs between staged, unstaged and uncommitted changes, plus theme comparison while browsing. Faster editing and lower memory use help developers on large projects.",
       "lang": "en",
       "publishedAt": "2026-12-02T16:05:54.000Z",
-      "collectedAt": "2026-12-31T06:30:45.308Z",
+      "collectedAt": "2026-12-31T13:30:42.289Z",
       "tags": [
         "editor",
         "git-diff",

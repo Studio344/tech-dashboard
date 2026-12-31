@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T11:30:53.184Z",
-  "count": 414,
+  "generatedAt": "2026-12-31T13:30:58.379Z",
+  "count": 413,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -11726,44 +11726,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T08:14:46.863Z"
     },
-    "0b3cc3a9f0076541": {
-      "bodyJa": "## claude-dept-* をコードで管理する\n\nEntra ID で部門別の動的グループ claude-dept-* を作成し、Claude Enterprise のエンタープライズアプリへ割り当てる作業を、Terraform で実装した記事である。前回の SCIM 連携の記事で整理した「誰が使えるか」と「どの部門か」を分けるグループ設計の続編にあたる。\n\n扱う範囲は、claude-dept-* の作成と、それをエンタープライズアプリへ割り当てるところまでである。動的グループの数が増えると、管理センターでの手作業ではルールの書き間違いや割り当て漏れが起きやすくなると説明されている。コードにしておけば、plan で変更内容を確認してから反映できる。\n\n## 前提となるライセンスとロール\n\n動的グループを使うには、Entra ID P1 以上のライセンスが必要になる。加えて、作業者には2つのロールを付与しておく必要があり、設定は Entra ID の「役割と管理者」から行う。\n\n## 動作確認用フォルダと設定値\n\n動作確認用のフォルダは2つに分かれており、それぞれにコードと YAML が置かれている。outputs.tf は生成されたルールなどを確認するための出力を定義しているだけなので、記事ではコードを省略している。\n\n最初に設定するのは、Terraform と azuread プロバイダー、認証、そして外から渡す値である。外から渡す値を定義する variables.tf に置くのはテナント ID だけで、description には「terraform.tfvars か -var で渡し、リポジトリには書かない」という趣旨が記されている。\n\ntenant_id の値は terraform.tfvars に書く。このファイルには実際のテナント ID が入るため、.gitignore で追跡対象から外す。代わりに値をプレースホルダーにした terraform.sample.tfvars を用意しておけば、コピーして使える。この扱いは、「実装②：エンタープライズアプリにグループを割り当てる」のセクションでも同様である。\n\n## groups.yaml にグループ定義を集約\n\nグループの定義は groups.yaml に集約する構成である。部門ごとの定義を YAML にまとめることで、グループ作成のコードと定義を分けて扱える。",
-      "bodyEn": "## Dynamic groups as code\n\nThis article explains how to define department-based dynamic groups in Terraform and assign them to the Claude Enterprise enterprise application in Entra ID. It is a sequel to an earlier piece on SCIM integration between Claude Enterprise and Entra ID, which covered a group design that separates \"who can use it\" from \"which department they belong to.\"\n\nAccording to the author, the implementation covers two things: creating groups named claude-dept-*, and assigning them to the enterprise app. The stated motivation is that as the number of dynamic groups grows, manual work in the admin center makes it easy to mistype rules or forget assignments. With code, changes can be reviewed with plan before they are applied.\n\n## Licensing and roles\n\nThe article states that using dynamic groups requires an Entra ID P1 or higher license. The person doing the work also needs two roles, which are configured under \"Roles and administrators\" in Entra ID. The source does not name them in the portion available here, so they are not listed in this summary.\n\n## Setup and variables\n\nThe author splits the working files into two folders, each holding its own code and YAML. The outputs.tf file only defines output for checking generated rules and so is omitted from the article.\n\nThe setup begins with the Terraform and azuread provider configuration, authentication, and the values passed in from outside. The only external value in variables.tf is the tenant ID. Its description says the Entra tenant ID should be supplied through terraform.tfvars or -var and not written into the repository.\n\nBecause terraform.tfvars contains the real tenant ID, the article says to exclude it from tracking with .gitignore. As a substitute, the author suggests preparing terraform.sample.tfvars with placeholder values, which readers can copy and use. The same approach applies in the section on implementation 2, assigning groups to the enterprise app.\n\n## Groups defined in groups.yaml\n\nThe next step described is consolidating the group definitions into a single groups.yaml file. That is where the article turns to the group definitions themselves, and the material available here ends at that point.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "動的グループには Entra ID P1 以上と、作業者への2つのロール付与が必要なんだね。これって、けっこう大きな条件なの？",
-          "en": "Dynamic groups need Entra ID P1 or higher, plus two roles for the person doing the work. Is that a big requirement?"
-        },
-        {
-          "s": "b",
-          "ja": "始める前に確認したい前提ですね。この記事では、ライセンスとロールの両方がそろって初めて動的グループを使える流れで書かれています。",
-          "en": "It's worth checking before you start. The article treats both the license and the roles as prerequisites for using dynamic groups."
-        },
-        {
-          "s": "a",
-          "ja": "動的グループって、ふつうのグループと何が違うの？記事に出てくる claude-dept-* もそれ？",
-          "en": "What makes a dynamic group different from a regular one? Is claude-dept-* one of those?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、claude-dept-* は部門用の動的グループです。動的は、ルールに合う人が自動で入るグループ、くらいの意味で捉えるとわかりやすいですよ。",
-          "en": "Yes, claude-dept-* are the department groups. Dynamic roughly means people who match a rule get added automatically."
-        },
-        {
-          "s": "a",
-          "ja": "部門が増えても、コードなら書き間違いや割り当て漏れを減らせそう。plan で先に見られるのも安心だね。",
-          "en": "With more departments, code could cut typos and missed assignments. Being able to preview with plan sounds reassuring too."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、この記事の範囲はグループ作成とアプリへの割り当てまでです。使う前に、ライセンスとロールの準備も忘れずに。",
-          "en": "Right. But the article only covers creating groups and assigning them to the app. Get the license and roles ready first."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T12:32:36.024Z"
-    },
     "d9d9f803d7070055": {
       "bodyJa": "T3 Codeの外でもAIに作業を引き継ぐために、Gitの差分とSQLiteを使った連携経路を試した記事である。ポイントは、Gitの状態を示す文字列が同じでも、レビューすべき内容は同じとは限らないことだ。担当と検証対象を分けて記録する理由がここにある。\n\n## 同じ状態文字列の罠\n\nコードレビューを終えたAIが「変更は demo.txt の1件です」と報告した。後任も同じブランチで、同じファイルの変更を1件見つけた。このとき後任は、その変更を「レビュー済み」と扱ってよいのか。\n\n確かめるために、1行だけのファイルを2回書き換える実験が行われた。Gitの状態を記録した文字列は完全に一致したが、レビューすべき行は変わっていた。筆者は、複数のAIに仕事を頼むとき担当と検証対象を別々に記録する理由の一つとして、この結果を挙げている。\n\n## 分担表は1枚\n\n筆者の環境では、T3 CodeからCodex、Claude Code、Antigravity、OpenCodeを選べる。普段の使い分けは、Codexに実装と検証、Claude Codeに設計や独立レビュー、Antigravityに画像や映像の確認である。\n\n例として挙がっているのは漫画の書き出し機能だ。見た目を調べる担当と、出力先のソフトで文字を選んで打ち直せるかを試す担当を分ける。後者はスクリーンショットだけでは判定できないためだという。\n\n分担表は1枚にまとめられている。Codexは起動時の developer_instructions から、Claude Codeは --append-system-prompt-file から参照する。さらに t3 usage limits を読み、作業ごとに候補を出す小さなスクリプトも加えられた。\n\n## SQLiteの続き\n\nMCPは、AIクライアントから外部のツールを呼び出す規格である。筆者は自作の Local Handoff MCP を用意し、Codex、Claude Code、Antigravity、Muse Codeの4か所から同じ起動先を参照するよう設定した。\n\n作業フォルダーを手がかりに、SQLiteに保存された続きを読み出せる。Git管理していない原稿のフォルダーでも使われているとされ、Gitの差分だけに頼らない引き継ぎになっている。\n\n## Museで引き継ぐ\n\n筆者の環境では、T3のMuseプロバイダーはオフになっている。それでも Muse Code で途中の作業を引き取れると説明されている。\n\nつまり、T3 Codeで選べるAIだけでなく、その外にあるクライアントにも同じ起動先を通じて続きを渡せる。この記事は、初出のnote記事をもとに、手元で再現できる実験を中心にAIエージェントと一緒に書き直したものだ。",
       "bodyEn": "## Handing Off AI Work Beyond T3 Code\n\nWhen several AI agents share one task, a successor needs to know what was actually reviewed. This article describes a way to pass work between agents outside T3 Code, using Git diffs and SQLite, and it is built around experiments the author says can be reproduced locally.\n\nThe starting scenario is a code review. An AI reports that the change is a single item, demo.txt. A successor on the same branch also finds one change in the same file. The question is whether the successor can treat that change as already reviewed.\n\n## Identical State, Different Lines\n\nTo test this, the author rewrote a one-line file twice. According to the article, the string recording the Git state matched exactly, yet the line that needed review had changed. This is one reason the author records the person responsible and the thing being verified as separate items when asking multiple AIs to work.\n\n## One Local Handoff MCP\n\nThe article explains MCP as a standard for calling external tools from an AI client. The author built a Local Handoff MCP and configured Codex, Claude Code, Antigravity and Muse Code so that all four point to the same launch target. Using the working folder as a clue, it reads the saved continuation from SQLite. The author says it also works in a manuscript folder that is not under Git management.\n\nIn the author's environment, T3 Code lets them choose Codex, Claude Code, Antigravity or OpenCode. The T3 Muse provider is turned off, yet Muse Code can still take over work in progress.\n\n## Choosing Who Does What\n\nThe author's usual split is Codex for implementation and verification, Claude Code for design and independent review, and Antigravity for checking images and video. For a comic export feature, one agent would examine appearance while another tests whether text can be selected and retyped in the destination software. The article notes that the latter cannot be judged from screenshots alone.\n\nThe division of roles is kept in a single table. Codex reads it through developer_instructions at startup, and Claude Code reads it through --append-system-prompt-file. The author also added a small script that reads t3 usage limits and proposes candidates for each task. One heading in the article mentions a case where an agent is excluded from candidates even with 91% remaining.",
@@ -11807,44 +11769,6 @@
       "bodyEn": "## A New Conversational Assistant\n\nGoogle Cloud and General Motors have teamed up to bring a new conversational assistant into the car. The result is GM's OnStar AI Assistant, which the announcement says is meant to deliver natural conversation to GM customers while they are on the road.\n\nAccording to the source, the assistant offers intuitive, context-aware dialogue and deep world knowledge, available from the driver's seat. The goal it describes is to connect vehicle context with broad world knowledge, so that a driver can speak naturally rather than work through menus or rigid commands.\n\n## Built with Gemini for GCX\n\nThe assistant is built with Google Cloud's Automotive agent in Gemini for customer experience, abbreviated GCX. The announcement says OnStar AI Assistant uses Gemini frontier models as its foundation. In this setup, Google Cloud supplies the automotive agent and the Gemini models, while GM delivers the assistant under the OnStar name.\n\nThe source frames the pairing as a way to combine two kinds of knowledge: what the vehicle itself is doing, and general information about the world beyond the car.\n\n## Integrated with Vehicle Systems\n\nThe announcement stresses that the assistant does more than answer questions. GM's vehicle engineering and software teams integrated it with vehicle systems, which is what allows it to act on requests as well as respond to them.\n\nAccording to the source, drivers can control climate and vehicle settings, discover new destinations, and manage entertainment. These functions are described as designed to keep drivers' hands on the wheel and eyes on the road.\n\nThe source does not give details on which vehicles will receive the assistant, when it will be available, or how it will be priced, so those points remain open. What it does establish is the partnership, the Gemini-based foundation, and the set of in-car tasks the assistant is meant to handle through natural conversation.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T15:32:36.766Z"
-    },
-    "3b7af02c79c255d2": {
-      "bodyJa": "智譜（Zhipu）が公開したGLM-5.4のオープンウェイトを、OpenAI互換API経由でCursorとVS Code拡張のClineにつなぐ手順の解説である。接続すると、リポジトリ参照からファイル編集、ターミナル検証までを一続きで回せると説明されている。\n\n## 754Bとローカル実行\n\nGLM-5.4は総パラメータ数が754Bと大規模で、手元のノートPCでのローカル実行は現実的ではないとされる。Webチャットでコードやエラーログを往復させる運用も、複数ファイルにまたがる改修ではすぐ限界が来るという。そのため、APIを介してエディタへ直接接続する構成を取る。\n\n元記事は、事前準備、CursorとClineの画面手順、2モデル分業の実測結果、トークン消費を抑える習慣、つまずきやすいエラーの確認ポイントの順に進む。\n\n## 事前に揃える3点\n\n設定前に用意するのは三つで、これで5分ほどで設定が終わるとされる。\n\n一つ目は最新のCursorデスクトップ版、またはCline拡張を入れたVS Code。二つ目は末尾が/v1で終わるOpenAI互換のBase URLと発行済みAPIキーで、コピー前後の空白に注意が必要だ。三つ目は正確なモデルIDで、主力のglm-5.4（小文字・ハイフン付き）に加え、高速な設計相談向けにclaude-sonnet-5-6を併用する。\n\n## Cursorでの追加手順\n\nWindows/LinuxではCtrl+Shift+J、macOSではCmd+Shift+JでCursor Settingsを開き、左メニューのModelsを選ぶ。Model Namesの最下部の入力欄にglm-5.4と入力し、右側の「+ Add model」で追加する。\n\nclaude-sonnet-5-6も同じ手順で登録できる。使わない標準モデルのトグルをオフにしておくと、切り替えメニューが見やすくなる。続いて、下部のOpenAI API Key欄でエンドポイントを切り替える設定に進む。",
-      "bodyEn": "## Connecting GLM-5.4 via OpenAI-compatible API\n\nThis guide explains how to connect GLM-5.4 to Cursor and the VS Code extension Cline, so that multi-file changes can be handled inside the editor rather than by copying code and error logs back and forth in a web chat. According to the article, that copy-and-paste routine quickly breaks down once a change spans several files.\n\nThe article states that the open weights released by Zhipu have 754B total parameters, which makes running the model locally on a laptop unrealistic. Its proposed route is an OpenAI-compatible API. Connected that way, Cursor or Cline can handle repository reference, file editing, and terminal verification in one continuous flow.\n\n## Three Things to Prepare\n\nThe article says that having three items ready before opening the editor lets the setup finish in about five minutes.\n\nThe first is a client: the latest Cursor desktop version, or VS Code with the Cline extension installed. The second is an endpoint and API key. The Base URL must be OpenAI-compatible and end in /v1, and the token must have already been issued. The article warns to watch for stray spaces before or after the key when copying it.\n\nThe third is the exact model ID. The main model is glm-5.4, written in lowercase with a hyphen. Alongside it, claude-sonnet-5-6 is used as a fast companion for design discussions.\n\n## Adding the Model in Cursor\n\nIn Cursor, the article says to open Cursor Settings with Ctrl+Shift+J on Windows or Linux, or Cmd+Shift+J on macOS, then choose Models from the left-hand menu.\n\nAt the bottom of the Model Names section, type glm-5.4 into the input field and add it with the add-model button on the right. The same procedure registers claude-sonnet-5-6. The article suggests switching off the toggles for standard models you will not use, which keeps the model-switching menu easier to read.\n\nNext, the endpoint is changed in the OpenAI API Key field near the bottom of the screen, where the Base URL is overridden.\n\n## Two-Model Division of Labor\n\nThe title describes a two-model workflow that was tested, with glm-5.4 as the main model and claude-sonnet-5-6 reserved for quick design consultations. The article says it also covers measured results of this split, habits for reducing token consumption, and checkpoints for commonly encountered errors, along with the Cline screen steps. The portion available here details the preparation steps and the Cursor configuration only.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "このガイドで、普段のコーディングの何が変わるの？ ウェブのチャットでコードを貼り合わせてるんだけど。",
-          "en": "What changes in my everyday coding with this? I'm still pasting code back and forth in a web chat."
-        },
-        {
-          "s": "b",
-          "ja": "記事では、CursorやClineにつなぐと、リポジトリ参照からファイル編集、ターミナル検証まで一続きで回せるとあります。複数ファイルの改修で効いてきそうです。",
-          "en": "The article says connecting Cursor or Cline lets you go from repo reading to file edits to terminal checks in one flow. Multi-file changes seem to be where it helps most."
-        },
-        {
-          "s": "a",
-          "ja": "前は手元のPCでGLM-5.4を動かせなかったの？ それとも別の理由でつなぐの？",
-          "en": "Couldn't I run GLM-5.4 on my own PC before? Or is there another reason to connect it this way?"
-        },
-        {
-          "s": "b",
-          "ja": "総パラメータ754Bと大きく、ノートPCでのローカル実行は現実的ではないと書かれています。だからOpenAI互換APIでつなぐ形です。以前との細かい比較は、記事では分かりません。",
-          "en": "It's 754B parameters, so the article says running it locally on a laptop isn't realistic. That's why you connect through an OpenAI-compatible API. A detailed before/after comparison isn't given."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、Base URLの末尾を/v1にして、glm-5.4とclaude-sonnet-5-6を使い分けること、かな？",
-          "en": "So my takeaway is: end the Base URL with /v1, and split the work between glm-5.4 and claude-sonnet-5-6. Right?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。主力がglm-5.4で、設計相談にclaude-sonnet-5-6を併用します。次は、記事で触れている2モデル分業の実測結果とエラーの確認ポイントに注目です。",
-          "en": "Yes. glm-5.4 is the main model, with claude-sonnet-5-6 for design talks. Next, look at the article's two-model measurements and its error-checking tips."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T15:53:57.943Z"
     },
     "6c4cfe3231411dc6": {
       "bodyJa": "## 自分の問題を追加できるv0.2.0\n\nローカル家庭教師のv0.2.0(2026-12-21公開)は、ユーザー自身の問題を追加して学習できるようにしたバージョンである。前回の版は同梱のサンプル問題が9問だけで、デモとしては動いても「自分の勉強に使える」という実感が湧かなかったとされ、その弱点を補う更新と位置づけられている。\n\n## AIに採点させない設計\n\nこの家庭教師の土台は、AIに採点を任せないという方針にある。AIの役割は解説の下書きまでで、正解・不正解の判定は独立した仕組みが担う。判定できないものは無理に決めず、undecided(未判定)として残す。v0.2.0はこの設計を引き継いだうえで、問題追加機能と採点まわりの設計を扱っている。\n\n## フォームで追加できる項目\n\n問題はWeb画面のフォームから追加する。入力できるのは、問題文、正答、単元、種類(数学/英語/完全一致)、ヒント(最大10個)である。数学の問題では、求める形として因数分解の形、展開した形、数値のいずれかを選べる。英語の問題では、大文字・小文字を区別するかどうかを選べる。上限は問題数が500問、問題文が2000字、正答が1000字とされている。\n\n## 公開後の確認と訂正\n\n公開後には、初めて外部の方に試してもらい、その結果を受けて修正を行ったと書かれている。\n\n開発の進め方についても説明がある。実装はAIエージェントが主導し、著者は方向を決めて報告を確認する側だという。設計判断はAI側の提案を著者が確認しながら採用したもので、内部の細部までは追いきれていない部分があるとして、その旨を分かるように書くとしている。\n\nまた、前回の記事で触れた小型PCでの実機検証は、AIエージェントが小型PC上で実行した確認であり、著者が自分で起動して画面を操作したものではなかった。前回はその実行主体を正確に書けていなかったとして、今回訂正している。著者が問題追加から採点、削除までを自分で一通り操作したのは、2026-12-25の夜が初めてである。その実機操作で見つけたことも記事の主題の一つになっている。",
@@ -15581,6 +15505,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T10:14:35.131Z"
+    },
+    "72be12410ff68a13": {
+      "bodyJa": "## 11セッションの事例研究\n\n1人の開発者が大規模言語モデル(LLM)、とりわけGPT-3.5とGPT-4を使い、構造化されたソフトウェア開発タスクを進めた記録を分析した論文が公開された。LLMをコード生成・テスト・文書化の場面でどう使えば信頼できる結果が得られるかを、実際の作業から探る内容である。\n\n対象は11回のセッションで、単一の開発者による事例研究という位置づけだ。複数の開発者や大規模な比較ではなく、一連の対話的な作業を詳しく見る形をとっている。\n\n## D20システムを題材に\n\nセッションでは、D20ロールプレイングシステムのドメイン上の特徴を題材として活用している。そのうえで、プロンプトの設計、課題の複雑さ、段階的な改善(ステップワイズな洗練)が、コードの品質と信頼性にどう影響するかを調べたとされる。\n\n作業はテストを軸にした対話的なワークフローとして進められた。モデルにコードを書かせるだけでなく、テストの作成や文書化までを含めて、その出来栄えが検討されている。\n\n## 小さな課題に分けて進める\n\n結果として、LLMは小さな課題を積み重ねる形で導かれたとき、モジュール単位の開発を支援できると示唆されている。この使い方は、ペアプログラミングやテスト駆動設計になぞらえられる。\n\n具体的な実践として、スキーマの定義、明示的なテスト、会話を通じた進め方などが挙げられている。ただし、これらの実践についての詳しい内容は、ここで確認できる範囲では示されていない。\n\n## 開発者への示唆\n\nこの研究は、プロンプトの工夫と課題の切り分けが品質を左右するという観点から、LLMを開発に取り入れる開発者に実践的な指針を与えるものと位置づけられる。一方で、1人の開発者による11セッションという規模の事例研究であり、結果は「示唆」として述べられている点には留意が必要だ。",
+      "bodyEn": "## Eleven sessions with GPT-3.5 and GPT-4\n\nThis paper, titled \"The Icosahedron Experiment: Pair Programming with LLMs,\" reports a case study of how large language models can assist with structured software development. It matters because it looks at practical, session-level use of LLMs rather than abstract capability claims.\n\nThe study covers eleven sessions in which a single developer worked with large language models, particularly GPT-3.5 and GPT-4. The tasks were structured software development work, and the sessions were run as interactive, test-oriented workflows.\n\n## Generating, testing, and documenting code\n\nAccording to the abstract, the study examines model performance in three areas: generating code, testing it, and documenting it. Rather than treating these as separate exercises, the sessions combined them in one conversational process between the developer and the model.\n\nThe sessions drew on domain features from the D20 role-playing system. The paper uses this domain as the material for the development tasks and explores how prompt design, task complexity, and stepwise refinement influence code quality and reliability.\n\n## Prompts, difficulty, and refinement\n\nThe three factors the paper focuses on are prompt design, task complexity, and stepwise refinement. The study asks how each of these shapes the quality and reliability of the code the models produce. Because it is a case study built on one developer's eleven sessions, its observations come from a single person's experience rather than a broad sample of users.\n\n## Incremental, pair-programming-style use\n\nThe authors report that the results suggest LLMs can support modular development when they are guided through incremental tasks. They describe the most effective usage as analogous to pair programming or test-driven design, with the developer breaking work into small steps and refining the output as the conversation proceeds.\n\nThe abstract also names several practices associated with this approach, including schema definition, explicit testing, and conversational d... (the listing is cut off at that point). Even so, the stated direction is clear: defining structure up front, testing explicitly, and keeping the exchange with the model iterative.\n\nThe practical takeaway the paper offers developers is to split work into small, well-specified tasks and treat the model as a collaborator in a test-oriented loop. The findings are framed as suggestions from the case study, not as established general rules.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、普段コードを書く人にとっては何が変わるの？ AIと一緒に作る感じ？",
+          "en": "So what changes for someone who writes code day to day? Is it like building things together with an AI?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、1人の開発者がGPT-3.5とGPT-4を使い、コード生成・テスト・文書化を手伝わせています。ペアプログラミングのような進め方が示唆されています。",
+          "en": "In this paper, one developer used GPT-3.5 and GPT-4 to help generate, test, and document code. The results suggest a pair-programming-style way of working."
+        },
+        {
+          "s": "a",
+          "ja": "前は、LLMにコードを任せてもうまくいかなかったの？ 何が違うんだろう。",
+          "en": "Before this, did handing code to an LLM just not work well? What's different here?"
+        },
+        {
+          "s": "b",
+          "ja": "従来との比較は記事からは分からないんだ。ただ、小さな課題に分けて段階的に進め、テストも重ねると、モジュール開発を支えられると示唆されているよ。",
+          "en": "The paper doesn't compare with earlier approaches, so I can't say. It does suggest that small incremental tasks plus testing can support modular development."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、いきなり全部頼むより、小さく分けて会話しながら進めるのがコツ、ってことかな？",
+          "en": "So the big takeaway is: don't ask for everything at once. Break it into small steps and work through it in conversation?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めるね。記事では、スキーマ定義や明示的なテストといった進め方も挙げています。プロンプト設計や課題の難しさが品質にどう響くかにも注目だね。",
+          "en": "That's a fair reading. The paper also names practices like schema definition and explicit testing. Watch how prompt design and task difficulty affect quality, too."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T11:31:53.656Z"
     }
   }
 }

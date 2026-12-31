@@ -34,6 +34,7 @@ import {
   publicFeedXmlUrl,
   publicRssFeeds,
 } from "../../web/src/lib/feed-catalog.ts";
+import { canonicalArchiveSearchKey } from "../../web/src/lib/cold-archive-search-core.ts";
 import { isArxivEntry } from "../../web/src/lib/research-lane.ts";
 import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
 import { isRealBodyRecord } from "../../web/src/lib/body-quality.ts";
@@ -1600,7 +1601,7 @@ test.describe("Publisher generated artifact", () => {
     expect(unknownResponse.status()).toBe(404);
   });
 
-  test("monthly cursor history and major RSS expose the same new High events", async ({ request }) => {
+  test("monthly cursor history keeps every High event and major RSS carries the listed ones", async ({ request }) => {
     interface PublicUpdate {
       id: string;
       cursor: string;
@@ -1677,14 +1678,49 @@ test.describe("Publisher generated artifact", () => {
     }
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toMatch(/^text\/xml(?:;|$)/);
-    expect(items.length).toBe(Math.min(allEvents.length, 100));
+    // The history keeps every event, because consumers replay it by cursor. The
+    // RSS is a listing: it carries only events whose article passes the listing
+    // gate, a summary and an explainer body (docs/09-editorial-quality-plan.md
+    // 4.4). An article's id can change after its event was recorded, so the
+    // URL identifies it too.
+    const listedIds = new Set<string>();
+    const listedUrls = new Set<string>();
+    const dataFiles = ["data/index.json"].concat(
+      readdirSync("data/archive")
+        .filter((name) => /^\d{4}-\d{2}\.json$/.test(name))
+        .map((name) => `data/archive/${name}`),
+    );
+    for (const file of dataFiles) {
+      const { entries } = JSON.parse(readFileSync(file, "utf8")) as { entries: FeedArtifactEntry[] };
+      for (const entry of entries) {
+        if (!isListedEntry(entry)) continue;
+        listedIds.add(entry.id);
+        const url = canonicalArchiveSearchKey(entry.url);
+        if (url) listedUrls.add(url);
+      }
+    }
+    const isListedEvent = (event: PublicUpdate): boolean => {
+      const url = canonicalArchiveSearchKey(event.sourceUrl);
+      return listedIds.has(event.entryId) || (url !== null && listedUrls.has(url));
+    };
+    // Withheld events are left out before the limit, so older listed ones move up.
+    const expectedEvents = allEvents.filter(isListedEvent).slice(-100).reverse();
+    if (allEvents.length > 0) {
+      expect(expectedEvents.length, "the snapshot has listed major events").toBeGreaterThan(0);
+    }
+    expect(items.map((item) => item.guid)).toEqual(expectedEvents.map((event) => event.id));
     expect(xml).toContain("<title>TECH Dashboard | Major updates</title>");
     for (const [position, item] of items.entries()) {
-      const event = allEvents.at(-1 - position);
-      if (!event) throw new Error("major RSS returned an event outside the cursor history");
-      expect(item.guid).toBe(event.id);
+      const event = expectedEvents[position]!;
       expect(item.link).toBe(event.siteUrl);
       expect(item.pubDate).toBe(new Date(event.observedAt).toUTCString());
+    }
+    // A snapshot where every event is listed is valid, so this may check none.
+    // The fixed cases are in tests/major-update-ledger.test.ts.
+    const feedGuids = new Set(items.map((item) => item.guid));
+    for (const event of allEvents.filter((candidate) => !isListedEvent(candidate))) {
+      expect(feedGuids.has(event.id), `${event.id} has no listed article`).toBe(false);
+      expect(xml, `${event.entryId} is on no listing`).not.toContain(event.siteUrl);
     }
     const home = await homeResponse.text();
     const about = await aboutResponse.text();

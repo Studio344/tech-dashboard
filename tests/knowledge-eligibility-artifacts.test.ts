@@ -23,6 +23,10 @@
  *     branch, empties or flips this population.
  *  2. live retention — property-based over the current live exclusions, so the
  *     live surfaces stay covered no matter which article holds a slot today.
+ *     An exclusion past the listing gate (real summary and real body) must be
+ *     on every surface; one the gate still holds must be on no listing but
+ *     keep its page (tests/knowledge-exclusion-surfaces.ts, pinned with fixed
+ *     fixtures by tests/knowledge-exclusion-gate.test.ts).
  *  3. issue #237 anchors — the original verification ids, checked wherever they
  *     now live (live index and/or monthly archive).
  *
@@ -33,29 +37,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ARCHIVE_WARM_ENTRIES } from "../web/src/lib/archive.ts";
-import {
-  ALL_ENTRIES,
-  ARXIV_ENTRIES,
-  KNOWLEDGE_ENTRIES,
-  MAIN_TIMELINE_ENTRIES,
-  PUBLISHABLE_ENTRIES,
-  RAW_ENTRIES,
-  entriesFor,
-  entriesForTagPage,
-  isArxivEntry,
-  type NormalizedEntry,
-} from "../web/src/lib/data.ts";
-import {
-  collectAddressableDetailEntries,
-  isAddressableDetailEntry,
-} from "../web/src/lib/detail-addressability.ts";
-import { entryDestination } from "../web/src/lib/entry-destination.ts";
+import { KNOWLEDGE_ENTRIES, RAW_ENTRIES, type NormalizedEntry } from "../web/src/lib/data.ts";
 import { knowledgeEligibility } from "../web/src/lib/knowledge-eligibility.ts";
 import { isSourceTextUnverifiable } from "../harness/pipeline/feed-snippet.ts";
-import { detailPath } from "../web/src/lib/route-inventory.ts";
-import { SOURCE_META, canonicalSourceUrl } from "../web/src/lib/source-meta.ts";
-import { normalizeTagKey } from "../web/src/lib/tag-normalize.ts";
+import { SOURCE_META } from "../web/src/lib/source-meta.ts";
+import { isPastListingGate, liveSurfaceViolations } from "./knowledge-exclusion-surfaces.ts";
 
 const ISSUE_237_ENTRIES = [
   {
@@ -130,12 +116,6 @@ const ARCHIVE_RECORDS: readonly ArchiveRecord[] = readdirSync("data/archive")
 
 const ARCHIVE_BY_ID = new Map(ARCHIVE_RECORDS.map((record) => [record.id, record]));
 
-const ADDRESSABLE_DETAIL_IDS = new Set(
-  collectAddressableDetailEntries(ALL_ENTRIES, ARCHIVE_WARM_ENTRIES).map((entry) => entry.id),
-);
-
-const PUBLISHABLE_IDS = new Set(PUBLISHABLE_ENTRIES.map((entry) => entry.id));
-
 /** Issue #237 population: evergreen articles the pipeline stamped Knowledge-excluded. */
 function isStoredKnowledgeExclusion(record: KnowledgeRecord): boolean {
   return record.evergreen === true && record.knowledgeEligible === false;
@@ -154,57 +134,6 @@ function describeRecord(record: KnowledgeRecord): string {
 
 function archiveMonthOf(record: KnowledgeRecord): string {
   return String(record.publishedAt ?? record.collectedAt ?? "").slice(0, 7);
-}
-
-/**
- * Every non-Knowledge surface a live entry must keep. Returns the surfaces it
- * lost, so a failure names both the entry and what went missing.
- */
-function missingLiveSurfaces(entry: NormalizedEntry): string[] {
-  const holdsId = (candidate: { id: string }): boolean => candidate.id === entry.id;
-  const arxiv = isArxivEntry(entry);
-  const lane = arxiv ? ARXIV_ENTRIES : MAIN_TIMELINE_ENTRIES;
-  const destination = entryDestination(entry);
-  const missing: string[] = [];
-
-  if (!ALL_ENTRIES.some(holdsId)) missing.push("listing / search corpus");
-  if (!lane.some(holdsId)) missing.push(arxiv ? "Research lane" : "Timeline");
-  if (!arxiv && !entriesFor(entry.category).some(holdsId)) {
-    missing.push(`category page ${entry.category}`);
-  }
-  for (const tag of entry.tags) {
-    // Tag listings are keyed by the normalized tag; a tag that normalizes away
-    // never had a listing to lose.
-    if (!normalizeTagKey(tag)) continue;
-    if (!entriesForTagPage(tag).some(holdsId)) missing.push(`tag listing ${tag}`);
-  }
-  // Queued (publicationHold) and released entries alike keep an in-site
-  // detail route: the publication gate decides index/noindex and sitemap
-  // membership (detail-indexability.ts), never route existence, so a card
-  // title always lands on the summary page. The one honest exception is an
-  // entry whose AI summary has not been generated yet: there is nothing to
-  // put on a detail page, so it links to the source until the summary lands.
-  if (isAddressableDetailEntry(entry)) {
-    if (!ADDRESSABLE_DETAIL_IDS.has(entry.id)) missing.push("detail route");
-    if (destination.external || destination.href !== detailPath(entry.id)) {
-      missing.push(`in-site canonical URL (got ${destination.href})`);
-    }
-  } else if (!destination.external || destination.href !== canonicalSourceUrl(entry.url)) {
-    missing.push(`source URL while the summary is pending (got ${destination.href})`);
-  }
-  // Evergreen never decays past warm (harness/half-life.ts decideTier); a
-  // colder tier would demote the page to noindex (detail-indexability.ts).
-  if (entry.archiveTier !== "hot" && entry.archiveTier !== "warm") {
-    missing.push(`evergreen archive tier (got ${String(entry.archiveTier)})`);
-  }
-  if (!ARCHIVE_BY_ID.has(entry.id)) missing.push("monthly archive record");
-  if (!SOURCE_META.some((source) => source.id === entry.source)) missing.push("source metadata");
-  if (PUBLISHABLE_IDS.has(entry.id)) {
-    if (!entry.summaryJa.trim()) missing.push("Japanese summary");
-    if (!entry.summaryEn.trim()) missing.push("English summary");
-  }
-  if (KNOWLEDGE_ENTRIES.some(holdsId)) missing.push("(leaked INTO the Knowledge lane)");
-  return missing;
 }
 
 /** What an archive record must retain once the article has no live slot left. */
@@ -271,10 +200,15 @@ describe("Knowledge exclusion contract (live + archive corpus)", () => {
 });
 
 describe("Knowledge exclusions keep every other live surface", () => {
-  it("keeps each live exclusion on all non-Knowledge surfaces", () => {
-    expect(LIVE_EXCLUSIONS.length, "検証対象の live 母集団が空").toBeGreaterThan(0);
+  it("keeps each live exclusion on all non-Knowledge surfaces once it is past the listing gate", () => {
+    // Without an exclusion past the gate the listing half of the check would
+    // pass on nothing.
+    expect(
+      LIVE_EXCLUSIONS.filter(isPastListingGate).length,
+      "要約と本文がそろった live の除外記事が 1 件も無い",
+    ).toBeGreaterThan(0);
     const violations = LIVE_EXCLUSIONS.flatMap((entry) =>
-      missingLiveSurfaces(entry).map((surface) => `${describeRecord(entry)} → ${surface}`),
+      liveSurfaceViolations(entry, ARCHIVE_BY_ID).map((surface) => `${describeRecord(entry)} → ${surface}`),
     );
     expect(violations).toEqual([]);
   });
@@ -312,7 +246,7 @@ describe("Knowledge eligibility artifacts", () => {
       // Once the per-source cap evicts it, the archive guarantees above are the
       // whole contract — the article cannot come back into the live index.
       if (live) {
-        expect(missingLiveSurfaces(live)).toEqual([]);
+        expect(liveSurfaceViolations(live, ARCHIVE_BY_ID)).toEqual([]);
         expect(live.category).toBe(archived!.category);
       }
     },

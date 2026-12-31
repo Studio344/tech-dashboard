@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T20:31:00.890Z",
-  "count": 439,
+  "generatedAt": "2026-12-31T23:31:03.228Z",
+  "count": 436,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -11849,44 +11849,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T20:23:11.627Z"
     },
-    "c3ff717d96b586e5": {
-      "bodyJa": "## ローカルGPUなしで超解像を呼ぶ\n\nVulkan 対応 GPU を持たないノートPC、Android、iPhone、あるいは Claude・Cursor・Codex などの AI エージェント環境から画像超解像を呼び出す場面では、単一の拡大モデルだけでは入力画像すべてに対応できないとされる。実写写真のノイズ除去、アニメ線画のジャギー抑制、古い顔写真の復元、2K/4K の拡散ディテール生成では、最適なモデルアーキテクチャが異なるためだ。\n\nこの課題に対し、TypeScript で画像特徴量と用途フラグから最適なオープンソース超解像モデルへ振り分ける、ステートレス MCP（Model Context Protocol）のツールスキーマとジョブルーティング設計が整理されている。\n\n## 4系統のモデルを使い分ける\n\n画像入力を受け取ると、用途別に4系統のモデルパイプラインへ振り分ける構成である。対象となるのは Real-ESRGAN、waifu2x、GFPGAN v1.4、SeedVR2 だ。このうち GFPGAN v1.4 は、低解像度や古いポートレートに向けて顔領域のランドマーク復元に特化したモデルとして位置づけられている。\n\nサーバーは設計上ステートレスであり、リモート MCP エンドポイントとして HTTP ストリーミング／JSON-RPC で公開する想定が示されている。\n\n## 用途ヒントとauto推論\n\nリクエストのスキーマには、いくつかの任意項目が用意されている。contentTypeHint は \"photo\"、\"anime\"、\"portrait\"、\"ultra-detail\" のいずれかを指定する項目、denoiseLevel は 0 から 3 までのノイズ除去レベル、preferredModel は利用したいモデルを明示するための項目である。\n\n呼び出し元のエージェントがモデル名を明示しない場合に備え、auto による推論フォールバックが用意されている。contentTypeHint の値に応じて switch で分岐し、モデルを選ぶ流れだ。コード例には、denoiseLevel が 2 以上かどうかでモデルを切り替える条件式も見られる。denoise の値は、未指定時に 1 が使われる記述がある。\n\n出力サイズは、元画像の幅と高さにリクエストの scale を掛けて算出する形で示されている。\n\n## 設計のねらい\n\nモデルごとに得意な入力が異なる以上、呼び出し側がそれぞれの特性を把握していなくても、用途ヒントやノイズ除去レベルを渡すだけで適したモデルに到達できる点が、この設計の要点だ。GPU を持たない端末や AI エージェントからでも、入力に合った超解像を呼び出せるようになるとされる。",
-      "bodyEn": "## GPU-less devices and agents\n\nThe article addresses image super-resolution requests that come from devices without a local Vulkan-capable GPU, such as laptops, Android phones and iPhones, and from AI agent environments like Claude, Cursor and Codex. Its argument is that a single upscaling model cannot handle every input image, so routing matters for these callers.\n\nThe source gives four example cases, each with a different best-suited model architecture: noise removal for real photographs, jaggy suppression for anime line art, restoration of old face photos, and diffusion-based detail generation at 2K or 4K.\n\n## Stateless MCP tool schema\n\nAccording to the article, the design is written in TypeScript and organizes a stateless MCP (Model Context Protocol) tool schema together with job-routing logic. The router selects an open-source super-resolution model based on image characteristics and purpose flags.\n\nIncoming images are handled by four model pipelines, split by use case: Real-ESRGAN, waifu2x, GFPGAN v1.4 and SeedVR2. The one pipeline the visible text describes in detail is for low-resolution, older portraits, where GFPGAN v1.4 is used because it specializes in restoring facial regions through landmarks.\n\nThe request shape shown in the code fragments includes an optional contentTypeHint that accepts \"photo\", \"anime\", \"portrait\" or \"ultra-detail\". It also has an optional denoiseLevel with values from 0 to 3, and an optional preferredModel. Output dimensions are derived by multiplying the source width and height by the requested scale. The routing code switches on the content hint, and the denoise setting defaults to 1 in one place. In another fragment, a denoise level of 2 or higher feeds a model-selection condition.\n\n## Auto inference fallback\n\nThe article says the server is exposed as a remote MCP endpoint using HTTP streaming with JSON-RPC. Because a calling agent may not name a model, the design includes an auto inference fallback that picks one from the available hints and settings.\n\nThe source summary presents the outcome as follows: agents and GPU-less devices can call suitable upscaling without choosing a model themselves, while the hints and denoise level still let callers steer the choice when they want to.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "モデルが4つもあるのはなんで？ 1つの拡大モデルじゃだめなの？",
-          "en": "Why four models? Wouldn't one upscaler be enough?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、実写のノイズ除去、アニメ線画のジャギー抑制、古い顔写真の復元、2K/4Kのディテール生成で、向くモデルが違うと説明しているよ。",
-          "en": "The article says photo denoising, anime line jaggies, old face restoration, and 2K/4K detail generation each suit a different model architecture."
-        },
-        {
-          "s": "a",
-          "ja": "それって、GPUのないスマホやノートPC、AIエージェントが使う場面で役立つのかな？",
-          "en": "So is this useful for phones, laptops without a GPU, and AI agents?"
-        },
-        {
-          "s": "b",
-          "ja": "うん、Vulkan対応GPUのない端末やClaude・Cursor・Codexなどが想定だよ。モデル名を指定しなくても、autoで推論するフォールバックがあるんだ。",
-          "en": "Yes, it targets devices without a Vulkan-capable GPU and agents like Claude, Cursor, and Codex. If no model is named, an auto fallback infers one."
-        },
-        {
-          "s": "a",
-          "ja": "まとめると、画像の種類で4モデルを振り分けて、迷ったらautoが選んでくれるんだね。",
-          "en": "So it routes images across four models by type, and auto picks when nobody specifies. Got it!"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただautoはモデル未指定のときの備えだよ。スキーマには、モデルを指定するpreferredModelの項目もあるんだ。",
-          "en": "Right. But auto is just the fallback when no model is named. The schema also has a preferredModel field for choosing one yourself."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T20:23:40.476Z"
-    },
     "05dcc108c29a541f": {
       "bodyJa": "## 見落としを防ぐ週次監視\n\n補助金の公募では、顧問先に合いそうな案件を見落としたり、気づいたときには締切まで数日しかなかったりすることが起こりがちです。行政書士、中小企業診断士、税理士、企業の補助金担当者が毎週直面する問題です。\n\nこの記事は、Apify Storeで公開されている Japan Government Grants & Subsidies Monitor（kansoship/japan-grants-subsidies-monitor v1.0.4）を使う方法を紹介しています。毎週月曜 09:00 JST に、新着公募と締切14日以内の案件を2分で読めるMarkdownダイジェストとして自動生成する手順です。\n\n## 公開APIを直接利用\n\nデジタル庁の補助金電子申請システム「jGrants」には、認証不要の公開REST APIがあります。ただし実務でそのまま使おうとすると、いくつかの罠があるとされています。\n\nこのツールは /exp/v1/public/subsidies と /subsidies/id/{id} を直接呼び出すため、画面改修で壊れないと説明されています。キーワードごとに昇順と降順の両方で取得し、補助金ID単位でマージしてから、指定のソート順に並べ替えます。\n\n## 締切とステータスの付与\n\n締切日時は +09:00（JST）に統一されます。そのうえで、残り日数（daysUntilDeadline）とステータスが付与されます。ステータスは open、closing_soon（14日以内）、not_yet_open、closed の4種類です。\n\n## 前週との差分を分類\n\nenableChangeReport: true を指定すると、前週のスナップショットと比較して、結果が自動で分類されます。分類は次の4つです。\n\nadded は新着公募、changed は条件や締切の変更、removed は受付終了、unverified は取得失敗です。\n\n設定例として、「東京都対象・補助上限100万円以上・IT/DX/AI関連の受付中公募」を毎週監視するケースが挙げられています。この場合は、Apify Console の Task にJSONで条件を設定します。",
       "bodyEn": "## 見落としを防ぐ週次監視\n\nAdministrative scriveners, SME consultants, tax accountants and in-house subsidy staff regularly run into two problems, according to the article: missing a call that suited a client, and noticing a deadline only a few days before it closes. The piece shows how to automate a weekly check of jGrants, the Digital Agency's electronic subsidy application system, and produce a short digest.\n\n## 公開REST APIを直接利用\n\njGrants has a public REST API that needs no authentication, at https://api.jgrants-portal.go.jp/exp/v1/public/subsidies. The article says that using it as-is in practice involves several pitfalls. Its solution is the Apify Store actor \"Japan Government Grants & Subsidies Monitor\" (kansoship/japan-grants-subsidies-monitor, v1.0.4).\n\nThe actor calls /exp/v1/public/subsidies and /subsidies/id/{id} directly, so the article says screen redesigns will not break it. For each keyword it fetches results in both ascending and descending order, merges them by subsidy ID, and then re-sorts them into the requested order.\n\n## 締切日時とステータスの付与\n\nThe actor normalizes deadlines to +09:00 (JST). It adds the number of days remaining, stored as daysUntilDeadline, and a status value. The four statuses are open, closing_soon (within 14 days), not_yet_open and closed.\n\nThe article describes the intended outcome as a Markdown digest, generated automatically every Monday at 09:00 JST, that covers only new calls and those closing within 14 days. It says this digest can be read in about two minutes.\n\n## 変更レポートと設定例\n\nSetting enableChangeReport: true makes the actor compare the current results with the previous week's snapshot. It then sorts the differences into four categories:\n\nadded covers newly published calls.\nchanged covers revised conditions or deadlines.\nremoved covers calls that have stopped accepting applications.\nunverified covers items that could not be retrieved.\n\nAs an example, the article considers weekly monitoring of open calls aimed at Tokyo, with a subsidy ceiling of at least 1 million yen and a focus on IT, DX or AI. The setup is made by entering a JSON configuration into a Task in the Apify Console. The article's summary says the aim is to help advisors avoid overlooking subsidies relevant to their clients.",
@@ -12088,44 +12050,6 @@
       "bodyEn": "## Phonon Expands to 15 Languages\n\nPhonon, a small text-to-speech (TTS) model that runs on a user's own device, now covers 15 languages. For anyone who wants speech synthesis to run locally rather than through a remote service, the larger language list widens where the model can be used.\n\n## Ten More Languages Added\n\nAccording to the announcement, Phonon was first released in October of this year. Since then, the Phonon models have passed one million downloads on Hugging Face. The announcement describes community feedback as \"really positive\" and presents the new release as an extension of the model's capabilities.\n\nThe ten new languages are Arabic, Dutch, Finnish, Hindi, Italian, Japanese, Korean, Norwegian, Polish and Swedish. They join the five languages already supported: English, French, German, Spanish and Portuguese. Together, that makes 15 languages in total.\n\nThe source's key points highlight Japanese, Korean, Arabic and Hindi among the additions. They frame the update as useful for developers who want to handle multilingual speech locally, since the model runs on the device itself.\n\n## Blind Test Results\n\nThe announcement also reports results from blind tests. In these tests, native listeners preferred Phonon over the open on-device models it was compared with. The source says this held in every language the team was able to test.\n\nThat wording is worth reading carefully. The claim covers the open on-device models chosen for comparison, not every available TTS system. It also applies only to the languages that could be tested, which the announcement does not say is all 15. The source does not name the competing models or give scores, sample sizes or other test details, so the strength of the preference cannot be judged from the announcement alone.\n\n## What the Update Covers\n\nIn summary, the update is a language expansion for an existing small, on-device TTS model. It adds ten languages to the original five and brings the total to 15. The announcement pairs the expansion with its download milestone and blind-test preference claim. It does not describe changes to how the model runs on a device.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T02:37:07.155Z"
-    },
-    "8c35043f6fefdd17": {
-      "bodyJa": "約7ドルのXIAO ESP32S3とオープンソースの「ESP32 iPhone Agent」を使い、脱獄もXcodeもWebDriverAgentも使わずに、素のiPhoneをAIに操作させる手順が紹介されています。手持ちの端末をそのまま自動化したい場合の、低コストな選択肢になります。\n\n## iOSから見たボードの姿\n\niOSの側から見ると、このボードは普通のマウスとキーボード、そして画面ミラーリングの受信先として認識されます。そのため脱獄は不要で、iOSはそのまま使えると説明されています。\n\n## 用意するもの\n\nボードはSeeed Studio XIAO ESP32S3の標準版です。8 MBのflash、8 MBのPSRAM、Wi-Fi/Bluetoothアンテナ付きで、価格は約7ドルとされています。Senseは非対応です。Plusも動作しますが、現時点ではローカルでの書き込みが必要です。\n\nUSBケーブルはデータ通信に対応したものが必要で、充電専用ケーブルでは書き込めません。iPhoneは8以降でiOS 16.4以降が対象です。ボードのホットスポットを使う場合は、モバイルデータ通信も必要になります。\n\n書き込みにはデスクトップ版のChromeかEdgeを使います。これは最初のファームウェア書き込みにだけ使うものです。\n\n## ファームウェアの書き込み\n\n接続方式はiPhoneの端子で変わります。LightningのiPhoneではBluetoothを選び、ボードには別に給電します。Bluetoothで使う場合でも、書き込み自体はUSBで行います。\n\n手順は次のとおりです。まずパソコンのChromeかEdgeでファームウェアインストーラーを開きます。iPhoneやSafariではこの手順は実行できません。次に「Your iPhone」の項目を確認します。USB-Cでは既定でBluetoothが選ばれており、USB cableも選べます。Lightningの場合はBluetoothになります。\n\n続いてデータケーブルでボードをつなぎ、「Connect board」を押して、ブラウザのUSB一覧からボードを選びます。画面に「Installed.」と表示されれば完了です。Bluetoothを選んだ場合は「Installed, set to Bluetooth.」と表示されます。この表示が出るまで、ボードをつないだままページを開いておく必要があります。",
-      "bodyEn": "## Without Jailbreaking or Xcode\n\nGetting an AI agent to operate an iPhone usually brings up jailbreaking, Xcode, and WebDriverAgent. This article describes a way to avoid all three: a roughly $7 Seeed Studio XIAO ESP32S3 board running the open-source ESP32 iPhone Agent, which lets AI control an unmodified iPhone.\n\nThe approach rests on how iOS sees the board. According to the article, iOS treats it as an ordinary mouse, a keyboard, and a destination for screen mirroring. Because of that, no jailbreak is needed and iOS can be used as it is.\n\n## Hardware and Requirements\n\nThe article specifies the standard XIAO ESP32S3, with 8 MB of flash, 8 MB of PSRAM, and a Wi-Fi/Bluetooth antenna. It costs about $7. The Sense version is not supported. The Plus version also works, but for now it needs to be flashed locally.\n\nOther requirements listed are:\n\nA USB cable that can carry data. A charge-only cable cannot be used for flashing.\n\nAn iPhone 8 or later running iOS 16.4 or later. Mobile data is also needed when using the board's hotspot.\n\nA desktop browser, either Chrome or Edge, which is used only for the first firmware write.\n\nLightning iPhones should use Bluetooth, and the board is powered separately. Even when Bluetooth is used for operation, the firmware is still written over USB.\n\n## Flashing the Firmware\n\nThe firmware is installed from a firmware installer page opened in Chrome or Edge on a computer. The article notes that this step cannot be done from an iPhone or from Safari.\n\nOn that page, you confirm the \"Your iPhone\" setting. For USB-C, the default is Bluetooth, though a USB cable option can also be chosen. Lightning is set to Bluetooth.\n\nNext, connect the board with a data cable and press \"Connect board.\" Then pick the board from the browser's USB device list. Keep the board connected and the page open until the message \"Installed.\" appears. In the Bluetooth case, the message reads \"Installed, set to Bluetooth.\"\n\n## Why It Matters\n\nThe article presents this as a low-cost way for developers to automate a device they already own without modifying it. It is aimed at people who want to try AI-driven iPhone operation without the usual jailbreak or Xcode-based setup.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "約7ドルのボードで、脱獄なしにiPhoneをAIに操作させられるの？これって大きいこと？",
-          "en": "A roughly $7 board lets AI control an iPhone with no jailbreak? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、脱獄もXcodeもWebDriverAgentも使わない方法として紹介されています。素のiPhoneのまま試せる低コストな道筋、という点が大きいですね。",
-          "en": "The article presents it as a way to skip jailbreaking, Xcode and WebDriverAgent. The big point is a low-cost path that works with an unmodified iPhone."
-        },
-        {
-          "s": "a",
-          "ja": "iOSからは普通のマウスとキーボードに見える、ってどういうこと？",
-          "en": "It says iOS sees it as an ordinary mouse and keyboard. What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "iPhoneから見ると、ふつうの周辺機器がつながっているだけ、ということです。だからiOSに手を加えずに済む、と記事は説明しています。",
-          "en": "To the iPhone, it just looks like normal accessories plugged in. That's why the article says iOS doesn't need any modification."
-        },
-        {
-          "s": "a",
-          "ja": "私の手持ちのiPhoneでも試せるかな？ケーブルも普通ので大丈夫？",
-          "en": "Could I try it on my own iPhone? Would any regular cable work?"
-        },
-        {
-          "s": "b",
-          "ja": "iPhone 8以降でiOS 16.4以降が条件です。ケーブルはデータ通信できるものが必要で、充電専用だと書き込めません。ボードも標準版が対象で、Senseは非対応です。",
-          "en": "You need an iPhone 8 or later on iOS 16.4 or later. The cable must carry data, since charge-only won't flash. Use the standard board; Sense isn't supported."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T03:31:22.864Z"
     },
     "19afec2d4570aca7": {
       "bodyJa": "OpenClawは、自分のコンピュータ上で動くMITライセンスのオープンソース個人向けAIエージェントで、旧称はClawdbotおよびMoltbotです。この日本語実践ガイドは、導入から運用上の注意点までを公式ドキュメントとLinux仮想マシンでの実機検証に基づいて解説しており、対象バージョンはOpenClaw 2026.12.21です。\n\n## Gatewayを中心にした設計\n\nOpenClawはGatewayを中心に据え、Control UI、CLI、Telegramなど複数のチャットをつなぐ設計とされています。ガイドはこの構成を軸に、インストール、設定ファイル、スキルとプラグイン、チャネル接続、自動化といった項目を順に扱います。\n\n初回の対話にはOllamaのローカルモデルを使い、無料で試せる流れが示されています。\n\n## 落とし穴も扱う\n\nガイドは注意点を隠さずに取り上げている点が特徴です。まず、サンドボックスが既定で無効であることが挙げられています。次に、小さなローカルモデルではツール呼び出しが不安定になりうるとされています。さらに、更新の速さも注意点として触れられています。\n\nセキュリティも独立した項目として解説されており、既定でサンドボックスが無効という点を踏まえて、安全に導入したい読者を想定した内容です。\n\n## 読みどころ\n\n初対話から自動化、セキュリティまでを一続きで追えるため、OpenClawを初めて触る人が全体像をつかむ入口になります。実機検証に基づく記述である一方、対象は2026.12.21に限られるため、更新の速さを考えると、他のバージョンでは挙動が異なる可能性があります。",
@@ -12822,44 +12746,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T15:04:37.188Z"
-    },
-    "d1168a9714a00d35": {
-      "bodyJa": "Rust製の2D建築CAD「CADOK」は、図面精度を守りながらAIを使うために、通常の製図では推論を行わず、必要なときだけMCP経由でAIに任せる設計を採った。外部MCP SDKに頼らず、97ツールを備えたローカルMCPサーバー「cadok-mcp」をRustで自作している。\n\n## 推論0%の分離設計\n\nCADにAIを組み込む際のジレンマとして、普段の手動製図まで AIが「たぶんここだろう」と推測・補正し始めると、図面精度が壊れて実務で使えなくなる点が挙げられている。CADOKはこれに対し、「普段は推論0%、必要なときだけMCP（Model Context Protocol）経由でAIに任せる」という分離アーキテクチャで応えた。\n\n最初に徹底したのは、手動製図コア（cadok-geometry / cadok-commands）とAI経路の責任分離だと説明されている。\n\n## cadok-mcpの構成\n\ncadok-mcpは外部SDKを使わずに作られたローカルサーバーで、97のツールに加え、Resources、Prompts、Tool Annotationsを備える。通信はstdin / stdout上のJSON-RPC 2.0で行われる。構成図では、cadok.exeが1:1のmmモデル空間へ作図・編集を行い、その際にGUIと同じSSOTの幾何関数を使う流れが示されている。\n\n## 記事の焦点と製品の状況\n\n記事は連携の概要紹介にとどまらず、2D CAD特有のMCP実装で実際に踏んだ落とし穴と、そこで取り入れた工夫・試行錯誤をまとめる位置づけだ。\n\nCADOKはRust + wgpu + eguiで作られ、Windowsデスクトップ版が公開中で、macOS版は準備中とされる。Windowsベータ版はGitHubのリリースページから入手でき、公式サイトにはCAD × AI（MCP）連携ガイドも用意されている。",
-      "bodyEn": "## 精度を壊さないAI連携\n\nAdding AI to a CAD tool raises a dilemma, according to the article: if the AI starts guessing and correcting (\"probably here\") even during ordinary manual drafting, drawing accuracy breaks and the tool becomes unusable in practice. The piece looks at how one developer approached this problem in a 2D architectural CAD called CADOK.\n\n## 推論0%の分離アーキテクチャ\n\nCADOK is built with Rust, wgpu and egui. The article says a Windows desktop version is available and a macOS version is in preparation. Its design principle is described as \"no inference during normal work, hand over to AI via MCP (Model Context Protocol) only when needed.\"\n\nTo implement this, the author wrote a local MCP server called cadok-mcp in Rust without relying on an external MCP SDK. The server provides 97 tools, along with Resources, Prompts and Tool Annotations.\n\nThe article stresses that the first thing it enforced was a separation of responsibilities between the manual drafting core, named as cadok-geometry and cadok-commands, and the AI path. The architecture diagram fragment shows communication over JSON-RPC 2.0 through stdin and stdout. Through this channel, the cadok.exe application draws and edits in a 1:1 millimeter model space, using the same single-source-of-truth geometry functions as the GUI.\n\n## 落とし穴と試行錯誤\n\nThe author says the article goes beyond a general overview of the integration. It collects the pitfalls actually encountered when implementing MCP for a 2D CAD, along with the technical measures and trial and error that followed. The available text introduces the separation of the core and the AI path as section one of this account, so readers looking for the individual pitfalls will need to consult the full article.\n\n## 参考リンク\n\nThe article points to several resources: the official CADOK site, a CAD × AI (MCP) integration guide on that site, Windows beta releases on GitHub, and the project's official X and YouTube channels, the latter two for updates and video demos.\n\nFor CAD developers, the takeaway is the design approach itself: keep manual drafting free of inference, and expose AI capabilities through an explicit, on-demand MCP interface that shares the same geometry functions as the GUI.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「普段は推論0%」ってどういうこと？AIが裏でずっと動いているわけじゃないの？",
-          "en": "What does \"0% inference\" in normal use mean? Isn't the AI running in the background all the time?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、普段の手動製図でAIが推測や補正をしない設計だと説明しています。必要なときだけMCP経由でAIに任せる形です。",
-          "en": "The article says normal manual drafting involves no AI guessing or correction. AI is only called in through MCP when you need it."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、図面の精度は守りたいけどAIも使いたい人に役立つ作り方ってこと？",
-          "en": "So it's for people who want to protect drawing accuracy but still use AI?"
-        },
-        {
-          "s": "b",
-          "ja": "そうです。AIの「たぶんここ」という推測で精度が崩れる悩みに、手動製図コアとAI経路を分けて応えています。CAD開発者の参考になる内容です。",
-          "en": "Right. It tackles the worry that AI guesses could ruin accuracy by separating the manual drafting core from the AI path. CAD developers can learn from it."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、普段は手動で正確に描けて、AIは呼んだときだけ働くんだね。",
-          "en": "So you draft precisely by hand as usual, and the AI only works when you call it."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ、この記事は実際に踏んだ落とし穴や工夫も扱っているので、具体策は本文で確かめてください。Windows版は公開中、macOS版は準備中です。",
-          "en": "Yes. The article also covers real pitfalls and fixes, so check the full text for details. The Windows version is out, and macOS is in preparation."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T16:02:36.313Z"
     },
     "f5ef6de843eabeb6": {
       "bodyJa": "Ollama v0.40.26 がリリースされました。リリースページに載っている変更は、llama.cpp 側の修正で、macOS 14 で GGUF モデルを読み込めるようにするものです。\n\n## v0.40.26 の公開\n\nこのバージョンは 2026年12月24日(UTC)に公開されました。リリースページで確認できる変更点は、llama.cpp に関する1件です。\n\n## CoreGraphics をリンクする修正\n\n該当する変更のタイトルは「llama.cpp: link CoreGraphics so GGUF models load on macOS 14」で、番号は #20870 です。タイトルを素直に読むと、llama.cpp で CoreGraphics をリンクすることにより、macOS 14 上で GGUF モデルが読み込めるようになる修正と受け取れます。\n\n修正の対象として名前が挙がっているのは、macOS 14 と GGUF モデルの読み込みの二点です。したがって、macOS 14 で GGUF モデルを扱う利用者に関わる変更だと整理できます。\n\n## コミットの署名表示\n\nリリースページには、対象のコミットが GitHub.com 上で作成され、GitHub の検証済み署名が付いていることを示す表示があります。変更の中身としては、上で述べた #20870 の1件が記載されています。",
@@ -14174,44 +14060,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T12:32:08.123Z"
     },
-    "291b2ac32117510c": {
-      "bodyJa": "TOEIC公式問題集のページを写真に撮るだけで、英文・訳・選択肢・正解・解説をセクションごとに分けたデータにする試みが紹介されている。費用は1ページ約10円で、著者がつまずいたのは精度ではなく、出力の型の設計だったという。\n\n## 画像入力を選んだ理由\n\n方針は、画像を読めるLLMに写真を渡し、あらかじめ決めたJSONの形で返してもらうというものだ。問題集のレイアウトは毎回同じなので、別案のBでもかなり行ける見込みはあったとされる。それでもこの方式にしたのは、写真の傾き、紙の反り、2段組み、裏ページの透けといった面倒な部分をモデル側でまとめて吸収できるからだと説明されている。まず精度を見て、コストが気になればBを検討する順序だった。\n\n## 1回の呼び出しで構造化\n\n使ったのはClaude(claude-opus-5)の画像入力とstructured outputs。Pydanticで型を定義してmessages.parseに渡すと、結果は型どおりに検証済みの状態でparsed_outputから取り出せる。OCR、レイアウトの判定、JSON化が1回の呼び出しで済む点が特徴だ。費用は1ページ約10円とされている。\n\n## 全項目必須にした型の罠\n\n型は、手元にあったPart 4(説明文問題)の解答・解説ページを見ながら作った。このページには英文スクリプト、訳、設問、選択肢、正解、解説がそろっていたため、すべてを必須項目にした。\n\nところがPart 6(長文穴埋め)の問題ページの写真を見ると、この型では受け止められないと分かった。structured outputsは型に合うJSONを必ず返す。answerが必須なら、ページに正解が載っていなくても何らかの正解を埋めてしまう。型が「ページに無いものを作れ」と指示している状態になる、というのが著者の指摘だ。",
-      "bodyEn": "## Photos to Structured Data\n\nThe author wanted to photograph pages of an official TOEIC workbook and get back data split by section: English text, translation, choices, correct answer, and explanation. According to the article, the cost came to about 10 yen per page, and the difficult part turned out to be designing the schema rather than the recognition itself.\n\n## Choosing Approach A\n\nThe approach chosen, labeled A, was to pass the image to an LLM that can read images and have it return JSON in a predetermined shape. The workbook layout is the same every time, so the author expected the alternative, B, to work reasonably well. The author still picked A because the model can absorb the most troublesome parts of B in one go: tilted photos, warped paper, two-column layouts, and show-through from the reverse page. The plan was to check accuracy with A first and consider B only if cost became a concern.\n\n## One Call With messages.parse\n\nThe author used Claude (claude-opus-5) with image input and structured outputs. A type is defined in Pydantic and passed to messages.parse, together with a base64-encoded JPEG and a short text instruction asking the model to extract the page. The result is available as parsed_output, validated against the type. According to the article, OCR, layout judgment, and conversion to JSON all finish in that single call.\n\n## Where the Schema Failed\n\nThe schema was first built while looking at an answer-and-explanation page from Part 4 (short talks). That page contained the English script, translation, questions, choices, correct answers, and explanations, so every field was made required.\n\nThen the author looked at a photo of a Part 6 (text completion) question page and realized the schema could not handle it. The article explains that structured outputs always return JSON that fits the type. If answer is required, the model will fill in some answer even when the page shows none. In the author's words, the type ends up telling the model to produce something that is not on the page. That is the schema-design problem the title refers to.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "1ページ約10円って数字が気になる。これって大きいことなのかな？",
-          "en": "About 10 yen per page caught my eye. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "写真1枚から英文・訳・選択肢・正解・解説までを1回の呼び出しで分けて、約10円だそうだよ。文字認識から構造化まで一度で済む点は大きいね。",
-          "en": "One photo gets split into passage, translation, choices, answer, and explanation in a single call, for about 10 yen. Doing OCR through structuring in one go is the big part."
-        },
-        {
-          "s": "a",
-          "ja": "structured outputsって、どういうこと？ 普通に返してもらうのと何が違うの？",
-          "en": "What are structured outputs, exactly? How is that different from just getting a normal reply?"
-        },
-        {
-          "s": "b",
-          "ja": "決めた型に合うJSONを必ず返してくれる仕組みだよ。この記事ではPydanticで型を書いて、messages.parseに渡しているんだ。",
-          "en": "It's a way to get JSON that always fits a shape you define. Here, the author writes the shape in Pydantic and passes it to messages.parse."
-        },
-        {
-          "s": "a",
-          "ja": "自分の問題集も撮ってみたいな。正解が載ってないページだったらどうなるの？",
-          "en": "I'd love to try this on my own workbook. What happens if a page has no answer printed on it?"
-        },
-        {
-          "s": "b",
-          "ja": "そこが落とし穴だったみたい。answerを必須にすると、ページに無くても何か正解を埋めてくる。Part 6の問題ページで気づいたそうだよ。",
-          "en": "That's exactly the trap. If answer is required, it fills in something even when the page has none. The author noticed this with a Part 6 question page."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T12:32:31.011Z"
-    },
     "aad11666c8628248": {
       "bodyJa": "OpenAIがカナダのトロントに新しいオフィスを開設すると発表した。同社はこれを、カナダとその経済に対する自社のコミットメントを深める取り組みと位置づけている。\n\n## トロントに新オフィス\n\n同社はトロントについて、卓越した人材と活気ある技術コミュニティを備えており、OpenAIが成長していくうえで自然な場所だと説明している。今回の拡大は、カナダでの事業への関与を一段と深めるものとされる。\n\n発表で示されているのは、新オフィスの開設と、現地チームを大きく増やす方針である。\n\n## カナダの人材と歴史\n\n発表にはコメントも添えられており、カナダは現在「頼りになる場所」の一つだと述べられている。その理由として挙げられているのは、卓越した人材がいること、そして世界のAI分野で主導的な役割を担ってきた長い歴史があることだ。\n\n## 増員と新規雇用\n\nコメントでは、トロントのチームを大幅に拡大し、新たな雇用を生み出す意向が示されている。あわせて、カナダの人々がAI分野で、国内にいながらキャリアを築けるさらに多くの機会を開きたいとも語られている。\n\n## 使命への参加\n\n同社は、今回の拡大によって、カナダの人々が「汎用人工知能(AGI)が全人類に恩恵をもたらすようにする」という同社の使命に貢献できる新たな機会が生まれるとしている。トロントでの人員増は、雇用の創出と、この使命への参加の場の広がりという二つの面から説明されている。",
       "bodyEn": "## Toronto Office Announced\n\nOpenAI has announced a new office in Toronto, which it describes as deepening its commitment to Canada and its economy. The move matters mainly for what it signals about local hiring: the company says the expansion will open up opportunities for people in Canada to work on AI without leaving the country.\n\n## Exceptional Talent and Community\n\nAccording to the announcement, Toronto's exceptional talent and vibrant technology community make it a natural place for OpenAI to grow. The company frames the city as a fit for its expansion because of the people and the technology ecosystem already there.\n\nThe announcement also includes a statement about Canada's wider position. It says Canada is \"one of the go-to places today,\" with exceptional talent and a long history of playing a leading role in AI on the global stage. This is presented as the reasoning behind choosing to build a presence in the country.\n\n## New Jobs and Opportunities\n\nThe announcement says OpenAI plans to grow its team in Toronto substantially and to create new jobs. It states that the expansion will create new opportunities for Canadians to contribute to the company's mission of ensuring that artificial general intelligence benefits all of humanity.\n\nThe stated goal is to open up many more opportunities for Canadians to build their careers in AI at home. In other words, the announcement presents the office as a way for Canadian talent to pursue AI work domestically rather than elsewhere.\n\n## What the Announcement Covers\n\nThe announcement is brief. It confirms the location, Toronto, and describes the intent to expand the local team and add jobs. It ties the move to OpenAI's stated mission and to Canada's standing in AI. The source does not give a headcount or other specifics about the Toronto expansion, so the scale of hiring is described only as substantial.\n\nFor readers following where OpenAI is building its workforce, the takeaway is straightforward: Toronto is now a named location for growth, and the company is positioning the office as both an economic commitment to Canada and a career path for Canadian AI professionals.",
@@ -14825,82 +14673,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T22:33:25.587Z"
-    },
-    "daa8bd616cb55e19": {
-      "bodyJa": "## 丸投げ30日間の事故記録\n\nAIエージェントにYouTube Shortsチャンネルの運用を丸投げした30日間で、実際に起きた事故と防止策を整理した電子書籍である。自動運用を考える人が同じ失敗を避ける助けになると説明されている。\n\n取り上げられる事例は、採点95点の動画が視聴継続率27%で終わったケース、タイトルの文字欠落、Googleの本人確認で投稿が止まった際の対処、題材の見込み違い、TikTokの全動画が0 viewsになった状態からの復旧などである。\n\n## 原因とチェックリスト\n\n各事故は「何が起きたか→原因→防止策チェックリスト」の順でまとめられている。\n\n付録として、運用ルール表、仮説記録シート、採点と実績の突き合わせ表が収録されている。内容は月次の追補で更新される予定だ。",
-      "bodyEn": "## 30日間の運用事故を記録\n\nThis book documents what actually went wrong during a 30-day experiment in which an AI agent was handed full operation of a YouTube Shorts channel. It matters for anyone considering automated content operations, since each failure comes with its cause and a way to avoid repeating it.\n\nThe cases include a video the agent scored 95 points that ended with 27% viewer retention, characters missing from a title, and posting that stopped because of Google's identity verification. It also covers a misjudged choice of subject matter and recovery from a TikTok account where every video showed 0 views.\n\n## 防止策チェックリスト\n\nAccording to the source, each incident follows the same structure: what happened, the cause, and a prevention checklist. The appendices include an operating rules table, a hypothesis log sheet, and a table that compares the agent's scores against actual results. The source says the book will be updated through monthly supplements.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "採点95点の動画が、視聴継続率27%で終わったって本当？なんでそうなるの？",
-          "en": "A video scored 95 ended up with 27% retention? Wait, how does that even happen?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、事故ごとに「何が起きたか→原因→防止策」の順で整理しています。95点という採点と実績がずれた例として扱われているみたいですね。",
-          "en": "The book lays out each incident as what happened, the cause, then prevention. This one is covered as a case where the score and the real results didn't match."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、AIに運用を任せようと思ってる人が、同じ失敗を先に避けられるってこと？",
-          "en": "So if someone's thinking of handing operations to an AI, they could dodge the same mistakes ahead of time?"
-        },
-        {
-          "s": "b",
-          "ja": "そのとおりで、防止策チェックリストや運用ルール表が付録にあります。タイトルの文字欠落やTikTokの再生数ゼロからの復旧も扱っているので、自動運用を考える人向けですね。",
-          "en": "Right. There's a prevention checklist and an operating rules table in the appendix. It also covers garbled titles and TikTok recovery from zero views, so it's aimed at people planning automation."
-        },
-        {
-          "s": "a",
-          "ja": "任せきりにしても、点数だけ見てると危ないのかも。実績と突き合わせるのが大事なんだね。",
-          "en": "So even if you hand it off, trusting only the score might be risky. Checking it against real results matters, right?"
-        },
-        {
-          "s": "b",
-          "ja": "付録に採点と実績の突き合わせ表があるので、その視点は合っていますね。ただ、これは30日間の運用で起きた事例の記録なので、そのまま全部に当てはまるかは別の話です。月次追補で更新されるそうです。",
-          "en": "The appendix has a score-versus-results comparison table, so that fits. But these are cases from one 30-day run, so they may not all apply to your setup. The book will get monthly updates."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T23:32:28.853Z"
-    },
-    "7647de51533a3623": {
-      "bodyJa": "結婚式の披露宴の余興として、ゲスト約60人がスマホから参加できるゲーム「ウェディングオークション」を自作し、2026年11月の本番で実施した記録です。発案から式場への提案、設計と実装、リハーサル、本番、反省までが順に書かれており、参加型の企画を考える人の参考になる内容です。\n\n## 全員が卓を囲む余興\n\n筆者はボードゲームが好きで、余興も「見ているだけ」で終わらせず、ゲスト全員が同じ卓を囲んでいるようなものにしたいと考えていたそうです。そのため、ゲストが各自のスマホから参加する形のゲームを目指しました。\n\n## AIとの案出し\n\nゲームの案はAIと壁打ちしながら出しています。最初に5つの条件を伝え、まず質より数ということで15案ほどを出してもらいました。そのなかから「面白い」「少し改造すれば良くなりそう」と感じた5案ほどを選んでいます。\n\n絞り込みでは両家のゲストの違いが考慮されました。筆者側にはボードゲーム経験者が多い一方、新婦側には慣れていない方が多いとのことです。そこで妻の主観で「ルールが難しい」と感じた案を外し、残った案から全員が楽しめそうなものを1つ選びました。\n\n## 17枚のコインのルール\n\n選ばれたのは、ブラウザ上で遊ぶブラインド(非公開)オークションです。全員に17枚のコインが配られ、景品に入札します。いちばん多く入れた人が落札しますが、同じ枚数を入れた人が2人以上いた場合は、その全員が脱落します。コインの枚数もAIに考えてもらったと説明されています。\n\nルールは「ハゲタカのえじき」というボードゲームを参考にしています。全員が同時に数字を出し、いちばん大きい数字を出した人が得点を取りますが、同じ数字を出した人がいると無効になる、というゲームです。\n\n## 進行は目配せで\n\n当日は、ルールを説明するスライドをスクリーンに映し、司会の方に読み上げてもらいました。進行用の画面を操作したのは筆者本人です。司会の方には喋りの進行を任せ、目配せを合図に、筆者が手元のスマホで画面を進めるスタイルでした。\n\n新郎が高砂でスマホを触る絵面にはなりますが、司会の方に慣れない操作をお願いするより確実だと判断したと述べられています。",
-      "bodyEn": "## 披露宴の余興としてのゲーム\n\nThe author held a wedding in November 2026 and built a game called \"Wedding Auction\" for the reception, so that every guest could take part from a smartphone. The article is a record of that project, and it may help anyone planning an interactive game for a wedding or another event. According to the author, the title's figure is 60 guests.\n\nThe author likes board games and did not want the entertainment to be something guests only watched. The goal was a game that made everyone feel they were sitting around the same table. The write-up covers the idea, the proposal to the venue, design and implementation, a rehearsal at the venue, the event itself, and reflections afterward.\n\n## AIと壁打ちした案出し\n\nThe game ideas came from brainstorming with AI. The author gave it five initial conditions and asked for quantity first, receiving about 15 proposals. From those, the author picked roughly five that seemed fun or could be improved with small changes.\n\nThe author's side of the guest list included many people with board game experience, so rules were not a concern there. Many guests on the bride's side were unfamiliar with board games. The author therefore dropped any idea that the bride found difficult and chose one remaining idea that looked enjoyable for everyone.\n\n## 17枚のコインで入札\n\nThe chosen game is a blind, or hidden, auction played in a browser. Every player receives 17 coins and bids on prizes. The highest bidder wins, but if two or more people bid the same number of coins, all of them are eliminated from that contest.\n\nThe author says the rules are based on a board game called \"ハゲタカのえじき.\" In that game, everyone plays a number at the same time and the highest number scores, unless someone else played the same number, in which case it is void. The number of coins was also worked out with the AI.\n\n## 当日の進行方法\n\nOn the day, the rules were shown on a screen as slides, and the host explained them. The author operated the progress screen. The host handled the spoken narration, and the author advanced the screen on a phone at a glance signal from the host. The author acknowledges this meant the groom would be seen using a phone at the head table, but judged it more reliable than asking the host to learn an unfamiliar interface.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "結婚式の余興で、ゲストがみんなスマホで遊ぶの？　どんな場面になるのかな。",
-          "en": "Guests all play on their phones at a wedding? What does that actually look like?"
-        },
-        {
-          "s": "b",
-          "ja": "披露宴で約60人のゲストがスマホから入札に参加します。見ているだけでなく、全員が同じ卓を囲むような余興を目指したそうです。",
-          "en": "About 60 guests join a bidding game from their phones during the reception. The goal was more than watching: it should feel like everyone is around the same table."
-        },
-        {
-          "s": "a",
-          "ja": "前は、みんなでスマホ参加ってできなかったのかな？　今までの余興と何が違うの？",
-          "en": "Was this not possible before? How is it different from usual reception entertainment?"
-        },
-        {
-          "s": "b",
-          "ja": "従来との比較は書かれていないので、できなかったかどうかは分かりません。ただ、この記事では「見ているだけにしない」が出発点でした。",
-          "en": "The article doesn't compare it with past events, so I can't say whether it was impossible before. What it does say is that the starting point was not making guests just watch."
-        },
-        {
-          "s": "a",
-          "ja": "AIと案を出して、ボードゲームに慣れてない人にも分かるルールに絞ったのが収穫だね。",
-          "en": "So the big takeaway is brainstorming with AI, then picking rules even people new to board games can follow."
-        },
-        {
-          "s": "b",
-          "ja": "15案ほどから絞り、新婦側のゲストを考えて難しい案を外した流れでしたね。次は、リハーサルや本番、反省がどう書かれているかに注目です。",
-          "en": "Yes, they narrowed about 15 ideas and dropped harder ones with the bride's guests in mind. Next, watch how the rehearsal, the main event, and the reflections are described."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T00:08:13.774Z"
     },
     "d8c3958591e70b22": {
       "bodyJa": "VS Code は拡張機能を入れるだけで、整形やエラー探しといった手作業の繰り返しを大幅に減らせるとして、筆者が仕事で使い続けている拡張機能を10個紹介する記事です。どれも無料で使えるものが中心とされています。\n\n## 奪われていた時間\n\n筆者は駆け出しの頃、同じファイルを行ったり来たりしてコードを整形したり、インポートパスを毎回手で入力して間違えたり、エラー行を探してスクロールを繰り返したりしていたと振り返っています。こうした手作業の繰り返しに時間を取られていたことが、拡張機能を活用するきっかけとして語られています。\n\n## Prettier で保存時に整形\n\n導入前は、保存するたびにインデントやセミコロンを手で直していました。チーム内で書き方がばらつき、レビューで指摘されることも多かったといいます。\n\nそこで Prettier を入れ、保存時に自動フォーマットする設定にしました。設定例として挙げられているのは、\"editor.formatOnSave\" を true にし、\"editor.defaultFormatter\" に \"esbenp.prettier-vscode\" を指定する方法です。これで保存と同時にコードが整形され、レビューでのやり取りが減り、書き方に迷う時間もほぼゼロになってロジックに集中できるようになったと説明されています。\n\n## ESLint で保存時に自動修正\n\n導入前は、未使用の変数や型ミスに気づかないまま実行してエラーになることがよくありました。コードレビューで「この変数使ってないよ」と指摘されるのも定番だったそうです。\n\nESLint を導入した筆者は、\"editor.codeActionsOnSave\" に \"source.fixAll.eslint\": \"explicit\" を加え、保存時に自動修正が走るようにしました。未使用のインポートや構文ミスがエディタ上で赤線表示されるようになり、修正漏れがなくなったとのことです。デバッグに使っていた時間が減り、コードの品質も安定してきたと筆者は感じています。",
@@ -16296,6 +16068,88 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T19:32:07.208Z"
+    },
+    "5ca53f94cd063746": {
+      "bodyJa": "## 思考に打鍵が追いつかない\n\nClaude Codeに指示を出すとき、頭の中には次に伝えたいことや気になることが次々と浮かぶのに、キーボードで打っている間にその一部が抜け落ちてしまう。著者はこの悩みを抱えていた。考えや文章を整理してから打とうとするほど、思考のスピードと指示を出すスピードがずれ、テンポが悪くなっていたという。\n\nそこで注目したのが、VS Code の Claude Code 拡張機能で使えるようになっていた音声入力である。本記事は、その使い方と使ってみた感想をまとめた体験記だ。\n\n## 周囲の評判と使用感\n\nすでに使っている周囲の人からは、「かなり使っていて、すごく便利」「キーボード入力に戻れない」「音声認識の精度が良い」「話すことが整理されていなくても、意図を汲み取ってうまく動いてくれる」といった声が寄せられたという。著者も試してみて、想像以上に快適だったと述べている。\n\n## 文字起こしの仕組み\n\nこの機能は、PCのマイクに向かって話した内容が、リアルタイムでチャットの入力欄に文字起こしされるものだ。キーボードで途中まで入力して続きを音声で話すことも、文字起こしされた内容をキーボードで直してから送ることもできる。詳細は公式ドキュメントの Voice dictation にまとまっているとされる。\n\n文字起こし自体は Claude のトークンを消費せずに利用できるため、特別な利用料金はかからないと説明されている。\n\n## 言語設定に注意\n\n文字起こしでは、認識されやすくするための調整が2種類入っているとされる。記事で確認できるのは、そのうち language 設定に関するものだ。音声は language 設定に応じた言語で認識され、日本語に設定すれば日本語の音声が日本語として認識される。\n\n一方、この設定が空のままだと英語として認識される。そのため、日本語で話すと文字化けの原因になる。日本語で使う場合は、あらかじめ language を設定しておく必要がある。\n\nキーボードでの指示出しにテンポの悪さを感じている人にとって、試す価値のある選択肢として紹介されている。",
+      "bodyEn": "## Ideas Slip Away While Typing\n\nThe article is a hands-on report on voice dictation in the Claude Code extension for VS Code. The author says that while giving instructions to Claude Code, ideas kept coming to mind, but some of them dropped out during keyboard entry. The more the author tried to organize thoughts before typing, the further thinking speed and instruction speed drifted apart, which made the tempo poor.\n\n## Voice Input in the Extension\n\nThe author noticed that voice input had become available in the VS Code extension. People already using it gave positive feedback, according to the article: they used it heavily and found it very convenient, could not go back to keyboard input, found recognition accuracy good, and said it worked well even when what they said was not well organized, because it picked up the intent. The author tried it and found it more comfortable than expected. The article says it covers how to use voice input and what the author felt while using it.\n\n## How Dictation Works\n\nSpeech spoken into the PC microphone is transcribed in real time into the chat input box. According to the article, users can type part of a message and continue by voice, or correct the transcribed text with the keyboard before sending. Details are collected in the official documentation under \"Voice dictation.\"\n\nThe article states that transcription itself does not consume Claude tokens, so no special usage fee applies.\n\n## Language Setting Matters\n\nThe article says two adjustments are applied during transcription to make speech easier to recognize. One concerns the language setting: speech is recognized in the language that matches the \"language\" setting. If it is set to Japanese, Japanese speech is recognized as Japanese. If the setting is empty, speech is recognized as English, so speaking Japanese in that state causes garbled text.\n\nThe author hopes the article will help people who feel that keyboard instructions are too slow to keep up with their thinking.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T20:31:49.272Z"
+    },
+    "2aad0787e3dd8b50": {
+      "bodyJa": "## 水曜日の12本、直すのは6本\n\n12本の動画すべてに「水曜日」と入っていますが、木曜日に変更したいのはそのうち6本だけです。IVEDITORをMCP経由でAIエージェントに操作させ、この部分修正をどう進めるかを実演した記事です。\n\n題材は架空の上映会の告知動画で、航空機の格納庫と採石場の2作品を用意しています。それぞれ7秒の動画に6言語のテロップとナレーションを付け、最後に格納庫の作品だけ上映日を木曜日に変更しました。\n\n## 文字検索では拾いきれない\n\n英語なら Wednesday を Thursday に置き換えるだけに見えます。しかしテロップから Wednesday を検索すると、変更不要の採石場の英語版まで見つかり、肝心の残り5言語は漏れます。実際に差し替えるのは、格納庫の動画のテロップ6個と音声クリップ6個です。\n\n## 素材と操作の構成\n\n素材は各現場2カット、計4カットです。最初の4秒は全景、残り3秒は寄りのカットに切り替えて上映日を表示します。原稿は英語、フランス語、イタリア語、ドイツ語、スペイン語、ポルトガル語（ブラジル）で用意し、Macの音声合成機能で場所と曜日を別々の音声ファイルにしました。\n\nIVEDITORの日本語UIでは、［ヘルプ］→［MCP コントロール］から外部エージェントの接続手順を確認できます。今回はAIエージェントがPythonスクリプトを書いて実行し、MCP（Model Context Protocol）経由で検証用のMac版IVEDITOR 3.72.0を操作しました。素材の読み込み、カットの配置、後から編集できるテロップの追加をスクリプトで処理し、MP4の書き出しはIVEDITORで行っています。\n\n## 試作版で見えた余白\n\n試作した英語版は1280×720、25fps、175フレームで、音声トラックもあります。ファイルの仕様は想定どおりでしたが、タイムラインから2フレームを取り出すと、画面の余白が目立ちました。フレーム38と131では、黄色い帯の下部が映像からはみ出しています。\n\n原因は素材とテロップの基準の違いです。素材の解像度は672×378で、拡大率100%では横幅がシーケンスの半分強しかありません。一方、テロップはシーケンス全体を基準に配置していました。縦横比は同じです。",
+      "bodyEn": "## 12本すべてに「水曜日」\n\nThe article walks through a small test of automated video editing: all 12 clips contain the word \"Wednesday,\" but only six of them need to change to Thursday. It matters because it shows how a partial fix across multilingual videos can go wrong when the work relies on a simple text search.\n\nThe author prepared fictional screening-announcement videos about an aircraft hangar and a quarry. Each is a 7-second video with captions and narration in six languages. At the end, only the hangar videos were changed to a Thursday screening date.\n\n## Why Search Falls Short\n\nReplacing Wednesday with Thursday looks trivial in English. But according to the article, searching the captions for \"Wednesday\" also finds the quarry's English version, which should stay unchanged, while the remaining five languages of the hangar videos are missed. The actual job is to replace six captions and six audio clips in the hangar videos.\n\nThe source material is four cuts in total, two per location. The first four seconds show a wide view, and the remaining three switch to a close-up that displays the screening day. Scripts were prepared in English, French, Italian, German, Spanish and Portuguese (Brazil). The location and the weekday were generated as separate audio files using the Mac's speech synthesis feature.\n\n## Driving IVEDITOR via MCP\n\nIn IVEDITOR's Japanese interface, the connection steps for an external agent can be found under Help, then MCP Control. Here, an AI agent wrote and ran Python scripts that operated IVEDITOR 3.72.0 for Mac through MCP (Model Context Protocol). The scripts handled importing materials, placing cuts and adding captions that remain editable afterward. The MP4 export itself was done in IVEDITOR.\n\n## Checking the Prototype\n\nThe English prototype came out at 1280×720, 25 fps, 175 frames, with an audio track. The file specifications matched expectations. However, two frames pulled from the timeline showed noticeable margins on screen. In frames 38 and 131, the bottom of the yellow caption band extends beyond the footage.\n\nThe source footage is 672×378. At 100% scale, its width is only a little over half of the sequence width, while the captions had been positioned relative to the whole sequence. The aspect ratio is the same in both cases.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "12本全部に「水曜日」とあるのに、変えるのは6本だけなんだね。これって、自動化するうえで大きなことなの？",
+          "en": "All 12 videos say \"Wednesday,\" but only 6 need changing? Is that a big deal for automation?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、英語で Wednesday を検索すると採石場の英語版まで拾ってしまい、格納庫の残り5言語が漏れると示しています。だから対象の見極めが肝なんです。",
+          "en": "The article shows that searching \"Wednesday\" in English also catches the quarry's English clip and misses the hangar's other five languages. So picking the right targets matters."
+        },
+        {
+          "s": "a",
+          "ja": "MCPって、何をしてくれるものなの？エージェントが勝手に動画を触るってこと？",
+          "en": "What does MCP actually do? Does the agent just reach in and touch the video?"
+        },
+        {
+          "s": "b",
+          "ja": "MCPはModel Context Protocolの略で、AIエージェントが外のアプリとつながるための決まり、くらいの意味です。この記事ではそれでIVEDITORを操作しています。",
+          "en": "MCP stands for Model Context Protocol. Roughly, it's a set of rules for an AI agent to connect to an outside app. Here, that's how it operates IVEDITOR."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、私も多言語の告知動画で日付だけ直したいときに使えるのかな？全部おまかせでいけそう？",
+          "en": "So if I needed to fix just a date across multilingual clips, could I use this? Could it do everything?"
+        },
+        {
+          "s": "b",
+          "ja": "記事ではテロップや音声の差し替えをスクリプトで進めていますが、書き出しはIVEDITORで行っています。試作では画面の余白も見つかったので、確認は必要そうです。",
+          "en": "The article scripts the caption and audio swaps, but exports in IVEDITOR. The prototype also showed odd margins, so you'd still want to check the result."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T20:32:12.006Z"
+    },
+    "a872ce0e7b870970": {
+      "bodyJa": "## 12月のモデルラッシュ\n\nMeta の Muse Glimmer 1.5 30B は、蒸留元とチャットテンプレートを見直しただけで能力を大きく伸ばし、30B規模で1兆級のモデルに肉薄するとされる。12月下旬はモデルのリリースが相次いだが、その中でも特に評判がよかった一本だ。\n\n今回は中国以外の国からのリリースが多かった点も特徴に挙げられている。Muse GlimmerとNVIDIA Nemotron-Labs-Cascade-3-30B-A3Bはともに米国、NemoChonk (Mistral 5) シリーズはフランスからのリリースだ。欧米圏からこれほど多くのモデルが一気に出るのは最近では珍しく、総じて性能が高いことも好意的に評価されている。\n\n## 骨格は前モデルのまま\n\nMuse Glimmer 1.5は、前モデルからほぼアーキテクチャを変えていない。総パラメータは約29.6Bで、内訳は言語モデルが約25.16B、埋め込みと出力が各約1.34B、視覚部が約1.8Bである。この規模は1.5でも増減していない。\n\n構成は52層、hidden 6656。Localを3層、Globalを1層という並びを繰り返し、Global 13層とLocal 39層になる。Local層のスライディング窓は2048だ。骨格を一切変えていないことそのものが、このモデルの特徴と説明されている。\n\n## 位置エンコードの扱い\n\n注意機構はGQAで、クエリヘッド32に対しキー・バリューヘッドは2(16:1)、ヘッド幅は128、gated attentionが有効になっている。\n\n位置エンコード(RoPE θ=500,000)は、窓を持つSliding Window Attention層だけに適用される。すべてを参照するGrouped-Query Attention層では使わない。\n\n## 視覚部と能力向上\n\n視覚部はViT-G/14で、50層、width 1536、patch 14、約1.8Bという構成だ。重みは1.5で新規に差し替えられており、画像1枚あたり最大4,096トークンを扱える。\n\n以上のとおり、構造面の変更は小さい。能力向上の主因は、蒸留元とチャットテンプレートの見直しにあるというのが今回の見立てだ。",
+      "bodyEn": "Meta's Muse Glimmer 1.5 30B is the subject of this article, which argues that the model gained substantial capability without a redesign. According to the title, the gains come from a new distillation source and a new chat template, and the result approaches trillion-scale models at 30B. That is relevant to anyone running capable models locally.\n\n## Late December Model Rush\n\nThe article describes late December as a rush of model releases, with Muse Glimmer 1.5 30B singled out as especially well received. It notes that many releases came from outside China. Meta's Muse Glimmer and NVIDIA's Nemotron-Labs-Cascade-3-30B-A3B are both from the United States, while the NemoChonk (Mistral 5) series comes from France. The author calls such a concentration of Western releases unusual lately and says performance was generally high across them.\n\n## Skeleton Unchanged\n\nThe central point is that Muse Glimmer 1.5 keeps almost the same architecture as its predecessor. The total is about 29.6B parameters: roughly 25.16B for the language model, about 1.34B each for embedding and output, and about 1.8B for vision. The article says these figures did not change in 1.5.\n\nThe language model has 52 layers with a hidden size of 6656. It repeats a pattern of three Local layers followed by one Global layer, giving 39 Local and 13 Global layers. Local layers use a sliding window of 2048.\n\n## Attention and Vision Details\n\nAttention uses grouped-query attention with 32 query heads and 2 key-value heads, a 16:1 ratio, with a head width of 128 and gated attention enabled. Positional encoding (RoPE, θ=500,000) is applied only to the sliding-window Local layers. The Global layers, which attend to everything, do not use it.\n\nThe vision component is a ViT-G/14 with 50 layers, width 1536 and patch size 14, totaling about 1.8B parameters. Its weights were newly replaced in 1.5. A single image can take up to 4,096 tokens.\n\nThe article presents the unchanged structure as the model's defining feature: the capability improvement arrives through the training-side changes, not through a new skeleton.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "このモデルって、ローカルで動かす人には普段の何が変わるの？",
+          "en": "What changes for people running this locally, day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、約29.6Bの小さめの構成のまま能力が上がったと紹介しています。小型モデルで高い性能を求める人に参考になる、という立ち位置です。",
+          "en": "The article says capability went up while the model stays at roughly 29.6B. It's pitched as useful for people wanting strong results from a smaller model."
+        },
+        {
+          "s": "a",
+          "ja": "前のモデルは、そこまでできなかったの？構造を大きく変えたから良くなったの？",
+          "en": "So the old one couldn't do this? Did they change the structure a lot?"
+        },
+        {
+          "s": "b",
+          "ja": "逆なんです。記事だと、前モデルからほぼアーキテクチャは変わっていません。変えたのは蒸留元とチャットテンプレートで、具体的な性能差の数値はここでは分かりません。",
+          "en": "Actually the opposite. The article says the architecture is nearly unchanged. What changed is the distillation source and chat template. Specific performance numbers aren't given here."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、骨組みはそのままで中身の教え方を変えるだけで伸びた、ってことかな？",
+          "en": "So the big takeaway is that the frame stayed put, and just changing how it learns made it better?"
+        },
+        {
+          "s": "b",
+          "ja": "記事の主張はまさにそこです。52層でLocal3層とGlobal1層を繰り返す構成も同じなので、蒸留元とテンプレートの効果に注目ですね。",
+          "en": "That's the article's point. The 52-layer design, repeating three Local layers and one Global, is also unchanged, so the distillation source and template are what to watch."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2026-12-31T20:33:06.298Z"
     }
   }
 }

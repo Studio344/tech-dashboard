@@ -2,7 +2,8 @@
  * The body condition of the listing gate (docs/09-editorial-quality-plan.md
  * 4.4), on the committed data: an article without an explainer body is on no
  * listing, feed or search payload, and every URL that worked before still
- * leads somewhere. tests/editorial-listing-gate.test.ts covers the same rules
+ * leads somewhere. The one exception is the monthly archive pages, which list
+ * every summarized article with or without a body (isArchiveListableEntry). tests/editorial-listing-gate.test.ts covers the same rules
  * with fixed fixtures; tests/e2e/editorial-listing-gate.spec.ts covers the
  * built files.
  *
@@ -11,10 +12,12 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  ARCHIVE_BROWSABLE_ENTRIES,
   ARCHIVE_BY_MONTH,
   ARCHIVE_MONTHS,
   ARCHIVE_ROUTE_MONTHS,
   ARCHIVE_WARM_ENTRIES,
+  getMonthSummaries,
 } from "../web/src/lib/archive.ts";
 import { hasRealBody } from "../web/src/lib/bodies.ts";
 import { COLD_ANCHOR_SHARDS } from "../web/src/lib/cold-anchor-shards.ts";
@@ -98,11 +101,49 @@ describe("feeds", () => {
 describe("archive", () => {
   const months = Object.entries(ARCHIVE_BY_MONTH);
 
-  it("monthly lists hold every article with a body and none without", () => {
+  const archived = months.flatMap(([, file]) => file.entries);
+  const archivedBodyless = archived.filter((entry) => !hasRealBody(entry));
+  const archivedBodylessIds = new Set(archivedBodyless.map((entry) => entry.id));
+  const archivedWithBodyIds = new Set(archived.filter(hasRealBody).map((entry) => entry.id));
+  /** Without a body anywhere it is listed in the archive. */
+  const onlyBodylessIds = [...archivedBodylessIds].filter((id) => !archivedWithBodyIds.has(id));
+
+  it("has summarized archive articles without a body in this snapshot", () => {
+    // Premise for the archive exception below: without such articles the
+    // tests would pass on nothing.
+    expect(archivedBodyless.length).toBeGreaterThan(0);
+    expect(onlyBodylessIds.length).toBeGreaterThan(0);
+  });
+
+  it("monthly lists hold every summarized article, with or without a body, and nothing else", () => {
     for (const [month, file] of months) {
       expect(file.entries.map((entry) => entry.id), month)
-        .toEqual(file.retainedEntries.filter(hasRealBody).map((entry) => entry.id));
-      expect(file.count, month).toBe(file.entries.length);
+        .toEqual(file.retainedEntries.filter(isPublishableEntry).map((entry) => entry.id));
+      expect(file.entries.every(isPublishableEntry), month).toBe(true);
+    }
+  });
+
+  it("counts what the monthly pages list, per month, per year and in total", () => {
+    for (const [month, file] of months) expect(file.count, month).toBe(file.entries.length);
+    expect(ARCHIVE_BROWSABLE_ENTRIES).toBe(archived.length);
+    const summaries = getMonthSummaries();
+    expect(summaries.map((summary) => summary.month)).toEqual([...ARCHIVE_MONTHS]);
+    for (const summary of summaries) {
+      expect(summary.count, summary.month).toBe(ARCHIVE_BY_MONTH[summary.month]!.entries.length);
+      expect(summary.count, summary.month).toBeGreaterThan(0);
+    }
+  });
+
+  it("an archive article without a body is on its monthly page only, not on another listing, feed, search or sitemap", async () => {
+    const listedIds = new Set(ALL_ENTRIES.map((entry) => entry.id));
+    expect(onlyBodylessIds.filter((id) => listedIds.has(id))).toEqual([]);
+    expect(COLD_ARCHIVE_SEARCH_RECORDS.filter((record) => archivedBodylessIds.has(record.entryId)))
+      .toEqual([]);
+    const sitemap = collectSitemapPaths();
+    expect(onlyBodylessIds.filter((id) => sitemap.some((path) => path.includes(id)))).toEqual([]);
+    for (const route of [getFeed, getRss, getMajorRss]) {
+      const text = await textOf(route);
+      expect(onlyBodylessIds.filter((id) => text.includes(id))).toEqual([]);
     }
   });
 
@@ -126,7 +167,7 @@ describe("archive", () => {
     }
   });
 
-  it("search finds only cold articles with a body, while the old URLs of the others still redirect", () => {
+  it("search finds only cold articles with a body, while the old URLs of the others lead to their card", () => {
     const cold = months.flatMap(([month, file]) =>
       file.retainedEntries.filter((entry) => entry.archiveTier === "cold").map((entry) => ({ month, entry })));
     expect(COLD_ARCHIVE_SEARCH_RECORDS.map((record) => record.entryId).sort())
@@ -137,8 +178,8 @@ describe("archive", () => {
       !hasRealBody(entry) && !routed.has(entry.id) && /^[0-9a-f]{16}$/.test(entry.id));
     expect(withheld.length).toBeGreaterThan(0);
     for (const { month, entry } of withheld) {
-      // No card to point at, so the month page itself, without an anchor.
-      expect(COLD_ANCHOR_SHARDS[entry.id[0]!]![entry.id], entry.id).toMatch(/^\d{4}-\d{2}(?:#[0-9a-f]{16})?$/);
+      // The monthly page lists it without a body, so it has a card to point at.
+      expect(COLD_ANCHOR_SHARDS[entry.id[0]!]![entry.id], entry.id).toMatch(/^\d{4}-\d{2}#[0-9a-f]{16}$/);
       expect(ARCHIVE_ROUTE_MONTHS, entry.id).toContain(month);
     }
   });

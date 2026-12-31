@@ -6,14 +6,13 @@
  * inline every month file at build time. This keeps the runtime free of
  * fetches (consistent with how lib/data.ts inlines index.json).
  */
-import { hasRealBody } from "./bodies.ts";
 import {
   applyPublicationGate,
-  isListableEntry,
   isPublishableEntry,
   type NormalizedEntry,
   type RawIndexEntry,
 } from "./data.ts";
+import { isArchiveListableEntry } from "./entry-publication.ts";
 import { withoutLowQualityImage } from "./image-quality.ts";
 import { SITE_PUBLICATION_GATE } from "./publication-gate-data.ts";
 
@@ -23,8 +22,8 @@ export const ARCHIVE_TIER_SUMMARY = {
 } as const;
 
 export const ARCHIVE_TIER_DETAIL = {
-  ja: "hot は最近掲載された記事(トップページやカテゴリにも表示中)、warm は要約付きで個別ページを保持している記事、cold は古くなり個別ページの保持を終えた記事です。長く読まれる解説記事は warm のまま保持します。月別一覧に載るのは、AI 解説本文がある記事だけです。",
-  en: "Hot rows are recent articles still shown on the home and category pages, warm rows keep their own summary page, and cold rows are older articles whose own page is no longer kept. Long-lived explainers stay warm. Monthly lists show only articles with an AI explainer.",
+  ja: "hot は最近掲載された記事(トップページやカテゴリにも表示中)、warm は要約付きで個別ページを保持している記事、cold は古くなり個別ページの保持を終えた記事です。長く読まれる解説記事は warm のまま保持します。月別一覧に載るのは、AI 要約がある記事です。",
+  en: "Hot rows are recent articles still shown on the home and category pages, warm rows keep their own summary page, and cold rows are older articles whose own page is no longer kept. Long-lived explainers stay warm. Monthly lists show articles that have an AI summary.",
 } as const;
 
 /** A month bundle exactly as data/archive/YYYY-MM.json stores it. */
@@ -42,8 +41,10 @@ interface ArchiveMonthPayload {
 /** The same bundle after the publication gate has annotated its entries. */
 interface ArchiveMonthFile extends Omit<ArchiveMonthPayload, "entries"> {
   /**
-   * What the monthly page lists: summarized articles with an explainer body
-   * (docs/09-editorial-quality-plan.md 4.4). `count` is its length.
+   * What the monthly page lists: summarized articles, with or without an
+   * explainer body (isArchiveListableEntry, docs/09-editorial-quality-plan.md
+   * 4.4). `count` is its length. Monthly pages only: another surface built
+   * from it must apply isListableEntry with hasRealBody.
    */
   entries: NormalizedEntry[];
   /**
@@ -94,9 +95,7 @@ export const ARCHIVE_BY_MONTH: Readonly<Record<string, ArchiveMonthFile>> = (() 
       payload.entries.map(withoutLowQualityImage),
       SITE_PUBLICATION_GATE,
     ).filter(isPublishableEntry);
-    const entries = retainedEntries.filter((entry) =>
-      isListableEntry(entry, { hasBody: hasRealBody(entry) }),
-    );
+    const entries = retainedEntries.filter(isArchiveListableEntry);
     out[m] = {
       ...payload,
       count: entries.length,

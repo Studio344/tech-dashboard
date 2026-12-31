@@ -38,6 +38,12 @@ export interface Props {
   href?: string;
   external?: boolean;
   anchorId?: string;
+  /**
+   * Whether site search (Pagefind) indexes this card. Default true. The
+   * monthly archive passes false for an article without an explainer body:
+   * the page lists it (isArchiveListableEntry), search does not.
+   */
+  searchIndexed?: boolean;
 }
 
 const {
@@ -45,6 +51,7 @@ const {
   href: hrefOverride,
   external: externalOverride,
   anchorId,
+  searchIndexed = true,
 } = Astro.props;
 const defaultDestination = entryDestination(entry);
 const href = hrefOverride ?? defaultDestination.href;
@@ -166,7 +173,7 @@ const hiddenTagCount = Math.max(0, entry.tags.length - visibleTags.length);
   data-archive-tier={entry.archiveTier}
   data-archive-search-anchor={anchorId || undefined}
   data-detail-destination={external ? "source" : "internal"}
-  data-pagefind-body
+  data-pagefind-body={searchIndexed ? true : undefined}
   data-panel-click
   data-reveal="card"
   tabindex={anchorId ? "-1" : undefined}

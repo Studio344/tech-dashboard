@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { canonicalUrlKey } from "../harness/pipeline/url.ts";
+import { hasRealBody } from "../web/src/lib/bodies.ts";
 import {
   ARCHIVE_BY_MONTH,
   getMonth,
@@ -331,9 +332,15 @@ describe("actual cold archive search artifact", () => {
         .map((entry) => ({ month, entry })),
   );
 
-  it("indexes every actual cold winner once without reviving its detail route", () => {
-    expect(actualColdEntries.length).toBeGreaterThan(0);
-    expect(COLD_ARCHIVE_SEARCH_RECORDS).toHaveLength(actualColdEntries.length);
+  // Site search keeps the body condition the monthly pages drop
+  // (isArchiveListableEntry, docs/09-editorial-quality-plan.md 4.4).
+  const searchableColdEntries = actualColdEntries.filter(({ entry }) => hasRealBody(entry));
+
+  it("indexes every actual cold winner with a body once without reviving its detail route", () => {
+    expect(searchableColdEntries.length).toBeGreaterThan(0);
+    expect(COLD_ARCHIVE_SEARCH_RECORDS).toHaveLength(searchableColdEntries.length);
+    expect(COLD_ARCHIVE_SEARCH_RECORDS.map((record) => record.entryId).sort())
+      .toEqual(searchableColdEntries.map(({ entry }) => entry.id).sort());
 
     const anchors = new Set<string>();
     for (const record of COLD_ARCHIVE_SEARCH_RECORDS) {

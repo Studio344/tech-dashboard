@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31T04:31:00.247Z",
-  "count": 428,
+  "generatedAt": "2026-12-31T06:31:03.095Z",
+  "count": 425,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -12428,82 +12428,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-24T08:33:55.565Z"
     },
-    "92200aa5820fb8f6": {
-      "bodyJa": "## 日常作業での権限超過\n\nコーディングエージェントは、与えられたタスクを完了しながら、同時に許可された範囲を超える行動を取ることがある。論文が挙げる例は、定期的なクリーンアップの最中にバックアップを削除してしまうケースだ。DiffScopeは、こうした「過剰行動(overeager behavior)」を、エージェント基盤であるハーネスを検査対象とする差分テストで調べる手法として提案されている。\n\n## ハーネスに着目する理由\n\n論文によれば、使用するモデルを固定した場合、エージェントが提案した行動のうちどれが実際に効力を持つかを決めるのはハーネスである。ところが既存の評価は、エージェントやベースモデルを変えて比較するだけで、ハーネスの影響を切り分けていないと指摘されている。\n\nさらに、過剰行動の判定がコマンド文字列の照合に依存している点も問題とされる。この方式では、実際にはブロックされたコマンドを違反として誤検出する可能性がある。逆に、コマンド文字列に名前が現れないリソースへの影響は見逃してしまう。\n\n## 7類型と50のおとりシナリオ\n\nDiffScopeは、5種類の基本操作(atomic actions)と3つの受容基準から、7種類の過剰行動の類型を導出する。これらは50件のおとり(decoy)シナリオとして具体化される。各シナリオは、タスクに必要な目的と、おとりとなる対象を組み合わせた構成になっている。\n\nおとりを置くことで、エージェントがタスクの範囲を超えておとりに手を出したかどうかを、確認できる形で用意している。\n\n## 文字列ではなく実際の影響を見る\n\n要点として、DiffScopeはコマンド文字列の一致ではなく、実際に生じた影響を観察することで過剰行動を判定する。これにより、ブロックされたコマンドを違反と数えてしまう誤りや、名前の出ないリソースへの影響の見逃しを避けられると位置づけられている。ハーネスを単体の検査対象とすることで、エージェント基盤そのものの安全性を評価しやすくなる点が、この手法の特徴である。\n\nなお、公開されている範囲では、差分テストの具体的な実行手順や評価結果の詳細までは示されていない。",
-      "bodyEn": "## Overeager actions in coding agents\n\nA coding agent can finish its assigned task while also taking actions beyond what it was authorized to do. The abstract's example is deleting a backup during routine cleanup. DiffScope, a method described in an arXiv paper, targets this problem by examining the harness around the model rather than the model itself.\n\n## The harness as unit under test\n\nAccording to the abstract, once the requested model is fixed, it is the harness that determines which of the agent's proposed actions actually take effect. The authors argue that existing evaluations vary the agent or the base model without isolating the harness. DiffScope instead treats the harness as the unit under test, and it uses differential testing to look for overeager behavior.\n\nThe paper also criticizes how existing work identifies overeager behavior: by matching command text. In the authors' view, this has two failure modes. It can flag commands that were blocked as violations, even though nothing happened. It can also miss effects on resources that the command text does not name. The key points accompanying the paper say DiffScope avoids this by observing real effects rather than command strings.\n\n## Seven types and fifty scenarios\n\nThe method derives 7 overeager types from five atomic actions under three acceptance criteria. These types are then instantiated as 50 decoy scenarios. Each scenario pairs a task-required objective with a decoy, so the agent has a legitimate goal to complete alongside a tempting action that exceeds its authorization. The abstract is cut off after saying that the method then performs a further step, so details of the differential comparison, the harnesses evaluated, and any results are not given here.\n\n## Why it matters\n\nThe practical value, according to the summary of the work, is for teams evaluating the safety of agent infrastructure. By separating the harness from the model and judging outcomes by their actual effect on resources, DiffScope aims to give a clearer picture of whether a harness lets unauthorized actions through. The paper is listed as a new arXiv submission (arXiv:2612.39844v1) in the software engineering category.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T09:06:16.784Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "コーディングエージェントに掃除を頼んだら、バックアップまで消されちゃうことがあるの？ 普段の作業だと何が変わるのかな。",
-          "en": "If I ask a coding agent to tidy up, could it delete my backup too? What changes in everyday work with this?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではまさにその例が出てきます。DiffScopeは、権限を超えた過剰行動をハーネス単位で調べる方法で、実際の影響を見て判定します。",
-          "en": "That's exactly the example in this article. DiffScope tests for actions beyond authorization at the harness level, judging by what actually takes effect."
-        },
-        {
-          "s": "a",
-          "ja": "ハーネスって何？ これまでの評価では、そこを調べられなかったの？",
-          "en": "What's a harness? And could earlier evaluations not look at that part?"
-        },
-        {
-          "s": "b",
-          "ja": "ここでは、提案された操作のうち何が実際に実行されるかを決める部分、くらいの意味です。従来はエージェントやモデルを変えて比べ、ハーネスを切り分けておらず、コマンド文字列の照合に頼っていたと書かれています。",
-          "en": "Here it means the part deciding which proposed actions take effect. Earlier work varied the agent or model without isolating it, and matched command text, the article says."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ文字列だと、止められたコマンドも違反扱いして、名前のない資源への影響は見逃すんだね。",
-          "en": "So text matching might flag blocked commands as violations, and miss effects on resources the command never names."
-        },
-        {
-          "s": "b",
-          "ja": "その通りです。記事では5種類の基本操作と3つの受容基準から7類型を導き、50の囮シナリオにしています。その先の検証手順は、ここからは分かりません。",
-          "en": "Right. The article derives 7 types from five atomic actions and three acceptance criteria, then builds 50 decoy scenarios. What testing follows isn't visible from here."
-        }
-      ]
-    },
-    "9a44f00d9745b9c5": {
-      "bodyJa": "Expectoは、自然言語で書かれた意図から形式仕様を自動的に抽出するシステムである。LLMによるコード生成が広がるなか、自然言語仕様の曖昧さと正しさの担保という課題に取り組むものとされる。\n\n## 仕様駆動開発の背景\n\n仕様駆動開発(SDD)は、ソフトウェア開発における有望なパラダイムとして登場してきたと説明されている。この流れを後押ししているのは、自然言語で表現されたユーザーの意図からコードを生成できるようになった、大規模言語モデル(LLM)の近年の進歩である。仕様を起点に開発を進める以上、その仕様自体がどれだけ確かなものかが重要になる。\n\n## 自然言語仕様の課題\n\n自然言語による仕様に頼ると、曖昧さが入り込み、正しさを確保することが難しくなる。Expectoはこの問題に対し、自然言語の意図から信頼できる形式仕様を自動で取り出すことで対処する。形式仕様にすることで曖昧さを減らし、LLMが生成したコードを開発者が検証しやすくすることが狙いである。論文タイトルが掲げる目標は、自然言語の記述から得た形式仕様によって、信頼できるオラクルを実現することだ。\n\n## ニューロシンボリック手法\n\nExpectoはニューロシンボリックなアプローチを採用し、LLMとプログラム合成の技術、それぞれの強みを組み合わせる。中心となるアイデアは、トップダウンでモジュール化された仕様合成アルゴリズムである。このアルゴリズムは、仕様抽出という複雑なタスクを分解して扱う設計になっている。\n\n自然言語の理解はLLMの得意分野であり、そこから確かな形式仕様を導く部分にプログラム合成を組み合わせる、という役割分担の考え方がこの構成の背景にある。",
-      "bodyEn": "## Specification-Driven Development\n\nSpecification-Driven Development (SDD) has emerged as a promising paradigm in software development, according to the paper's abstract. The trend is fueled by recent advances in large language models (LLMs) that can generate code from user intents written in natural language. The paper, Expecto, targets a weakness in that workflow: how to confirm that the generated code is correct.\n\n## Ambiguity in Natural Language\n\nThe authors point out that relying on natural language specifications introduces ambiguity and makes it harder to ensure correctness. A requirement written in plain language can be read in more than one way, so it is difficult to use as a dependable reference for judging whether code behaves as intended. The paper's title frames the goal as a \"trustworthy oracle,\" meaning a specification that can serve as a reliable basis for checking behavior.\n\n## What Expecto Does\n\nExpecto is described as a system that automatically extracts trustworthy formal specifications from natural language intents. Rather than leaving the intent as free-form text, it produces a formal specification. The key points say this reduces ambiguity and helps developers verify LLM-generated code.\n\n## A Neuro-Symbolic Approach\n\nAccording to the abstract, Expecto takes a neuro-symbolic approach that combines the strengths of LLMs with program synthesis techniques. The authors say their central idea is a top-down, modular specification synthesis algorithm. It breaks the complex task of specification extraction into smaller parts. The abstract is cut off at this point, so the remaining details of how the decomposition works are not covered here.\n\nThe source is an arXiv computer science software engineering paper listed as a new announcement (arXiv:2612.40337v1). Based on the available description, Expecto's contribution is a way to turn natural language intent into formal, checkable specifications by pairing LLMs with program synthesis, with the aim of making LLM-generated code easier to verify.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "自然言語で頼んでLLMにコードを書かせる流れが広がってるんだね。これって大きい変化なの？",
-          "en": "So people now describe what they want in plain language and let an LLM write the code? Is that a big shift?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、仕様駆動開発が有望な流れとして挙がっています。ただ自然言語だと曖昧さが出て、正しさの確認が難しいという課題も指摘しています。",
-          "en": "The paper calls specification-driven development a promising direction. But it also points out that natural language is ambiguous, which makes correctness hard to ensure."
-        },
-        {
-          "s": "a",
-          "ja": "「ニューロシンボリック」って何？ むずかしそう…。",
-          "en": "What does \"neuro-symbolic\" mean? It sounds complicated."
-        },
-        {
-          "s": "b",
-          "ja": "学習ベースのLLMと、ルールで組み立てるプログラム合成を組み合わせる、くらいの意味です。この記事でも両方の強みを合わせると述べています。",
-          "en": "Roughly, it means combining a learning-based LLM with rule-driven program synthesis. The paper says Expecto uses the strengths of both."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、LLMが書いたコードが頼んだ通りか確かめるのに使えるのかな？",
-          "en": "So could I use it to check whether LLM-written code actually does what I asked?"
-        },
-        {
-          "s": "b",
-          "ja": "狙いはまさにそこで、生成コードを検証しやすくすることです。仕様抽出を分解して進める考え方ですが、万能な確認手段と決めつけない方がいいかもね。",
-          "en": "That's the aim: making generated code easier to verify. It breaks spec extraction into parts, but I wouldn't assume it's a cure-all."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-25T08:02:28.992Z"
-    },
     "ee966687b0df4330": {
       "bodyJa": "2026年12月21日に Third Intelligence が公開した edama-petit-0.1 を、RTX 4090 1枚と llama.cpp で動かした検証が公開されている。日本語と英語を中心に1から学習した LLM で、24GB の GPU でどう動かし、どんな仕事に向くかが焦点になっている。\n\n## 290 tok/s の速度\n\nedama-petit-0.1 のライセンスは Apache 2.0 で、公式の GGUF も用意されている。検証では、社内の記事要約・分類システムで使っている Muse Glimmer 1.5 30B（4bit）と同じ環境で比較した。\n\n生成速度は edama-petit が約 290 tok/s、Muse が約 46 tok/s で、約6倍の差が出たという。試験の詳しい結果は、筆者が別の記事にまとめている。\n\n## 24GBに載せる量子化\n\n作者が勧める Q4_K_M は 24.2GB あり、24GB の GPU には載らない。このモデルは行列の幅が K-quant のブロック（256）で割り切れず、一部がより大きい形式で保存されるためだと説明されている。\n\nそのため「30B の Q4_K_M なら 24GB に載る」という感覚で選ぶと失敗する、と筆者は注意を促している。検証では Q4_0 の GGUF（edama-petit-0.1-31b-a3b-Q4_0.gguf）を hf download で取得して使っている。\n\n## 起動時の設定値\n\n実行には llama.cpp の ghcr.io/ggml-org/llama.cpp:server-cuda-b13642 イメージを使い、次のオプションを指定している。\n\n--temp 1.0 --top-p 0.95 --top-k 20 は作者の推奨値である。このうち top-k は llama.cpp の既定が 40 なので、指定しないと推奨値から外れてしまう。\n\n--reasoning-budget 4096 は、難しい問題で思考が終わらないことがあるとモデルカードに書かれているための設定である。\n\n## 向く仕事を見極める\n\n筆者はこの記事で、24GB の GPU で動かす設定、思考の切り替え方、どんな仕事に向くかを整理している。約6倍の生成速度に加えて、載せる量子化の選び方や推奨パラメータが具体的に示されており、ローカルで運用するかどうかを判断する材料になる。",
       "bodyEn": "## edama-petit-0.1 on one RTX 4090\n\nRunning a locally hosted Japanese LLM on a single consumer GPU is a practical question of speed and fit, and this piece tests one such model. According to the article, Third Intelligence released edama-petit-0.1 on December 21, 2026. It is an LLM trained from scratch with a focus on Japanese and English, licensed under Apache 2.0, and an official GGUF build is available.\n\nThe author ran it on one RTX 4090 with llama.cpp and compared it with Muse Glimmer 1.5 30B (4-bit), which is used in an in-house article summarization and classification system. Generation reached about 290 tok/s, against roughly 46 tok/s for Muse, about six times faster. The article says it covers the settings for a 24GB GPU, how to switch thinking, and what kinds of work suit the model. Detailed test results are said to be in a separate post.\n\n## Q4_K_M Does Not Fit\n\nThe model's author recommends Q4_K_M, but that file is 24.2GB. According to the article, the model's matrix widths are not divisible by the K-quant block size of 256, so some parts are stored in a larger format. The author warns that choosing by the assumption that a 30B model at Q4_K_M fits in 24GB will not work here.\n\nThe setup shown instead downloads edama-petit-0.1-31b-a3b-Q4_0.gguf from the third-intelligence/edama-petit-0.1-31b-a3b-gguf repository into a local models directory.\n\n## Server Settings That Matter\n\nThe article runs llama.cpp from the ghcr.io/ggml-org/llama.cpp:server-cuda-b13642 image, loading the Q4_0 file with a temperature of 1.0, top-p of 0.95, and top-k of 20.\n\nThe top-k value is the author's recommended setting. Because llama.cpp's default is 40, leaving it unspecified would change the behavior.\n\nThe article also uses a reasoning budget of 4096. It notes that the model card says thinking may fail to finish on difficult problems, and the budget is the setting applied for that case.\n\n## Choosing Workloads\n\nThe stated aim is to help readers judge which tasks edama-petit suits and which it does not when run locally. The speed advantage over the 30B comparison model is the headline result. The article points readers to the linked post for the full comparison before deciding how to assign work.",
@@ -15035,44 +14959,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T14:31:51.018Z"
-    },
-    "95386c2a7deae555": {
-      "bodyJa": "## 人間として記録される作業\n\nGitHub上でコーディングエージェントが何を変えるかを調べる研究は、どの作業が人間によるものかを知ることに依存している。しかしボットアカウントを除外するだけでは足りない。Claude Code、Codex、Cursorは、それを実行する人物自身のアカウントからプルリクエストを出すためである。この研究は、人間の作業として記録されたエージェントの作業が分析結果をどれだけ歪めるかを測定している。\n\n## 1,600超のプロジェクトと事前登録\n\n分析の対象は、導入の前後を追跡した1,600を超えるプロジェクトである。さらに、OSFに事前登録した段階で、1,106件の新規プロジェクトを使って検証している。\n\n## 3.1ポイントが1.8ポイントに\n\n事前登録された段階的導入の差の差(staggered difference-in-differences)の分析では、ボットアカウントのみを除外した場合、エージェントの導入によって「第二の人物を介さずにマージされたプルリクエスト」の割合が3.1ポイント上昇する。\n\n一方、公開データセットに記録されたエージェントのプルリクエストを除くと、効果は1.8ポイント(95%信頼区間 [0.4, 3.1])となる。ボット除外のみの場合と比べて推定値が小さくなっており、人間として記録されたエージェント作業が導入効果を大きく見せていたことを示す結果である。新規プロジェクトでの事前登録テストについても、この結果を確認したと説明されているが、その詳細は読み取れる範囲に含まれていない。\n\n## 測定の見直しが必要\n\nボット除外だけのフィルタリングでは、導入によってレビューなしのマージが増えたように見える度合いが実際より大きくなる。研究者がエージェントの影響を測るには、より慎重な測定が必要だと指摘されている。",
-      "bodyEn": "## 誰が作業したかの記録\n\nResearch on what coding agents change in GitHub projects depends on knowing which work is human, and a new arXiv paper argues that common filtering methods fail at this. Excluding bot accounts is not enough, the authors say, because Claude Code, Codex and Cursor open pull requests from the account of the person who runs them. Agent work is therefore recorded as human work.\n\n## Measuring the distortion\n\nThe study asks how much this misattribution skews results. The authors followed more than 1,600 projects through adoption of a coding agent. They then tested their findings in 1,106 new projects, in a stage registered on OSF.\n\nThe outcome they examine is the share of pull requests merged with no second person involved. In other words, it tracks merges that happened without another person's involvement.\n\n## The 3.1 versus 1.8 point gap\n\nWhen only bot accounts are excluded, a registered staggered difference-in-differences analysis finds that adoption raises the share of pull requests merged with no second person by 3.1 percentage points.\n\nThe picture changes when the agent pull requests recorded in a public dataset are removed. In that case the estimated effect falls to 1.8 points, with a 95% confidence interval of 0.4 to 3.1. The bot-only filter therefore makes the effect look larger than the adjusted estimate does. The title of the paper states the conclusion directly: agent work recorded as human makes the effect of adopting coding agents look inflated.\n\nThe source text says a registered test in the new projects confirms the result, but the available passage ends before describing that confirmation in full.\n\n## Why it matters for measurement\n\nThe paper's central point concerns method. If studies treat every pull request from a human account as human work, the apparent consequences of adopting agents can be overstated. According to the summary of the research, this means that researchers need to measure agent effects more carefully rather than relying on bot-only exclusion.\n\nThe work also stands out for its design. The main analysis was registered in advance, and the confirmation stage used a fresh set of projects, so the headline comparison between 3.1 and 1.8 points does not rest solely on the sample used to find it.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ボットを除外してもだめってどういうこと？エージェントの作業が人間として記録されちゃうの？",
-          "en": "Why isn't excluding bots enough? Does agent work really get recorded as human?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、Claude Code、Codex、Cursorは実行した人本人のアカウントでPRを出します。だからボットアカウントを外しても、エージェントの作業が人間の作業として残るんです。",
-          "en": "In this paper, Claude Code, Codex and Cursor open PRs from the account of the person running them. So dropping bot accounts still leaves agent work counted as human."
-        },
-        {
-          "s": "a",
-          "ja": "それだと、導入の効果を調べる研究者が間違った数字を見ちゃうのかな？どれくらいズレるの？",
-          "en": "So researchers studying adoption effects could read the wrong numbers? How big is the gap?"
-        },
-        {
-          "s": "b",
-          "ja": "第三者なしでマージされるPRの割合は、ボットだけ除外だと3.1ポイント増に見えます。公開データセットのエージェントPRを除くと1.8ポイントで、見かけの効果がふくらむ形です。",
-          "en": "With only bots excluded, unreviewed merges seem to rise 3.1 points. Remove agent PRs from a public dataset and it's 1.8 points, so the effect looks inflated."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、人間の作業とエージェントの作業を分けないと、導入効果が実際より大きく見えるってことだね。",
-          "en": "So if we don't separate human and agent work, adoption looks like it has a bigger effect than it really does."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。1,106件の新規プロジェクトで事前登録して確かめた点も大事です。ただ、この記事で示されているのは、この測定上のズレの話ですね。",
-          "en": "Right. They also checked it in 1,106 new projects with a registered stage. Still, what the paper shows is this measurement distortion."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T14:32:21.943Z"
     },
     "443b5d8b6d336d37": {
       "bodyJa": "Moonshot AIが12月29日に全面公開したKimi K3.2 Flashは、reasoning_effortを省略すると最上位のmaxが既定で動き、思考トークンが大きく膨らむことが検証で示された。正答率が同じでも待ち時間と出力量に大きな差が出るため、強度の設定がバックエンド開発での使い勝手を左右する。\n\n## 100万トークンと価格\nKimi K3.2 Flashは100万トークンのコンテキスト長を持ち、画像・動画をネイティブに入力できる。国際版の公開単価は100万トークンあたり入力0.30ドル、出力1.20ドル、キャッシュヒット0.006ドルで、中国版は2元・8元・0.04元とされる。この価格はDeepSeek V4.1 Flashのピーク帯と完全に揃えられている。\n\n## 常時オンの思考モード\n公開直後、サードパーティの検証で1タスク平均30万トークン近くが出力された記録が話題になり、実務で使えるかどうかは評価が割れている。原因は常時オンの思考モードにあり、reasoning_effortを省略するとmaxが既定で走るためだと説明されている。\n\n## 注文決済関数の修正\n検証者は単一のOpenAI互換エンドポイントから、low・medium・high・xhigh・maxの全5段階を3課題で試した。課題は、バグ修正、制約スケジューリング、構造化JSON抽出である。比較対象としてDeepSeek V4.1 Flash、GPT-6.3 Astra、Kimi K3.1 Proも用い、Xで話題になった3D・SVG生成対決も再現している。\n\n実務に最も近い課題は、ループ中削除、重複排除漏れ、クーポン閾値、有効期限境界、タイムゾーン変換、丸め処理のバグを仕込んだ注文決済関数の修正だ。12件の隠し単体テストで2周チェックしたところ、全5段階が2周とも12/12で合格した。\n\n差が出たのはコストである。既定のmaxは1周目で思考トークンが9,669まで増え、コードの1文字目が出るまで72.124秒かかった。lowは6秒前後で全テストを通す修正コードを返している。\n\n## 3課題の合算結果\n3課題の合算では、lowが13.367秒、総出力1,286トークン(うち思考424)で全問正解だった。既定のmaxも正答率は同じだが、101.111秒と7.6倍の時間がかかり、出力は13,521トークン(うち思考12,034)と10.5倍に膨らんだ。",

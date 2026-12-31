@@ -33,11 +33,28 @@ export const MAX_FEATURE_OUTCOMES = 200;
  */
 export type FeatureOutcomeStatus = "applied" | "fallback" | "skipped";
 
+/**
+ * One thing that was wrong with a rejected article. `code` is counted and
+ * published; `text` (the sentence) and `note` (the verifier's reason) stay in
+ * KV and in the consumer's log.
+ */
+export interface FeatureOutcomeDetail {
+  code: string;
+  text?: string;
+  note?: string;
+}
+
+/** Bounds of the details of one line. */
+const MAX_OUTCOME_DETAILS = 5;
+const MAX_DETAIL_CHARS = 200;
+
 export interface FeatureOutcome {
   url: string;
   status: FeatureOutcomeStatus;
   /** Why it fell back or was skipped; absent for "applied". */
   reason?: string;
+  /** What was wrong, when the reason alone does not say it. */
+  details?: FeatureOutcomeDetail[];
   at: string;
 }
 
@@ -45,6 +62,7 @@ export interface FeatureOutcome {
 export interface FeatureStage2Report {
   status: string;
   reason?: string;
+  details?: readonly FeatureOutcomeDetail[];
 }
 
 /**
@@ -59,6 +77,22 @@ export function featureOutcomeReason(reason: string | undefined): string {
   return /^[a-z0-9][a-z0-9:-]{0,63}$/.test(text) ? text : "other";
 }
 
+/** The well-formed details of `value`, bounded in number and length. */
+function outcomeDetails(value: unknown): { details?: FeatureOutcomeDetail[] } {
+  const details: FeatureOutcomeDetail[] = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    if (details.length >= MAX_OUTCOME_DETAILS) break;
+    const { code, text, note } = (item ?? {}) as Record<string, unknown>;
+    if (typeof code !== "string") continue;
+    details.push({
+      code: featureOutcomeReason(code),
+      ...(typeof text === "string" && text ? { text: text.slice(0, MAX_DETAIL_CHARS) } : {}),
+      ...(typeof note === "string" && note ? { note: note.slice(0, MAX_DETAIL_CHARS) } : {}),
+    });
+  }
+  return details.length > 0 ? { details } : {};
+}
+
 /**
  * The line to record for one delivery, or null when there is nothing to
  * record: the job did not ask for stage 2 (not an importance-3 entry).
@@ -70,7 +104,13 @@ export function featureOutcomeFrom(
 ): FeatureOutcome | null {
   if (stage2.status === "applied") return { url, status: "applied", at };
   if (stage2.status === "fallback") {
-    return { url, status: "fallback", reason: featureOutcomeReason(stage2.reason), at };
+    return {
+      url,
+      status: "fallback",
+      reason: featureOutcomeReason(stage2.reason),
+      ...outcomeDetails(stage2.details),
+      at,
+    };
   }
   if (stage2.status !== "skipped" || stage2.reason === "not-requested") return null;
   return { url, status: "skipped", reason: featureOutcomeReason(stage2.reason), at };
@@ -78,12 +118,18 @@ export function featureOutcomeFrom(
 
 function parseOutcome(value: unknown): FeatureOutcome | null {
   if (!value || typeof value !== "object") return null;
-  const { url, status, reason, at } = value as Record<string, unknown>;
+  const { url, status, reason, details, at } = value as Record<string, unknown>;
   if (typeof url !== "string" || typeof at !== "string") return null;
   if (!Number.isFinite(Date.parse(at))) return null;
   if (status === "applied") return { url, status, at };
   if (status !== "fallback" && status !== "skipped") return null;
-  return { url, status, reason: featureOutcomeReason(typeof reason === "string" ? reason : undefined), at };
+  return {
+    url,
+    status,
+    reason: featureOutcomeReason(typeof reason === "string" ? reason : undefined),
+    ...outcomeDetails(details),
+    at,
+  };
 }
 
 /** Outcomes in the record that are at most `maxAgeMs` old, newest first, one per URL. */
@@ -139,6 +185,11 @@ export interface FeatureOutcomeCounts {
   fallback: number;
   skipped: number;
   reasons: Record<string, number>;
+  /**
+   * Articles per `reason:code` of their details; an article with two kinds of
+   * problem counts once under each. Absent when no line has details.
+   */
+  details?: Record<string, number>;
 }
 
 export function countFeatureOutcomes(
@@ -148,10 +199,17 @@ export function countFeatureOutcomes(
 ): FeatureOutcomeCounts {
   const outcomes = readFeatureOutcomes(record, nowMs, maxAgeMs);
   const counts = new Map<string, number>();
+  const details = new Map<string, number>();
+  const add = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
+  const sorted = (map: Map<string, number>) =>
+    Object.fromEntries([...map.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   for (const outcome of outcomes) {
     if (outcome.status === "applied") continue;
-    const key = `${outcome.status}:${outcome.reason ?? "unspecified"}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const reason = outcome.reason ?? "unspecified";
+    add(counts, `${outcome.status}:${reason}`);
+    for (const code of new Set((outcome.details ?? []).map((detail) => detail.code))) {
+      add(details, `${reason}:${code}`);
+    }
   }
   const by = (status: FeatureOutcomeStatus) =>
     outcomes.filter((outcome) => outcome.status === status).length;
@@ -161,6 +219,7 @@ export function countFeatureOutcomes(
     applied: by("applied"),
     fallback: by("fallback"),
     skipped: by("skipped"),
-    reasons: Object.fromEntries([...counts.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+    reasons: sorted(counts),
+    ...(details.size > 0 ? { details: sorted(details) } : {}),
   };
 }

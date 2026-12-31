@@ -671,6 +671,17 @@ Publisher が毎回書く `data/index.json` の `health.featureOutcomes` に出�
 | `fallback` | 段階 2 を始めたが現行形式で作った数 |
 | `skipped` | 依頼されたが、その配信では始めなかった数 |
 | `reasons` | `fallback:<理由>`、`skipped:<理由>` ごとの件数 |
+| `details` | `<理由>:<内訳コード>` ごとの記事数（2026-12-31 に追加。内訳のある行が無ければ項目ごと無い） |
+
+内訳コードは、要点の形式と独立確認の不支持に付く。追加の呼び出しも KV の書き込みも増えない。
+
+- `unusable-feature-ja:summary-points:<コード>`: `too-few`・`too-many`（3 文でない）、`two-sentences`（1 つの要点に 2 文）、
+  `unfinished`（文が終わっていない）、`too-short`・`too-long`（12 字未満・160 字超）、`heading`（見出しが混ざった）。
+  3 文が 1 行に並んだだけ、言い切りの文に「。」が無いだけの要点は、語句を変えずに整えて受け付ける（`parseFeature`）。
+- `verification-rejected:<文の種類>:<指摘元>`: 文の種類は `point-ja`（要点）、`fact-ja`（出典番号つきの文）、`view-ja`（番号の無い文）、
+  `text-en`（英語の要約・本文）。指摘元が `token` なら、機械的な照合でも材料に名前・数値が見つからず、検証者も不支持とした（正しい却下の見込みが高い）。
+  `verifier` は検証者の判断だけによるもので、誤検知を疑うときはここから見る。
+- 該当した文と検証者の理由（1 記事 5 件まで、各 200 字まで）は、KV の行の `details` と本文 Worker のログにだけ残す。公開データには出さない。
 
 理由の読み方:
 

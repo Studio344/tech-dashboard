@@ -237,7 +237,7 @@
 ### R-032: 主要更新の追跡は公開履歴を正本とし、SEO保留と混同しない
 - `/rss.xml` は全体feedとして維持する。`web/src/lib/major-updates.ts` の単一selectorは、実効重要度 High (3/3)、実要約あり、一覧で読める詳細routeあり、hot/warm、snapshot時刻以前の元記事公開を必須とし、既存のoff-topic判定とcanonical URL / 同一発表のtopic dedupeも適用する。通常のpatch/prereleaseを保存時のimportanceだけで再採用しない。`publicationHold`はSEO向けnoindexであり、一覧から読める新着を対外配信禁止と解釈しない。
 - Node Publisher は同一のimmutable main SHAにある前回indexを最初の基準点として既存候補をseedし、そのrunのfinal snapshotで初めて条件を満たした候補だけを`data/updates/_index.json`と`YYYY-MM.json`へ同じdata-only commitで記録する。次回以降もcanonical URL/topicと単調増加sequenceで再収集・再要約の二重eventを防ぐ。月別履歴は期間で削除せず、byte上限超過や不正cursorはfail-closedにする。
-- JSON `/updates/index.json`はlatestCursorと月別sequence範囲を、`/updates/YYYY-MM.json`は全eventを配信する。利用者は保存したcursorより新しい月を取得してsequence順に処理でき、100件上限のRSSや静的endpointの`?since=`を漏れのない履歴APIとみなさない。`/rss/major.xml`は同じ履歴の最新100eventのみの購読用投影で、GUIDはevent ID、pubDateは初めて候補になったPublisher snapshot時刻（元記事公開日と区別）とする。
+- JSON `/updates/index.json`はlatestCursorと月別sequence範囲を、`/updates/YYYY-MM.json`は全eventを配信する。利用者は保存したcursorより新しい月を取得してsequence順に処理でき、100件上限のRSSや静的endpointの`?since=`を漏れのない履歴APIとみなさない。`/rss/major.xml`は同じ履歴のうち掲載ゲート（要約と解説本文、`docs/09-editorial-quality-plan.md` 4.4）を通る記事の最新100eventのみの購読用投影で、GUIDはevent ID、pubDateは初めて候補になったPublisher snapshot時刻（元記事公開日と区別）とする。
 - RSSを購読できることを外部サービスへの自動投稿完了と扱わない。将来の自動投稿は恒久リンク、送信先別の権限・明示承認、topic/channel単位の冪等キー、投稿結果read-back、失敗・rate limit時の停止を先に設計する。既存のPublisher/bridgeのPages deploy禁止とfingerprint/CASを緩和しない。
 - 手動シェアは各記事詳細、Timeline/Knowledgeの主要カード、Spotlightで共有シートを優先し、非対応時のみタイトルとURLをコピーする。clipboard拒否時は読み上げだけに頼らず、選択できるタイトルとURLを可視ダイアログで提示し、閉じたら元の共有buttonへfocusを戻す。Top 3、Ticker、compact rowは高密度の判断面なので記事詳細から共有し、表示言語をサイトURLへ保持する。外部元記事URLへ`lang`を付けない。
 

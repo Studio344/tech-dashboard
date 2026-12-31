@@ -580,6 +580,42 @@ describe("selectBodyJobBatch (LL-115)", () => {
     });
   });
 
+  // 2026-12-31: an article is listed once it has a body. Nine importance-1
+  // bodies were made in 28 hours while 25 to 74 fresh importance-2 articles
+  // waited, because the newest-first slots did not look at the importance.
+  describe("fresh importance 2 before newer importance 1", () => {
+    const now = Date.parse("2026-06-28T00:00:00.000Z");
+    const minor = (id: string, publishedAt: string) => entry({ id, importance: 1, publishedAt });
+    const order = (list: ReturnType<typeof entry>[], cap: number) =>
+      selectBodyJobBatch(list, new Set(), cap, { nowMs: now }).jobs.map((j) => j.entry.id);
+    const m1 = minor("m1", "2026-06-27T23:00:00.000Z");
+    const m2 = minor("m2", "2026-06-27T22:00:00.000Z");
+    const f1 = entry({ id: "f1", publishedAt: "2026-06-27T12:00:00.000Z" });
+    const f2 = entry({ id: "f2", publishedAt: "2026-06-25T00:00:00.000Z" });
+
+    it("sends the fresh importance-2 articles first, newest first, then the rest", () => {
+      expect(order([m1, m2, f2, f1], 8)).toEqual(["f1", "f2", "m1", "m2"]);
+    });
+
+    it("does not move an importance-2 article published more than three days ago", () => {
+      const older = entry({ id: "older", publishedAt: "2026-06-24T23:59:59.000Z" });
+      expect(order([older, m1, m2], 6)).toEqual(["m1", "m2", "older"]);
+    });
+
+    it("leaves the importance-3 slot in front and sends no more jobs than the cap", () => {
+      const top = entry({
+        id: "top", importance: 3,
+        publishedAt: "2026-06-24T00:00:00.000Z", collectedAt: "2026-06-24T01:00:00.000Z",
+      });
+      expect(order([m1, m2, f1, f2, top], 10)).toEqual(["top", "f1", "f2", "m1", "m2"]);
+      for (const cap of [0, 1, 2, 3, 5, 9]) {
+        const jobs = order([m1, m2, f1, f2, top], cap);
+        expect(jobs).toHaveLength(Math.min(cap, 5));
+        expect(new Set(jobs).size).toBe(jobs.length);
+      }
+    });
+  });
+
   it("重複なし & drainEstimate を返す", () => {
     const batch = selectBodyJobBatch(entries, new Set(), 2, { nowMs: 0 });
     const ids = batch.jobs.map((j) => j.entry.id);

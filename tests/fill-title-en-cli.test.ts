@@ -1,7 +1,6 @@
 import { createHash } from "crypto";
 import { spawnSync } from "child_process";
 import { readFileSync } from "fs";
-import { createRequire } from "module";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { describe, expect, it } from "vitest";
@@ -16,15 +15,15 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const INDEX_PATH = join(ROOT, "data", "index.json");
 const SCRIPT_PATH = join(ROOT, "scripts", "fill-title-en.mjs");
-const require = createRequire(import.meta.url);
-const TSX_CLI_PATH = require.resolve("tsx/cli");
 
 function sha256(path: string) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
 function runCli(args: string[]) {
-  return spawnSync(process.execPath, [TSX_CLI_PATH, SCRIPT_PATH, ...args], {
+  // Not the tsx CLI: it opens an IPC socket before the script starts, which
+  // fails wherever sockets are not allowed.
+  return spawnSync(process.execPath, ["--import", "tsx", SCRIPT_PATH, ...args], {
     cwd: ROOT,
     encoding: "utf8",
   });

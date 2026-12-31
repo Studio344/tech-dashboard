@@ -668,17 +668,67 @@ describe("the feature-outcome record of the body consumer", () => {
     ["the counter cannot be read", { featureCount: new Error("KV unavailable") }, "feature-budget-unavailable"],
     ["the article breaks a rule of the format", { answers: { "feature-ja": STANDARD_JA } }, "unusable-feature-ja:markers"],
     ["the English text is unusable", { answers: { "stage2-body-en": STANDARD_EN } }, "unusable-stage2-body-en"],
-    [
-      "the independent check does not support a sentence",
-      { answers: { "stage2-verify": (prompt: string) => verifierAnswer(prompt, { flagSections: ["feature-ja"] }) } },
-      "verification-rejected",
-    ],
     ["the check cannot be read", { answers: { "stage2-verify": "All sentences look supported." } }, "verification-unreadable"],
   ])("records the reason of the fallback when %s", async (_name, scenario, reason) => {
     const result = await deliver(scenario);
     // The line says what the usage record says: one reason, from one place.
     expect(result.record.stage2).toMatchObject({ status: "fallback", reason });
     expect(line(result)).toEqual({ url: entry.url, status: "fallback", reason });
+  });
+
+  // `verification-rejected` alone cannot tell a correct rejection from a false
+  // alarm. The line says which sentence, who objected and why, at no extra call.
+  it.each([
+    ["a sourced fact", "feature-ja", "fact-ja:verifier"],
+    ["one of the points", "feature-summary-ja", "point-ja:verifier"],
+    ["a sentence of the English body", "body-en", "text-en:verifier"],
+  ])("records the sentence and the reason when the independent check rejects %s", async (_name, section, code) => {
+    const result = await deliver({
+      answers: { "stage2-verify": (prompt) => verifierAnswer(prompt, { flagSections: [section] }) },
+    });
+    const verify = result.calls.find((call) => call.kind === "stage2-verify")!;
+    expect(result.calls.filter((call) => call.kind === "stage2-verify")).toHaveLength(1);
+    const text = new RegExp(`^\\[\\d+\\|${section}\\] (.+)$`, "m").exec(verify.prompt)![1];
+    expect(line(result)).toEqual({
+      url: entry.url,
+      status: "fallback",
+      reason: "verification-rejected",
+      details: [{ code, text, note: "not in the source" }],
+    });
+  });
+
+  it("tells a rejected view apart, and a name both checks missed in the source", async () => {
+    const view = await deliver({
+      answers: {
+        "stage2-verify": (prompt) => {
+          const n = Number(/^\[(\d+)\|feature-ja\] 編集部としては/m.exec(prompt)![1]);
+          return JSON.stringify({ ...JSON.parse(verifierAnswer(prompt)), unsupported: [{ n }] });
+        },
+      },
+    });
+    // The verifier gave no reason: none is made up.
+    expect(line(view)).toMatchObject({ details: [{ code: "view-ja:verifier" }] });
+    expect(view.outcomeWrites[0]!.recent[0]).not.toHaveProperty("details.0.note");
+
+    const name = await deliver({
+      answers: {
+        "stage2-body-en": STAGE2_EN.replace("is available on Workers AI. The announcement says", "is available on Workers AI and Vertex AI. The announcement says"),
+        "stage2-verify": (prompt) => verifierAnswer(prompt, { focusSupported: false }),
+      },
+    });
+    expect(line(name)).toMatchObject({ reason: "verification-rejected", details: [{ code: "text-en:token" }] });
+  });
+
+  it("records what was wrong with the points of an article", async () => {
+    const result = await deliver({
+      answers: { "feature-ja": FEATURE_JA.replace(FEATURE_POINTS[1]!, "無料枠は 1 日あたり 10000 ニューロン") },
+    });
+    expect(line(result)).toEqual({
+      url: entry.url,
+      status: "fallback",
+      reason: "unusable-feature-ja:summary-points",
+      details: [{ code: "unfinished", text: "無料枠は 1 日あたり 10000 ニューロン" }],
+    });
   });
 
   it("records a failed call under the code of the failure, not under its text", async () => {

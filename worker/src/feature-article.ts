@@ -39,9 +39,12 @@ import {
   stage2Evidence,
   type FocusItem,
   type Stage2Sentence,
+  type Stage2Verification,
 } from "./editorial-stage2.ts";
+import type { FeatureOutcomeDetail } from "./feature-outcomes.ts";
 import { summaryLinesWithoutMarkers } from "./prompt.ts";
 import { writerBylineJa, type Writer } from "./writers.ts";
+import { splitSummarySentences } from "../../web/src/lib/summary-points.ts";
 
 export const MARK_FEATURE_SUMMARY = "@@SUMMARY";
 export const MARK_FEATURE_BODY = "@@BODY";
@@ -193,7 +196,7 @@ export function buildFeaturePromptJa(
     "",
     "出力形式 (この2つの見出し行をこの順でそのまま使う):",
     MARK_FEATURE_SUMMARY,
-    `(要点を ${FEATURE_SUMMARY_POINTS} 行。1 行に 1 文で、各 40〜90 文字。記事情報にある事実だけを書き、考察は書かない。出典番号、行頭の記号、番号は付けない。)`,
+    `(要点を ${FEATURE_SUMMARY_POINTS} 行。1 行に 1 文だけを書き、行ごとに改行する。各行は「。」で終え、行の途中に「。」「！」「？」を置かない。補足は「、」でつなぐか省く。各 40〜90 文字。記事情報にある事実だけを書き、考察は書かない。出典番号、行頭の記号、番号は付けない。${FEATURE_SUMMARY_POINTS} 行でない要点や、2 文を含む行がある要点は、本文が正しくても記事ごと破棄されます。)`,
     MARK_FEATURE_BODY,
     `(本文。${plan.jaMinChars}〜${plan.jaMaxChars} 文字。)`,
     "",
@@ -260,6 +263,46 @@ function sentenceEnds(text: string): boolean {
   return /[。！？]$/.test(text);
 }
 
+/** A line that ends in a finished predicate and lacks only its 。 */
+const FINISHED_PREDICATE_RE =
+  /(?:です|ます|でした|ました|ません|した|する|される|れた|なる|なった|ある|いる|ない)$/;
+const QUOTED_RE = /「[^「」]*」|『[^『』]*』|（[^（）]*）|\([^()]*\)/g;
+
+/**
+ * The points of the summary section, one sentence each. Only the layout is put
+ * right: sentences the model put on one line are separated (by the rule the
+ * article page splits with), and a finished sentence without its 。 gets one.
+ * No word is added, dropped or reordered, and the verifier rules on every
+ * point as it stands afterwards.
+ */
+function summarySectionPoints(summary: string): string[] {
+  return summaryLinesWithoutMarkers(summary)
+    .map((line) => withoutCitations(line).trim())
+    .map((line) => (FINISHED_PREDICATE_RE.test(line) ? `${line}。` : line))
+    .flatMap((line) => splitSummarySentences(line, "ja"));
+}
+
+/** What is wrong with one point, or null. */
+function pointProblem(point: string): string | null {
+  if (point.startsWith("##")) return "heading";
+  if (point.length < 12) return "too-short";
+  if (point.length > 160) return "too-long";
+  if (!sentenceEnds(point)) return "unfinished";
+  // A 。 inside a quotation does not end the sentence that quotes it.
+  if (/[。！？]/.test(point.slice(0, -1).replace(QUOTED_RE, ""))) return "two-sentences";
+  return null;
+}
+
+/** What is wrong with the points as a set, or null when they are usable. */
+function summaryPointsProblem(points: readonly string[]): FeatureOutcomeDetail | null {
+  for (const point of points) {
+    const code = pointProblem(point);
+    if (code) return { code, text: point };
+  }
+  if (points.length === FEATURE_SUMMARY_POINTS) return null;
+  return { code: points.length < FEATURE_SUMMARY_POINTS ? "too-few" : "too-many" };
+}
+
 /**
  * The parts of a feature answer, or the first rule it breaks. Structure and
  * wording only: whether the sentences are true is the verifier's question.
@@ -268,7 +311,9 @@ export function parseFeature(
   raw: string,
   plan: FeatureLengthPlan,
   sourceCount: number,
-): { ok: true; feature: ParsedFeature } | { ok: false; reason: FeatureRejection } {
+):
+  | { ok: true; feature: ParsedFeature }
+  | { ok: false; reason: FeatureRejection; detail?: FeatureOutcomeDetail } {
   const text = (raw ?? "").replace(/^```[a-zA-Z]*\n?/, "").replace(/\n?```\s*$/, "");
   const summary = sectionAfter(text, MARK_FEATURE_SUMMARY, [MARK_FEATURE_BODY]);
   const body = sectionAfter(text, MARK_FEATURE_BODY, [MARK_FEATURE_SUMMARY]);
@@ -276,20 +321,9 @@ export function parseFeature(
 
   // One sentence per point: the page lists each as it is, and a point that is
   // two sentences or half of one would be regrouped there.
-  const points = summaryLinesWithoutMarkers(summary).map((line) => withoutCitations(line).trim());
-  if (
-    points.length !== FEATURE_SUMMARY_POINTS ||
-    points.some(
-      (point) =>
-        point.length < 12 ||
-        point.length > 160 ||
-        point.startsWith("##") ||
-        !sentenceEnds(point) ||
-        /[。！？]/.test(point.slice(0, -1)),
-    )
-  ) {
-    return { ok: false, reason: "summary-points" };
-  }
+  const points = summarySectionPoints(summary);
+  const problem = summaryPointsProblem(points);
+  if (problem) return { ok: false, reason: "summary-points", detail: problem };
 
   const prose = withoutCitations(body);
   const chars = prose.replace(/\s+/g, "").length;
@@ -371,6 +405,57 @@ export function featureFocusItems(
     }
   }
   return items;
+}
+
+/** The verifier's short reason per sentence number; empty when it gave none. */
+function verifierNotes(raw: string): Map<number, string> {
+  const answer = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as {
+    unsupported: { n?: unknown; reason?: unknown }[];
+  };
+  const notes = new Map<number, string>();
+  for (const { n, reason } of answer.unsupported) {
+    if (typeof n === "number" && typeof reason === "string") notes.set(n, reason);
+  }
+  return notes;
+}
+
+/**
+ * What the check rejected, sentence by sentence, so that a correct rejection
+ * can be told from a false alarm. The code says which kind of sentence it was
+ * (a point, a numbered fact, a view, the English text) and who objected:
+ * `token` when the deterministic check had also missed a name or number in the
+ * material, `verifier` when only the verifier's judgement stands behind it.
+ * The sentence and the verifier's reason go along for reading. A record only:
+ * decideStage2 makes the verdict. `raw` must be an answer that
+ * parseVerification could read.
+ */
+export function featureRejectionDetails(
+  sentences: readonly Stage2Sentence[],
+  focus: readonly FocusItem[],
+  verification: Stage2Verification,
+  raw: string,
+): FeatureOutcomeDetail[] {
+  const byToken = new Set(
+    focus.filter((item) => verification.focusUnsupported.includes(item.f)).map((item) => item.n),
+  );
+  const flagged = new Set([...verification.unsupported, ...byToken]);
+  if (flagged.size === 0) return [];
+  const notes = verifierNotes(raw);
+  return sentences
+    .filter((sentence) => flagged.has(sentence.n))
+    .map((sentence) => {
+      let kind = "text-en";
+      if (sentence.section === "feature-summary-ja") kind = "point-ja";
+      else if (sentence.section === "feature-ja") {
+        kind = citedSourceNumbers(sentence.text).length > 0 ? "fact-ja" : "view-ja";
+      }
+      const note = notes.get(sentence.n);
+      return {
+        code: `${kind}:${byToken.has(sentence.n) ? "token" : "verifier"}`,
+        text: sentence.text,
+        ...(note ? { note } : {}),
+      };
+    });
 }
 
 export function buildFeatureVerificationPrompt(

@@ -69,6 +69,7 @@ import {
   buildFeatureVerificationPrompt,
   featureFocusItems,
   featureLengthPlan,
+  featureRejectionDetails,
   featureSentences,
   featureSourceCount,
   featureSummaryText,
@@ -111,6 +112,7 @@ import {
   FEATURE_OUTCOME_KEY,
   FEATURE_OUTCOME_TTL_SECONDS,
   featureOutcomeFrom,
+  type FeatureOutcomeDetail,
   withFeatureOutcome,
 } from "../../worker/src/feature-outcomes.ts";
 import { UNVERSIONED_JOB_FINGERPRINT } from "../../worker/src/kv-cache.ts";
@@ -497,7 +499,12 @@ async function tryStage2(
     const parsedJa = parseFeature(
       ja.text, featureLengthPlan(fullText, job.entry.lang), featureSourceCount(related),
     );
-    if (!parsedJa.ok) return fallback(`unusable-feature-ja:${parsedJa.reason}`, base);
+    if (!parsedJa.ok) {
+      return fallback(`unusable-feature-ja:${parsedJa.reason}`, {
+        ...base,
+        ...(parsedJa.detail ? { details: [parsedJa.detail] } : {}),
+      });
+    }
     if (!looksCompleteBodyText(parsedJa.feature.body, "ja")) {
       return fallback("unusable-feature-ja:truncated", base);
     }
@@ -552,6 +559,7 @@ async function tryStage2(
   const sentences = featureSentences(draft);
   const focus = featureFocusItems(sentences, job.entry, fullText, related);
   let decision: Stage2Decision;
+  let rejected: FeatureOutcomeDetail[];
   try {
     const { text, call } = await callTracked(
       config, trace, "stage2-verify", stage2.verifyModel,
@@ -564,6 +572,7 @@ async function tryStage2(
       return fallback("verification-unreadable", { ...base, sentences: sentences.length });
     }
     decision = decideStage2(sentences, focus, verification);
+    rejected = featureRejectionDetails(sentences, focus, verification, text);
   } catch (err) {
     return fallback(`verification-failed:${describeAnthropicFailure(err)}`, {
       ...base,
@@ -576,7 +585,9 @@ async function tryStage2(
     flagged: decision.flagged.length,
     divergence: decision.divergence,
   };
-  if (decision.verdict !== "applied") return fallback("verification-rejected", measured);
+  if (decision.verdict !== "applied") {
+    return fallback("verification-rejected", { ...measured, details: rejected });
+  }
   trace.stage2 = { status: "applied", ...measured };
   return { bodyJa: draft.bodyJa, bodyEn: draft.bodyEn, editorial };
 }

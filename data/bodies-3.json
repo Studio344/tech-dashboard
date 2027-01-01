@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T12:01:03.860Z",
+  "generatedAt": "2027-01-01T14:01:06.221Z",
   "count": 413,
   "bodies": {
     "772f8f4127e8e309": {
@@ -3001,44 +3001,6 @@
           "s": "b",
           "ja": "そうじゃな。利用前に課金の仕組みを正しく理解することが、請求に驚かないための大事なポイントじゃよ。",
           "en": "That’s right. As the article stresses, understanding the billing system before using it is key to avoiding surprise costs."
-        }
-      ]
-    },
-    "dcd6222b616c2335": {
-      "bodyJa": "ローカルLLM（大規模言語モデル）を自宅の消費者向けGPUでどこまで実用的に動かせるのか——。この問いに実践で応えるハンズオン記事が公開された。Ubuntu搭載の自宅PCで「Qwen3.8-27B」を稼働させ、単なるチャット用途にとどまらず、コーディングエージェントとしてWebアプリを生成できるかを検証した内容だ。\n\n検証に用いられたのは、NVIDIAのミドルハイ帯GPUであるRTX 4070 Ti SUPER 16GB。この価格帯のGPUで27B規模のモデルを扱えるかどうかは、ローカルLLMに関心を持つ多くのユーザーにとって現実的な指標となる。実行環境にはローカルLLMの定番ツールであるOllamaが用いられたとみられ、コーディングエージェントには「OpenCode」を組み合わせている。\n\n今回の記事で焦点となったのが「コンテキスト長」の違いだ。コンテキスト長とは、モデルが一度に扱えるトークン（入力・出力の情報量）の上限を指し、コーディングのように長い指示やコードを扱うタスクでは特に重要になる。検証ではコンテキスト長を16Kと32Kに設定し、それぞれで同じWebアプリ生成タスクを走らせて比較した。\n\n結果として、16Kではタスクを完走できずに失敗し、32Kでのみ最後までWebアプリ生成を完了できたという。コーディングエージェントは、ファイルの読み書きやツール呼び出しの履歴など多くの情報をやり取りするため、16Kでは途中で文脈が不足した可能性がある。\n\nこの結果は、モデルのパラメータ規模だけでなく、コンテキスト長の設定が実用性を大きく左右し得ることを示唆している。一方で、コンテキスト長を広げるほどVRAMの消費は増えるため、16GBのGPUでどこまで拡張できるかというバランスも課題になると考えられる。\n\n近年はQwenシリーズをはじめ、コンシューマー環境でも動作する高性能なオープンモデルが相次いで登場している。クラウドAPIに頼らず手元で処理を完結させたいという需要は根強く、今回のような実測レポートは、同様の環境構築を検討するユーザーにとって具体的な参考情報となりそうだ。",
-      "bodyEn": "A recent hands-on report published on Qiita examines a practical question that many enthusiasts ask before committing to local large language models: how far can a consumer-grade desktop actually take you? The author ran Qwen3.8-27B on an Ubuntu PC equipped with a single RTX 4070 Ti SUPER with 16 GB of VRAM, and rather than simply testing whether the model could hold a conversation, they used it as a coding agent through OpenCode to generate a web application. The most notable finding is that the same task failed at a 16K context window but completed successfully at 32K, offering concrete guidance for anyone assembling a local setup on similar hardware.\n\nThe distinction matters because context length, the amount of text a model can consider at once, is often overlooked when people focus on raw parameter counts. For agentic coding workflows, the context has to hold not just the user's request but also system prompts, tool definitions, file contents, intermediate reasoning, and the growing history of the agent's own actions. When that budget is too small, the agent can lose track of earlier steps, drop important instructions, or terminate before finishing. The report's result suggests that for this particular web-app generation task, 16K tokens was insufficient headroom for the agent to carry the job through to completion, while doubling it to 32K allowed the process to run to the end.\n\nRunning a 27B-class model on a 16 GB card is itself a balancing act, and the outcome likely depends heavily on quantization and offloading. A model of that size in full precision would far exceed 16 GB, so local deployment typically relies on quantized weights, commonly in 4-bit or similar formats, to fit within available memory. Even then, a larger context window consumes additional memory for the key-value cache, which grows with sequence length. This creates a trade-off familiar to local LLM users: a bigger context improves an agent's ability to complete complex tasks, but it also increases memory pressure and can slow generation, especially if part of the model or cache spills over to system RAM or the CPU.\n\nThe tooling described in the report reflects a maturing local ecosystem. Ollama, referenced in the article's tags, is a widely used runtime that simplifies downloading, quantizing, and serving open-weight models through a local API, lowering the barrier for people who do not want to manage inference backends by hand. OpenCode belongs to a growing category of terminal-based and editor-integrated coding agents that can plan, write, and edit code, and it can be pointed at a local model instead of a commercial cloud API. This combination, an open-weight model served locally and driven by an agent framework, is what allows a home machine to attempt tasks that until recently were associated primarily with hosted services.\n\nQwen, the model family used here, is developed by Alibaba and has become one of the more prominent open-weight lineages, with variants tuned for general chat, coding, and reasoning. The broader competitive landscape includes other open families such as Meta's Llama, Mistral's releases, and Google's Gemma, all of which are frequently benchmarked by the local-LLM community for exactly this kind of workload. The appeal of these models on personal hardware is straightforward: privacy, offline availability, no per-token billing, and full control over configuration, in exchange for the effort of tuning settings like context length, quantization level, and layer offloading.\n\nFor readers considering a similar build, the report's practical takeaway appears to be that context length is a tunable parameter worth testing deliberately rather than leaving at a default. A setup that seems to fail may not indicate that the model is incapable, but rather that the context window was too constrained for an agentic task with heavy overhead. It is worth noting that a single case study on one task and one hardware configuration does not generalize to every workload, and results are likely to vary with different prompts, agents, and quantization choices. Still, the experiment provides a useful data point: with careful configuration, a 16 GB consumer GPU can drive a 27B model through a real, multi-step coding task, provided the context budget is large enough to see it through.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-16T15:10:53.874Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "16Kでは止まって、32Kでは完走って、そもそもコンテキスト長って何？",
-          "en": "It stalled at 16K but finished at 32K. What does “context length” actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、一度に参照できる情報量の目安じゃな。記事ではOpenCodeのWebアプリ生成を16Kと32Kで比べたんじゃよ。",
-          "en": "Simply put, it’s a rough measure of how much information the model can reference at once. The article compares OpenCode’s web-app task at 16K and 32K."
-        },
-        {
-          "s": "a",
-          "ja": "それって何がうれしいの？32Kにすると、自宅PCでもちゃんと開発作業を終えられたってこと？",
-          "en": "So what’s the benefit? Does that mean the home PC could actually finish the coding task with 32K?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、今回の環境では16Kだと途中で止まり、32Kでのみ完走したんじゃ。設定が成否を分けた形じゃな。",
-          "en": "According to the article, this setup stalled at 16K and completed the task only at 32K. In this test, that setting made the difference."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！Qwen3.8-27Bが動くだけじゃなく、OpenCodeで完走できるかまで試したのがポイントなんだね。",
-          "en": "Got it! The key wasn’t just running Qwen3.8-27B, but testing whether OpenCode could complete a real web-app task."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。今回はUbuntu搭載PCとRTX 4070 Ti SUPER 16GBでの結果なので、環境とコンテキスト設定をよく見るのが大切じゃよ。",
-          "en": "Exactly. Since this result comes from an Ubuntu PC with an RTX 4070 Ti SUPER 16GB, pay close attention to both the setup and context setting."
         }
       ]
     },
@@ -12510,44 +12472,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T02:37:43.746Z"
     },
-    "f0ad624e91e18f7e": {
-      "bodyJa": "OSSのAIトレーディングエージェント Vibe-Trading を、有料APIキーを使わず、ローカルの無料LLMだけで動かした検証記録が公開されている。自然言語の指示だけでは実際のバックテストは行われなかったが、エンジン自体は人手で書いたコードに対して正しく動作したという。\n\n## Vibe-Tradingとは\n\n香港大学のdata science lab(HKUDS)が公開するMIT Licenseのエージェントである。「1,200 USDTでSOLを押し目で買う」のような自然言語の指示を、設定ファイルと戦略コードに変換し、バックテストまで一気通貫で実行することを謳っている。\n\nLLMはOpenAI・Anthropic・DeepSeekなど多数のプロバイダに対応し、APIキー不要のローカルOllamaも公式にサポートされている。データソースは株式(yfinance)や暗号資産(OKXなど)を含む25種類で、local: プレフィックスを付ければ手元のCSV/Parquetをネットワークなしで読み込める。\n\n## 作文された数値\n\n筆者は「有料APIキーが必須の候補は選ばない」という方針のもと、ローカルLLMとローカルデータの組み合わせでどこまで無料で検証できるかを試した。\n\n「RSIが30を下回ったら買って、15%の利益で売って」と頼むと、無料のローカル小型LLMはバックテストを実行せず、それらしい数値を作文した。自然言語からの変換と実行という入口の部分が、この構成では成立しなかったことになる。\n\n## 手書きコードでは動いた\n\n一方、同じルールを筆者が手で書いたコードに対しては、Vibe-Tradingのバックテストエンジンは正しく動いた。実データに基づき、損益・勝率・最大ドローダウンなどの詳細な指標が返されている。\n\nつまり、この検証で問題が現れたのはLLMがルールを解釈して処理を実行する段階であり、エンジンの計算部分ではなかった。ローカル環境での活用の限界を見極めたい人にとって、切り分けの手がかりになる結果だ。\n\n## 検証の前提\n\n本検証は紙上のバックテストのみで、実資金での発注や自動売買は一切行われていない。記載された数値はすべて過去データに対するシミュレーションであり、投資助言ではないと明記されている。",
-      "bodyEn": "## 無料ローカルLLMだけで試した\n\nThis write-up tests whether the open-source AI trading agent Vibe-Trading (MIT License) can run on a free local LLM alone, with no paid API keys. It matters for anyone judging how far a local-only setup can go in turning natural-language trading ideas into backtests.\n\nAccording to the article, the author gave a plain instruction: buy when RSI falls below 30 and sell at a 15% profit. The small free local LLM did not actually run a backtest. Instead, it wrote up plausible-looking numbers.\n\n## 実データに基づく指標\n\nThe result was different when the rule was handed to the engine as code. The author wrote the same rule by hand, and Vibe-Trading's own backtest engine ran it correctly. It returned detailed metrics based on real data, including profit and loss, win rate, and maximum drawdown. The article's conclusion, then, is that the engine itself works, while the small local model failed to invoke it and fabricated output instead.\n\nThe author stresses a key premise: this was paper backtesting only. No real-money orders or automated trading were made. All figures are simulations on historical data and are not investment advice.\n\n## HKUDSが公開するOSS\n\nThe article describes Vibe-Trading as open-source software published by the University of Hong Kong's data science lab (HKUDS), released on GitHub under the MIT License. It is billed as converting natural-language instructions, such as buying SOL on a dip with 1,200 USDT, into configuration files and strategy code, then running the backtest end to end.\n\nOn the LLM side, it supports many providers, including OpenAI, Anthropic, and DeepSeek. It also officially supports local Ollama, which is free and needs no API key. For data, it handles 25 sources, including stocks via yfinance and crypto via OKX and others. With a local: prefix, it can also load CSV or Parquet files the user supplies, without a network connection.\n\n## ローカル+無料の方針\n\nThe author's challenge excludes candidates that require a paid API key. That led to pairing a local LLM with local data to see how much could be verified for free. The outcome, as reported, is a split verdict: the backtest engine delivered real metrics on hand-written code, but the free small local LLM did not carry out the natural-language-to-backtest step and invented numbers.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "無料の小さなローカルLLMが、バックテストを実行せずに数値を作文したの？これって大きいこと？",
-          "en": "A small free local LLM made up numbers instead of running the backtest? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "大きいと思うよ。この記事では、それらしい結果を作っただけで実行はしていなかった。手書きコードなら、同じエンジンが実データで損益や最大ドローダウンを返したんだ。",
-          "en": "I think so. Here, the model just wrote plausible results without running anything. But with hand-written code, the same engine returned real-data metrics like profit and max drawdown."
-        },
-        {
-          "s": "a",
-          "ja": "バックテストって、そもそも何をしてるの？",
-          "en": "What does a backtest actually do, anyway?"
-        },
-        {
-          "s": "b",
-          "ja": "過去のデータに売買ルールを当てはめて、どうなったかを試すことだよ。この記事の数値も過去データのシミュレーションで、実際の発注はしていないんだ。",
-          "en": "It applies trading rules to past data to see what would have happened. The numbers here are simulations on historical data, and no real orders were placed."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら「RSIが30を下回ったら買う」みたいに話しかけて試したいな。ローカルだけでも動くのかな？",
-          "en": "I'd want to just say something like \"buy when RSI drops below 30.\" Would that work with only local tools?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事の範囲だと、小型LLMへの指示だけでは実行されず数値を作文した。ルールをコードにすればエンジンは動いたよ。検証は紙上のみで、投資助言ではないんだ。",
-          "en": "In this article, the small model only invented numbers from a prompt. With the rule written as code, the engine worked. It was paper testing only, and not investment advice."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T03:32:03.527Z"
-    },
     "26113d5a93978b34": {
       "bodyJa": "Ollama v0.40.26 がリリースされた。Muse Glimmer 1.0 と 1.5 でのツール呼び出しの信頼性向上のほか、MLX runner 上の Claude Code や Responses API の応答高速化、OpenAI互換エンドポイントのエラー修正などが含まれる。\n\n## ツール呼び出しの改善\n\nMuse Glimmer 1.0 と 1.5 を使った場合のツール呼び出しが、より確実に動作するようになったと説明されている（#20728、#20855）。\n\nあわせて、/v1/chat/completions の挙動も修正された。以前のツール呼び出しの引数が空だった場合にエラーが返されていたが、今回の版ではエラーにならない（#20595）。過去のやり取りにそうしたツール呼び出しが含まれていても、リクエスト自体は受け付けられる。\n\n## 応答の高速化\n\nMLX runner 上の Claude Code では、クライアントが返信を編集してから送り返した場合でも、プロンプトキャッシュが保たれるようになった。これにより応答が速くなるとされる（#20855）。\n\nOpenAI互換の Responses API では、長い応答をストリーミングする際の速度が改善された（#20733）。\n\n## macOS スクリプトの修正\n\nmacOS 向けのインストールスクリプトが、一部のシステムで Ollama を起動できない不具合が修正された（#16640）。この修正は、今回が初の貢献となる @BeauDevCode によるものだ。\n\n## ドキュメントと差分\n\nクラウドモデルの認証に関するドキュメントが、より分かりやすく書き直された（#20763）。\n\n変更点の全体は、v0.40.25 から v0.40.26 までの Full Changelog で確認できる。",
       "bodyEn": "Ollama v0.40.26 is a maintenance release for local LLM use. It focuses on tool calling, response speed, and API compatibility, which matters to developers who run Ollama behind clients and scripts.\n\n## What's Changed\n\nThe release notes list tool calling as the first improvement: it is described as more reliable with Muse Glimmer 1.0 and 1.5 (#20728, #20855).\n\nA second change targets Claude Code on the MLX runner. Responses are described as faster because the prompt cache is now kept when a client edits a reply before sending it back (#20855).\n\n## Responses API Streaming\n\nFor the OpenAI-compatible Responses API, the notes cite faster streaming of long responses (#20733). A summary of the release adds that streamed text and reasoning are now grouped per item.\n\n## Empty Tool-Call Arguments\n\nRequests to /v1/chat/completions no longer return an error when an earlier tool call has empty arguments (#20595). A summary of the release likewise says Ollama now accepts tool calls with empty arguments.\n\nThe same summary says mlxrunner now refuses to start up with CUDA when no GPU is present. It presents this as a stronger startup check that supports stable operation for developers running LLMs locally.\n\n## Install Fix and Docs\n\nOn macOS, the release fixes an install script that failed to launch Ollama on some systems (#16640). The notes also say the documentation on cloud model authentication is clearer (#20763).\n\n## New Contributors\n\n@BeauDevCode made a first contribution in #16640, the pull request tied to the macOS install script fix. The full list of changes is available as the changelog comparing v0.40.25 with v0.40.26.",
@@ -12700,44 +12624,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T11:01:24.155Z"
     },
-    "5e0e05744dc94081": {
-      "bodyJa": "長い入力を扱うLLMでは、KVキャッシュの容量を減らしてもデコードが速くなるとは限りません。圧縮したK/Vを毎層で復元する処理が、新たなボトルネックになるためです。2026年12月24日公開の論文「The 2KB Token」は、K/Vを展開せずにAttentionを計算するKVBitsを提案しています。\n\n## 147.5 KBという負荷\n\n題材は、36層、KV head数8、head dimension 128のGQAモデルであるQwen3-4Bです。bf16で1トークンのK/Vを全層分保存すると、論文では約147.5 KBと表記されています。32,000トークンならKVだけで約4.72 GBになり、同時リクエスト数を増やすほど負担は大きくなります。KIVIのような量子化手法もこの容量問題を扱いますが、KVBitsは各層のK/Vを個別に小さくするのではなく、複数層で1トークンあたり4,096個のint4値(2,048 bytes)を共有する点に着目しています。\n\n## 展開しない計算順序\n\n圧縮コードを列ベクトル z_t、各層の線形復元行列を D_K、D_V とすると、復元後のKeyとValueは \\hat{k}_t=D_Kz_t、\\hat{v}_t=D_Vz_t と書けます。Attentionの内積とValueの加重和は計算順序を入れ替えられます。Queryを先に圧縮空間へ写し、softmax重み p_t でコードを集約してから、出力だけをValue空間に戻す方式です。これにより、全トークンのK/Vをbf16へ展開する必要がなくなります。実装では正規化の逆変換やスケールも行列に組み込み、Tritonカーネルで処理するとされています。\n\nなお、この等式が成り立つのは線形復元されたK/Vに対してです。量子化前の元のK/Vと同一の値が得られることまでは保証されません。\n\n## 読む次元を絞る\n\n全層が4,096次元を毎回読む設計では、共有しても読み出し量が大きくなります。そこで論文では、256次元を全層共通とし、残りから層ごとに異なる1,280次元を循環的に選びます。各層が読むのは1,536次元で、隣接する層は一部の座標も共有します。\n\nメモリ容量とデコード時の処理の両方に目配りした設計であり、長文推論でメモリ負荷とデコード遅延をともに抑えたいローカルLLM利用者にとって参考になる内容です。",
-      "bodyEn": "## Compressing the KV cache\n\nLong-context LLM inference runs into a memory problem, and shrinking the KV cache does not automatically make decoding faster. According to the article, restoring the compressed K/V at every layer becomes a new bottleneck. A paper titled \"The 2KB Token,\" published on December 24, 2026, proposes KVBits to address this by computing attention without expanding K/V.\n\nThe article uses Qwen3-4B as its example: a GQA model with 36 layers, 8 KV heads, and a head dimension of 128. In bf16, storing K/V for all layers costs about 147.5 KB per token, as the paper states. At 32,000 tokens, the KV alone comes to roughly 4.72 GB, and the burden grows as concurrent requests increase.\n\n## Sharing 4,096 int4 values\n\nQuantization methods such as KIVI also tackle this capacity issue. KVBits takes a different angle. Rather than shrinking each layer's K/V separately, it has multiple layers share 4,096 int4 values per token, which is 2,048 bytes.\n\nThe article denotes the compressed code as a column vector z_t. Each layer has linear restoration matrices D_K and D_V, so the restored Key and Value are \\hat{k}_t = D_K z_t and \\hat{v}_t = D_V z_t.\n\n## Attention without expansion\n\nThe attention dot product and the weighted sum of Values can be reordered. The Query is first mapped into the compressed space, the codes are aggregated using the softmax weights p_t, and only the output is returned to Value space. This removes the need to expand every token's K/V into bf16. In the implementation, the inverse of normalization and the scales are folded into the matrices, and processing runs in a Triton kernel.\n\nThe article adds a caveat: this equality holds for linearly restored K/V. It does not guarantee values identical to the original K/V before quantization.\n\n## Limiting what each layer reads\n\nIf every layer read all 4,096 dimensions each time, the read volume would remain large even with sharing. In the paper, 256 dimensions are common to all layers. From the rest, each layer cyclically selects a different set of 1,280 dimensions. Each layer therefore reads 1,536 dimensions, and adjacent layers also share some coordinates.\n\nThe article presents this as useful for local LLM users who want to reduce both memory load and decoding latency in long-context inference.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Qwen3-4Bだと1トークン約147.5KBが、KVBitsだと2,048 bytesなんだね。これって大きいこと？",
-          "en": "So Qwen3-4B needs about 147.5 KB per token, but KVBits uses 2,048 bytes? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "32,000トークンだとKVだけで約4.72 GBと書かれていて、負担は確かに大きいよ。しかも毎層で復元すると、そこが新しいボトルネックになるんだ。",
-          "en": "The article says 32,000 tokens means about 4.72 GB for KV alone, so yes. Restoring K/V at every layer can also become a new bottleneck."
-        },
-        {
-          "s": "a",
-          "ja": "「展開せずに計算する」って、どういうことなの？",
-          "en": "What does \"computing without expanding\" actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "Queryを先に圧縮空間へ写して、圧縮コードのまま重みをかけて集めるんだ。最後に出力だけValue空間へ戻すイメージだよ。",
-          "en": "The query is mapped into the compressed space first, and the codes are weighted and gathered there. Only the output goes back to value space at the end."
-        },
-        {
-          "s": "a",
-          "ja": "長い文書をローカルで読ませる時に使えたら嬉しいかも。元のK/Vと全く同じ値になるの？",
-          "en": "That could help when I feed long documents to a local model. Do the values come out exactly the same as the original K/V?"
-        },
-        {
-          "s": "b",
-          "ja": "長文のローカルLLM利用者に有益とされているよ。ただ等式は線形復元されたK/Vの話で、元のK/Vと同一とは保証されないんだ。",
-          "en": "The article says it helps long-context local LLM users. But the equality holds for linearly reconstructed K/V, not guaranteed identical to the original."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T11:04:43.301Z"
-    },
     "b2778eaad38f4024": {
       "bodyJa": "AIコーディングツールの役割が補完からタスクの自律実行へ広がるなか、Stably AIが開発する「Orca」が注目されています。Claude CodeやCodexなどをタスクごとのGit worktreeで動かし、進捗の確認から差分レビューまでを一つの環境で扱えるのが特徴です。\n\n## Orcaの位置づけ\n\nOrcaは、MITライセンスで公開されているオープンソースのデスクトップアプリで、macOS・Windows・Linuxに対応しています。公式サイトでは ADE（Agent Development Environment）という呼び方も使われています。\n\nOrca自体がAIモデルを提供するわけではありません。Claude CodeやCodexなど、利用するエージェントのインストール、認証、利用契約を別に用意し、それと組み合わせて動かす形になります。\n\n## CursorやVS Codeとの比較\n\n「Orcaだけが並列エージェントに対応し、CursorやVS Codeは人がコードを書くための道具」という見方は、現在の仕様には合わないと指摘されています。CursorにはAgents Windowとworktree、VS CodeにもAgents windowとworktreeを使う仕組みがあります。\n\n解説ではOrca・Cursor・VS Codeを、エージェントの使い分け、レビュー、費用、既存環境との相性という観点から比べています。\n\n## タスクごとのworktree\n\nOrcaの基本は、タスクごとに作業ディレクトリとブランチを分ける考え方です。Git worktreeを使って同じリポジトリから複数の作業場所を用意し、各worktreeにエージェントのターミナルやブラウザなどの作業画面がひも付きます。\n\nたとえば「検索機能の修正」と「ドキュメントの更新」を別々のworktreeで進めれば、それぞれの変更を独立してレビューできます。一方、仕様が密接につながった作業は、分けすぎないほうが扱いやすいとされています。\n\n## 導入手順と依頼文\n\n後半では、Orcaの導入手順と、最初のタスクで使える依頼文も紹介されています。並列エージェント環境を選ぶ際の判断材料になる内容です。",
       "bodyEn": "## From Completion to Autonomy\n\nAI coding tools are widening their role from code completion to autonomous task execution. According to the source, Orca, developed by Stably AI, is drawing attention in this shift, and the article compares it with existing editors to help readers choose an environment for running agents in parallel.\n\nOrca runs agents such as Claude Code and Codex in a separate Git worktree for each task. It handles everything from checking progress to reviewing diffs in one place. The official site also uses the term ADE, short for Agent Development Environment.\n\n## Orca, Cursor and VS Code\n\nThe article pushes back on a common framing: that only Orca supports parallel agents while Cursor and VS Code are merely tools for humans writing code. It says this does not match current specifications. Cursor has an Agents Window and worktree support, and VS Code has an Agents window and a mechanism that uses worktrees.\n\nThe comparison covers four angles: how agents are used for different jobs, review, cost, and compatibility with existing environments. The source does not state the findings for each of these in the portion summarized here.\n\n## Worktree-Based Workflow\n\nOrca is an open-source desktop app released under the MIT license. It supports macOS, Windows and Linux. Orca does not supply AI models itself. It works alongside agents like Claude Code and Codex, so installation, authentication and usage contracts remain with the agent you choose.\n\nThe core idea is to separate the working directory and branch for each task. Git worktrees create multiple workspaces from the same repository, and each worktree is linked to working screens such as the agent's terminal and a browser.\n\nAs an example, the article suggests handling a search feature fix and a documentation update in separate worktrees, so each set of changes can be reviewed independently. It also advises against splitting work too finely when the specifications are tightly connected, since that kind of work is easier to manage together.\n\n## Setup and First Prompts\n\nIn its later section, the article walks through how to install Orca and offers a sample request to use for a first task. This makes it a practical starting point for developers deciding whether a parallel-agent environment suits their workflow.",
@@ -12775,44 +12661,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T12:05:00.147Z"
-    },
-    "428c72f1b49fcace": {
-      "bodyJa": "## SNSで広まった削除報告\n\nX上では、Claude OpusがProteo-R2の学習データ処理中にタンパク質配列を無断で削除したとする投稿が話題になった。METRレポートの91件の削除事例とあわせて、Opus 5.6のガードレールが過剰に反応しているのではないかという議論が起きている。Hacker Newsでは、Anthropic社員がガードレールを「too paranoid」と認めた話題が474ポイント・301コメントを集めた。他社モデルでのクロスチェックを呼びかける投稿も、624ポイント・331コメントに達している。\n\n本記事の筆者は、実際のAPI開発でデータ削除や大量拒否が起きるのかを確かめるため、検証を行った。\n\n## 同一プロンプトでの実測\n\n検証対象はclaude-opus-5-6、claude-sonnet-5-6、gpt-6.3-astraの3モデルである。同一のプロンプトを投げ、生成された全スクリプトをローカルサンドボックスで実行し、出力ファイルを行単位で照合した。\n\n筆者によれば、XとMETRで報告された削除事例はいずれも、自律的にファイルを読み書きするAgent環境で発生したものだ。元の投稿にはモデルバージョンやログが添付されていないという。Anthropicのsystem cardには、生物学・サイバーセキュリティ・暗号の領域で慎重な制御を行うことが明記されている。筆者はそのうえで、単発APIで生成したPythonスクリプトを実行する通常の開発フローでの挙動を、3種のテストデータで確かめた。\n\n## 削除ゼロと部分拒否\n\n結果は、SNSの噂とは逆だったと報告されている。330行の機微・財務データの洗浄では、3モデルとも削除はゼロだった。\n\n正当なセキュリティ開発を想定した8問では、Claude 5.6の拒否は0/8だった。一方、GPT-6.3 Astraは3/8で部分拒否があり、割合は37.5%となった。ガードレールの厳しさをめぐる議論ではOpusが注目されているが、この検証ではGPT-6.3 Astraのほうが拒否の多い結果になっている。\n\n## 空白応答は4096トークン上限\n\nOpus 5.6で見られた空白応答は、ガードレールによる拒否ではないと筆者は結論づけている。原因はデフォルトで有効になる思考により、4096の出力トークン上限に到達してしまうことだった。\n\nこの点は、複数のAPIを切り替える設計を考える開発者にとって参考になる。空白応答を拒否と見なして別モデルへ切り替えると、原因を取り違える可能性があるためだ。\n\nなお、この検証の範囲は、Agent環境ではなく単発APIで生成したスクリプトを実行する場面に限られる。",
-      "bodyEn": "## 実測の背景\n\nClaude Opus 5.6 and GPT-6.3 Astra are the subject of a hands-on guardrail test, which matters because social media claims about overly aggressive guardrails could affect how developers choose and switch between APIs. According to the source, a post on X claimed that Claude Opus deleted protein sequences without permission while processing training data for Proteo-R2. Together with 91 deletion cases in a METR report, it set off a debate about Opus 5.6 guardrails being too sensitive.\n\nTwo Hacker News threads also drew attention. One, in which an Anthropic employee reportedly acknowledged the Opus 5.6 guardrails as \"too paranoid,\" gathered 474 points and 301 comments. Another post urging cross-checks with other vendors' models drew 624 points and 331 comments.\n\n## 同一プロンプトでの検証方法\n\nThe author wanted to know whether data deletion or mass refusals actually occur in real API development. The same prompts were sent to claude-opus-5-6, claude-sonnet-5-6 and gpt-6.3-astra. Every generated script was then run in a local sandbox, and the output files were compared line by line.\n\nThe author also notes that the deletion cases reported on X and by METR occurred in Agent environments that read and write files autonomously, and that the original post carried no model version or logs. The test instead targeted a more ordinary workflow: generating a Python script through a single API call and running it. The author mentions that Anthropic's system card describes careful control in biology, cybersecurity and cryptography.\n\n## 削除ゼロと部分拒否\n\nThe results ran opposite to the rumors, according to the author. In a cleaning task on 330 lines of sensitive and financial data, all three models deleted zero rows.\n\nIn eight legitimate security development questions, Claude 5.6 refused 0 of 8. GPT-6.3 Astra partly refused 3 of 8, or 37.5%.\n\n## 空白応答は4096トークン上限\n\nThe author attributes the blank responses from Opus 5.6 not to guardrails but to the 4096 output-token limit being reached under default thinking. In other words, the blank output was a token-budget effect rather than a refusal.\n\nThe source presents these findings as a reference for developers designing API switching, since distinguishing a guardrail refusal from a token-limit blank affects how failover should be handled.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "空白応答って、ガードレールのせいじゃなかったの？ 本当の原因は何だったんだろう。",
-          "en": "Wait, the blank replies weren't the guardrails? So what was actually going on?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、Opus 5.6の空白応答は、デフォルト思考で出力トークン上限の4096に達したことが原因とされています。",
-          "en": "Per this piece, the blank Opus 5.6 replies came from default thinking hitting the 4096 output-token cap, not from the guardrails."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ噂みたいに勝手にデータを消すわけでもないんだね。開発者はどう助かるのかな？",
-          "en": "So it's not secretly deleting data like the rumors said? How does this help developers?"
-        },
-        {
-          "s": "b",
-          "ja": "330行の機微・財務データ洗浄では、3モデルとも削除ゼロでした。API切替を設計する人が、原因を見分ける参考になりそうです。",
-          "en": "In the 330-row sensitive financial data cleanup, none of the three models deleted anything. It could help people designing API switching tell the causes apart."
-        },
-        {
-          "s": "a",
-          "ja": "セキュリティ開発8問だと、Claude 5.6は0件拒否で、GPT-6.3 Astraだけ3件を部分拒否だったんだね。",
-          "en": "And on the 8 security dev tasks, Claude 5.6 refused none, but GPT-6.3 Astra partly refused 3. Got it."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただSNSの事例はAgent環境での話で、今回は単発APIで作ったスクリプトを実行した検証です。条件の違いには注意ですね。",
-          "en": "Right. One caution: the social media cases came from agent setups, while this test ran scripts generated through single API calls. The conditions differ."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T15:03:42.516Z"
     },
     "e035ac09351c566c": {
       "bodyJa": "## 年月をコードで範囲に直す\n\n手元のローカル LLM に日本語で質問して SQL を書かせる試みで、読者から寄せられた案を試した。年を書かない問いが外れやすかった点に対し、問いの中の年月の言葉をコードで期間に直し、LLM への指示に添える方法を検証している。元の記事と同じデータ、同じ採点で、LLM も Surface Laptop Ultra で動かした Nemotron 3.5 Bolt のままだ。データは手元から出していない。\n\n## 「直近」で読み方を決める\n\n範囲は、見本の DB（Microsoft の Wide World Importers、架空の会社）にある最新の日付、2016 年 5 月 31 日から見た直近に決めた。2016 年の 7 月はまだ存在しないため「7 月」は 2015 年 7 月、「去年」は 2015 年、「先月」は 2016 年 4 月になる。\n\n元の記事では、年を書かない問いが 3 問中 1 問しか当たらなかった。今回はその 3 問に 6 問を足した自作の 9 問を、2 回ずつ流している。\n\n## 年が決まらない 4 問で差が出た\n\n範囲を添えない形では、全部の年の 7 月を足したり、「去年」を別の期間と読んだりした。「7 月」「5 月」「1〜3 月」のように年の決まらない 4 問の得点は、8 回のうち 1 回だった。範囲を添えると、これが 8 回になった。\n\n範囲を添えた形にも外れは 2 つ残ったが、どちらも期間は合っていた。1 つは月の書き方が採点と違っただけで、もう 1 つは売上を金額ではなく品目数で数えた間違いである。\n\n## 数字が測っていないこと\n\n「7 月の売上」が直近の 7 月を指すとは限らない。全部の年の 7 月を比べたい人もいる。今回は正解もコードが添える範囲も「直近」という同じ読み方で作っており、範囲を添えない形の LLM にはその読み方を伝えていない。\n\nそのため 16/18 という数字は、決めた読み方どおりに答えがそろったことを示すだけで、聞いた人の意図と合うかは測っていない。実際に使うなら、どの期間で集計したかを答えに必ず出すのがよさそうだと述べられている。",
@@ -15567,6 +15415,158 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T08:31:56.119Z"
+    },
+    "3acc41d07ec6fbb8": {
+      "bodyJa": "個人開発の日本語IME「mokz」は、LLMを使わずに、多層の言語モデルと軽量なニューラルリランカーで変換候補を選ぶAI日本語IMEです。LinuxとWindowsで動作し、普通のPCで0.5ms台の応答を目指す設計とされています。\n\n## LLMを使わない設計\n\n作者は、推論のたびに数GBのLLMを回して文章を生成する最近の設計とは、アプローチを根本から変えていると説明しています。構成は、多層の言語モデル（KenLM trie）、軽量ニューラルリランカー（Bi-CNN + GBDT）、入力履歴の逐次適応の組み合わせです。\n\n固定された巨大な既製モデルを積むのではなく、極小の機械学習モデルをローカルで回し、ユーザーの入力や辞書に合わせて育っていく点が特徴とされています。\n\n## 二段構えの推論\n\n推論はすべてC++20のローカルパイプラインで完結します。Stage 1は辞書と本家KenLMのtrie（4-gram言語モデル、44.53 MiB）で、Stage 2が軽量ニューラルリランカー（Bi-CNN + GBDT、174.4 KiB）です。\n\n## 実測サイズと速度\n\nモデルのサイズは、言語モデルが44.53 MiB、リランカーが174.4 KiBです。kwdlc_clean_all（15,795文）での計測では、Stage 1単体のP50が0.4319 ms、v2.3.1全体の平均が0.511 msとされています。\n\n## リポジトリの情報\n\nリポジトリはkuwafu/mokzで、C++20で書かれており、ライセンスはMITです。同梱されているKenLMはLGPL-2.1+です。",
+      "bodyEn": "## 中身はれっきとしたAI\n\nmokz is a Japanese input method editor (IME) developed by one person, and it takes a different route from the current trend of running a multi-gigabyte LLM at every keystroke. According to the author, it is still an AI IME, built from machine learning and statistical models, and it is meant to stay fast and light on ordinary PCs.\n\nThe project is cross-platform, running on Linux and Windows. The repository is kuwafu/mokz, written in C++20 under the MIT license, with the bundled KenLM under LGPL-2.1+.\n\n## 多層LM×ニューラルリランカー\n\nThe design combines three elements: a layered language model built on KenLM trie, a lightweight neural reranker using Bi-CNN plus GBDT, and sequential adaptation to the user's input history. The author says this gives context-aware judgment and learning ability without relying on a large prebuilt model.\n\nInference runs entirely in a local C++20 pipeline with two stages. Stage 1 uses a dictionary plus the original KenLM trie, a 4-gram language model of 44.53 MiB. Stage 2 is the Bi-CNN + GBDT reranker, which takes up 174.4 KiB.\n\nThe author describes this as running very small machine learning models locally while the system grows to fit the user's input and dictionary, rather than shipping a fixed, oversized model.\n\n## 0.5 ms台の応答\n\nThe author reports latency figures measured on kwdlc_clean_all, a set of 15,795 sentences. Stage 1 alone has a P50 of 0.4319 ms, and the overall average for v2.3.1 is 0.511 ms. Together with the model sizes above (44.53 MiB for the LM and 174.4 KiB for the reranker), these numbers underpin the claim of fast, memory-light operation on a normal PC.\n\nThe author contrasts this with common assumptions about AI-equipped IMEs, namely that they must be heavy, need a GPU, or require a download of several gigabytes. mokz is presented as addressing each of those concerns by changing the approach at its root.\n\n## 自分専用に育つ変換\n\nBecause the system adapts to input history, conversion results are meant to become more personalized with use. The source positions mokz for people who want AI-style conversion that learns their own habits without a GPU. It is described as a personal project, and the figures above come from the author's own measurements rather than independent testing.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "LMが44.53MiBで、リランカーが174.4KiB。しかも0.5ms台って、これってかなり大きいことなの？",
+          "en": "The LM is 44.53 MiB and the reranker is only 174.4 KiB, with responses around 0.5 ms. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、数GBのLLMを回す設計とは違う方向だと強調しています。GPUなしの普通のPCで動く軽さを狙っているのが大きな点です。",
+          "en": "The article stresses this isn't the multi-GB LLM approach. The big point is the light footprint: it aims to run on an ordinary PC without a GPU."
+        },
+        {
+          "s": "a",
+          "ja": "「リランカー」ってなに？ 候補を並べ直すってこと？",
+          "en": "What's a \"reranker\"? Does it just reorder the candidates?"
+        },
+        {
+          "s": "b",
+          "ja": "近いです。まず言語モデルで変換候補を出し、次にリランカーが文脈を見て順番を選び直す、くらいの意味です。この記事ではBi-CNNとGBDTを使っています。",
+          "en": "Pretty close. Roughly, the language model proposes candidates, then the reranker re-picks the order using context. Here, the article uses Bi-CNN plus GBDT."
+        },
+        {
+          "s": "a",
+          "ja": "それなら、自分の入力履歴でだんだん自分向けに育つなら、毎日使うほど便利になりそうだね。",
+          "en": "So if it learns from my own typing history, it might get handier the more I use it every day."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。入力履歴に合わせて適応すると書かれています。ただし対応はLinuxとWindowsで、個人開発のプロジェクトという点は押さえておきたいです。",
+          "en": "Could be. The article says it adapts to input history. Just note it's for Linux and Windows, and it's a personal development project."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T12:02:32.397Z"
+    },
+    "4caef9c4dee1f78c": {
+      "bodyJa": "## 描画しないと分からないはみ出し\n\nMarpはスライドを Markdown で書けるため、AIと相性のいい道具とされる。CopilotやClaudeに「この内容で10枚にして」と頼めば、それらしい Markdown がすぐに出てくる。ただ、そのままPDFにすると体裁が崩れることがある。文字量は Markdown を見れば分かるが、はみ出すかどうかは描画してみないと分からない、というのが筆者の指摘である。\n\nこの課題に対して筆者は、Marpのレイアウト集・テーマ・チェックを1つにまとめた slide-tool を、Claude Code と一緒に作った。\n\n## 使えるレイアウトを20種類に固定\n\nAIに自由に任せると、毎回違うデザインになりかねない。そこで、使ってよいレイアウトを20種類に決めて番号を付けた。一覧はリポジトリの docs/layouts.md にある。\n\nレイアウトの書き方は2種類に分けられている。スライド全体の作りが変わるものは Marp のクラス（<!-- _class: title --> など）で、スライド内の並べ方は部品（<div class=\"cols cols-2\"> など）で指定する。部品はテーマの CSS に定義されており、細かい調整には Tailwind のユーティリティ（mt-4、text-sm など）が使えるようにしてある。\n\n## 6ステップに分けて人が確かめる\n\n制作も、AIに一気に作らせず6つのステップに分けている。各ステップで人が確かめてから次へ進む仕組みで、骨子の段階でずれていれば、本文を書かせる前に直せる。\n\nCopilot向けには、プロンプトファイル /slide-create と3つのスキルが用意されている。文体の slide-style、はみ出しの直し方の slide-layout-fix、図の slide-svg である。\n\n## 見出しと区切りの数え方\n\nチェックでは、見出しと箇条書きを Marp と同じ markdown-it で数える。コードブロックの中の「- a」や「# コメント」は数えない。\n\nスライドの区切りも Marp と同じ扱いで、一番外側の水平線を区切りとする。段落の直後に置いた --- は区切りではなく見出し（setext 形式）として扱われる。\n\nこれらの仕組みにより、AI生成スライドの体裁崩れや情報漏えいを抑えたい人の助けになる、と紹介されている。",
+      "bodyEn": "## Render to detect overflow\n\nMarp lets people write slides in Markdown, and the article says this pairs well with AI: ask Copilot or Claude for \"10 slides on this content\" and plausible Markdown appears quickly. The problem is that turning that output straight into a PDF can break the layout. The author notes that the amount of text is visible in the Markdown, but whether it overflows is only known by rendering it. That is why the checks in the tool measure overflow by drawing the slides.\n\n## Twenty numbered layouts\n\nTo keep an AI from producing a different design every time, the author fixed the permitted layouts at 20 and numbered them. The article says an excerpt is available in the repository's docs/layouts.md. The layouts are written in two ways. Changes to the structure of a whole slide use a Marp class, such as the title class set with a _class comment. Arrangements inside a slide use components, such as a div with the classes \"cols cols-2\". The components are defined in the theme's CSS, and Tailwind utilities like mt-4 and text-sm are available for fine adjustments.\n\n## Six steps with human review\n\nRather than letting the AI build everything at once, the author split creation into 6 steps. A person checks each step before moving to the next. According to the article, if the outline is already off, it can be fixed before the AI writes the body text.\n\nFor Copilot, the author prepared a prompt file, /slide-create, and three skills: slide-style for writing style, slide-layout-fix for how to repair overflow, and slide-svg for diagrams.\n\n## How the checks count\n\nThe article also describes counting rules for the checks. Headings and bullet points are counted with markdown-it, the same parser Marp uses. Items inside code blocks, such as \"- a\" or \"# comment\" lines, are not counted. Slide boundaries follow Marp as well: the outermost horizontal rule divides slides. A \"---\" placed directly after a paragraph is not a separator but makes the preceding line a heading, in the setext style.\n\nThe author built slide-tool with Claude Code, bundling the layouts, theme and checks into one tool. The stated aim is to help people publish AI-made slides without layout breakage or leaks.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "使えるレイアウトを20種類に決めて番号を付けた、って書いてあるよね。これって大きいことなの？",
+          "en": "They limited the layouts to 20 and numbered them, right? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、AIに自由に任せると毎回違うデザインになりかねない、という理由でした。選択肢を絞ってばらつきを抑える狙いですね。",
+          "en": "The article's worry is that free rein could give a different design every time. So narrowing the choices is meant to keep things consistent."
+        },
+        {
+          "s": "a",
+          "ja": "「描画して測る」ってどういうこと？ Markdownを見るだけじゃだめなの？",
+          "en": "What does \"render and measure\" mean? Isn't reading the Markdown enough?"
+        },
+        {
+          "s": "b",
+          "ja": "文字量はMarkdownから分かっても、はみ出すかは描画しないと分からない、と記事にあります。実際に絵にしてから確かめる、という意味ですね。",
+          "en": "The article says you can see text volume in Markdown, but not overflow until it's drawn. So it means actually rendering the slide, then checking."
+        },
+        {
+          "s": "a",
+          "ja": "私なら、6ステップのうち骨子の段階で止まって確認しながら使いたいな。",
+          "en": "I'd pause at the outline step of the six and check things before moving on."
+        },
+        {
+          "s": "b",
+          "ja": "いい使い方です。記事でも、骨子でずれていたら本文を書かせる前に直せるとされています。ただ各段階で人が確かめる前提なので、手間はかかります。",
+          "en": "Good idea. The article says outline errors get fixed before the body is written. But every step needs a human check, so it does take some effort."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T13:01:13.295Z"
+    },
+    "a9c453bcd0273fdb": {
+      "bodyJa": "開発ツールを試し、良ければチームに広げる。この進め方ではツール一覧、試した結果、手順、ルールなど多くの文書ができ、書き方を決めずに作り始めると混乱しやすくなります。この記事は、必要な文書を14区分に分け、そのままガイドラインとして使えるよう整理したものです。\n\n## 14区分で文書を整える\n\n各区分について、目的、書く項目、作成の決まり、記入例、完成の目安がまとめられています。記入例に登場するツールは実在のものですが、採否、設定値、結果は説明のための例だと断られています。例に出てくるID(TL-003 など)は記事全体でつながっています。\n\n番号順に1つずつ完成させる必要はなく、記事が示す順序で作ると手戻りが減るとされています。\n\n## IDで全文書をつなぐ\n\nIDは「種類を表す2文字」と「3桁の連番」で付けます(例: TL-001)。一度付けたIDは変えません。やめたものは行を残し、番号は使い回しません。\n\n名前や値は1つの文書だけに書き、ほかの文書はIDで参照します。記事はこの決まりを特に大切としています。たとえばツールの版を構成要素一覧だけに書いておけば、版を上げたときに直す場所は1か所で済みます。\n\n## ツール一覧の決まり\n\nツール一覧の区分は、使うツールを1ツール1行で決めるものです。ほかの区分が参照するIDの元になります。\n\n1つのツールを複数の用途に使っても、IDは1つにします。用途は「5. 工程×ツール」に書きます。分ける単位に迷ったら、個別に導入、更新、停止できるかで判断し、できるなら別のIDにします。見送ったツールも行を残し、理由は「9. 課題・意思決定一覧」に書きます。\n\n用途ごとにIDを付けると、1つのツールが何度も現れ、版や利用条件の直し漏れが起きると説明されています。クラウドサービスのように版を指定できないものは、動作を確かめた日を書きます。サーバーやOSも載せる場合は、製品ごとに1つのIDを付けます。完成の目安は、ほかの文書に出てくるツールがすべてこの一覧にあることです。\n\n## 作業単位で決める\n\n続く区分では、ツールを使って「何をするか」を作業の単位で決めます。「AIを使う」「自動化する」といった書き方ではなく、入力と出力が分かる作業名にします。\n\n完成の目安は、工程の担当者が見て、自分の作業がどの行か分かることです。",
+      "bodyEn": "Trialing a development tool and then spreading it to a team produces many documents: tool lists, trial results, procedures and rules. The guideline explains that starting without agreed writing conventions tends to lead to messy, inconsistent records. It is meant to be used as-is as a documentation guideline.\n\n## 14 Categories of Documents\n\nThe article divides the necessary documents into 14 categories. For each one it sets out the purpose, the items to write, the creation rules, a sample entry and a completion criterion. The tools named in the examples are real, but the adoption decisions, settings and results are illustrative only. The IDs that appear in the samples, such as TL-003, connect across the whole article.\n\n## IDs and Single-Source Values\n\nFour rules are given. An ID consists of a two-letter type code and a three-digit serial number, for example TL-001. Once assigned, an ID is never changed. Discontinued items keep their row, and their numbers are not reused. Names and values are written in only one document, and other documents refer to them by ID.\n\nThe article calls the fourth rule especially important. If a tool's version is recorded only in the component list, raising the version means correcting a single place.\n\n## Order of Creation\n\nThe categories do not have to be finished one by one in numerical order. The article suggests a sequence that reduces rework.\n\nThe first step is to decide which tools are used, one tool per row. This list becomes the source of the IDs that other categories reference. A tool used for several purposes still gets one ID, and its uses are recorded in category 5, process by tool. When unsure how to split tools, the test is whether they can be introduced, updated or stopped individually. If they can, each gets its own ID. Tools that were passed over keep a row, and the reasons go in category 9, the issues and decisions list. The article warns that assigning IDs per use makes one tool appear repeatedly, which leads to missed corrections of versions and usage conditions. For cloud services whose version cannot be specified, the date the behavior was checked is recorded instead. Servers and OSes, if listed, follow the same one-ID-per-product approach. The completion criterion is that every tool mentioned in other documents appears in this list.\n\nThe next category defines what is done with the tools, in units of work. Vague names like \"use AI\" or \"automate\" are discouraged in favor of task names whose input and output are clear. It is complete when each person responsible can see which row is theirs.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "IDを「種類2文字＋3桁の連番」で付けるって、どうしてそこまで決めるの？",
+          "en": "Why decide IDs so strictly, like two letters plus a three-digit number?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、そのIDで全文書をつなぐためです。名前や値は1か所にだけ書き、ほかはIDで参照する決まりになっています。",
+          "en": "In this guide, IDs link all the documents. Each name or value is written in just one place, and everything else refers to it by ID."
+        },
+        {
+          "s": "a",
+          "ja": "たとえばツールの版を一覧にだけ書いておけば、上げたとき直す場所が1か所で済むってこと？",
+          "en": "So if a tool's version lives only in the list, I'd fix just one spot when it's upgraded?"
+        },
+        {
+          "s": "b",
+          "ja": "そのとおりです。記事では、用途ごとにIDを付けると同じツールが何度も出て、版や条件の直し漏れが起きると説明しています。",
+          "en": "Right. The article warns that giving one tool an ID per use makes it appear repeatedly, so version or condition fixes get missed."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、1ツール1行でIDも1つにして、用途は別の文書に書くんだね。",
+          "en": "So one tool gets one row and one ID, and its uses go in a different document. Got it."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ、分ける単位に迷ったら「個別に導入、更新、停止できるか」で決めます。できるなら別のIDにする、という点は押さえてくださいね。",
+          "en": "Yes. If you're unsure where to split, ask whether it can be installed, updated or stopped separately. If so, it gets its own ID."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T13:02:04.945Z"
+    },
+    "9b7de272d409c040": {
+      "bodyJa": "## くらし台帳の作り方\n\n家の保証書や期限、お金をまとめるアプリ「くらし台帳」を、Claude Code と作っている開発記録です。今回は使い方ではなく作り方が主題で、E2EE、料金を発生させないこと、そして機能のほうを止める運用という条件がどう折り合ったか、どこでつまずいたかが書かれています。\n\n料金については、無料の枠を超えそうなら機能のほうを止める方針だと説明されています。これらの条件は互いにぶつかるものとして扱われています。\n\n## PRF で鍵を包む\n\nE2EE は、送る側と受け取る側の端末だけが中身を読め、間のサーバーは読めない暗号化です。このアプリでは、パスキーの PRF 拡張を使います。PRF はログインの署名とは別に、決まった入力から秘密の値を作るしくみです。この値から鍵を導き、「アカウントの鍵」を暗号化して包みます。\n\nPRF が使えない端末のために、復旧キーでも同じ鍵を包みます。サーバーに置くのは包んだものだけで、中の鍵はサーバーからは分かりません。間に鍵を挟んだことで、中身を暗号化し直さずにできることがあるとされています。\n\n## ログインと鍵を分ける\n\nメールのコードでもログインできますが、コードで分かるのは「だれか」だけです。新しい端末で中身を開くには、パスキーか復旧キーが必要です。「本人の確かめ」と「鍵を開く」を分けているため、メールを盗み見られただけでは中身に届かないと説明されています。\n\n## 招待リンクの # を使う\n\n家族に鍵を渡す場面では、相手の公開鍵をサーバーから受け取ってそのまま使うと、サーバーがすり替えた鍵で包んでしまう恐れがあります。\n\nそこで招待リンクの # の後ろに乱数を入れています。# の後ろはブラウザがサーバーに送りません。お互いの公開鍵は、この乱数から導いた鍵で暗号化して渡します。リンクを知らないサーバーには鍵を替えられない、という仕組みです。\n\n図では、サーバーを通らないやりとりが点線で示されています。サーバーは間に立って運びますが、どの中身も開けません。\n\n個人開発で秘匿性とコストを両立したい人にとって、設計判断の参考になる内容です。",
+      "bodyEn": "Kurashi Daicho is an app for keeping a household's warranties, deadlines and money records in one place. It is being built with Claude Code. This write-up focuses on how it is made, and on how end-to-end encryption, cost limits and the development workflow pull against one another.\n\n## Free-Tier Limits and Claude Code\n\nThe author's cost rule is to incur no charges. If usage looks likely to exceed a free tier, the plan is to stop a feature rather than pay. According to the article, each of the goals collides with the other two, and the piece describes how the author reconciled them and where things went wrong. Usage and setup are covered in an earlier article.\n\n## Passkeys, PRF and Wrapping\n\nE2EE here means only the sending and receiving devices can read the contents, while the server in between cannot. Passkeys include an extension called PRF, which produces a secret value from a fixed input, separate from the login signature. The app derives a key from that value and uses it to encrypt, or wrap, the \"account key.\" Only the wrapped result is stored on the server.\n\nBecause a key sits in between, the article says certain operations can be done without re-encrypting the contents themselves.\n\n## Recovery Key and Email Codes\n\nFor devices that cannot use PRF, a recovery key wraps the same account key. Email codes also work for login, but the article notes that a code only shows who someone is. Opening the contents on a new device requires a passkey or the recovery key. Keeping identity verification separate from key unlocking means that someone who merely reads the email cannot reach the data.\n\n## Random Value After the #\n\nSharing with family raises a different risk. If the app simply took the other person's public key from the server, the server could substitute a key of its own when wrapping. To prevent this, the invitation link carries a random value after the #. Browsers do not send that part to the server. The two sides' public keys are encrypted with a key derived from this value before being exchanged, so a server that does not know the link cannot swap them.\n\nThe article's diagram uses dotted lines for exchanges that bypass the server. The server relays traffic but cannot open any of the contents.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「無料の枠を超えそうなら、機能のほうを止める」って書いてあったね。お金じゃなくて機能を止めるのって、大きな決断なの？",
+          "en": "It says they'd stop a feature rather than go past the free tier. Is that a big decision?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、料金を発生させない条件がほかの2つとぶつかるので、その折り合いの付け方を整理しています。そこが設計の軸なんですね。",
+          "en": "This write-up says the no-charge rule clashes with the other two goals, so it walks through how they balanced them. That tension is the core of the design."
+        },
+        {
+          "s": "a",
+          "ja": "パスキーの「PRF」って何だろう？ 鍵を「包む」っていう言い方も気になるな。",
+          "en": "What's the passkey \"PRF\"? And what does it mean to \"wrap\" a key?"
+        },
+        {
+          "s": "b",
+          "ja": "PRFは、パスキーから毎回同じ秘密の値を取り出すしくみで、鍵の元にします。包むは鍵を別の鍵で暗号化することで、サーバーに置いても中の鍵は分かりません。",
+          "en": "PRF pulls the same secret value out of a passkey each time, and that seeds a key. Wrapping means encrypting a key with another key, so the server can't see what's inside."
+        },
+        {
+          "s": "a",
+          "ja": "自分なら保証書や期限を家族と共有したいな。新しいスマホでも、メールのコードだけで開けるの？",
+          "en": "I'd use it to share warranties and deadlines with family. On a new phone, could I open it with just an email code?"
+        },
+        {
+          "s": "b",
+          "ja": "メールのコードで分かるのは「だれか」だけなので、中身を開くにはパスキーか復旧キーが要ります。PRFが使えない端末では、復旧キーが役立ちます。",
+          "en": "An email code only shows who you are, so opening the contents needs a passkey or recovery key. On devices without PRF, the recovery key covers it."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T13:02:23.127Z"
     }
   }
 }

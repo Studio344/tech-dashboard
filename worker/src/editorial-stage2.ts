@@ -52,6 +52,35 @@ export const STAGE2_IMPORTANCE = 3;
 export const STAGE2_MIN_FULL_TEXT_CHARS = 1_200;
 export const STAGE2_MAX_RELATED = 3;
 
+/** Width of the length bands `fullTextShortDetail` reports. */
+const FULL_TEXT_SHORT_BAND_CHARS = 300;
+
+/** Whether the page's full text is too short for stage 2 (`full-text-short`). */
+export function isFullTextShort(fullTextChars: number, snippetChars: number): boolean {
+  return fullTextChars < STAGE2_MIN_FULL_TEXT_CHARS || fullTextChars <= snippetChars;
+}
+
+/**
+ * How short the full text of a `full-text-short` fallback was, as a detail of
+ * the feature-outcome record (feature-outcomes.ts). `code` is the length band
+ * and is published as a count; `text` is the measured length and stays in KV.
+ * A week of `chars-900-1199` says the threshold is what stops features; a week
+ * of `chars-0-299` says the page could not be read as prose. Costs nothing:
+ * the length is measured before any call.
+ */
+export function fullTextShortDetail(
+  fullTextChars: number,
+  snippetChars: number,
+): { code: string; text: string } {
+  const text = String(fullTextChars);
+  if (fullTextChars >= STAGE2_MIN_FULL_TEXT_CHARS) {
+    // Long enough, and still no longer than the excerpt the entry already has.
+    return { code: "not-longer-than-snippet", text: `${text}<=${snippetChars}` };
+  }
+  const from = Math.floor(fullTextChars / FULL_TEXT_SHORT_BAND_CHARS) * FULL_TEXT_SHORT_BAND_CHARS;
+  return { code: `chars-${from}-${from + FULL_TEXT_SHORT_BAND_CHARS - 1}`, text };
+}
+
 // ---------------------------------------------------------------------------
 // Producer side: which jobs ask for stage 2, and which past articles go along.
 // ---------------------------------------------------------------------------

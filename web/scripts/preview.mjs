@@ -85,6 +85,19 @@ export function createPreviewServer({ upstreamPort, onEnglishRequest }) {
   });
 }
 
+/**
+ * The `astro` arguments of the upstream server.
+ *
+ * --ignore-lock: this script owns the child and its private port. Without it,
+ * astro >= 7.5 started from an AI coding agent detaches the server into the
+ * background and exits 0 (so this wrapper, and Playwright's webServer, exit
+ * before anything listens), and a lock file left by any earlier preview of
+ * this checkout refuses the start.
+ */
+export function astroPreviewArgs(upstreamPort) {
+  return ["preview", "--host", "127.0.0.1", "--port", String(upstreamPort), "--ignore-lock"];
+}
+
 function freePort() {
   return new Promise((resolve, reject) => {
     const probe = createNetServer();
@@ -121,7 +134,7 @@ async function main() {
   const isWindows = process.platform === "win32";
   const astro = spawn(
     isWindows ? "astro.cmd" : "astro",
-    ["preview", "--host", "127.0.0.1", "--port", String(upstreamPort)],
+    astroPreviewArgs(upstreamPort),
     // Its banner would advertise the internal port, so only errors pass.
     { stdio: ["ignore", "ignore", "inherit"], shell: isWindows },
   );

@@ -171,3 +171,21 @@ describe("category list labels", () => {
     }
   });
 });
+
+describe("folded contents above the article body", () => {
+  // Owner decision 2026-12-25: pointing at an item changes its background and
+  // nothing else. Until 2027-01-01 the rule also stepped the text colour.
+  it("an item's hover changes the background only", () => {
+    const hoverRules = [portal, articlePage]
+      .flatMap((source) => [...source.matchAll(/([^{}]*\.entry-toc-list a:hover[^{}]*)\{([^{}]*)\}/g)])
+      .map((match) => match[2]!.split(";").map((line) => line.trim()).filter(Boolean)
+        .map((line) => line.slice(0, line.indexOf(":")).trim()));
+    expect(hoverRules).toEqual([["background"]]);
+  });
+
+  it("an item has no transition, so the hover cannot animate another property in", () => {
+    const base = articlePage.match(/\.entry-toc-list a\s*\{([^{}]*)\}/)?.[1] ?? "";
+    expect(base).not.toBe("");
+    expect(base).not.toMatch(/transition|border-left|text-decoration:\s*underline/);
+  });
+});

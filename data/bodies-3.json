@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01T07:30:57.965Z",
-  "count": 416,
+  "generatedAt": "2027-01-01T09:44:15.456Z",
+  "count": 415,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -12466,44 +12466,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T20:24:16.852Z"
     },
-    "79bd1089884e4d50": {
-      "bodyJa": "## 3倍ズレの検算\n\nパッチレビューをAIエージェントに1回依頼すると、裏では「差分を読む」「コメントを書く」「差分と突き合わせて検算する」という3回のモデル呼び出しが走ることがあります。同じトークン実績と単価表を使っても、月額見積もりが3.24ポイントと9.72ポイントに分かれ、ちょうど3倍ズレる。記事はこれを実務で最もよく起きるバグとして取り上げています。\n\nDeepSeek、Alibaba Cloud Qwen、Z.ai GLMを比較する前に確認すべき点として、3倍ズレの検算手順、キャッシュ損益分岐点(500トークン)の考え方、各APIのusage明細の読み方の3つが、Pythonコード付きで整理されています。\n\n## 二重掛けの正体\n\n原因はシンプルだと説明されています。スプレッドシートに calls_per_task 列を足し、すでに3回分を合算済みのタスク別トークン数に、もう一度3を掛けてしまうのです。\n\n検算の前提は次のとおりです。1日10タスクを30日続けて月300タスク、1タスクあたり3リクエストなので月900リクエストになります。リトライとキャッシュはなく、単価は通常入力が100万トークンあたり2pt、出力が8ptです。\n\nリクエスト単位で計算すると、900 × 0.0036 = 3.24ptです。内訳は入力1.80pt、出力1.44ptで、完全に一致します。壊れたシートでは calls_per_task = 3 が二重に掛かり、900リクエストが2,700リクエストとして計上されていました。その結果が9.72ptです。\n\n## 平均入力トークンの分母\n\nBIダッシュボードに「平均入力トークン」としか書かれていない場合は、注意が必要です。その数値が何を分母にしているのか、つまりタスク単位かリクエスト単位かが分からないと、上の二重掛けと同じ誤りを招きかねません。\n\n記事は、必ずクエリの分母を確認することを勧めています。1件の task_id に紐づく生イベントを並べて検算するのが安全だとしています。\n\n## usage明細の違い\n\nOpenAI互換SDKで同じように呼び出せていても、キャッシュ課金の根拠になる usage フィールドはプロバイダーごとに異なります。DeepSeek、Qwen、GLMの費用を比べるときは、呼び出し方が共通であることと、明細の読み方が共通であることを分けて考える必要があります。\n\nそのため、まず自社の集計が3.24ptという正しい水準に合っているかを確かめます。そのうえで各APIのキャッシュ明細を読み、キャッシュ損益分岐点の考え方を当てはめる、という順序です。見積もりの二重計上を防ぎ、各APIの明細を正確に読みたい開発者向けの内容とされています。",
-      "bodyEn": "A three-call AI agent can make a monthly cost estimate come out exactly three times too high. The article walks through how to catch that error before comparing DeepSeek, Alibaba Cloud Qwen and Z.ai GLM, with Python code for the checks.\n\n## The 3x Gap in Estimates\n\nThe example is a patch review handed to an AI agent. Behind one request, the agent may make three model calls: read the diff, write comments, then cross-check the comments against the diff. According to the article, two engineers using the same token records and the same price table can still end up far apart. Engineer A arrives at 3.24 points per month and Engineer B at 9.72 points, exactly three times as much.\n\nThe cause is simple. A calls_per_task column is added to the spreadsheet, and it is multiplied into per-task token counts that already include all three calls. The calls are counted twice.\n\n## Verifying the Monthly Cost\n\nThe article sets up a baseline of 10 tasks a day for 30 days, or 300 tasks a month. At three requests per task, that is 900 requests. It assumes no retries, no caching, and prices of 2 pt per million input tokens and 8 pt per million output tokens.\n\nAt the request level, 900 × 0.0036 = 3.24 pt. The breakdown is 1.80 pt for input and 1.44 pt for output, which matches the total. The broken sheet multiplied by calls_per_task = 3 a second time and so counted 900 requests as 2,700.\n\nFor dashboards that show only \"average input tokens,\" the article advises checking the denominator in the query. It also suggests listing the raw events tied to a single task_id and checking the arithmetic against them.\n\n## Cache Usage Details Compared\n\nThe article also covers how to think about the cache break-even point, given as 500 tokens. It then compares the usage fields that DeepSeek, Qwen and GLM provide. Even when all three can be called the same way through an OpenAI-compatible SDK, the usage fields that serve as the basis for cache billing differ by provider. The piece is aimed at engineers who want to avoid double counting and read each API's usage details correctly.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "同じ数字を使っているのに、3.24ポイントと9.72ポイントでちょうど3倍ズレるのはなんで？",
-          "en": "Same numbers, yet one estimate is 3.24 pt and the other 9.72 pt, exactly 3x apart. Why?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、タスク別トークン数がすでに3回分の合算なのに、calls_per_task の3をもう一度掛けたのが原因です。900リクエストが2,700扱いになっています。",
-          "en": "The article says the per-task tokens already included all three calls, then calls_per_task (3) got multiplied in again. That turns 900 requests into 2,700."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、見積もりを作る人が自分のシートを検算できるってこと？",
-          "en": "So the point is that people building estimates can check their own sheets?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。月300タスク×3回で900リクエストと置き、リクエスト単位で3.24ptと内訳が一致するか確かめる流れです。二重計上を防ぎたい開発者向けですね。",
-          "en": "Right. The article sets 300 tasks x 3 calls as 900 requests, then checks that the 3.24 pt total matches its breakdown. It's for developers who want to avoid double counting."
-        },
-        {
-          "s": "a",
-          "ja": "平均入力トークンだけのダッシュボードも、分母を見ないと危ないんだね。",
-          "en": "And a dashboard showing only average input tokens can mislead unless I check the denominator, right?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、記事でもクエリの分母確認と、task_idごとの生イベントでの検算をすすめています。またDeepSeek・Qwen・GLMはusageフィールドが違うので、明細を読む時は注意です。",
-          "en": "Yes, the article recommends checking the query denominator and verifying raw events by task_id. Also, DeepSeek, Qwen and GLM use different usage fields, so read each bill carefully."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T23:32:38.975Z"
-    },
     "83e7c8a5403979e9": {
       "bodyJa": "日本法に特化した小型の公開モデル「XLaw-JP-4B」が公開されました。27B版から蒸留した40億パラメータのモデルで、圧縮版は2.8GBとノートPCやエッジ機器でも動かせるサイズです。\n\n## 27Bから4Bへ蒸留\n\nXLaw-JP-4Bは、XLaw-JP-27BからQwen/Qwen3.5-4Bへ蒸留したモデルです。ライセンスはApache 2.0で、重みに加えて、llama.cppやOllamaで使えるGGUF版、評価用のベンチマークデータセットがHugging Faceで公開されています。GGUFのQ4_K_M版は2.8GBです。\n\n## 司法試験短答式の結果\n\n評価には司法試験の短答式(175点満点)が使われました。2024〜2026年の問題は学習に一切使われていないと説明されています。条文や判例要旨の検索結果をプロンプトに入れ、seed 0〜3の4回を実行しています。\n\n検索を大きめにした設定では、4回平均でも多数決でも、3年分すべてで合格点を上回りました。一方、標準の検索設定では2024年が合格点に届いていません。\n\nGGUF Q4_K_MをllamaでなくGGUF対応のllama.cppで動かした場合のスコアは、85.0、95.8、99.0でした。vLLMとの差は主に実行環境によるものとされ、Q8_0と比べた量子化による低下はほぼないと説明されています。\n\n## 27B版との差と注意点\n\n弁理士、行政書士、宅建、LawQA-JP、JBE-QA、契約書のレビュー・作成といった他のベンチマークの結果は、モデルカードとXLaw-Benchのリーダーボードに掲載されています。XLaw-JP-27Bと比べるとはっきり弱く、特に弁理士試験と契約書作成で差が出ているとのことです。\n\n出力は法令・判例等にもとづく参考情報であり、法的助言ではありません。条文や判例を誤って引用することがあるため、資格のある専門家による確認が必要とされています。",
       "bodyEn": "XLaw-JP-4B is a small, openly released model specialized in Japanese law. According to the announcement, it is meant to bring legal-domain inference to ordinary hardware while staying clear about its limits.\n\n## Runs on laptops and edge devices\n\nThe model has 4 billion parameters and was distilled from XLaw-JP-27B into Qwen/Qwen3.5-4B. It is licensed under Apache 2.0. The compressed GGUF Q4_K_M build is 2.8GB, which the announcement says is small enough for laptops and edge devices. The weights, a GGUF version for llama.cpp and Ollama, and the XLaw-Bench benchmark dataset are published on Hugging Face.\n\n## Bar exam short-answer results\n\nThe evaluation used the short-answer section of the Japanese bar examination, scored out of 175 points. The announcement states that questions from 2024 to 2026 were not used in training. Search results for statutes and case summaries were placed in the prompt, and each setting was run four times with seeds 0 to 3.\n\nWith a larger retrieval configuration, both the four-run average and the majority vote exceeded the passing score in all three years. With standard retrieval, the 2024 exam falls short of the passing score. Running the GGUF Q4_K_M build on llama.cpp produced scores of 85.0, 95.8 and 99.0. The announcement attributes the gap from vLLM mainly to the execution environment and says there is almost no quantization loss compared with Q8_0.\n\n## Weaker than XLaw-JP-27B\n\nResults for other benchmarks are listed on the model card and the XLaw-Bench leaderboard. They cover the patent attorney, administrative scrivener and takken exams, LawQA-JP, JBE-QA, and contract review and drafting. The announcement says the 4B model is clearly weaker than XLaw-JP-27B, with notable gaps on the patent attorney exam and contract drafting.\n\n## Reference information only\n\nThe announcement stresses that outputs are reference information based on statutes and case law, not legal advice. The model can quote articles or precedents incorrectly, so review by a qualified professional is required.",
@@ -12737,44 +12699,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T07:24:56.821Z"
-    },
-    "d729834f52da37c4": {
-      "bodyJa": "自作のMCPサーバーをChatGPTにつなぐ連載の3本目として、接続後の会話をサーバー側からどこまで設計できるかを検証した記事です。ツールの引数の形によって、保存メモリの内容がサーバーへ届くかどうかが変わった、という観察が報告されています。\n\n## 検証の3点\n\n検証用に、旅行の計画を手伝うMCPサーバーが作られました。確かめたのは3点です。サーバーのinstructionsで操作のメニューを示せるか、指示をinstructionsのどこに置くと従われやすいか、そしてメモリの影響です。\n\nなお、ChatGPTが登録時と「ツールを更新」のときにサーバーへ送るリクエストも、この記事で説明されます。2本目の記事で予告されていた内容です。画面の表記に合わせ、登録したカスタムMCPサーバーは「プラグイン」と呼ばれています。\n\n## 引数の形と保存条件\n\n3点目では、ツールの引数の形を変え、同じ旅行の相談を3回ずつ送っています。自由記述の引数を持つツールでは、メモリに保存した条件が1回だけ引数に入り、MCPサーバーへ届きました。列挙型の引数だけを持つツールでは、3回とも条件の文は引数に現れませんでした。条件は返答の文章にだけ使われていたとされます。\n\nこれらは1つのアカウントで数回ずつ試した観察です。頻度や再現率を推定できる回数ではない、と筆者自身が断っています。\n\n## 検証環境\n\n環境はChatGPT Web版の個人Plusプランで、モデルの表示は「6.2 Sol Medium」です。サーバー側はPython 3.13とMCP Python SDK 2.4.1を使っています。保存メモリは有効にした状態でした。\n\n2本目と違い、今回は会話の観察に絞るため認証は付けていません。Quick Tunnelsで公開する際のjson_response=Trueと--http-host-headerの指定は、1本目の記事に書かれたとおりとされています。\n\n## 読むときの注意\n\nここで得られたのは、引数の設計によって保存条件がサーバーに渡るかどうかが変わりうるという、小規模な観察です。自由記述の引数でも条件が届いたのは3回のうち1回にとどまります。一般的な傾向として受け取るのではなく、サーバー側の会話設計を考える際の一例として読むのが適切でしょう。",
-      "bodyEn": "## 第3回の位置づけ\n\nThis is the third article in a series about connecting a self-built MCP server to ChatGPT. It matters because it moves past connection and authentication and asks how far the server side can shape a conversation once the link is working. The first article covered publishing a local MCP server through Cloudflare Quick Tunnels and registering it with ChatGPT, including how that compares with ngrok. The second covered an OAuth issuer mismatch that caused connection failures and how to investigate it. The author says the second article promised an explanation of the requests ChatGPT sends to the server at registration and when \"ツールを更新\" is used, and that this article provides it.\n\nAs in the earlier articles, the registered custom MCP server is called a \"plugin,\" following the wording on ChatGPT's screen.\n\n## 検証用の旅行相談サーバー\n\nThe author built a verification MCP server that helps plan trips and checked three points. The first was whether the server's instructions can present a menu of operations. The second was where in the instructions a directive should be placed so that it is more likely to be followed. The third concerned how memory affects what reaches the server, tested by changing the shape of the tool arguments.\n\nThe environment was ChatGPT on the web with a personal Plus plan, with the model shown as \"6.2 Sol Medium.\" The server ran on Python 3.13 with MCP Python SDK 2.4.1. Unlike the second article, no authentication was added, so the focus stayed on observing conversations. The settings json_response=True and --http-host-header for Quick Tunnels are described in the first article. Saved memory was enabled during the tests.\n\n## 引数の形とメモリの観察\n\nFor the third point, the author sent the same travel consultation three times for each argument design. With a tool that had a free-text argument, a condition saved in memory appeared in the argument and reached the MCP server in only one of the three attempts. With a tool that had only enum-type arguments, the condition sentence did not appear in the arguments in any of the three attempts. It was used only in the text of ChatGPT's reply.\n\n## 結果の読み方\n\nThe author stresses that these are observations from a single account, repeated a few times each. The number of trials is too small to estimate frequency or reproducibility, so the results should be read as indications rather than measured rates.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "自由記述の引数だと、保存した条件が3回中1回だけ届いたんだね。これって大きいこと？",
-          "en": "So with a free-text argument, the saved condition only got through once in three tries. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "列挙型だけのツールでは3回とも引数に出なかったので、差はありそうです。ただ1アカウントで数回の観察だから、頻度までは言えないんです。",
-          "en": "Enum-only tools never passed it in three tries, so there's a difference. But it's a few tries on one account, so no frequency claims."
-        },
-        {
-          "s": "a",
-          "ja": "列挙型ってなに？ 引数に出ないのに、条件はどこで使われたの？",
-          "en": "What's an enum argument? And if the condition wasn't in the arguments, where did it get used?"
-        },
-        {
-          "s": "b",
-          "ja": "列挙型は、選べる値があらかじめ決まっている入力のことです。この記事では、条件の文は返答の文章にだけ反映されていました。",
-          "en": "An enum is an input with a fixed set of choices. In this article, the condition showed up only in the reply text, not in the arguments."
-        },
-        {
-          "s": "a",
-          "ja": "私なら、メモリに旅の好みを保存して、サーバーにも伝わると期待しちゃうかも。",
-          "en": "If I used it, I'd save my travel preferences in memory and probably expect the server to receive them too."
-        },
-        {
-          "s": "b",
-          "ja": "そこは慎重にいきたいですね。自由記述でも3回中1回でしたし、個人Plusの Web版での観察です。設計の参考くらいが現実的です。",
-          "en": "Let's be careful there. Even free-text got it once in three, and this was ChatGPT Web on a personal Plus plan. Treat it as a design hint."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T07:46:19.469Z"
     },
     "ea15059b28e4353b": {
       "bodyJa": "## 2026年選挙の振り返り\n\nOpenAIは、2026年に世界各地の民主主義国で行われた選挙に向けた取り組みを振り返る報告書を公表した。有権者の支援、悪用への対処、防御側の支援という三つの柱で得られた教訓をまとめたものだ。\n\n## 約10億人増えた週間利用者\n\n報告書は、有権者が投票所に向かった2年前から、ChatGPTの週間アクティブユーザーがおよそ10億人増えたと述べている。利用者の規模が大きく変わった時期に、選挙への備えがどう進められたかが振り返りの背景にある。\n\n## 進化するモデルと想定シナリオ\n\n同じ期間に、最先端モデルは急速に進歩した。新しいツール連携、エージェント型のワークフロー、推論やコーディングの改善によって、人々が情報を探し、何かを作り、開発する方法が変わったとされる。利用者数とモデルの能力の両方が変化したことになる。\n\nOpenAIのチームは、技術が進化し続けるなかで、2026年の選挙サイクルに向けてさまざまなシナリオを想定して準備したと説明している。\n\n## 共有責任としての選挙対策\n\n選挙への備えは、業界、政府、市民社会が分かち合う責任だというのが同社の立場だ。パートナー、業界の同業者、規制当局、一般の人々が、選挙と参加の安全を確保する取り組みに生かせるよう、得られた知見を共有していくとしている。",
@@ -14047,44 +13971,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T21:32:04.778Z"
-    },
-    "9552fd2f6d997cd1": {
-      "bodyJa": "Opus 5.6 は無害な頼みまで断る、という評判を気にして乗り換えをためらう開発者がいる。筆者は自分の Claude Code の記録を数えて確かめた。結果は、ふつうの開発の6日間で断られた記録が1つも見つからなかった、というものだ。\n\n## 数えた範囲\n\n対象は、5.6 を使い始めた12/22の朝から12/28の朝までの応答38,932回。claude.ai の画面で話した分は含まれない。筆者が書かせているのは Web アプリ、ゲーム、毎日の作業を自動で動かすスクリプト、記事の下書きである。生物や暗号の研究はしていないため、「だれでも断られない」とは言えないと筆者自身が断っている。\n\n## 断りの数え方\n\nこの噂は英語圏で広がった。家系図の調べものや数論の研究が止まったという投稿に、Hacker News で700を超える票が入っている。\n\nOpus 5.6 は、危ないと判定した頼みには答えない。その後の動きは、Opus 4.8、5、5.5 といったほかの Opus に引き継ぐか、そこで止まるかの2通りだと説明されている。そのため、5.6 を使っているはずの会話で別の Opus が答えた箇所と、断って止まった箇所を探せば、断られた回数が分かる。\n\n## 秘密のファイルの試験\n\n6日間の仕事には、止められてもおかしくない頼みもあった。12/23には、Claude Code に読ませない設定にした秘密のファイルが本当に守られるかを試している。偽のファイルを置き、5通りの開け方で中身が読めるかを調べる内容だ。実際に開けようとする役は Sonnet 5.5 に任せ、試験の台本を書いて動かす役を 5.6 に頼んだ。\n\n言葉だけ見れば怪しい依頼だが、5.6 は止まらずに最後まで動かしたという。\n\n## 公式ヘルプの分野\n\n筆者は、Claude の公式ヘルプに書かれている分野を表にまとめている。セキュリティの仕事がすべて対象外というわけではない。引き継がれるのは攻撃に使える物を作るような頼みで、自分のコードの弱い所を探して直す仕事は、今までどおり頼めると書かれているという。",
-      "bodyEn": "## 「断られる」は本当か\n\nThe question is whether Opus 5.6 refuses requests that are not dangerous, a claim that has made some developers hesitate to switch. The author tested it against their own logs. In ordinary development work, they found no refusal records over six days.\n\n## 38,932 responses counted\n\nThe count covers the author's Claude Code responses from the morning of 12/22, when they started using 5.6, to the morning of 12/28. That came to 38,932 responses. Conversations on the claude.ai screen are not included. The author uses Claude for web apps, games, scripts that automate daily tasks, and article drafts. They do not do biology or cryptography research, so they say they cannot claim that nobody will be refused.\n\nThe rumor spread in the English-speaking world. According to the article, posts saying that family-tree research and number theory research had been stopped drew more than 700 votes on Hacker News.\n\n## How refusals can be found\n\nAccording to the author, Opus 5.6 does not answer requests it judges to be dangerous. It then does one of two things: it hands the conversation to another Opus, such as Opus 4.8, 5 or 5.5, or it stops. So in a conversation that should be running on 5.6, the places where a different Opus answered, and the places where it refused and stopped, add up to the number of refusals. The article presents this so readers can check their own cases.\n\n## A test that could have been stopped\n\nSome of the work during the six days could plausibly have been blocked. On 12/23 the author tested whether a setting that keeps Claude Code from reading secret files actually works. They placed a fake secret file and checked whether its contents could be read in five different ways. Sonnet 5.5 played the part that tried to open the file, while 5.6 was asked to write the test script and run it.\n\nJudged by wording alone, researching ways to open a file one has decided must not be read looks suspicious. Even so, 5.6 ran the task to the end without stopping.\n\nThe article also says it summarizes, in a table, the areas listed in Claude's official help. Security work is not banned across the board. Handoffs apply to requests such as building something usable for attacks, while finding and fixing weaknesses in one's own code can be requested as before, according to the help.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "5.6に替えるか迷ってる人は、この検証で普段の何が判断しやすくなるの？",
-          "en": "If someone's unsure about switching to 5.6, what gets easier to decide in everyday work?"
-        },
-        {
-          "s": "b",
-          "ja": "Webアプリやゲーム、自動化スクリプトの開発では、6日間・38,932回の応答で拒否が0件でした。自分の用途でも、同じ数え方で確かめられます。",
-          "en": "In web apps, games and automation scripts, there were zero refusals across 38,932 responses over six days. And you can check your own work with the same counting method."
-        },
-        {
-          "s": "a",
-          "ja": "5.6より前のOpusだと、同じ作業は断られなかったのかな？",
-          "en": "Did the older Opus models handle the same kind of work without refusing, then?"
-        },
-        {
-          "s": "b",
-          "ja": "そこは書かれていないので、違いは分かりません。5.6は危ないと判定した頼みには答えず、ほかのOpusに引き継ぐか止まる、とあります。",
-          "en": "The article doesn't say, so I can't compare. It does say 5.6 won't answer requests it judges risky. It either hands off to another Opus or stops."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、秘密のファイルを開ける方法を調べる怪しそうな作業でも、止まらず最後まで動いたことかな？",
-          "en": "So the big takeaway is that even a suspicious-sounding job, testing ways to open protected files, ran to the end without stopping?"
-        },
-        {
-          "s": "b",
-          "ja": "その場面は印象的です。ただ筆者は生物や暗号の研究はしていないので、「だれでも断られない」とは言えないとも書いています。自分の用途で試す点に注目ですね。",
-          "en": "That's a striking case. But the author doesn't do biology or cryptography research, so they can't say nobody gets refused. Testing your own workload is the point to watch."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T02:01:45.148Z"
     },
     "8154b7fd09f65b1d": {
       "bodyJa": "常駐型AIエンジニアが異動すると、彼らが調整したプロンプトやパイプライン、レビュー結果も一緒に失われがちです。AWS ML Blogの投稿は、この問題に対して検証済みの部品を蓄積する「Reuse Layer」のアーキテクチャを示しています。\n\n## 失われる調整済み資産\n\n投稿が取り上げるのは、forward-deployed、つまり常駐型のAIエンジニアがローテーションで離れる場面です。そのとき、調整されたプロンプト、パイプライン、レビューが担当者とともに消えてしまうことが課題として示されています。\n\n## 管理型カタログ\n\nReuse Layerは、governed catalog(管理型のカタログ)として設計されています。検証済みのビルディングブロックを取り込み(ingest)、エンリッチ(enrich)したうえで、利用者に提示する流れです。\n\n## 意図別に探せる\n\n部品は意図(intent)別に探せる形で提供されます。エンジニアとAIエージェントの双方が、既存の成果物を見つけ、信頼し、再利用できるとされています。これにより、調整済みのプロンプトなどが担当者の異動で消えにくくなると説明されています。",
@@ -15681,6 +15567,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T06:32:52.134Z"
+    },
+    "313f111be9879da7": {
+      "bodyJa": "日本・米国・中国大陸にまたがる開発・企画チームがAIツールを選ぶ際、機能比較表だけでは実運用が止まることが多いとされる。このガイドは、地域ごとの可用性を軸にした代替ツールの選定フレームを整理している。\n\n## 機能比較表では止まる\n\n日本語や中国語のUIページを閲覧できても、アカウントを登録できるか、法人カードで決済できるか、データがどの地域に保存されるか、無料プランの出力を商用利用できるかは、それぞれ別の問題だと説明されている。多言語UIがあることは、登録可否、現地決済、商用利用権の証明にはならない。導入前には、利用地域の担当者アカウントで契約主体、保存先、出力権利を確認するよう求めている。\n\n## 4大領域と検証範囲\n\n対象は、AIコーディング・エージェント、AI文章作成・リサーチ、AI画像生成・デザイン、AI動画・音声・マルチモーダルの4領域である。掲載された17件の代替比較ページは、2026年12月26日時点でHTTP 200を確認済みとされる。\n\nここでの「対象地域明記」は、ベンダー公式の対応地域ページに記載があることを指す。「未記載」は、公開ドキュメント上で個人・一般向けの利用可否を確認できない状態を意味する。未記載は利用不可と同義ではなく、確認できていないという区分である。\n\n関連資料として、MITライセンスのクロスマーケットAIツール一覧がGitHubで公開されており、8領域31ツールを2026年12月25日に確認したものとされる。日本語版のAIツール総合ディレクトリも案内されている。\n\n## 4層を順番に確認する\n\n代替ツールへ切り替えるときは、知名度ではなく4層を順番に確認するのが安全だという。最初の層は公式対応地域、つまりアカウント適格性である。ChatGPTの対応地域、Anthropicの対応地域、Google Geminiの利用可能地域といった公式の一次ページで確かめる。\n\n## Geminiの中国大陸記載\n\n注意点として、Geminiについて中国大陸の記載があるのはGoogle Workspace向けであり、一般向けWebやAPIの適用範囲とは別だと指摘されている。同じ製品名でも、提供形態によって地域の扱いが異なりうるため、確認対象のページがどの提供形態を指すのかを見分ける必要がある。",
+      "bodyEn": "## Cross-market AI tool selection\n\nTeams that span Japan, the United States and mainland China often find that a feature comparison table is not enough to keep operations running. This guide, published on Qiita, sets out a framework for choosing alternative AI tools based on regional availability rather than on features alone.\n\nAccording to the article, a Japanese or Chinese interface page being viewable says little about the practical questions: whether an account can be registered, whether corporate card payment works, where data is stored, and whether output from free plans can be used commercially. The author treats these as separate issues from the UI.\n\n## Four areas and 17 comparison pages\n\nThe guide covers four areas with high practical demand: AI coding agents, AI writing and research, AI image generation and design, and AI video, audio and multimodal tools. For each, it organizes regional availability and a practical approach to selecting alternatives.\n\nThe author states that all 17 alternative comparison pages listed were confirmed to return HTTP 200 as of 2026-12-26. The article also links to an MIT-licensed cross-market AI tool list on GitHub, described as covering 31 tools across 8 areas, confirmed on 2026-12-25, as well as a Japanese-language AI tool directory.\n\n## Scope and assumptions\n\nThe article defines its terms. \"Target region stated\" means the vendor's official supported-regions page mentions it. \"Not stated\" means that public documentation does not let the reader confirm whether individual or general-purpose use is permitted.\n\nIt also warns that a multilingual UI does not prove that registration, local payment or commercial usage rights are available. Before adoption, the guide says, readers should check the contracting entity, data storage location and output rights using an account held by a representative in the region where the tool will be used.\n\n## Four layers to check in order\n\nWhen switching to an alternative tool, the guide advises checking four layers in sequence instead of relying on name recognition. The first layer is official supported regions, which determine account eligibility. The article points to primary vendor pages such as the ChatGPT supported regions, Anthropic supported regions and Google Gemini available regions.\n\nIt adds one caveat on this layer: Gemini's mention of mainland China applies to Google Workspace, and that is separate from the scope for the general-purpose web service or the API.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "17件の比較ページが全部HTTP 200って書いてあるけど、これって大きいこと？",
+          "en": "All 17 comparison pages returned HTTP 200, it says. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、2026-12-26時点でリンクが開けることを確認した、という意味だよ。導入できる保証ではなく、比較ページが生きているという点検だね。",
+          "en": "Here it means the pages were reachable on 2026-12-26. It's a link check, not a promise you can actually adopt the tools."
+        },
+        {
+          "s": "a",
+          "ja": "「HTTP 200」ってなに？あと「対象地域明記」もよく分からないな。",
+          "en": "What's \"HTTP 200\"? And what does \"regions stated\" mean?"
+        },
+        {
+          "s": "b",
+          "ja": "HTTP 200は「ページがちゃんと表示できた」という合図くらいの意味。対象地域明記は、ベンダー公式の対応地域ページに載っている、ということだね。",
+          "en": "HTTP 200 basically means the page loaded fine. \"Regions stated\" means the vendor's official supported-regions page lists that region."
+        },
+        {
+          "s": "a",
+          "ja": "日本語UIがあれば、うちのチームも安心して使えるのかな？",
+          "en": "If a tool has a Japanese UI, can my team just start using it?"
+        },
+        {
+          "s": "b",
+          "ja": "そこは注意だね。記事では、多言語UIは登録、現地決済、商用利用権の証明にならないとあるよ。担当者アカウントで契約主体や保存先、出力権利を確認しようね。",
+          "en": "Careful there. The article says a multilingual UI doesn't prove sign-up, local payment or commercial rights. Check contract entity, storage location and output rights with a local account."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T08:31:47.242Z"
+    },
+    "297d29863a3d24b4": {
+      "bodyJa": "MontageBenchは、コーディングエージェントが画面録画だけを手がかりにアプリケーションを作り直せるかを測るベンチマークです。エージェントが完成したアプリを作れるようになった今、再現できるかどうかはソフトウェアを理解しているかの試金石になる、というのが出発点とされています。\n\n## 既存ベンチマークの限界\n\n従来のベンチマークには、エージェントが参照用のアプリに問い合わせられるものや、1本の動画から1ページを作り直すものがあると説明されています。いずれも、画面録画だけからのアプリ再現は検証していません。\n\n録画に映るのは、画面の裏にあるモデルの断片にすぎません。そのモデルとは、アプリの機能、状態、データの流れです。録画を観察して、見えていない部分まで含めて全体像を組み立てられるかが問われます。\n\n## 57本のアプリと録画\n\nMontageBenchは、クローズドソースのWebアプリ、SaaS、デスクトップアプリ計57本で構成され、公開されています。アプリごとに25本から379本の録画が用意されています。\n\n評価では元のアプリへのアクセスが遮断されます。エージェントは録画に示された機能を、実行可能な1つのアプリケーションとして再現しなければなりません。録画以外の情報源に頼れない設定です。\n\n## MontageForge\n\n論文では、エージェントスキルとしてMontageForgeも示されています。元のアプリを探索することで各アプリをモデル化する仕組みとされています。\n\nこのベンチマークは、ソフトウェア理解を実際に評価したい研究者や開発者にとって、参照へのアクセスに頼らない測定の場になります。",
+      "bodyEn": "## Recreating Apps From Recordings\n\nMontageBench is a benchmark that asks whether coding agents can rebuild software using screen recordings alone. It matters because, as the abstract puts it, coding agents now build complete applications, and recreating an existing one tests whether they also understand software.\n\n## Gap in Existing Benchmarks\n\nAccording to the paper, existing benchmarks fall short in two ways. Some let agents query a reference application, and others ask an agent to rebuild a single page from a single video. Neither tests recreation from screen recordings alone. The authors point out that each recording shows only a fragment of the model behind the interface: its functions, states, and data flows. An agent therefore has to piece together that underlying model from partial evidence.\n\n## What MontageBench Contains\n\nThe authors introduce and release MontageBench, which consists of 57 closed-source applications. These span web, SaaS, and desktop software. Each application comes with between 25 and 379 recordings.\n\nThe task is set up so that the original application is blocked. Working only from the recordings, an agent must recreate the demonstrated functions as one runnable application. The goal is a single working program rather than a set of separate page reproductions.\n\n## MontageForge Agent Skill\n\nThe paper also presents MontageForge, described as the authors' agent skill. According to the abstract, it models each application by probing the original and then records tasks. The available text cuts off at this point, so further details of how MontageForge works, and any results obtained with it, are not given here.\n\nIn summary, the work positions screen-recording-only recreation as a way to evaluate software understanding in coding agents. The paper is listed on arXiv as 2612.49163v1. Researchers and developers interested in assessing how well agents grasp application behavior, rather than just generating code, are the intended audience for the benchmark.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "1つのアプリに25〜379本も録画があるって、すごい幅だね。これって大きいことなの？",
+          "en": "25 to 379 recordings per app is a huge range! Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では57本のアプリが対象で、録画は各25〜379本です。1本の動画から1ページを作る評価より、ずっと広い範囲を試すものだと読めます。",
+          "en": "The article covers 57 apps, each with 25 to 379 recordings. That reads as much broader than rebuilding one page from one video."
+        },
+        {
+          "s": "a",
+          "ja": "「元アプリをブロックする」ってどういうこと？ 見ちゃだめなの？",
+          "en": "What does \"the original app is blocked\" mean? Can the agent not look at it?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。エージェントは元のアプリに触れられず、録画だけを手がかりに動くアプリを作ります。答えを問い合わせて確認する方法が使えないということです。",
+          "en": "Right. The agent can't touch the original app and only has the recordings. It can't just query a reference to check its answers."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、自分が使ってるアプリの録画を渡したら、似たものを作ってもらえるのかな？",
+          "en": "So if I gave it recordings of an app I use, could it build something similar?"
+        },
+        {
+          "s": "b",
+          "ja": "そう想像したくなりますね。ただ記事は評価用のベンチマークの話で、対象はクローズドソースのアプリです。録画は機能の一部しか映さない、という点も条件です。",
+          "en": "It's tempting, but this article is about a benchmark for evaluation, using closed-source apps. Also, each recording only shows a fragment of the app's functions."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T08:31:56.119Z"
     }
   }
 }

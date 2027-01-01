@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01T02:01:04.140Z",
-  "count": 421,
+  "generatedAt": "2027-01-01T07:30:57.965Z",
+  "count": 416,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -3156,44 +3156,6 @@
         }
       ]
     },
-    "439d6109595ec6e0": {
-      "bodyJa": "クラウド上で提供される大規模言語モデル（LLM）に依存するサービスにとって、モデルそのものの廃止は、自らのコードに一切手を触れていなくても機能停止を招きうる。個人開発者の上原正吉氏（EarthLink Network Co., Ltd.）が公開した実録記事は、その現実を突きつけるインシデントの記録だ。\n\n同氏はClaude Codeを開発の主体に据え、20を超えるプロダクトを1人で同時に開発・運用しているという。記事によれば、2026年7月10日の朝、マルチLLMワークフローのSaaS「promptflow」のデザイン生成機能が全滅した。原因は自身のコードではなく、GoogleがGemini 2.5系のモデルを廃止したことにあったとされる。影響は1つにとどまらず、2つのプロダクトで生成機能が停止した。\n\nモデルの廃止（deprecation）は、クラウドLLMを外部APIとして呼び出す構成では避けがたいリスクだ。プロバイダー各社はモデルの世代交代に伴い旧バージョンの提供終了を予告することが多いが、識別子（モデル名）を固定して呼び出しているアプリケーションでは、終了と同時に呼び出しが失敗し、機能が静かに壊れる可能性がある。今回のように複数モデルを束ねるワークフロー型のサービスでは、一部の依存先が欠けるだけで全体が止まりうる点も見逃せない。\n\nこうしたリスクは特定のベンダーに限った話ではない。OpenAIやAnthropicなども含め、主要なLLMプロバイダーは新モデルの投入と旧モデルの整理を継続的に進めており、利用側はいずれのサービスでも同種の事態に備える必要がある。\n\n記事は原因分析にとどまらず、モデル廃止に強い設計への移行策までを扱っている。具体策の詳細は本文に譲るが、一般にはモデル識別子の抽象化、代替モデルへのフォールバック、廃止告知の監視といった対策が有効と見られる。1人で多数のプロダクトを運用する体制では、こうした横断的な防御設計の有無が復旧の速度を左右する。個人や小規模の開発においても、外部モデルへの依存をどう管理するかは無視できない設計課題だといえる。",
-      "bodyEn": "On the morning of July 10, 2026, the design generation feature of promptflow, a multi-LLM workflow SaaS, stopped working entirely. According to the developer's own account, the failure did not originate in the product's code. Instead, Google had deprecated a Gemini 2.5 model that the service depended on, and two separate products lost their generation capabilities as a result. The postmortem is notable because it documents a class of failure that is becoming more common as software increasingly depends on third-party model endpoints that vendors can retire on their own schedule.\n\nThe author, Masakichi Uehara of EarthLink Network Co., Ltd., frames the write-up as a field report from real operations rather than a theoretical exercise. He describes using Claude Code as the primary engine of his development workflow while building and running more than twenty products single-handedly. That context matters: when one person maintains a large portfolio, an upstream change that silently disables a shared dependency can cascade across multiple services before it is noticed. In this case, the outage manifested as generation features that simply produced nothing, which is a harder symptom to catch than a loud crash.\n\nThe immediate technical cause was the removal of a specific Gemini 2.5 model identifier from Google's API. When a provider deprecates a model, requests that reference the retired identifier typically begin to fail, and any product hard-coded to that exact model can break without warning. The account emphasizes that the trigger was external, but it also treats the incident as an opportunity to examine why the systems were vulnerable in the first place. In other words, the deprecation exposed a design assumption that a particular model would remain available, and the postmortem focuses on removing that assumption rather than assigning blame to the vendor.\n\nModel deprecation is a recognized part of the large language model lifecycle. Providers including Google, OpenAI, and Anthropic periodically retire older model versions as they ship newer ones, and they generally publish deprecation timelines and migration guidance. Even so, transitions can catch teams off guard, especially when applications pin themselves to a precise model string. A common distinction here is between pinned version identifiers, which point to a fixed snapshot that can eventually be sunset, and rolling aliases that automatically track a provider's latest recommended model. Each approach carries trade-offs: pinned versions offer output stability but require active migration, while aliases reduce maintenance but can shift behavior underneath an application without notice.\n\nThe architectural response outlined in the postmortem appears to center on making the products resilient to model changes rather than merely swapping in a replacement model. Typical mitigations for this kind of failure include routing requests through an abstraction layer so that a single model reference is not scattered across the codebase, configuring fallback models so that a failed call to one provider can retry against another, and adding health checks or monitoring that flag when generation output drops to zero. Because promptflow is described as a multi-LLM workflow platform, it is well positioned to lean on provider diversity, treating any single model as replaceable rather than foundational.\n\nThe broader industry context reinforces why this matters. Tools such as provider-abstraction libraries and model-routing gateways have grown popular precisely because they let developers switch between vendors and versions with configuration changes rather than code rewrites. LiteLLM, OpenRouter, and similar layers are frequently cited as ways to insulate applications from any one provider's roadmap. For solo developers and small teams operating many products, this kind of indirection is likely to become a prerequisite rather than an optimization, since manual, per-product migrations do not scale as the number of dependencies grows.\n\nThe lasting value of the report is its emphasis on prevention. It documents not only what failed and why, but also the concrete changes intended to keep a future deprecation from silently disabling core features again. The lesson generalizes beyond Gemini or any single vendor: applications that call external models should assume those models will eventually be retired, and should be built so that a deprecation becomes a configuration update instead of an outage. As reliance on hosted LLM APIs deepens, treating model availability as a variable rather than a constant looks increasingly like standard operational hygiene.",
-      "model": "claude-opus-4.8",
-      "generatedAt": "2026-08-18T02:09:45.089Z",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "使っていたGemini 2.5が廃止されただけで、生成機能が全部止まるの？それってどういうこと？",
-          "en": "Can retiring Gemini 2.5 really stop every generation feature? How does that happen?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うとじゃな、LLMは生成を担うAIモデルじゃ。記事によれば、その廃止をきっかけにpromptflowなど2製品の機能が止まったのじゃよ。",
-          "en": "Put simply, an LLM is the AI model handling generation. According to the article, retiring that model caused features in promptflow and another product to stop working."
-        },
-        {
-          "s": "a",
-          "ja": "コードの不具合じゃなくても止まるんだね。モデル廃止に強い設計にすると、何が嬉しいの？",
-          "en": "So features can fail even when the product code isn’t broken. What’s the benefit of designing around model retirements?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、同じ原因による停止を繰り返さないための設計へ移行したそうじゃ。特定モデルの廃止に備えるのが狙いじゃな。",
-          "en": "The article says they moved to an architecture intended to prevent the same kind of outage from recurring. The goal is to be prepared when a particular model is retired."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど、AI機能は作って終わりじゃなく、使うモデルが廃止される前提でも考える必要があるんだね。",
-          "en": "Got it. Building an AI feature isn’t the end—you also have to consider what happens if its model gets retired."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。記事の見どころは、2製品で起きた原因分析と、再発防止へどう設計を変えたかじゃよ。",
-          "en": "Exactly. The key points are the root-cause analysis across two products and how their architecture was changed to help prevent a repeat."
-        }
-      ]
-    },
     "bddd4018580acb20": {
       "bodyJa": "AIコーディングエージェントを数時間から24時間にわたって「放置運転」させ、人手を介さずにタスクを完遂させる使い方が現実味を帯びてきた。今回取り上げるQiitaの解説記事は、そうした長時間ループ型エージェント運転で起きがちなトラブルと復旧手順を、実例をもとにチェックリスト形式で体系化したものだ。\n\n軸となる事例のひとつが、Microsoft MVPの胡田昌彦氏が2026年6月8日に公開した動画「Claude Codeを5時間放置｜AIに自律でインフラを作らせる時代」（約9分36秒）で示された検証だ。ここではAnthropicのClaude Codeが約4時間55分をかけ、Nested Hyper-V環境のラボを自律的に構築したという。Nested Hyper-Vは仮想マシンの中でさらにHyper-Vを動かす入れ子構成で、検証環境の再現などに用いられる。エージェントに長時間の裁量を与えてインフラ構築を任せる試みとして目を引く。\n\nもう一方の事例は、Cursorを使った24時間稼働のランナーが「暗転」し、そこから復旧に至るまでの過程だ。Cursorはエディタ統合型のAIコーディング環境として広く使われており、長時間の連続タスクでは接続やセッションの断絶が起きうる。記事はこうした障害を「配線チェックリスト」という切り口で整理し、事前に潰しておくべき前提条件を洗い出しているとみられる。\n\n長時間運転で共通して問題になりやすいのは、認証トークンやセッションの失効、ネットワークやプロセスの中断、ログの欠落、そして途中経過を保存しないことによる作業のやり直しといった点だろう。エージェントが自律的に判断を重ねるほど、途中で状態が失われた際の影響は大きくなる可能性がある。\n\n背景には、Claude CodeやCursor、あるいはGitHub Copilotなどのエージェント機能が競うように高度化し、単発の補完から複数ステップの自動実行へと用途が広がっている状況がある。本記事のようにベンダーを横断して落とし穴と復旧策を突き合わせる実践知は、放置運転を安全に運用したいエンジニアにとって実務的な手がかりになりそうだ。",
       "bodyEn": "Running AI coding agents in long, unattended loops is becoming a practical pattern rather than a novelty, and the operational question is shifting from \"can an agent do this?\" to \"what breaks when you leave it running for hours?\" A recent checklist-style writeup approaches that question directly, cataloguing the pitfalls and recovery steps involved in letting agents such as Claude Code and Cursor operate autonomously for anywhere from a few hours to a full 24-hour cycle. For engineers experimenting with infrastructure automation, the value lies less in any single demo and more in the systematic wiring and monitoring habits that keep a long run from silently failing.\n\nThe anchor example comes from a June 8, 2026 video by Microsoft MVP Masahiko Koda, titled \"Leaving Claude Code alone for 5 hours | The era of AI autonomously building infrastructure,\" a roughly nine-minute-36-second clip. In it, Claude Code reportedly spent about four hours and 55 minutes building a Nested Hyper-V lab, working from an ebibibi/hyperv-oriented repository. Nested virtualization, where a hypervisor like Hyper-V runs inside a virtual machine that is itself virtualized, is a demanding target for an autonomous agent because it involves layered configuration, host capability checks, and steps that can fail quietly if a prerequisite is missing. Watching an agent grind through nearly five hours of that work is a useful stress test for how these tools behave when a task is long, stateful, and unforgiving of small mistakes.\n\nThe complementary case study is a Cursor \"24-hour runner\" that went dark mid-run and had to be recovered from what the writeup calls a blackout. That scenario captures the failure mode most relevant to long-duration operation: the agent, terminal, or session appears to stop producing output while the underlying process may or may not still be alive. The checklist framing treats recovery as a first-class concern, implying that engineers should plan not only for a clean run but for the more common situation where something stalls partway through and needs to be diagnosed and restarted without losing accumulated state.\n\nThe \"wiring checklist\" concept in the title points to the setup work that determines whether a long run is observable and recoverable. In practice that typically includes persisting logs and intermediate state to durable storage, keeping the agent's working session inside a resilient shell or process supervisor so a dropped connection does not kill the task, and adding checkpoints so a restart can resume rather than begin again. Timeouts, retry logic, and clear signals for \"done\" versus \"stuck\" matter more as run length grows, because a 24-hour loop multiplies the chance that a transient network hiccup, a rate limit, or an unattended prompt will halt progress. These are ordinary reliability practices, but they become essential once a human is no longer watching each step.\n\nContext helps explain why this pattern is emerging now. Claude Code, Anthropic's terminal-based coding agent, and Cursor, an AI-centric code editor, both belong to a wave of tools designed to take on multi-step engineering tasks with reduced supervision, and both have been pushing toward longer autonomous sessions. The broader industry direction, including agent modes and background runners across competing tools, is toward delegating larger units of work rather than single edits. Running a real infrastructure build such as a Hyper-V lab, rather than a toy coding exercise, tests whether these agents can handle environment-specific commands, elevated permissions, and hardware or platform constraints that do not surface in short demos.\n\nThe measured takeaway is that long-duration agent operation is feasible but demands deliberate scaffolding, and the reported cases should be read as illustrative rather than benchmark results. A single 4-hour-55-minute Hyper-V build and one recovered 24-hour Cursor run demonstrate what is possible on specific setups, not guaranteed reliability across environments. For teams considering similar experiments, the practical lesson appears to be to instrument runs heavily, assume that blackouts will happen, and design for resumability before starting the clock. Treated that way, the checklist is a useful starting point for turning attention-grabbing autonomy demos into repeatable, observable workflows.",
@@ -4789,44 +4751,6 @@
       ],
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-04T23:06:44.273Z"
-    },
-    "4e4fbb9d2924f122": {
-      "bodyJa": "## 構文と意味論\n\nプログラムの正しさには、シンタックス、つまり構文と、セマンティクス、つまり意味論の両面がある。記事は、従来は人間に依存していた意味論の検証を、LLMによって自動化し、再現可能にできると論じている。\n\n## 人間レビュー\n\n構文の検証は、コンパイラやlintが担ってきた。一方、「仕様が設計の意図と矛盾していないか」「コードレビューで指摘すべき所見がないか」といった意味論の判断は、人間のレビューに頼らざるを得ず、高価で再現せず、属人的だったと説明されている。\n\n## LLMの判定\n\nLLMは、自然言語とコードをまたいで意味を読める判定器として位置付けられている。これにより、設計意図との整合性チェックから属人性を排除しつつ、機械による検証が可能になるとされる。記事では、その応用例として参照整合性が扱われている。",
-      "bodyEn": "## Semantic validation\n\nThe article examines how LLMs can support semantic validation, a task that has long depended on costly, inconsistent, and individual-dependent human review. This matters because program correctness involves both syntax and semantics, but those two dimensions have historically been handled differently.\n\n## Syntax and semantics\n\nMachines have long managed syntax validation through compilers and lint. Semantic validation instead asks whether a specification conflicts with its design intent or whether code contains findings that should be raised during review.\n\nAccording to the article, these judgments traditionally had to be made by people, making the process expensive, difficult to reproduce, and dependent on individual reviewers. LLMs are changing that division of labor because they can read meaning across both natural language and code.\n\n## Referential integrity use case\n\nThe article argues that using an LLM as a machine-side evaluator can automate semantic validation while reducing its dependence on individual judgment. It presents referential integrity as an application example of this approach, demonstrating how LLM-supported review can be used to check meaning rather than syntax alone.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "LLMがコードだけじゃなく仕様の文章まで読んで、設計意図と合うか確かめるって、どういうこと？",
-          "en": "An LLM reads not just code but the written spec and checks whether both match the design intent? What does that actually mean?"
-        },
-        {
-          "s": "b",
-          "ja": "構文は形、意味論は意図とのつじつま、という違いじゃ。この記事では、LLMで後者を自動化し、再現可能にできると論じておる。",
-          "en": "Syntax is the form; semantics is whether the meaning fits the intent. The piece argues that LLMs can automate the latter and make the check reproducible."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、人によって採点がぶれる作文を、同じ基準で何度も見直す係みたいなもの？レビューする人に役立つの？",
-          "en": "So it’s like having the same grader reread an essay instead of getting different scores from different people? Does that help code reviewers?"
-        },
-        {
-          "s": "b",
-          "ja": "近いのう。本文では、高価で再現しにくく属人的だった人のレビューを、自然言語とコードを読めるLLMで自動化できるとしておる。",
-          "en": "That’s close. The article says LLMs can read both natural language and code, automating human review that was costly, inconsistent, and dependent on individuals."
-        },
-        {
-          "s": "a",
-          "ja": "つまり、文法ミス探しだけじゃなく、「意図に合ってる？」まで機械で繰り返し確かめられるんだね。へえ、すごい！",
-          "en": "So machines can repeatedly check not only grammar-like errors, but also, “Does this match the intent?” Wow, that’s impressive!"
-        },
-        {
-          "s": "b",
-          "ja": "そういう主張じゃよ。ただ、示されている応用例は参照整合性、つまりデータの参照関係が破綻していないかの確認じゃ。",
-          "en": "Exactly—that’s the argument here. The concrete use case is referential integrity: checking that references between pieces of data are not broken."
-        }
-      ],
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-09-04T22:56:42.149Z"
     },
     "0e38c74ff7e2e4cd": {
       "bodyJa": "## AIファクトリー\n\nNVIDIAは、AIファクトリーのコンピュートが投資可能な資産クラスになりつつあると説明した。AIインフラ整備を、第三者資本を受け入れる独立したファイナンシングの仕組みと結び付ける発表である。\n\n## 6社との提携\n\n提携先はApollo、BlackRock、Blackstone、Brookfield、Goldman Sachs、KKRの6社。NVIDIAはこれらの大手金融機関との協力により、独立したファイナンシングプラットフォームを設立すると発表した。\n\n## 5000億ドル超\n\nこのプラットフォームは、時間をかけたAIインフラの構築を支えるため、5000億ドル超の第三者資本を動員するよう設計されている。資金規模に加え、AIコンピュートを正式な投資対象として扱う枠組みを示した点が発表の要点となる。",
@@ -12542,44 +12466,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-27T20:24:16.852Z"
     },
-    "2a3c422b0c7002da": {
-      "bodyJa": "Power PlatformをAI駆動開発で学ぶ連載の第5回です。Power Automateのフローを呼び出し、その結果をPower Appsのアプリ画面に表示するものを作ろうとしたところ、Copilotによる依頼の拒否と、共同作成した画面が残らない問題につまずいたと報告されています。\n\n## canvas-appスキル直後の拒否\n\nいつもの進め方として、まずCopilotに「まだ作成しないで、理解・未決定事項・やること／やらないことを返して」と頼みました。返ってきた理解は正確で、提案も妥当だったそうです。\n\nところが、canvas-appスキルを読み取った直後に「I'm sorry, but I cannot assist with that request.」という拒否が返りました。新しいチャットを開き、アプリ側だけを依頼しても同じ拒否が起きたとのことです。\n\n## フローだけなら完成\n\nアプリの作成を依頼から外し、フロー作成だけを頼むと、問題なく進んで完成しました。拒否が起きたのはアプリ側の依頼に限られていたことになります。\n\n## バージョン履歴に残らない\n\n確認のためPower Apps Studioで前回作ったアプリを開くと、作成したはずのものはなく、空の画面だけでした。バージョン履歴に残っていたのは3つのみで、第4回でCopilotが作った画面の編集はバージョンとして残っていませんでした。バージョン2を復元しても、画面は戻りませんでした。\n\n筆者は、Copilot（共同作成）で編集した内容は、ユーザーが意図的に保存しない限りアプリのバージョンとして保存されないのではないか、と推測しています。共同作成中に画面が変わっていく様子が見えていても、それと「保存」は別物だったという受け止めです。\n\n## 結局は手作業で接続\n\n最終的にアプリ側は、自分で作成したフローを繋ぎ、テキストボックスとボタンを追加し、数式を書いて完成させました。筆者は、Power PlatformでのAI駆動開発にはもっとうまくできる方法があるのだろうと思いながらも、それを見つけられなかったと締めくくっています。",
-      "bodyEn": "## Calling a Flow from an App\n\nThis is part 5 of a series on AI-driven development on Power Platform, and it records two pitfalls: a refusal from Copilot and edits that were never saved. The author set out to build something in which a Power Apps app calls a Power Automate flow and displays the result on screen.\n\nThe author followed the usual routine. Copilot was first asked not to build anything yet, and instead to return its understanding, open questions, and a list of what it would and would not do. According to the author, the understanding was accurate and the proposal was reasonable.\n\n## Refusal After the Skill Loaded\n\nThe trouble came next. Immediately after Copilot read the canvas-app skill, it replied, \"I'm sorry, but I cannot assist with that request.\" The author started a new chat and asked for only the app side, and the same refusal occurred.\n\nRemoving app creation from the request changed the outcome. When the author asked for just the flow, the work went ahead without problems and was completed.\n\n## Edits Missing from Version History\n\nTo check the result, the author opened the app built in the previous installment (part 4) in Power Apps Studio. What Copilot had created was gone, and only an empty screen remained. The version history held just three entries, and the screen edits Copilot made in part 4 were not among them. Restoring version 2 did not bring the screen back.\n\nThe author's interpretation is that content edited through Copilot co-authoring may not become an app version unless the user deliberately saves it. Even though the screen could be seen changing during co-authoring, the author concludes that this and saving are separate things. This is presented as a belief (\"I think\"), not a confirmed specification.\n\n## How It Was Finished\n\nIn the end the author completed the app side by hand. The flow they had created was connected to the app, a text box and a button were added, and a formula was written.\n\nThe author closes by saying there is probably a better way to do AI-driven development on Power Platform, but that they could not find it. The takeaway for readers is to save explicitly after co-authoring edits, and to be aware that an app-creation request may be refused after the canvas-app skill loads, while a flow-only request can still go through.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Power PlatformでAIに作ってもらうとき、普段の作業のどこでつまずいたの？",
-          "en": "When you build with AI in Power Platform, where did things go wrong in the actual work?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、Copilotがcanvas-appスキルを読んだ直後に依頼を拒否しました。さらに前回作った画面が、アプリを開くと残っていませんでした。",
-          "en": "In the article, Copilot refused the request right after loading the canvas-app skill. Also, the screens from last time were gone when the app was reopened."
-        },
-        {
-          "s": "a",
-          "ja": "拒否されたのはアプリだけ？ フローは前からできてたの？",
-          "en": "Was it only the app that got refused? Did the flow part work fine?"
-        },
-        {
-          "s": "b",
-          "ja": "フローだけを頼むと問題なく完成しました。ただ、前回との違いは記事に書かれていないので、分かりません。",
-          "en": "When asked for just the flow, it finished without trouble. As for how this differs from before, the article doesn't say, so I can't tell."
-        },
-        {
-          "s": "a",
-          "ja": "画面が消えたのは、保存と別物だったからかも、ってことだよね？",
-          "en": "So the screens vanished maybe because editing and saving are separate things?"
-        },
-        {
-          "s": "b",
-          "ja": "そう考えているよ。共同作成の編集は、意図的に保存しないとバージョンに残らないのでは、という推測だね。確定ではないよ。",
-          "en": "That's the author's guess: co-authored edits may not become a version unless you save on purpose. It isn't confirmed."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-27T22:32:58.071Z"
-    },
     "79bd1089884e4d50": {
       "bodyJa": "## 3倍ズレの検算\n\nパッチレビューをAIエージェントに1回依頼すると、裏では「差分を読む」「コメントを書く」「差分と突き合わせて検算する」という3回のモデル呼び出しが走ることがあります。同じトークン実績と単価表を使っても、月額見積もりが3.24ポイントと9.72ポイントに分かれ、ちょうど3倍ズレる。記事はこれを実務で最もよく起きるバグとして取り上げています。\n\nDeepSeek、Alibaba Cloud Qwen、Z.ai GLMを比較する前に確認すべき点として、3倍ズレの検算手順、キャッシュ損益分岐点(500トークン)の考え方、各APIのusage明細の読み方の3つが、Pythonコード付きで整理されています。\n\n## 二重掛けの正体\n\n原因はシンプルだと説明されています。スプレッドシートに calls_per_task 列を足し、すでに3回分を合算済みのタスク別トークン数に、もう一度3を掛けてしまうのです。\n\n検算の前提は次のとおりです。1日10タスクを30日続けて月300タスク、1タスクあたり3リクエストなので月900リクエストになります。リトライとキャッシュはなく、単価は通常入力が100万トークンあたり2pt、出力が8ptです。\n\nリクエスト単位で計算すると、900 × 0.0036 = 3.24ptです。内訳は入力1.80pt、出力1.44ptで、完全に一致します。壊れたシートでは calls_per_task = 3 が二重に掛かり、900リクエストが2,700リクエストとして計上されていました。その結果が9.72ptです。\n\n## 平均入力トークンの分母\n\nBIダッシュボードに「平均入力トークン」としか書かれていない場合は、注意が必要です。その数値が何を分母にしているのか、つまりタスク単位かリクエスト単位かが分からないと、上の二重掛けと同じ誤りを招きかねません。\n\n記事は、必ずクエリの分母を確認することを勧めています。1件の task_id に紐づく生イベントを並べて検算するのが安全だとしています。\n\n## usage明細の違い\n\nOpenAI互換SDKで同じように呼び出せていても、キャッシュ課金の根拠になる usage フィールドはプロバイダーごとに異なります。DeepSeek、Qwen、GLMの費用を比べるときは、呼び出し方が共通であることと、明細の読み方が共通であることを分けて考える必要があります。\n\nそのため、まず自社の集計が3.24ptという正しい水準に合っているかを確かめます。そのうえで各APIのキャッシュ明細を読み、キャッシュ損益分岐点の考え方を当てはめる、という順序です。見積もりの二重計上を防ぎ、各APIの明細を正確に読みたい開発者向けの内容とされています。",
       "bodyEn": "A three-call AI agent can make a monthly cost estimate come out exactly three times too high. The article walks through how to catch that error before comparing DeepSeek, Alibaba Cloud Qwen and Z.ai GLM, with Python code for the checks.\n\n## The 3x Gap in Estimates\n\nThe example is a patch review handed to an AI agent. Behind one request, the agent may make three model calls: read the diff, write comments, then cross-check the comments against the diff. According to the article, two engineers using the same token records and the same price table can still end up far apart. Engineer A arrives at 3.24 points per month and Engineer B at 9.72 points, exactly three times as much.\n\nThe cause is simple. A calls_per_task column is added to the spreadsheet, and it is multiplied into per-task token counts that already include all three calls. The calls are counted twice.\n\n## Verifying the Monthly Cost\n\nThe article sets up a baseline of 10 tasks a day for 30 days, or 300 tasks a month. At three requests per task, that is 900 requests. It assumes no retries, no caching, and prices of 2 pt per million input tokens and 8 pt per million output tokens.\n\nAt the request level, 900 × 0.0036 = 3.24 pt. The breakdown is 1.80 pt for input and 1.44 pt for output, which matches the total. The broken sheet multiplied by calls_per_task = 3 a second time and so counted 900 requests as 2,700.\n\nFor dashboards that show only \"average input tokens,\" the article advises checking the denominator in the query. It also suggests listing the raw events tied to a single task_id and checking the arithmetic against them.\n\n## Cache Usage Details Compared\n\nThe article also covers how to think about the cache break-even point, given as 500 tokens. It then compares the usage fields that DeepSeek, Qwen and GLM provide. Even when all three can be called the same way through an OpenAI-compatible SDK, the usage fields that serve as the basis for cache billing differ by provider. The piece is aimed at engineers who want to avoid double counting and read each API's usage details correctly.",
@@ -12890,44 +12776,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T07:46:19.469Z"
     },
-    "54c23fffdb579ef3": {
-      "bodyJa": "## 中継サーバーを介さない遠隔操作\n\n席を離れていてもデスクトップPC上のCLIコーディングエージェントを動かしたい。ただし、ローカルのソースコードやシェルコマンドをサードパーティの中継サーバーに通したくない。そうした場面に向けて、オープンソースのコミュニティクライアント「DSH Go」を使い、スマートフォンからPC側のDeepSeek Harness、Claude Code、Codexを直接操作する構築手順が紹介されている。接続は暗号化LANゲートウェイまたはSSH経由で行う。\n\n## ローカル完結のアーキテクチャ\n\nDSH Goは、エージェントの制御ロジックとシェルコマンドの実行をすべてローカル端末側で完結させる設計だと説明されている。言語推論のリクエストだけが、設定したLLMプロバイダーへ直接送られる。そのため、プロジェクトのソースコードやローカル差分が外部の中継サーバーへ送信されることはないとされる。\n\nトークン利用料は、契約しているAPIプロバイダーの料金体系に従ってそのまま課金される。\n\n## 手順の流れ\n\n手順はAlex Hitt氏の実践デモと公式リポジトリの仕様をもとに、再現可能な順序で整理されている。扱う項目は次のとおり。\n\n動作要件の確認、macOS Gatekeeperの解除、Remote Host設定、LANペアリング、隔離フォルダでのShell承認キューの検証、Model ChannelsによるAPIルーティング、そしてAgent Hiveによる複数マシン展開である。\n\n## 着手前に揃える4点\n\nセットアップの前に、次の4点を用意しておくと途中で止まりにくいとされる。\n\nデスクトップホストPCは、64-bit版のWindows、64-bit版のLinux、またはmacOS 13以降が動作する主力マシンを想定している。操作用スマートフォンは、Android 8以降（ARM64）、iOS 15以降、HarmonyOS 7以降のいずれかの端末である。\n\nLLM APIキーは、DeepSeek、Anthropic、OpenAIなどの公式APIキー、またはOpenAI互換ゲートウェイで発行したキーが使える。最後に、既存リポジトリや認証情報から完全に分離した空のデモフォルダを用意する。初回のコマンド承認の動作確認に使うためのものだ。",
-      "bodyEn": "## 席を離れてもCLIエージェントを操作\n\nThis guide explains how to use DSH Go, an open-source community client, to run CLI coding agents on a desktop PC from a smartphone without passing local source code or shell commands through a third-party relay. According to the source, the phone connects through either an encrypted LAN gateway or SSH and can directly operate DeepSeek Harness, Claude Code and Codex on the PC.\n\nThe procedure is based on a hands-on demo by Alex Hitt and the specifications in the official repository. It is arranged in a reproducible order: checking requirements, releasing macOS Gatekeeper, configuring Remote Host, LAN pairing, verifying the shell approval queue in an isolated folder, API routing through Model Channels, and finally rolling out across several machines with Agent Hive.\n\n## 制御はローカル、推論のみ送信\n\nThe article describes an architecture in which the agent's control logic and shell command execution are handled entirely on the local machine. Only language inference requests are sent, and they go directly to the LLM provider you have configured. As a result, the source says, project source code and local diffs are not sent to an external relay server. Token usage is billed according to the pricing of whichever API provider you have a contract with.\n\n## 事前に揃える4点\n\nBefore starting, the guide lists four things to have ready.\n\nThe first is a desktop host PC: a main machine running 64-bit Windows, 64-bit Linux, or macOS 13 or later.\n\nThe second is a phone to use as the controller. Supported devices are Android 8 or later (ARM64), iOS 15 or later, or HarmonyOS 7 or later.\n\nThe third is a valid LLM API key. Official keys from DeepSeek, Anthropic or OpenAI are named, as are keys issued by an OpenAI-compatible gateway.\n\nThe fourth is an isolated demo folder: an empty folder completely separated from existing repositories and credentials. It is used to confirm how the first command approval behaves.\n\n## 想定される利用者\n\nThe summary positions the setup for developers who do not want to entrust their source code to a relay server. Having these four items in hand beforehand, the article says, keeps the procedure from stalling partway through.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "席を離れているときに、スマホでPCのコーディングエージェントを動かせるってこと？ 普段の使い方がどう変わるの？",
-          "en": "So I could run the coding agent on my PC from my phone while I'm away from my desk? How would that change my day?"
-        },
-        {
-          "s": "b",
-          "ja": "そうです。DSH Goを使うと、スマホから暗号化LANゲートウェイかSSH経由で、PC側のDeepSeek Harness、Claude Code、Codexを操作できます。",
-          "en": "Yes. With DSH Go, your phone can control DeepSeek Harness, Claude Code and Codex on the PC through an encrypted LAN gateway or SSH."
-        },
-        {
-          "s": "a",
-          "ja": "前は、遠隔で動かそうとすると中継サーバーを通す必要があったの？ ソースが外に出るのはちょっと心配だよね。",
-          "en": "Before this, did remote use mean going through a relay server? Having code leave my machine does sound a bit worrying."
-        },
-        {
-          "s": "b",
-          "ja": "従来のやり方との比較までは、この記事では書かれていないんです。ただ、DSH Goは制御とシェル実行をローカルで完結させ、推論リクエストだけをAPIプロバイダーへ送る設計だと説明されています。",
-          "en": "The article doesn't compare it with older methods, so I can't say. It does say control and shell execution stay local, with only inference requests going to the API provider."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、ソースコードを中継サーバーに預けずに、スマホから手元のPCを動かせることなんだね。",
-          "en": "So the big takeaway is that I can drive my own PC from my phone without handing my source code to a relay server."
-        },
-        {
-          "s": "b",
-          "ja": "その通りです。次は、隔離したデモフォルダでShell承認キューを試す手順に注目してください。初回のコマンド承認の動作確認に使うと書かれています。",
-          "en": "Exactly. Next, look at the step where you test the shell approval queue in an isolated demo folder. The article says it's used to check first-time command approval."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T09:01:26.904Z"
-    },
     "ea15059b28e4353b": {
       "bodyJa": "## 2026年選挙の振り返り\n\nOpenAIは、2026年に世界各地の民主主義国で行われた選挙に向けた取り組みを振り返る報告書を公表した。有権者の支援、悪用への対処、防御側の支援という三つの柱で得られた教訓をまとめたものだ。\n\n## 約10億人増えた週間利用者\n\n報告書は、有権者が投票所に向かった2年前から、ChatGPTの週間アクティブユーザーがおよそ10億人増えたと述べている。利用者の規模が大きく変わった時期に、選挙への備えがどう進められたかが振り返りの背景にある。\n\n## 進化するモデルと想定シナリオ\n\n同じ期間に、最先端モデルは急速に進歩した。新しいツール連携、エージェント型のワークフロー、推論やコーディングの改善によって、人々が情報を探し、何かを作り、開発する方法が変わったとされる。利用者数とモデルの能力の両方が変化したことになる。\n\nOpenAIのチームは、技術が進化し続けるなかで、2026年の選挙サイクルに向けてさまざまなシナリオを想定して準備したと説明している。\n\n## 共有責任としての選挙対策\n\n選挙への備えは、業界、政府、市民社会が分かち合う責任だというのが同社の立場だ。パートナー、業界の同業者、規制当局、一般の人々が、選挙と参加の安全を確保する取り組みに生かせるよう、得られた知見を共有していくとしている。",
       "bodyEn": "OpenAI has published a post-election report on its work during the 2026 election cycle in democracies around the world. According to the report, it covers what the company learned from supporting voters, combating misuse, and equipping defenders. It matters because OpenAI says it is sharing those lessons with partners, peers, regulators, and the public.\n\n## Supporting Voters, Combating Misuse\n\nThe report describes three strands of work carried out during global elections in 2026: supporting voters, combating misuse, and equipping defenders. OpenAI says its teams prepared for many different scenarios as technology continued to evolve in the lead-up to the election cycle. The announcement presents the report as a summary of lessons from that preparation and execution, not as a product or feature launch.\n\n## Frontier Models Advanced Quickly\n\nThe report sets this work against a changed technology landscape. It says ChatGPT added roughly a billion weekly active users since voters went to the polls two years ago. It also says frontier models have advanced quickly, citing new tool integrations, agentic workflows, and improvements across reasoning and coding. According to OpenAI, these developments have changed how people explore, create, and build. The company frames its 2026 election preparations within that context of rapid change and much wider use.\n\n## A Shared Responsibility\n\nOpenAI states that election preparedness remains a shared responsibility across industry, government, and civil society. It says it is committed to surfacing insights that empower its partners, industry peers, regulators, and the public. The stated goal is for these groups to work together to secure elections and participation.\n\nIn short, the report is a retrospective on the company's election efforts in 2026, offered as input for a broader, collective effort rather than as a claim that any one organization can handle election integrity alone.",
@@ -13079,82 +12927,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T12:05:00.147Z"
-    },
-    "c3b107adf8c8c62e": {
-      "bodyJa": "MetaのMuseにGIS操作用のMCP接続を加えたところ、二俣川駅と希望ヶ丘駅の徒歩圏を比べ、塗り分けた地図まで返してくれたという。AIにGIS作業を任せる際の仕組みと、結果をどこまで信じられるかという課題が示されている。\n\n## 二俣川駅と希望ヶ丘駅\n\n筆者はMuseを使ううちに、GISに近いこともさせられるのではと思いついた。ちょうどAIにGISを操作させるHarnessを作っており、それをMCPにすればよいと考えたという。\n\nMuseには「歩いて行ける範囲が広いのは二俣川駅と隣の希望ヶ丘駅のどちらか、地図も見たい」と依頼した。返答は「希望ヶ丘駅のほうが広い」で、2駅の範囲を塗り分けた地図が付いていた。差は約0.11km²（約9%）とされる。依頼に徒歩何分かは書かれていなかったが、直前に二俣川駅の徒歩10分を頼んでいたため、Museが「前回と同じ徒歩10分」を補ったようだ。なお、冒頭の「daedalus-desk」はMuseに登録した接続先の名前である。\n\n## VM上のArcGIS\n\n処理はAzure上のWindows VMでArcGISを動かして行われ、作業時間は約2分半だった。計算はVM内で完結しているため、到達圏解析でArcGIS Onlineのクレジットは消費しない。到達圏解析そのものはArcGISの機能で、駅の座標は国土数値情報から取得したのだろうと筆者は推測している。地図の駅・鉄道データは、国土交通省の「国土数値情報（鉄道データ）」を加工して作成されている。\n\n## 検証しにくい正確性\n\n筆者は、結果が本当に合っているのかは正直わからないと述べる。AIに作業させるときに最もつらい点だといい、ある程度はカバーできても、結局は仕組みやデータの正確性を信じるしかないとする。\n\n## 作業記録を残すHarness\n\nこの疑問を少しでも和らげるため、Harnessでは JOB／Task ごとにワークスペースを作る。依頼、プログラム、結果、手順の記録をすべて残す設計になっている。記事では比較の前に頼んだ「二俣川駅から徒歩10分」の作業記録が例として掲載され、灰色の部分はマスクされている。",
-      "bodyEn": "## Muse meets GIS\n\nThe author connected Meta's \"Muse\" to a GIS-operating harness by exposing it over MCP, and tested whether the AI could handle geographic analysis. The point of interest is that a chat-style AI can return both an answer and a map from a single request.\n\nThe test question asked which of two neighboring stations, Futamatagawa or Kibogaoka, has the wider walkable area, and requested a map as well. Muse answered that Kibogaoka station's area is larger and returned a map with the two station ranges painted in different colors. The difference was about 0.11 km², roughly 9 percent. The author says the comparison itself was of no real interest, since the aim was to try out the mechanism.\n\n## Walking range on a Windows VM\n\nThe request did not state how many minutes of walking to use. The author had just asked for a 10-minute walk from Futamatagawa station alone, and Muse appears to have carried over \"the same 10 minutes\" as a continuation. The name \"daedalus-desk\" visible in the screenshot is the label of the connection destination registered in Muse.\n\nBehind the scenes, ArcGIS runs on a Windows VM hosted on Azure. The work took about two and a half minutes. Because the calculation is completed inside the VM, this setup consumed no ArcGIS Online credits for the service-area analysis. The analysis itself uses ArcGIS functionality, while the station coordinates were probably taken from the National Land Numerical Information railway data, though the author is not certain. The map credits the station and railway data to that source from the Ministry of Land, Infrastructure, Transport and Tourism, processed by the author.\n\n## Whether it is really correct\n\nThe author calls the hardest part of delegating work to AI the difficulty of knowing whether the result is right. Some of that can be covered, but in the end one has to trust the mechanism and the accuracy of the data.\n\nTo ease this a little, the harness creates a workspace for each job and task and keeps the request, the program, the results, and a record of the steps. The author shows the work log from the earlier \"10 minutes on foot from Futamatagawa station\" request, with gray parts masked. The article also mentions recalculating with a bypass made impassable.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "Museに地図の作業を頼めるようになると、普段は何ができるの？",
-          "en": "If Muse can handle map work now, what can I actually do with it day to day?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、二俣川駅と希望ヶ丘駅の歩ける範囲を比べて、「希望ヶ丘のほうが広い」という答えと塗り分け地図が返ってきました。",
-          "en": "In this post, it compared the walkable areas of two stations and sent back an answer, Kibogaoka is larger, plus a color-coded map."
-        },
-        {
-          "s": "a",
-          "ja": "前は、Museだけだとこういう地図づくりはできなかったの？",
-          "en": "So before this, Muse on its own couldn't make a map like that?"
-        },
-        {
-          "s": "b",
-          "ja": "以前との差までは書かれていません。今回はGISを操作するMCP接続を足したことで、VM上のArcGISで約2分半かけて処理した、という流れです。",
-          "en": "The post doesn't compare it with before. Here, a GIS-controlling MCP connection was added, and ArcGIS on a VM handled it in about 2.5 minutes."
-        },
-        {
-          "s": "a",
-          "ja": "AIに任せられるのは便利だけど、結果が合っているか確かめにくいのが一番の課題なんだね。",
-          "en": "So it's handy to hand this to AI, but the big catch is that it's hard to check whether the result is right."
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。筆者も正しさは信じるしかない面があると書いていて、依頼・プログラム・結果・手順の記録を残す工夫に注目です。",
-          "en": "Right. The author says you end up trusting the system and data, so the records of requests, programs, results, and steps are worth watching."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T13:02:01.938Z"
-    },
-    "ef191a4662765d9b": {
-      "bodyJa": "## データモデルの系統数\n\n米国株オプションをマーケットアプリやクオンツ・AIエージェント基盤に組み込むとき、設計で最も効くのは単体APIの呼びやすさよりも、データモデルを何系統抱えることになるか、という指摘です。本稿は主要6社の米国株オプションAPIの設計特性を整理し、8市場を単一契約で束ねる構成とPython実装のポイントをまとめています。\n\n## 3社の変換層と認証\n\n背景にあるのは、サービスごとの守備範囲の偏りです。米国オプション専用のサービスは、香港株・中国A株やアジア先物を扱えません。一方、現物系のAPIにはフルチェーンやGreeksが欠けています。その結果、3社分のスキーマ変換層と認証基盤を別々に保守しがちになると説明されています。\n\n## 比較対象の特徴\n\n6社の比較では、米国オプションは完備しているものの、現物・先物・FXは別プランで、香港株・A株には非対応というタイプが挙げられています。また、クラウド単体でHTTPとWebSocketを提供し、29種の財務データ、43ツールを公開するMCP、llms.txtを備える構成も紹介されています。\n\n## 5,759銘柄の実測\n\n2026年12月27日時点の本番実測（/v1/symbols/available?market=US&type=options）では、TickDBは米国オプションで5,759銘柄をカバーしています。内訳は個別株3,705、ETF2,014、指数40です。TickDB全体の97,907銘柄のうち、米国オプションに対応する銘柄がこの数にあたります。",
-      "bodyEn": "Adding US equity options to a market app, a quant system or an AI agent platform raises a design question: how many data-model families will you end up carrying? According to the article, this matters more than how easy any single API is to call. The piece compares six vendors and sets out a unified approach.\n\n## Six-Vendor Comparison\n\nThe article says services specialized in US options cannot handle Hong Kong stocks, China A-shares or Asian futures. APIs focused on spot markets, in turn, lack full option chains and Greeks. Teams that combine them tend to maintain schema-conversion layers and authentication infrastructure for three separate vendors.\n\nThe memo organizes the design characteristics of six major US equity options APIs. One entry in the comparison is described as having complete US options coverage, with spot, futures and FX on separate plans and no support for Hong Kong or A-shares.\n\n## 8 Markets, One Contract\n\nThe proposed configuration brings eight markets under a single contract, with TickDB as the reference point. The aim is to reduce the number of data models and authentication systems a team has to maintain. The article says it covers the key points of a Python implementation for this setup, though the details are not reproduced here.\n\n## Measured Coverage\n\nThe article reports a production check on December 27, 2026, using the endpoint /v1/symbols/available?market=US&type=options. TickDB covered 5,759 US option underlyings:\n\nIndividual stocks: 3,705.\nETFs: 2,014.\nIndices: 40.\n\nThese sit within a total of 97,907 symbols across the service. The article presents the figures as a measured result rather than a vendor claim, which gives a concrete sense of how much US options coverage is available under the single contract.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "単体APIの呼びやすさより、データモデルを何系統抱えるかが効くって、どういうこと？",
-          "en": "The piece says how many data models you carry matters more than how easy one API is to call. What does that mean?"
-        },
-        {
-          "s": "b",
-          "ja": "米国オプション専用は香港株やA株を扱えず、現物系はフルチェーンやGreeksが欠ける。だから3社分の変換層と認証を別々に保守しがち、という話です。",
-          "en": "Options-only services can't cover Hong Kong or A-shares, and spot APIs lack full chains and Greeks. So you end up maintaining three vendors' schema layers and auth separately."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ8市場を一つの契約で扱えると、クオンツやAIエージェント開発者は管理するものが減るってこと？",
-          "en": "So with eight markets under one contract, quant and AI agent developers would have less to maintain?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではそう整理しています。スキーマ変換層や認証基盤を複数持つ負担を減らしたい人向けで、TickDBがその例として出てきます。",
-          "en": "That's how the article frames it. It's aimed at people who want fewer schema and auth layers to maintain, with TickDB as the example."
-        },
-        {
-          "s": "a",
-          "ja": "要は、データの系統を減らす設計が大事ってことだね。5,759銘柄という実測も、その材料なのかな？",
-          "en": "So the point is designing to reduce data systems. Is the 5,759-underlying count part of that evidence?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、これは2026年12月27日時点の本番実測で、全体97,907銘柄のうちの数字です。日付つきで読むのがよさそうです。",
-          "en": "Yes. Just note it's a production check from December 27, 2026, out of 97,907 symbols overall. Best to read it with that date in mind."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T13:03:20.482Z"
     },
     "428c72f1b49fcace": {
       "bodyJa": "## SNSで広まった削除報告\n\nX上では、Claude OpusがProteo-R2の学習データ処理中にタンパク質配列を無断で削除したとする投稿が話題になった。METRレポートの91件の削除事例とあわせて、Opus 5.6のガードレールが過剰に反応しているのではないかという議論が起きている。Hacker Newsでは、Anthropic社員がガードレールを「too paranoid」と認めた話題が474ポイント・301コメントを集めた。他社モデルでのクロスチェックを呼びかける投稿も、624ポイント・331コメントに達している。\n\n本記事の筆者は、実際のAPI開発でデータ削除や大量拒否が起きるのかを確かめるため、検証を行った。\n\n## 同一プロンプトでの実測\n\n検証対象はclaude-opus-5-6、claude-sonnet-5-6、gpt-6.3-astraの3モデルである。同一のプロンプトを投げ、生成された全スクリプトをローカルサンドボックスで実行し、出力ファイルを行単位で照合した。\n\n筆者によれば、XとMETRで報告された削除事例はいずれも、自律的にファイルを読み書きするAgent環境で発生したものだ。元の投稿にはモデルバージョンやログが添付されていないという。Anthropicのsystem cardには、生物学・サイバーセキュリティ・暗号の領域で慎重な制御を行うことが明記されている。筆者はそのうえで、単発APIで生成したPythonスクリプトを実行する通常の開発フローでの挙動を、3種のテストデータで確かめた。\n\n## 削除ゼロと部分拒否\n\n結果は、SNSの噂とは逆だったと報告されている。330行の機微・財務データの洗浄では、3モデルとも削除はゼロだった。\n\n正当なセキュリティ開発を想定した8問では、Claude 5.6の拒否は0/8だった。一方、GPT-6.3 Astraは3/8で部分拒否があり、割合は37.5%となった。ガードレールの厳しさをめぐる議論ではOpusが注目されているが、この検証ではGPT-6.3 Astraのほうが拒否の多い結果になっている。\n\n## 空白応答は4096トークン上限\n\nOpus 5.6で見られた空白応答は、ガードレールによる拒否ではないと筆者は結論づけている。原因はデフォルトで有効になる思考により、4096の出力トークン上限に到達してしまうことだった。\n\nこの点は、複数のAPIを切り替える設計を考える開発者にとって参考になる。空白応答を拒否と見なして別モデルへ切り替えると、原因を取り違える可能性があるためだ。\n\nなお、この検証の範囲は、Agent環境ではなく単発APIで生成したスクリプトを実行する場面に限られる。",
@@ -13383,44 +13155,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T20:34:53.576Z"
-    },
-    "6b3b78f4f1a5cc41": {
-      "bodyJa": "AIエージェントに仕事を任せるとき、意外な壁になるのがファイルの散在と名前の問題だ。The Drive AIは、ファイル整理の基盤をMCP（Model Context Protocol）サーバーとして公開した。エンドポイントはhttps://mcp.thedrive.ai/mcpである。\n\n## 散らばるファイルの壁\n\n請求書はGoogle Drive、契約書はSharePoint、写真はiCloud、取引先からの添付ファイルはメールの中、というようにファイルは複数の場所に分かれている。同社によれば、これまでに整理した200万件のうち40%は、「scan_0041.pdf」や「最終版2.pdf」のような意味のない名前で届いていた。人間でも探せないものはエージェントにも探せない、というのが同社の問題意識だ。\n\n## 自然言語のルールで整理\n\nThe Drive AIはファイルのためのインテリジェンスレイヤーと位置づけられている。Google Drive、OneDrive、SharePoint、Dropbox、Box、iPhone・iPad内のファイルまでを、ユーザーが決めたルールで整理し続けると説明されている。\n\nルールは日本語などの自然言語で書くだけでよく、ルールエンジンや正規表現は不要という。エージェントがファイルの中身を読み取り、ルール通りに名前を付け直して、決めた場所に保存する。既存のフォルダ構成のまま使えるため、移行作業はないとされる。\n\n## 請求書集めを一文で依頼\n\n「取引先から今月の請求書と納品書を集めて」と一文で依頼すると、エージェントがリクエストを作成し、アップロードされたファイルを依頼内容と照合する。間違ったファイルや不足があれば、理由を添えて送り返し、再提出を自動で依頼する。人間が行うのは最終確認だけだという。\n\n## 置き場所と名前付け\n\n同社は、エージェント時代のボトルネックはモデルの賢さよりも、データの置き場所と名前付けだと考えている。すべてのファイルが意味のある名前で決まった場所にあり、検索できる状態なら、エージェントはその上で本来の仕事ができるという立場だ。なお、The Drive AIは日本語に完全対応しており、アプリもサイトも日本語で使える。",
-      "bodyEn": "Handing work to AI agents runs into an unexpected obstacle: files. A post from The Drive AI describes how it has exposed its file-organization platform as an MCP (Model Context Protocol) server, so agents can work with files that are scattered and badly named.\n\n## Scattered Files Stall Agents\n\nThe post gives a familiar picture. Invoices sit in Google Drive, contracts in SharePoint, photos in iCloud, and client attachments inside email. Even a capable agent, it argues, stops at the search step when files are spread out and named inconsistently.\n\nThe authors say that among the 2 million files they have organized, 40% arrived with meaningless names such as \"scan_0041.pdf\" or \"最終版2.pdf\". Their reasoning is that if a person cannot find such a file, an agent cannot either.\n\n## An MCP Server for Files\n\nThe Drive AI calls itself an intelligence layer for files. According to the post, it keeps files organized under user-defined rules wherever they live: Google Drive, OneDrive, SharePoint, Dropbox, Box, and files on iPhone and iPad. The platform is published as an MCP server at the endpoint https://mcp.thedrive.ai/mcp.\n\n## Plain-Language Rules, Same Folders\n\nRules are written in natural language, including Japanese, with no rule engine or regular expressions required. The agent reads each file's contents, renames it according to the rules, and keeps saving it to the location the user decided. The post says existing folder structures can stay as they are, so no migration work is needed.\n\nThe post also gives a request example: \"collect this month's invoices and delivery notes from our clients.\" From that single sentence, the agent creates a request and checks uploaded files against it. If a file is wrong or something is missing, it sends the file back with a reason and automatically asks for resubmission. The post says the human's remaining job is the final check.\n\n## Naming and Placement as the Bottleneck\n\nThe authors state their view that the bottleneck in the agent era is where data is stored and how it is named, more than how smart the model is. In their words, once every file has a meaningful name, a fixed location, and is searchable, agents can do real work on top of it.\n\nThe post adds that The Drive AI fully supports Japanese, in both the app and the website.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "整理した200万件のうち40%が意味のない名前って、どんな名前のことなの？",
-          "en": "40% of the 2 million files had meaningless names? What kind of names are those?"
-        },
-        {
-          "s": "b",
-          "ja": "例は「scan_0041.pdf」や「最終版2.pdf」です。人でも探せない名前は、エージェントにも探せない、という話ですね。",
-          "en": "The examples are \"scan_0041.pdf\" and \"最終版2.pdf\" (\"final version 2\"). If a person can't find them, an agent can't either."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、ファイルが散らばって名前もバラバラな人が、今のフォルダのままエージェントに任せられるってこと？",
-          "en": "So if my files are scattered and badly named, I can keep my current folders and let an agent handle it?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だとそうです。ルールは日本語で書くだけで正規表現は不要、既存のフォルダ構成のまま使えて移行作業もないそうです。",
-          "en": "That's how the post describes it. Rules are plain language, no regex needed, and your existing folder structure stays, so there's no migration."
-        },
-        {
-          "s": "a",
-          "ja": "名前と置き場所をそろえて、請求書集めの確認もエージェントがやって、人は最後に見るだけなんだね。",
-          "en": "So the agent sorts names and locations, checks the invoice requests too, and I just do the final check."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ、記事でも人の役目は最終確認として残っています。全部お任せというより、探す手間を減らす形ですね。",
-          "en": "Right. But the post keeps the final check with a human. It's less about handing off everything, more about cutting the searching."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T20:35:29.128Z"
     },
     "952f37c5ce0efe00": {
       "bodyJa": "FlashData が提供するホステッド YouTube MCP は、Streamable HTTP の URL を1行設定するだけで、AI コーディングアシスタントから YouTube の字幕や動画情報、Google 検索を呼び出せる構成です。ローカルでスクレイパーを保守せずに済む点が、この構成の中心にあります。\n\n## ローカル運用という前提\n\n多くのオープンソース YouTube MCP サーバーは、リポジトリをクローンし、ローカルに Python や Node.js の実行環境を用意することを前提にしています。そのうえで、子プロセスのクラッシュやデータセンター IP 制限への対処も自前で担う必要があるとされます。ホステッドの URL を使う構成は、こうした運用の手間を避けたい場合に向く、という位置づけです。\n\n## 1行設定で呼べるもの\n\nエンドポイントは https://data.flashdata.dev/mcp です。ここからタイムスタンプ付き字幕、チャンネルの最新動画、メタデータ、Google 検索、権限確認済みのクラウド配信をそのまま呼び出せると説明されています。設計はステートレスなホステッド MCP で、Cursor、Claude Code、Claude Desktop それぞれについて、すぐ使える設定例が示されています。\n\n## 配布前の疎通プローブ\n\nチームに配る前の確認手段として、標準ライブラリのみで動く Python 3.9 以上の疎通プローブが紹介されています。2025-11-25 のハンドシェイクを検証するもので、設定を各メンバーに展開する前に接続できるかを確かめる用途です。\n\n## 開示と利用上の注意\n\n筆者は、このエンドポイントの提供元である FlashData のエンジニアリングチームに所属していると明記しています。そのため記事では、オープンソース MCP の自前運用や、公式の YouTube Data API v3 が適しているケースとの境界もあわせて整理しています。\n\nまた、メディアの自動取得やクラウド配信は、必要な権利または許諾を持つコンテンツにのみ適用するよう注意が促されています。",
@@ -14123,44 +13857,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T13:33:20.100Z"
-    },
-    "be83f1cd1191081c": {
-      "bodyJa": "LLMコーディングエージェントが実装に入る前に、タスクについての説明を開発者がレビューする工程を扱った実証研究である。説明側に残る欠落を「意図の負債」、開発者の理解に残る欠落を「認知の負債」と呼んで分けて調べ、前者は解消できても後者は残ると論じている。\n\n## 二つの負債\n実装開始前に開発者がエージェントによるタスクの説明を確認すると、暗黙の要求を明示できるとされる。研究はそのレビューの後にも、説明の中(意図の負債)と開発者の理解の中(認知の負債)で、どの欠落が残るのかを問う。あわせて、依頼内容がパッチやテストにどうつながっていくかも追跡している。\n\n## 24人と504回の試行\n参加した開発者は24人で、各自が3つの課題についてエージェントの説明をレビューした。説明の提示形式は、散文と、根拠(ソース)に紐づけた制約の2種類である。\n\n分析は三つの角度から行われた。一つ目はレビュー前後の回答の比較、二つ目は説明の改訂内容の検討、三つ目は10課題と3モデルにまたがる504回の実装試行の分析である。\n\n## 48件の指摘と37件\n結果として、開発者は説明の中の欠けた記述、不完全な記述、矛盾した記述を、メモまたは編集の形で48件指摘した。このうち37件の場合、次に出てきた説明では、依頼された制約が完全な形で述べられていた。説明の欠落は、レビューを通じて修正される場合が多かったことになる。\n\n論題は、説明文の欠落や矛盾は直せても、開発者自身の理解の穴は残ることを示している。エージェントを使った開発の流れを設計する際には、説明文の不備と開発者の理解不足の両方を考慮する必要があると、この研究は示唆している。",
-      "bodyEn": "## Reviewing the Agent's Account\n\nThis study looks at what happens when developers review an LLM coding agent's account of a task before any code is written. The point of that review is to make implicit requirements explicit, so understanding which gaps survive it matters for anyone designing agent workflows.\n\nAccording to the abstract, the work separates two kinds of gap. Intent debt refers to gaps that persist in the agent's account of the task. Cognitive debt refers to gaps that persist in developers' own understanding. The authors also trace requests into patches and tests, following how a requirement moves from the initial request into the final artifacts.\n\n## Study Design\n\nTwenty-four participants each reviewed accounts of three tasks. Each account was presented in one of two forms: as prose, or as source-linked constraints. The researchers compared participants' answers before and after the review and examined how the accounts were revised.\n\nThe study also includes a coding-side analysis of 504 coding attempts, spanning ten tasks and three models. This part of the design connects the reviewed accounts to what the agents actually produced in patches and tests.\n\n## What Developers Flagged\n\nDevelopers flagged missing, incomplete, or contradictory statements in 48 notes or edits. In 37 of those cases, the next version of the account stated the requested constraint in full. That suggests that problems in the account itself could often be corrected through review.\n\nThe abstract text available here is cut off mid-sentence while describing results after two rounds of source-linked review, so those later findings cannot be reported. Even so, the paper's title states its central conclusion: intent debt can be resolved, but cognitive debt remains. In other words, fixing the written account does not by itself close the gaps in what developers understand.\n\n## Why It Matters\n\nThe key points describe the study as useful for those designing workflows around coding agents. Its takeaway, as summarized, is that teams need to address both documentation gaps in the agent's account and lingering developer misunderstanding. A review step that repairs the text may not be enough to repair the reviewer's grasp of the task.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「意図の負債」と「認知の負債」って、どう違うの？",
-          "en": "What's the difference between \"intent debt\" and \"cognitive debt\"?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、意図の負債はエージェントの説明に残る欠落や矛盾、認知の負債は開発者自身の理解に残る穴を指しているよ。",
-          "en": "In this study, intent debt means gaps or contradictions left in the agent's account of the task. Cognitive debt means gaps left in the developer's own understanding."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、説明を直せば開発者もちゃんと分かるようになるの？",
-          "en": "So if the account gets fixed, do developers end up understanding it properly too?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、48件の指摘や編集のうち37件で、次の説明が要求された制約を全部書いていたよ。でも開発者の理解の穴は残るんだ。",
-          "en": "Of the 48 notes or edits, the next account stated the requested constraint in full in 37 cases. But the study shows developers' own gaps in understanding still remain."
-        },
-        {
-          "s": "a",
-          "ja": "説明は直せても、読む人の頭の中の穴は別に残るんだね。設計する人は両方を見ないといけないのかな。",
-          "en": "So the text can be fixed, but the gaps in the reader's head stay. Would people designing these workflows need to watch both?"
-        },
-        {
-          "s": "b",
-          "ja": "そう読めるね。ただ、この結果は24人の開発者と504回の実装試行を調べた範囲の話だから、広げすぎないでね。",
-          "en": "That's a fair reading. Just keep in mind the results come from 24 developers and 504 coding attempts, so don't stretch them too far."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T14:31:51.018Z"
     },
     "443b5d8b6d336d37": {
       "bodyJa": "Moonshot AIが12月29日に全面公開したKimi K3.2 Flashは、reasoning_effortを省略すると最上位のmaxが既定で動き、思考トークンが大きく膨らむことが検証で示された。正答率が同じでも待ち時間と出力量に大きな差が出るため、強度の設定がバックエンド開発での使い勝手を左右する。\n\n## 100万トークンと価格\nKimi K3.2 Flashは100万トークンのコンテキスト長を持ち、画像・動画をネイティブに入力できる。国際版の公開単価は100万トークンあたり入力0.30ドル、出力1.20ドル、キャッシュヒット0.006ドルで、中国版は2元・8元・0.04元とされる。この価格はDeepSeek V4.1 Flashのピーク帯と完全に揃えられている。\n\n## 常時オンの思考モード\n公開直後、サードパーティの検証で1タスク平均30万トークン近くが出力された記録が話題になり、実務で使えるかどうかは評価が割れている。原因は常時オンの思考モードにあり、reasoning_effortを省略するとmaxが既定で走るためだと説明されている。\n\n## 注文決済関数の修正\n検証者は単一のOpenAI互換エンドポイントから、low・medium・high・xhigh・maxの全5段階を3課題で試した。課題は、バグ修正、制約スケジューリング、構造化JSON抽出である。比較対象としてDeepSeek V4.1 Flash、GPT-6.3 Astra、Kimi K3.1 Proも用い、Xで話題になった3D・SVG生成対決も再現している。\n\n実務に最も近い課題は、ループ中削除、重複排除漏れ、クーポン閾値、有効期限境界、タイムゾーン変換、丸め処理のバグを仕込んだ注文決済関数の修正だ。12件の隠し単体テストで2周チェックしたところ、全5段階が2周とも12/12で合格した。\n\n差が出たのはコストである。既定のmaxは1周目で思考トークンが9,669まで増え、コードの1文字目が出るまで72.124秒かかった。lowは6秒前後で全テストを通す修正コードを返している。\n\n## 3課題の合算結果\n3課題の合算では、lowが13.367秒、総出力1,286トークン(うち思考424)で全問正解だった。既定のmaxも正答率は同じだが、101.111秒と7.6倍の時間がかかり、出力は13,521トークン(うち思考12,034)と10.5倍に膨らんだ。",
@@ -15871,6 +15567,120 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T01:02:16.552Z"
+    },
+    "72e850d333a402f7": {
+      "bodyJa": "aiterm-mcpは、Claude Codeに開いたままの端末を1つ持たせるMCPサーバーだ。作者は「つないだまま使えるSSH」と「Claude Codeの下で働く別のAI」の2つを求めており、この端末で両方が実現できたと述べている。\n\n## 毎回ログインする問題\n\n作者は自宅サーバーの世話をClaude Codeに任せている。従来のClaude Codeは、コマンドを1つ打つたびにSSHでつなぎ直していた。10個打てば10回ログインすることになり、直前に移動したフォルダも次のコマンドでは元に戻る。\n\n短い間に何度もログインしたため、サーバーはそれを攻撃と判断し、作者は自分のサーバーに入れなくなったという。\n\n## 開きっぱなしの端末\n\naiterm-mcpは端末を1つ開いたままにする。SSHでつなぐのは最初の1回だけで済み、その後は人がターミナルを開いて作業するときと同じように使える。コマンドごとにつなぎ直していた以前とは、ここが違う。\n\n## Codexと完了通知\n\nClaude Codeの下で働く別のAIには、Codexが選ばれた。Claude Codeが、開いたままの端末でCodexを起動して仕事を頼む。\n\n従来は、Codexが仕事を終えると自分の画面に答えを出すだけで、頼んだClaude Codeは終わったことに気づけなかった。人が「終わったよ」と教えるか、Claude Codeが何度も画面を見に行く必要があった。aiterm-mcpでは、終わると答えがClaude Codeに届く。待つ間、Claude Codeは別の仕事を進められ、休んでいても答えが届けば続きを始められると説明されている。\n\n途中で止まった場合にも知らせが来る。作者によれば、9月に仕事を頼まれたAIが混雑のエラーで止まり、頼んだAIがそれを知らないまま70分待ったことがあった。現在は、エラーや利用上限で止まったときも、止まったことが届く。\n\n## 用意するもの\n\n利用にはNode.js 18以上と、ログインを済ませたClaude CodeおよびCodexが必要とされる。",
+      "bodyEn": "## Persistent SSH Session\n\naiterm-mcp is a tool the author built so that Claude Code can keep one terminal open and use it like a person would. It matters because of a problem the author ran into while letting Claude Code look after a home server.\n\nAccording to the author, Claude Code reconnected over SSH every time it typed a command. Ten commands meant ten logins, and a folder moved into with one command was reset by the next. Because the logins came in rapid succession, the server judged them to be an attack, and the author was locked out of their own server.\n\naiterm-mcp keeps a single terminal open. SSH connects only the first time, and after that the terminal behaves as it does when a person opens it and works. The author summarizes the change this way: before, it reconnected for every command; now, it connects once and keeps going.\n\n## Codex Under Claude Code\n\nThe author's second goal was another AI that works under Claude Code. They chose Codex. Claude Code starts Codex inside the open terminal and asks it to do a job.\n\nThe original problem was that Codex, once finished, shows its answer on its own screen, and the Claude Code that made the request does not notice. Either a person had to say \"it's done,\" or Claude Code had to check the screen repeatedly.\n\nThe author changed this so the answer reaches Claude Code when Codex finishes. While waiting, Claude Code can carry on with other work, and even if it is idle, an arriving answer lets it resume. In the author's words, someone used to watch Codex's screen; now the answer is delivered when the work ends.\n\n## Notice When Work Stops\n\nNotifications also arrive when the delegated work halts partway. The author recounts an incident in September when the AI given a task stopped because of a congestion error, and the requesting AI, unaware, waited 70 minutes. Now, if work stops because of an error or a usage limit, a message saying it stopped is delivered.\n\n## What You Need\n\nSetup requires Node.js 18 or later, plus Claude Code and Codex with login already completed. The author says that after preparing these, you enter two lines to get started.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "サーバーの世話をAIに任せる時、普段の何が変わるの？",
+          "en": "If I let AI look after my server, what actually changes day to day?"
+        },
+        {
+          "s": "b",
+          "ja": "SSHは最初の1回つなぐだけで、あとは人がターミナルを開いた時と同じように使えます。コマンドごとの再ログインがなくなるんです。",
+          "en": "SSH connects just once, and after that it works like a terminal a person left open. No more logging in again for every command."
+        },
+        {
+          "s": "a",
+          "ja": "前はできなかったの？ 再ログインすると何か困るのかな。",
+          "en": "Couldn't it do that before? Why is logging in again and again a problem?"
+        },
+        {
+          "s": "b",
+          "ja": "前は1コマンドごとにつなぎ直していて、移動したフォルダも元に戻っていました。短時間に何度もログインして、サーバーに攻撃と判断され、著者は入れなくなったそうです。",
+          "en": "Before, it reconnected for every command, and even folder changes were reset. The server saw those rapid logins as an attack and locked the author out."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、つなぎっぱなしで、Codexの終わりも勝手に届くことかな？",
+          "en": "So the big win is staying connected, and Codex telling Claude Code when it's done?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。待つ間は別の仕事も進められます。エラーや利用上限で止まった時も知らせが届くので、その動きに注目ですね。",
+          "en": "Yes. It can work on other things while waiting. You also get notified if Codex stops on an error or usage limit, so that's worth watching."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T06:32:23.182Z"
+    },
+    "51663134979226d4": {
+      "bodyJa": "## エージェントに動画生成を組み込む\n\nテキスト以外の成果物をAIエージェントに作らせたい場面が増えている。企画メモから紹介動画の下書きを作る、台本をもとにナレーション付きの映像を用意するといった用途だ。この記事は、動画生成を外部サービスとして組み込む際の設計を、MCP（Model Context Protocol）とAPIという二つの接続方法を軸に整理している。毎回手作業でつなぐのではなく、ワークフローの一部として呼び出せる形にしておくと、試行錯誤のサイクルを回しやすくなると説明されている。\n\n## 任せる範囲の境界を決める\n\n最初に決めたいのは、エージェント側が担う部分と、生成サービス側に任せる部分の境界である。この線引きをしておくと、プロンプトの改善と生成条件の調整を別々に進められる。また、成果物の確認をエージェントに戻すステップも入れやすくなるとされる。\n\n## MCPでツールとして呼ぶ\n\nMCPに対応したサービスであれば、対応するAgentフレームワークからツールのように呼び出せる。エージェントが必要なときに生成ツールを呼ぶ形になるため、会話やタスクの流れの中で自然に動画生成を挟みたい場合に向いている。\n\n導入時は、まず小さなタスクで試すことが勧められている。短い台本を渡して生成を依頼し、返ってきた結果を次のステップでどう扱うかまで確認すると、ワークフロー全体の見通しが立つという。\n\n## APIで細かく制御する\n\n生成のタイミングや条件をアプリケーション側で細かく制御したい場合は、API経由の呼び出しが扱いやすいとされる。ジョブの投入、状態の確認、完成したファイルの受け取りという一連の流れを自前のコードで管理できるため、バッチ処理や既存システムへの組み込みにも合わせやすい。\n\nどちらを選ぶかは、エージェントに判断を任せたい範囲で決まる。迷う場合は、まずMCPで小さく試し、制御が必要になった部分をAPIに寄せる進め方も現実的だと紹介されている。\n\nなお、動画生成まわりではMV風の映像生成、デジタルヒューマン、顔の入れ替え、音声クローンなど、必要な機能が案件によって変わるとも指摘されている。",
+      "bodyEn": "## Video Generation in Agent Workflows\n\nThe source argues that more teams want AI agents to produce outputs beyond text, such as a draft short introduction video built from a planning memo, or footage with narration prepared from a script. Wiring these steps together by hand each time is slow. According to the article, exposing video generation as a callable part of an agent workflow makes trial-and-error cycles easier to run.\n\nThe piece focuses on how to design the integration when video generation is treated as an external service, and it centers on two connection methods: MCP (Model Context Protocol) and APIs.\n\n## Where the Boundary Sits\n\nThe first decision the article raises is where to draw the line between what the agent handles and what the generation service handles. Separating the two, it says, lets teams improve prompts and tune generation conditions independently. It also makes it easier to add a step that sends the finished output back to the agent for review.\n\n## MCP as a Tool Call\n\nFor services that support MCP, the article says they can be called like a tool from a compatible agent framework. The agent calls the generation tool when it needs one, which suits cases where video generation should fit naturally into a conversation or task flow.\n\nWhen adopting this approach, the author recommends starting with a small task. Hand over a short script, request generation, and check how the returned result will be handled in the next step. Doing so gives a clearer view of the whole workflow.\n\n## API for Finer Control\n\nWhen an application needs detailed control over the timing and conditions of generation, the article suggests calling the API directly. Submitting a job, checking its status, and receiving the finished file can all be managed in your own code. That makes this route easier to adapt to batch processing or to embedding in an existing system.\n\nChoosing between the two depends on how much the agent should be trusted to decide. If the choice is unclear, the article calls it a realistic path to try MCP on a small scale first and move the parts that need tighter control over to the API.\n\nThe article also notes that required capabilities vary by project. It mentions music-video-style generation, digital humans, face swapping, and voice cloning as examples.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "動画生成をエージェントに組み込むのに、つなぎ方が二つあるんだね。これって、どっちかが正解ってこと？",
+          "en": "There are two ways to connect video generation to an agent. Is one of them the right answer?"
+        },
+        {
+          "s": "b",
+          "ja": "正解は決まっていないよ。この記事では、会話の流れで呼びたいならMCP、細かく制御したいならAPIと整理しているよ。",
+          "en": "Not really. The article says MCP suits calling it mid-conversation, while APIs suit cases where you want finer control."
+        },
+        {
+          "s": "a",
+          "ja": "MCPって、そもそも何なの？「ツールのように呼ぶ」ってどういうこと？",
+          "en": "What is MCP, anyway? What does \"call it like a tool\" mean?"
+        },
+        {
+          "s": "b",
+          "ja": "MCPはModel Context Protocolの略で、エージェントと外部サービスをつなぐ決まりごとだよ。必要なときにエージェントが生成機能を呼び出す感じ。",
+          "en": "MCP stands for Model Context Protocol, a shared way to connect agents and outside services. The agent just calls the generator when it needs it."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ私なら、まず短い台本を渡して動画の下書きを作ってもらうところから試してみたいな。",
+          "en": "Then I'd start small: give it a short script and ask for a draft video."
+        },
+        {
+          "s": "b",
+          "ja": "いい進め方だね。記事でも小さなタスクで試すのを勧めているよ。返ってきた結果を次にどう扱うかまで確認して、必要ならその部分をAPIに寄せるのが現実的だって。",
+          "en": "Good plan. The article recommends small tasks, and checking how the result is used next. If you need more control, shift that part to the API."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T06:32:39.002Z"
+    },
+    "0e91ba2ea4d01658": {
+      "bodyJa": "Opus 5.6 と GPT-6.3 Astra を組み合わせて使うための非公式の実践ガイドです。2026年12月31日に公式ドキュメントを確かめ、いま通れる手順だけを1本につないだ構成だとされています。\n\n## 動かなくなった定番手順\n\n「Claude から Codex を呼ぶ方法」を検索して出てくる定番の手順は、すでに動かないと説明されています。Sora の API や Veo 3.1 のプレビュー版も終了したとのことです。正しかった情報が数か月で行き止まりになる点がAI活用の難しさだとされ、本書はその前提から出発しています。\n\n## 扱う内容の流れ\n\nモデルの選び方から MCP、2つのAIの分担、画像と動画まで、ばらばらの知識を順番に組み立てる構成です。目標として挙げられているのは、Opus 5.6 と Astra を仕事ごとに使い分けること、1つの決まりを Claude Code と Codex の両方に守らせることです。自分のメモを探せる MCP サーバーを作ること、AIが書いた変更を別のAIに確かめさせることも含まれます。さらに、そろった絵柄の画像を作って字幕つきの縦動画に仕上げること、片方の利用枠が尽きても仕事を続けることも扱います。\n\n## 付属する素材\n\nコピペ用の依頼文10本と AGENTS.md の雛形が付きます。2つのAIを公平に比べる課題3種と採点プログラムも用意されています。MCP サーバー、相互チェック、動画の組み立てなど、手元で動作を確かめたプログラムも含まれます。全章に絵つきの図解があり、症状から引ける対処表と4週間の練習表も付属します。\n\n## 無料範囲と前提\n\n第1〜5章は無料で、無料部分だけで2つのAIを選び、比べ、頼めるようになるとされています。対象は Claude Code か Codex を使っている人、これから使う人です。なお、料金がかかる動画生成のAPIは手元で実行せず、公式の説明をもとに書かれています。",
+      "bodyEn": "## 古い手順は動かない\n\nThis unofficial practical guide addresses a problem it describes directly: the standard steps found by searching for how to call Codex from Claude no longer work. According to the guide, the Sora API and the Veo 3.1 preview have both ended. It argues that AI is hard to use because information that was correct can become a dead end within a few months.\n\nThe guide says it was checked against official documentation on December 31, 2026, and strings together only the routes that are passable as of that date. It moves in order from choosing a model to MCP, dividing work between two AIs, and then images and video.\n\n## 仕事ごとに使い分ける\n\nThe stated goals center on pairing Opus 5.6 and Astra, and using each for different tasks. Readers are meant to learn how to make Claude Code and Codex both follow a single set of rules, and the key points name a shared AGENTS.md as part of this. The guide also covers building an MCP server that can search the reader's own notes.\n\nAnother goal is having a second AI verify changes written by the first, which the key points call cross-review. The guide also addresses how to keep working when the usage allowance of one of the two AIs runs out.\n\n## 画像から字幕つき縦動画へ\n\nOn the creative side, the guide says readers will learn to produce images with a consistent style and turn them into vertical videos with captions. The author notes that paid video-generation APIs were not run locally; that section is written from official explanations instead.\n\n## そのまま使えるもの\n\nThe guide lists ready-to-use materials: ten copy-and-paste prompts and an AGENTS.md template, three tasks for comparing the two AIs fairly along with a scoring program, and programs whose behavior was confirmed locally, including the MCP server, the mutual check and the video assembly. Every chapter has illustrated diagrams, and the book includes a symptom-based troubleshooting table and a four-week practice schedule.\n\nChapters 1 to 5 are free. According to the guide, the free portion alone is enough to choose between the two AIs, compare them and give them instructions. It is aimed at people who already use Claude Code or Codex, and those who plan to.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "この本があると、普段のAIの使い方は何が変わるの？仕事の場面で知りたいな。",
+          "en": "What changes in my everyday AI use with this book? I'd like to picture it at work."
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、Opus 5.6 と Astra を仕事ごとに使い分けたり、AIが書いた変更を別のAIに確かめさせたりできるようになるそうです。",
+          "en": "The article says you can split work between Opus 5.6 and Astra, and have another AI check changes the first one wrote."
+        },
+        {
+          "s": "a",
+          "ja": "前は、Claude から Codex を呼ぶ手順とか、普通にできなかったの？",
+          "en": "Before this, couldn't people just follow the steps to call Codex from Claude?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、検索で出てくる定番の手順はもう動かないと書かれています。Sora の API や Veo 3.1 のプレビュー版も終了したそうです。",
+          "en": "The article says the usual steps you find by searching no longer work. It also says Sora's API and the Veo 3.1 preview have ended."
+        },
+        {
+          "s": "a",
+          "ja": "つまり一番の収穫は、古い手順で迷わず、いま通れる道だけをたどれることかな？",
+          "en": "So the big win is skipping outdated steps and following only the paths that work now. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。2026年12月31日に公式ドキュメントで確かめた内容だと書かれているので、次は第1〜5章の無料部分でどこまでできるかに注目です。",
+          "en": "Yes. It was checked against official docs on December 31, 2026, so next, look at how far the free chapters 1–5 can take you."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T06:32:52.134Z"
     }
   }
 }

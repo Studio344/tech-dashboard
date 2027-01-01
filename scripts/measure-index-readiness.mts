@@ -319,6 +319,8 @@ const listingBodyGate: Record<string, ReturnType<typeof listingRow>> = {
   "live importance 2": listingRow(index.entries.filter(ofImportance(2))),
   "live importance 1": listingRow(index.entries.filter(ofImportance(1))),
   "last 1 day": listingRow(index.entries.filter(isRecent(1))),
+  "last 1 day (no arXiv)": listingRow(timeline.filter(isRecent(1))),
+  "last 1 day (no arXiv), 2": listingRow(timeline.filter(isRecent(1)).filter(ofImportance(2))),
   "last 2 days": listingRow(index.entries.filter(isRecent(2))),
   "last 7 days": listingRow(index.entries.filter(isRecent(7))),
   "last 7 days, imp. 3": listingRow(index.entries.filter(isRecent(7)).filter(ofImportance(3))),

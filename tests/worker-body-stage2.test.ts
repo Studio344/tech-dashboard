@@ -663,7 +663,6 @@ describe("the feature-outcome record of the body consumer", () => {
 
   it.each<[string, Scenario, string]>([
     ["the page cannot be read", { articleHtml: null }, "full-text-unavailable"],
-    ["the full text is short", { articleHtml: SHORT_ARTICLE_HTML }, "full-text-short"],
     ["the month's ceiling is reached", { featureCount: "60" }, "feature-monthly-cap"],
     ["the counter cannot be read", { featureCount: new Error("KV unavailable") }, "feature-budget-unavailable"],
     ["the article breaks a rule of the format", { answers: { "feature-ja": STANDARD_JA } }, "unusable-feature-ja:markers"],
@@ -674,6 +673,24 @@ describe("the feature-outcome record of the body consumer", () => {
     // The line says what the usage record says: one reason, from one place.
     expect(result.record.stage2).toMatchObject({ status: "fallback", reason });
     expect(line(result)).toEqual({ url: entry.url, status: "fallback", reason });
+  });
+
+  // `full-text-short` alone cannot tell a page just under the threshold from
+  // one that could not be read as prose. The line says how short it was; the
+  // length is measured before any call, so the record costs nothing.
+  it("records how short the full text was when it is too short", async () => {
+    const result = await deliver({ articleHtml: SHORT_ARTICLE_HTML });
+    const { fullTextChars } = result.record.stage2;
+    expect(fullTextChars).toBeGreaterThanOrEqual(300);
+    expect(fullTextChars).toBeLessThan(600);
+    expect(result.record.stage2).toMatchObject({ status: "fallback", reason: "full-text-short" });
+    expect(line(result)).toEqual({
+      url: entry.url,
+      status: "fallback",
+      reason: "full-text-short",
+      details: [{ code: "chars-300-599", text: String(fullTextChars) }],
+    });
+    expect(result.kinds).toEqual(["body-ja", "body-en", "chat"]);
   });
 
   // `verification-rejected` alone cannot tell a correct rejection from a false

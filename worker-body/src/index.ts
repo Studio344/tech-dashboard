@@ -55,10 +55,11 @@ import { fetchArticleFullText } from "../../worker/src/article-excerpt.ts";
 import {
   buildStage2BodyPromptEn,
   decideStage2,
+  fullTextShortDetail,
+  isFullTextShort,
   parseStage2Body,
   parseVerification,
   readStage2Request,
-  STAGE2_MIN_FULL_TEXT_CHARS,
   validateEditorialFields,
   VERIFIER_SYSTEM_PROMPT,
   type EditorialFields,
@@ -466,11 +467,12 @@ async function tryStage2(
   const fullText = await fetchArticleFullText(job.url);
   if (!fullText) return fallback("full-text-unavailable");
   const fullTextChars = fullText.length;
-  if (
-    fullTextChars < STAGE2_MIN_FULL_TEXT_CHARS ||
-    fullTextChars <= (job.entry.contentSnippet?.trim().length ?? 0)
-  ) {
-    return fallback("full-text-short", { fullTextChars });
+  const snippetChars = job.entry.contentSnippet?.trim().length ?? 0;
+  if (isFullTextShort(fullTextChars, snippetChars)) {
+    return fallback("full-text-short", {
+      fullTextChars,
+      details: [fullTextShortDetail(fullTextChars, snippetChars)],
+    });
   }
 
   // The byline is decided from the entry, before any text exists.

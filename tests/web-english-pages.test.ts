@@ -13,7 +13,7 @@ import { ENTRY_ID_REDIRECTS } from "../web/functions/_shared/entry-id-redirects.
 import { REQUIRED_LOCALIZED_META_KEYS } from "../web/functions/_shared/localized-metadata.ts";
 import { onRequest } from "../web/functions/en/[[path]].ts";
 import { ROBOTS_DISALLOWED_PATTERNS } from "../web/src/pages/robots.txt.ts";
-import { createPreviewServer } from "../web/scripts/preview.mjs";
+import { astroPreviewArgs, createPreviewServer } from "../web/scripts/preview.mjs";
 
 const ORIGIN = "https://techdb.example";
 
@@ -240,6 +240,15 @@ describe("local preview server", () => {
         server.closeAllConnections();
         server.close(resolve);
       })));
+  });
+
+  // astro >= 7.5 detaches `astro preview` into the background when an AI
+  // coding agent starts it, and refuses to start beside a leftover lock file.
+  // Either way the wrapper would exit before anything listens (2027-01-01).
+  it("starts the upstream astro preview in the foreground, on its own port, without the lock file", () => {
+    expect(astroPreviewArgs(45_123)).toEqual([
+      "preview", "--host", "127.0.0.1", "--port", "45123", "--ignore-lock",
+    ]);
   });
 
   it("runs the real Function under /en/ and pipes everything else unchanged", async () => {

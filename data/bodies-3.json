@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01T16:30:56.774Z",
-  "count": 414,
+  "generatedAt": "2027-01-01T18:31:04.061Z",
+  "count": 416,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -15573,6 +15573,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T15:37:39.880Z"
+    },
+    "c10179578ba2e09d": {
+      "bodyJa": "言語モデルに説明を構造化させると、二値事象の確率予測は改善するのか。Metaculusの解決済み質問を使った回顧的研究は、この問いに対して、条件によって結果が分かれることを示している。\n\n## 1,580問の回顧的評価\n\n検証では、プロンプトを変えてもニュースの根拠は同じものに固定し、解決済みのMetaculus質問1,580問を対象としている。根拠となる記事の一部には、すでに完了した出来事を述べたものが含まれる。そのため、この評価は回顧的な性格を持つと説明されている。\n\n## 24通りの比較結果\n\n3つのモデルが事象の確率を直接報告する設定では、層化した100問のサンプルを用いて、構造化プロンプトと中立プロンプトを比べた。構造化プロンプトに関する24通りの比較では、対応のあるBrierの区間が0を含むか、中立プロンプトに有利な結果になった。この設定では、構造化による一貫した改善は示されていない。\n\n## 255問のQwen2.5\n\n共通の255問パネルでは、量子化されたQwen2.5モデルで、構造化プロンプトがBrierを下げた。観察された最大の改善は、報告された確率と答えが食い違うケースに集中していたとされる。改善が全体に均等に及んだわけではない点が、この結果の特徴だ。\n\n## Qwen3の.031低下\n\nQwen3のthinkingでは、Brierが.031低下し、95%信頼区間は[.015, .047]と報告されている。\n\nモデルや評価設定によって効果の出方が異なるため、予測にLLMを使う開発者や研究者にとっては、構造化プロンプトの効果を一律に前提とせず、見直す材料になる研究だ。",
+      "bodyEn": "## Testing structured rationale prompts\n\nThis study asks whether prompting language models to structure their explanations improves the probabilities they report for binary events. The question matters for anyone who relies on prompt design to sharpen LLM forecasts, because the results suggest the benefit is less clear than it might appear.\n\nThe researchers used 1,580 resolved Metaculus questions and held the news evidence fixed across all prompts, so only the prompt style changed. According to the abstract, some of the articles describe events that had already been completed, which makes the work a retrospective evaluation rather than a live forecasting test.\n\n## Direct probabilities, 24 comparisons\n\nIn the first experiment, three models reported event probabilities directly on a stratified sample of 100 questions. The authors compared structured prompts against a neutral prompt using paired Brier intervals across 24 comparisons. In every case, the interval either included zero or favored the neutral prompt. In other words, this sample showed no reliable gain from structuring the explanation, and in some cases the plain prompt did better.\n\n## The 255-question panel\n\nA second analysis used a shared panel of 255 questions. Here, structured prompts lowered the Brier score for a quantized Qwen2.5 model. The abstract says its largest observed gain was concentrated in cases where the reported probability and the answer disagree, meaning the improvement came mainly from a particular kind of case and not evenly across questions.\n\nThe abstract also reports that Qwen3 thinking lowers Brier by .031, with a 95% confidence interval of [.015, .047]. The available text is cut off at this point, so the conditions attached to that result are not given here.\n\n## What the results suggest\n\nTaken together, the reported findings are mixed. Structured rationale prompts did not consistently beat a neutral prompt when models gave probabilities directly, yet gains appeared on the shared panel for one quantized model, and a Qwen3 thinking result showed a measurable reduction in Brier score. The study therefore gives developers and researchers who use LLMs for forecasting a reason to check prompt tactics against a neutral baseline instead of assuming that structure helps.\n\nBecause the evaluation is retrospective and some articles describe events that had already occurred, the authors frame the findings within that limitation.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "構造化プロンプトって、説明を整理させると予測が良くなるかを試したんだよね？結果はどうだったの？",
+          "en": "So they tested whether making the model structure its explanation improves forecasts? What did they find?"
+        },
+        {
+          "s": "b",
+          "ja": "3モデルの100問サンプルでは、24通りの比較で差が0を含むか、中立プロンプトのほうが良かったそうです。期待ほどの効果は見えなかったんですね。",
+          "en": "On the 100-question sample with three models, the 24 comparisons either included zero or favored the neutral prompt. So the hoped-for boost didn't really show up."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、予測にLLMを使う人は、この結果をどう受け取ればいいのかな？",
+          "en": "Then how should people who use LLMs for forecasting take this result?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、プロンプトの工夫を当然の改善策とみなさず、見直す材料になると読めます。ただ、255問の共通パネルでは量子化Qwen2.5で改善も出ています。",
+          "en": "This suggests not assuming prompt tricks always help. Still, on the shared 255-question panel, a quantized Qwen2.5 model did improve with structured prompts."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、構造化すれば必ず良くなるとは言えなくて、モデルや条件で違うってこと？",
+          "en": "So structuring doesn't always help, and it depends on the model and conditions?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。しかも1,580問には完了した出来事を描く記事もあり、回顧的な評価という点は注意したいところです。",
+          "en": "Right. Also, some of the 1,580 questions had articles describing completed events, so it's a retrospective evaluation. That's worth keeping in mind."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T16:31:51.309Z"
+    },
+    "4874b9e8eb2bc3ce": {
+      "bodyJa": "BeamWeft 2.0.2は、レーザー共振器の物理計算をLLMに任せず、ローカルの決定論的ソルバーをMCP経由で呼び出させるApache-2.0のオープンソースツールです。コーディングエージェントに光学設計の計算を任せるとき、結果の信頼性をどう確保するかという課題に向けた検証記録が公開されています。\n\n## 静かに間違う物理\n\n固体レーザーや超短パルスレーザーの光学設計では、目的ごとにツールが分断されがちだとされます。近年はClaude CodeやCursor、Codexなどのコーディングエージェントに光学計算スクリプトを書かせる試みも増えています。一方で、コードはエラーなく動くのに物理が静かに間違っているケースが少なくないと指摘されています。\n\n具体例として、斜入射の折り返しミラーで生じる非点収差（T/S面での焦点距離の分裂）を落とすこと、Sellmeier係数の軸を取り違えることが挙げられています。理想的なハードアパーチャのように、無限領域のD4σ二次モーメントが数学的に発散する系に対して、適当なM²値を出力してしまう例もあります。\n\n## MCPで呼ぶ方式\n\nこのツールの方針は、LLMに物理式を暗算させず、ローカルの決定論的物理ソルバーをMCP（Model Context Protocol）経由で呼び出させることです。検証メモでは、BeamWeft 2.0.2を試した結果と、既存ツールとの住み分けがまとめられています。\n\n## 65ソルバーと15ツール\n\nBeamWeft 2.0.2は完全にローカル・オフラインで動作し、用途に応じて2種類の形態を選べます。どちらも同じ.beamweftプロジェクト形式を相互運用するため、同じ工程ファイルを共有できると説明されています。\n\n配布はPyPI経由で、ホイールは約2.4 MBです。実行時の依存はnumpy、scipy、pydantic、mpmath、mcpの5つのみです。65種類の倍精度物理ソルバーは、コンテキストを圧迫しないよう、15個の原子化されたローカルMCPツールに整理されています。",
+      "bodyEn": "Laser cavity design for solid-state and ultrashort-pulse lasers often relies on tools split by purpose. A Japanese write-up tests BeamWeft 2.0.2, an Apache-2.0 open-source tool that lets LLM agents hand physics calculations to a solver instead of doing the math themselves.\n\n## Code runs, physics silently wrong\n\nThe article notes a growing trend of asking coding agents such as Claude Code, Cursor, and Codex to write optical calculation scripts. In practice, it says, the code often runs without errors while the physics is quietly wrong.\n\nIt gives three examples. The first is dropping the astigmatism at an obliquely incident folding mirror, where the focal lengths split between the T and S planes. The second is mixing up the axes of Sellmeier coefficients. The third is outputting an arbitrary M² value for an ideal hard aperture, a system in which the D4σ second moment over an infinite domain diverges mathematically.\n\n## Local deterministic solver over MCP\n\nThe approach tested is not to let the LLM work formulas out in its head. The agent instead calls a local, deterministic physics solver through MCP (Model Context Protocol). BeamWeft 2.0.2 implements this idea and runs entirely locally and offline. The author's write-up combines verification notes with a comparison of how BeamWeft fits alongside existing tools.\n\n## Two forms, one project file\n\nAccording to the article, BeamWeft offers two forms of use depending on the purpose. Both interoperate through the same .beamweft project format, so the two ways of working share one process file.\n\nThe package is published on PyPI. The wheel is about 2.4 MB, and the runtime depends on only five packages: numpy, scipy, pydantic, mpmath, and mcp.\n\n## 65 solvers, 15 MCP tools\n\nThe article says BeamWeft organizes 65 double-precision physics solvers into 15 atomized local MCP tools, designed so they do not crowd the agent's context.\n\nFor optical engineers who already use coding agents, the point of the piece is a way to keep cavity calculations reliable. The solvers are deterministic and run locally, and the failure modes the author lists are the kind that produce plausible-looking output without raising any error.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「コードは動くのに物理が静かに間違う」って、たとえばどんなこと？",
+          "en": "\"The code runs, but the physics is quietly wrong\" — what does that actually look like?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、斜入射ミラーの非点収差を落としたり、Sellmeier係数の軸を取り違えたりする例が挙がっています。エラーが出ないので気づきにくいんです。",
+          "en": "The article gives examples like dropping astigmatism at oblique mirrors or swapping Sellmeier axes. No error shows up, so it's easy to miss."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあBeamWeftは、LLMに計算させない代わりに何をするの？誰が助かるのかな。",
+          "en": "So instead of letting the LLM do the math, what does BeamWeft do? Who does that help?"
+        },
+        {
+          "s": "b",
+          "ja": "ローカルの決定論的ソルバーをMCP経由で呼ばせます。光学設計にAIエージェントを使う技術者が、計算の信頼性を保つ手がかりになる、という位置づけです。",
+          "en": "It has the agent call a local deterministic solver via MCP. The article frames it as a way for engineers using AI agents in optical design to keep calculations reliable."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、LLMは計算せずに、ソルバーを呼ぶ係になるってことだね。オフラインで動くのも安心かも。",
+          "en": "So the LLM becomes the one who calls the solver, not the one who calculates. Running offline sounds reassuring too."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただこの記事は検証メモなので、あらゆる設計で誤りが消えると読むのは早いです。誤りの例を示して試した記録、という範囲で受け取るのがよさそうです。",
+          "en": "Right. But this is a test write-up, so I wouldn't read it as errors vanishing in every design. It's a record of trying it against the cited failure examples."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T17:31:37.508Z"
     }
   }
 }

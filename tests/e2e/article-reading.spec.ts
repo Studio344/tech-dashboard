@@ -94,19 +94,22 @@ test("article prose retains natural Japanese spacing and fills the JA/EN article
           if (context) context.font = style.font;
           let node: Node | null;
           while (!phrase && (node = walker.nextNode())) {
-            const match = node.textContent?.match(/[一-龯ぁ-ゟ゠-ヿ]{4,}/u);
-            if (!match || !context) continue;
-            const offset = node.textContent!.indexOf(match[0]);
-            const range = document.createRange();
-            range.setStart(node, offset);
-            range.setEnd(node, offset + 4);
-            const rangeRect = range.getBoundingClientRect();
-            if (rangeRect.height < Number.parseFloat(style.lineHeight) * 1.2) {
-              const text = match[0].slice(0, 4);
-              phrase = {
-                text,
-                extraWidth: rangeRect.width - context.measureText(text).width,
-              };
+            if (!context) continue;
+            // Every phrase of the node is a candidate, not only the first: a
+            // phrase that happens to wrap at this width cannot be measured.
+            for (const match of node.textContent!.matchAll(/[一-龯ぁ-ゟ゠-ヿ]{4,}/gu)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + 4);
+              const rangeRect = range.getBoundingClientRect();
+              if (rangeRect.height < Number.parseFloat(style.lineHeight) * 1.2) {
+                const text = match[0].slice(0, 4);
+                phrase = {
+                  text,
+                  extraWidth: rangeRect.width - context.measureText(text).width,
+                };
+                break;
+              }
             }
           }
         }

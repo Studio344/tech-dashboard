@@ -25,9 +25,9 @@ describe("article title step", () => {
   const steps = [...portal.matchAll(/@media \(max-width: (\d+)px\)\s*\{\s*:root\s*\{\s*--type-article-title:\s*([0-9.]+)px;\s*\}/g)]
     .map((match) => ({ width: Number(match[1]), size: Number(match[2]) }));
 
-  it("is 32px (40px until 2026-12-27) and above the page title on desktop", () => {
+  it("is 28px (32px until 2027-01-02, 40px until 2026-12-27) and above the page title on desktop", () => {
     const size = px(desktop, "--type-article-title");
-    expect(size).toBe(32);
+    expect(size).toBe(28);
     expect(size).toBeGreaterThan(px(desktop, "--type-page-title"));
   });
 

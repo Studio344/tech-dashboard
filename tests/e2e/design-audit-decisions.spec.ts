@@ -84,7 +84,7 @@ async function measureHero(page: Page) {
   });
 }
 
-test("article page title is 32px on desktop and the page-title step on phones", async ({ page }) => {
+test("article page title is 28px on desktop and the page-title step on phones", async ({ page }) => {
   test.setTimeout(90_000);
   const paths = await articlePaths(page);
   for (const path of paths) {
@@ -94,8 +94,8 @@ test("article page title is 32px on desktop and the page-title step on phones", 
       await page.goto(url, { waitUntil: "domcontentloaded" });
       const desktop = await measureHero(page);
       const label = `${url} (${desktop.kind} hero)`;
-      // 32px since 2026-12-27 (40px before): portal.css --type-article-title.
-      expect(desktop.titleSize, `${label}: desktop h1 size`).toBe(32);
+      // 28px since 2027-01-02 (32px, and 40px until 2026-12-27): portal.css --type-article-title.
+      expect(desktop.titleSize, `${label}: desktop h1 size`).toBe(28);
       expect(desktop.titleLeading, `${label}: desktop h1 leading`).toBeGreaterThanOrEqual(1.25);
       expect(desktop.initialsOpacity, `${label}: initials stay a texture`).toBeLessThanOrEqual(0.16);
       await expectNoSidewaysScroll(page, `${label} 1440px`);
@@ -105,7 +105,7 @@ test("article page title is 32px on desktop and the page-title step on phones", 
         await page.goto(url, { waitUntil: "domcontentloaded" });
         const phone = await measureHero(page);
         const at = `${label} ${viewport.width}px`;
-        // Same step as every other page heading on a phone (21px), not above it.
+        // Same step as every other page heading on a phone (20px), not above it.
         expect(phone.titleSize, `${at}: h1 is the page-title step`).toBe(phone.pageTitleToken);
         expect(phone.titleLeading, `${at}: h1 leading`).toBeGreaterThanOrEqual(1.4);
         // Room at the sides: the panel shares the article card's edges (the

@@ -38,7 +38,7 @@ const hybrid = sources.find((source) => source.path === "styles/hybrid.css")!.te
 const DECORATIVE = [
   "styles/hybrid.css => font: 900 140px/1 var(--hd-heavy)",
   'styles/portal.css => font: 900 40px/1 var(--hd-heavy, "Hiragino Sans", "Noto Sans JP", sans-serif)',
-  "components/DigestBoard.astro => font: 900 26px/1.1 var(--hd-heavy)",
+  "components/DigestBoard.astro => font: 900 24px/1.1 var(--hd-heavy)",
 ];
 
 describe("weight steps", () => {
@@ -97,8 +97,9 @@ describe("weight steps", () => {
     expect(article).toMatch(/\.hd-ahead \.ed-title\s*\{[^}]*font-weight:\s*var\(--weight-heading\)/);
   });
 
-  it("dates a day group with a 48px numeral, 32px on phones, not a poster", () => {
-    expect(hybrid).toMatch(/\n\.hd-day-num\s*\{[^}]*font:\s*700 48px\/1 var\(--font-title\)/);
-    expect(hybrid).toMatch(/@container hd-days \(max-width: 760px\)\s*\{[^@]*\.hd-day-num\s*\{\s*font-size:\s*32px;/);
+  // 48px / 32px until 2027-01-02 (type scale one step smaller).
+  it("dates a day group with a 40px numeral, 28px on phones, not a poster", () => {
+    expect(hybrid).toMatch(/\n\.hd-day-num\s*\{[^}]*font:\s*700 40px\/1 var\(--font-title\)/);
+    expect(hybrid).toMatch(/@container hd-days \(max-width: 760px\)\s*\{[^@]*\.hd-day-num\s*\{\s*font-size:\s*28px;/);
   });
 });

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01T18:31:04.061Z",
-  "count": 416,
+  "generatedAt": "2027-01-01T21:31:03.970Z",
+  "count": 419,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -14428,44 +14428,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T01:01:28.689Z"
     },
-    "588325db4d925913": {
-      "bodyJa": "cronやlaunchdでAIエージェントを定期実行する運用が増えるなか、二重に動いても実害を出さない設計が課題になっている。この記事は、二重実行が起きる層を分け、層ごとに対策を当てる考え方を整理している。\n\n## 二重実行が起きる層\n\n直近1週間だけでもZennには、Claude Codeの定期実行が黙って止まる8つの形や、タスク管理から実行まで任せて人は判断だけする運用の記事が並んだ。書き込みツールを冪等にする実装を扱った記事もある。これらはそれぞれ別の層の問題を解いていると整理される。「気づく」「同時に起動させない」「同じ処理を二回やらない」はどれも必要だが、一つだけ対策しても、二重に動いたときの実害はなくならないという立場だ。\n\n一例がスケジューラレベルの重なりで、前回の実行が終わる前に次のスケジュールが来てしまう。ある運用者が実際にこのパターンで事故を踏んだ経緯が公開されている。ただ、スケジューラの重なりを防いでも、エージェント内部の再送は止まらない。\n\n## 冪等キーと実行済み台帳\n\nエージェントがメール送信や請求処理のような書き込み系ツールを呼ぶとき、応答が返ってこないと「失敗した」と判断して同じ指示をもう一度投げがちだ。これに対する一つの実装が、呼び出しごとに冪等キーを発行し、ツール側の実行済み台帳と照合する方式である。\n\n## 226回からゼロへ\n\nキーの作り方で結果が変わる例として、請求書1,000件、応答消失20%、最大3回再試行という条件のシミュレーションが挙げられている。キーをツール呼び出しIDから業務の意図ベースに変えるだけで、同じ乱数シードでの余分な送信が226回からゼロになったという。\n\nただし、複数シードの平均値まで示されているのはID方式(平均4.23回)のほうで、意図ベース方式のゼロは単一シードの結果である。この点は割り引いて読む必要がある。\n\n## 台帳が見ない範囲\n\nこの台帳が見るのはツール呼び出し1回ごとの重複である。呼び出し元のプロセス自体が二重に起動されたかどうかを知るすべは持たない。冪等キーと台帳の仕組みだけでは、層をまたぐ二重実行のすべてには対応できないということだ。対策を層ごとに分けて考える必要がある、というのが記事の主張である。",
-      "bodyEn": "## 二重に動いたときの実害\n\nRunning AI agents on a schedule with cron or launchd is becoming more common, and the article argues that keeping duplicate runs from causing real harm takes more than one safeguard. It says that noticing failures, preventing simultaneous launches, and not repeating the same work are each necessary, but any one of them alone does not remove the state in which a double run does damage.\n\nThe author points to recent Zenn posts on scheduled Claude Code jobs that stop silently, on delegating task management through execution, and on making write tools idempotent. According to the article, each of these solves a problem in a different layer.\n\n## スケジューラレベルの重なり\n\nOne place duplication occurs is the scheduler itself: the next scheduled run arrives before the previous one has finished. The article notes that one operator has publicly described an incident of exactly this kind.\n\nThe difficulty, the article says, is that the three patterns it covers arise in separate layers. Preventing scheduler overlap does not stop retries that happen inside the agent, so countermeasures have to be designed layer by layer.\n\n## 冪等キーと実行済み台帳\n\nWhen an agent calls a write tool such as sending email or processing billing and no response comes back, it tends to judge the call a failure and issue the same instruction again. One implementation the article describes issues an idempotency key for each call and checks it against an executed ledger on the tool side.\n\nHow the key is built matters a great deal. The article cites a simulation with 1,000 invoices, a 20 percent chance of lost responses, and up to three retries. Switching the key from a tool-call ID to one based on the business intent reportedly cut extra sends from 226 to zero under the same random seed.\n\nThe article adds a caveat. Multi-seed averages are given in the original only for the ID-based approach, at 4.23 extra sends on average. The zero for the intent-based approach comes from a single seed, so it should be read with that in mind.\n\n## 台帳が見ないもの\n\nThe ledger checks duplicates for each individual tool call. According to the article, it has no way of knowing whether the calling process itself was started twice. That gap is why the article treats ledger checks as one layer of the design rather than a complete answer.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "毎朝cronで動かしているAIエージェントが、もし二重に動いたら、私たちの仕事だと何が困るの？",
-          "en": "If an AI agent runs on cron every morning and fires twice, what actually goes wrong for us at work?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、メール送信や請求処理のような書き込み系の操作が、同じ内容で二回走ってしまうのが問題です。実害が出る場面ですね。",
-          "en": "The article points to write actions like sending email or billing running twice with the same content. That's where real harm can happen."
-        },
-        {
-          "s": "a",
-          "ja": "再送って、前から防げなかったの？冪等キーって、何をするものなの？",
-          "en": "Couldn't retries be prevented before? And what does an idempotency key actually do?"
-        },
-        {
-          "s": "b",
-          "ja": "呼び出しごとにキーを発行し、ツール側の実行済み台帳と照合する方式です。従来との比較は書かれていないので、違いは分かりません。",
-          "en": "Each call gets a key that's checked against the tool's executed ledger. The article doesn't compare this with older setups, so I can't say what changed."
-        },
-        {
-          "s": "a",
-          "ja": "一番の収穫は、キーを呼び出しIDじゃなくて業務の意図で作ると、余分な送信が226回からゼロになったことかな？",
-          "en": "So my big takeaway: building keys from business intent, not call IDs, cut extra sends from 226 to zero?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、ゼロは単一シードの結果です。台帳も、プロセス自体の二重起動までは見られない点が気になります。",
-          "en": "Right. But that zero comes from a single seed. Also, the ledger can't tell whether the process itself was launched twice, which is worth watching."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-31T03:14:08.415Z"
-    },
     "861c9de4a74041f7": {
       "bodyJa": "Haystack の RAG は、OpenAIChatGenerator の接続先を変えるだけで DeepSeek 上で動かせると紹介されている。ただし日本語の文書を扱う場合は、検索側のトークン分割を確認する必要がある。バージョンによっては、検索結果が何もヒットしないことがあるという。\n\n## 接続先を変えるだけ\n\n生成側の部品として使うのは、Haystack に用意されている OpenAIChatGenerator である。この部品の接続先を DeepSeek 公式 API に向けることで、RAG パイプラインがそのまま動く。プロンプトの組み立てには ChatPromptBuilder を使い、テンプレートでは取得した文書の内容を一件ずつ箇条書きの形で並べる。\n\n## 日本語BM25の落とし穴\n\n検索には InMemoryBM25Retriever を使う。BM25 はキーワード検索であり、埋め込みモデルを用意しなくても始められる。手軽に試せるのが利点である。\n\n一方で、日本語の文書ではトークン分割が結果を左右する。バージョンによっては何もヒットしないため、質問を投げる前に、文書が検索側でどう分割されるかを確かめておきたい。\n\n## サンプル文書と環境\n\n例として登録される文書は三件である。「有給休暇は入社6か月後に10日付与されます。」「経費精算の締め切りは毎月25日です。」「リモートワークは週3日まで利用できます。」といった社内規定風の短い文で、InMemoryDocumentStore に格納して検索する。\n\n動作確認の対象は Haystack 3.6.0 で、インストールは pip install \"haystack-ai==3.6.0\" で行う。この版には Python 3.11 以上が必要とされている。\n\n## 検証の範囲\n\n記事は2026年12月時点の Haystack 3.6.0 と DeepSeek 公式 API をもとにしている。ただし、コード全体は実行して確認していないと明記されている。そのため、手元で試す際は、日本語の質問でドキュメントが実際に取得されるかを最初に見ておくのが安全である。",
       "bodyEn": "## Haystack RAG on DeepSeek\n\nHaystack's RAG pipeline can run on DeepSeek by changing only the connection target of OpenAIChatGenerator. That makes it a low-effort way to try Japanese RAG, though the article warns that search behavior with Japanese text needs checking first.\n\nThe article is based on Haystack 3.6.0 and the official DeepSeek API as of December 2026. The author states that the full code was not executed and verified, so the examples should be read with that caveat in mind.\n\n## BM25 without embeddings\n\nThe setup uses BM25, which the article describes as keyword search. Because of this, it can be started without preparing an embedding model. The install command given is pip install \"haystack-ai==3.6.0\", and the article notes that Haystack 3.6.0 requires Python 3.11 or later.\n\nThe code shown imports ChatPromptBuilder and OpenAIChatGenerator for the generation side. For retrieval it uses InMemoryBM25Retriever with InMemoryDocumentStore. It also imports ChatMessage and Secret. The sample documents are short Japanese company-policy statements: paid leave of 10 days granted six months after joining, an expense-report deadline on the 25th of each month, and remote work allowed up to three days a week. The prompt template loops over the retrieved documents and lists each document's content.\n\n## Japanese tokenization pitfall\n\nThe central warning concerns how the search side splits Japanese text into tokens. According to the article, depending on the version, a query may return no hits at all. For Japanese documents, readers are told to confirm the tokenization on the retrieval side rather than assuming it works as it does for other text.\n\nThe key points summarize this as BM25 tokenization possibly causing empty search results in Japanese. In that case the generator would have no retrieved context to work from, so the check belongs before any tuning of the model connection.\n\n## Who it helps\n\nThe article positions this as useful for people who want to build a Japanese RAG prototype quickly. Since no embeddings are required, the barrier to a first working pipeline is low. Swapping the endpoint to DeepSeek keeps the rest of the Haystack pipeline structure in place, while the tokenization check determines whether retrieval returns anything useful for Japanese content.",
@@ -15649,6 +15611,126 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T17:31:37.508Z"
+    },
+    "efc71250a69af30e": {
+      "bodyJa": "ローカル環境で複数のLLMを動かし、ニュース取得や相互議論を通じてパラメータや記憶を自律的に更新するマルチエージェント基盤の設計が紹介されている。単なるチャットボットではなく、推論の偏りを防ぐ3者議論、エラーを学習させない記憶ガード、暴走やAPI障害時に自動縮退するDEFCON防衛を組み込んでいる点が特徴とされる。\n\n## ハイブリッド構成\n\n構成は、分散配置したOllama上のローカルLLM2台に、クラウド側のGemini API（gemini-3.5-flash）を「疑似3号機」として加えたものだ。Gemini APIは議論の審判であり、第3の視点を担う。\n\nローカルLLM単体で思考をループさせると、同じ結論に収束したり、ハルシネーションを強化し合ったりする問題が起きるという。この構成はその対策として位置づけられている。\n\n## 推進派と批判派の固定\n\n1号機は「推進派」、2号機は「批判派」に役割を固定している。さらにGIGAZINEなど外部のテックニュースを実際にHTTPで取得し、批判的レビュー（サイト反証）を行わせる。\n\n議論が平行線になるのを防ぐため、疑似3号機のGemini APIも議論に参加させる。ローカルモデルだけでは出にくい客観的な観点を注入する狙いだと説明されている。\n\n## 誤学習を防ぐ記憶ガード\n\n自己進化サイクル（ai_evolution_cycle）を回すうえで最も厄介だったのは、通信タイムアウト（Read timed out）やHTTPエラーのスタックトレースを、AIが「コーディングの教訓」として記憶してしまう現象だったという。\n\n対策として、通信エラーや全角文字の混入といった構文崩れを、記憶へ書き込む前にフィルタリングしている。類似度判定で重複した教訓を排除し、件数に上限を設けるガードも実装した。\n\n記憶の管理では、生ログを直近30件に制限する。古いログの要点はLanceDBにベクトル化して退避させ、軽量さと長期記憶の両立を図っている。\n\n## DEFCON防衛\n\n暴走やAPI障害が起きたときに自動で縮退するDEFCON防衛も、この基盤の柱のひとつとして挙げられている。議論の偏りを抑える仕組みと、誤学習を防ぐ仕組みに加え、障害時の振る舞いまで含めて設計されている点が、この基盤の特徴である。",
+      "bodyEn": "The source describes a multi-agent platform built to run locally on Ollama, where several LLMs fetch news, debate one another and update their own parameters and memory autonomously. The author argues it is more than a chatbot, and the write-up shares the design thinking and the main points of the architecture.\n\n## Two Local LLMs Plus a Pseudo Third Node\n\nThe setup is a hybrid. Two local LLMs are deployed in a distributed arrangement, and the cloud-side Gemini API (listed as gemini-3.5-flash) joins as a \"pseudo unit 3,\" acting as referee and third viewpoint in the debate.\n\nAccording to the author, letting local LLMs loop on their own tends to produce the same conclusion or reinforce each other's hallucinations. To counter this, unit 1 is fixed as the proponent and unit 2 as the critic. They are also made to fetch external tech news, with GIGAZINE given as an example, over real HTTP requests and to carry out a critical review described as \"site refutation.\" Gemini is added so that the debate does not stall in parallel lines, injecting an objective perspective the local models are less likely to produce alone.\n\n## Pitfalls Sanitization and LanceDB\n\nThe author calls the most troublesome part of the self-evolution cycle (ai_evolution_cycle) the tendency of the AI to memorize communication timeouts such as \"Read timed out,\" or HTTP error stack traces, as coding lessons.\n\nThe countermeasure is a guard that filters communication errors and broken syntax, such as stray full-width characters, before anything is written to memory. It also uses similarity checks to remove duplicate lessons and caps their number.\n\nMemory is rotated as well. Raw logs are limited to the most recent 30 entries, while the key points of older logs are vectorized and moved into LanceDB. The author says this balances a lightweight footprint with long-term memory.\n\n## DEFCON Defense\n\nThe title and introduction also point to a DEFCON defense mechanism. Along with the three-party debate and the memory guard, it is presented as one of the platform's defining features. The source says it automatically degrades the system when it runs out of control or when the API fails.\n\n## Who It Is For\n\nThe write-up is a design walkthrough rather than a product announcement. It is aimed at developers who want to reduce bias in debates between local LLMs and prevent false learning in their self-updating loops.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「疑似3号機」のGemini APIって、何をする役なの？",
+          "en": "What does the \"pseudo third node\" Gemini API actually do?"
+        },
+        {
+          "s": "b",
+          "ja": "議論の審判、つまり第3の視点だよ。ローカルだけでは出にくい客観的な観点を入れて、議論が平行線になるのを防ぐ狙いだね。",
+          "en": "It acts as a referee, a third viewpoint. It adds objective angles the local models might miss, so the debate doesn't stall."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、この基盤はローカルLLMで自律ループを回したい開発者に役立つのかな？",
+          "en": "So is this useful for developers who want to run autonomous loops with local LLMs?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めるよ。推進派と批判派の固定、サイト反証、記憶ガードで、偏りや誤学習を抑える設計なんだ。",
+          "en": "That's how it reads. Fixed pro and critic roles, site fact-checking, and memory guards all aim to curb bias and false learning."
+        },
+        {
+          "s": "a",
+          "ja": "役割を分けて外の視点も入れて、タイムアウトのエラーは教訓として覚えさせない、ってことだね。",
+          "en": "So: split the roles, bring in an outside view, and don't let timeout errors become \"lessons.\" Got it."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただ、この記事は設計思想と要点の共有だよ。障害時に自動縮退するDEFCONも含めた全体像で見るといいね。",
+          "en": "Right. Just note the article shares design ideas and key points. It's best viewed as a whole, including DEFCON's automatic degradation during failures."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T18:32:07.916Z"
+    },
+    "10a3580ce42eca67": {
+      "bodyJa": "## Dataverse for Teams の終了\n\nMicrosoft Teams 内で作られたチャットボットやアプリの一部は、Teams 専用の環境である Dataverse for Teams の上で動いています。この環境の終了が発表されており、環境は順に削除され、中のチャットボット、アプリ、データも使えなくなります。日付は各段階の開始日で、削除から28日以内なら管理者が復元できると公式の案内にあります(2027年1月1日に確認)。\n\n対応の選択肢として公式が案内しているのは、環境のアップグレードです。チャットボットは旧型のまま動き続けますが、アップグレード後は利用が課金の対象になり、作る人にはライセンスも必要になるとされています。\n\n## 作り直しを選んだ理由\n\n筆者らは社内ヘルプデスクのチャットボットについて、アップグレードではなく作り直しを選びました。理由は2つあります。\n\n1つめは、旧型からの自動変換が日本語に対応していないことです。Copilot Studio には、旧型のチャットボットをコピーして新しい型に変換する機能がありますが、英語以外の言語は対象外です。日本語のボットを新しい型にするには、作り直すことになります。\n\n2つめは、今後の保守の負担を減らしたいことです。この点は、次に述べるトピックの扱いと関わっています。\n\n## トピックをファイルで扱う\n\nCopilot Studio のエージェントは「トピック」の集まりでできています。トピックは「こう聞かれたら、こう答える」を1件分まとめたものです。新しい型では、VS Code の拡張機能を使うと、トピック1件が1つのファイルになります。筆者らが試したところ、旧型のトピックはファイルになりませんでした。\n\nトピックをファイルとして扱えると、保守の面で利点があるとされています。その一つが、まとめて修正できることです。画面でトピックを1件ずつ開かなくても、Claude Code に日本語で依頼すれば、複数のトピックを一度に修正できると説明されています。\n\n## 選択の整理\n\nアップグレードは旧型のまま動かし続けられる一方、利用課金と作成者のライセンスが生じます。作り直しは日本語ボットでは自動変換が使えないため手作業になりますが、トピックをファイルとして扱える新しい型に移れます。Teams 上のボットを運用する管理者や開発者にとって、この違いが移行方針を検討する際の判断材料になります。",
+      "bodyEn": "## Dataverse for Teams の終了\n\nChatbots and apps built inside Microsoft Teams sometimes run on Dataverse for Teams, a Teams-specific environment. The article says the end of this environment has been announced, which matters to anyone operating bots there. Environments are deleted in stages, and the chatbots, apps and data inside them become unusable. The dates given are the start of each stage, and an administrator can restore an environment if it is within 28 days of deletion. The article cites the official guidance, checked on January 1, 2027.\n\n## 環境をアップグレードする\n\nThe official route is to upgrade the environment. According to the article, chatbots keep running as the older type after an upgrade. However, usage then becomes subject to charges, and the people who build bots also need a license.\n\n## 作り直す ほうを選びました\n\nThe author's team chose to rebuild its internal helpdesk chatbot instead, for two reasons.\n\nThe first is language. Copilot Studio has a feature that copies a classic chatbot and converts it to the new type, but the article says languages other than English are not supported. A Japanese chatbot therefore has to be recreated to become the new type.\n\nThe second is reducing future maintenance effort. A Copilot Studio agent is made up of topics, and a topic bundles one \"when asked this, answer like this\" pair. In the new type, the article says, the VS Code extension turns each topic into a single file. The team tried this with the older type and found that its topics did not become files.\n\n## トピックをファイルとして扱う\n\nThe article presents handling topics as files as a maintenance advantage. One benefit it names is batch fixes. Instead of opening topics one by one on screen, a person can ask Claude Code in Japanese to modify several topics at once.\n\nThe title also mentions Skills for Copilot Studio as part of the rebuild approach alongside Claude Code. The material provided here does not go further into how it is used.\n\nIn summary, the piece compares two paths for Teams bot administrators and developers. Upgrading keeps the old-type bot but brings charges and licensing. Rebuilding is necessary for Japanese bots because automatic conversion is English-only, and it gives file-based topics that can be edited in bulk.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T19:31:37.474Z"
+    },
+    "5deeb69067ceb649": {
+      "bodyJa": "Raspberry Pi Zero 2 W で VS Code の Remote SSH を使うと、vscode-server がメモリを圧迫し、接続が頻繁に切れるという。この記事は、Pi 側の負担を抑えながら、Windows 上の VS Code から「ビルド・実行・リモートデバッグ」まで完結させる構成を紹介している。\n\n## Remote SSHの限界\n\nZero 2 W は素晴らしいデバイスだが、Remote SSH を使うと vscode-server がメモリを食いつぶし、切断が起きやすくなると説明されている。そこで Pi 側の役割をファイル共有、コンパイル、プログラム実行の3つに絞る。編集は Windows 上の VS Code で行う。\n\n## 常駐サービスを停止\n\n開発中に Pi の挙動を安定させるため、バックグラウンドの常駐サービスを一時的に止める。対象は apt-daily.timer、apt-daily-upgrade.timer、cups、cups-browsed、avahi-daemon、bluez、triggerhappy、ModemManager、rsyslog で、sudo systemctl disable --now で停止する。同じ対象を sudo systemctl enable --now で再び有効にするコマンドも併記されている。\n\nさらに sudo systemctl stop lightdm を実行すると、デスクトップ環境を壊さずにメモリを最大まで確保できるとされる。\n\n## Sambaで直接編集\n\nWindows からファイルを直接編集できるようにするため、/etc/samba/smb.conf に最小限の設定を追記する。これで、Pi 上のファイルを Windows 側の VS Code から扱える。\n\n## .vscodeでの自動化\n\nVS Code 側では .vscode フォルダの設定により、SSH 経由での「ビルド」と「GDB Server の起動」を自動化する。\n\nこの構成なら、編集、ビルド、リモートデバッグを Windows 上の VS Code から行える。非力な Pi でも、接続の切断に悩まされずに安定して開発できるというのが記事の主張である。",
+      "bodyEn": "## Remote SSH の問題点\n\nThis article looks at how to develop on a Raspberry Pi Zero 2 W without relying on VS Code Remote SSH. According to the author, the device itself is excellent, but using Remote SSH causes vscode-server to consume the available memory and leads to frequent disconnections.\n\nThe goal, as the article puts it, is to avoid wasting the Pi's resources while still completing build, run and remote debugging from VS Code on Windows.\n\n## Pi 側は共有と実行だけ\n\nIn this setup, the Raspberry Pi is responsible only for file sharing, compiling and running programs. Editing stays on the Windows side. The article describes exposing the Pi's files so that Windows can edit them directly, and it says this is done by adding a minimal configuration to /etc/samba/smb.conf.\n\nTo keep the Pi stable during development, the author temporarily clears out background resident services. The command given disables and stops apt-daily.timer, apt-daily-upgrade.timer, cups, cups-browsed, avahi-daemon, bluez, triggerhappy, ModemManager and rsyslog using systemctl disable --now. A matching command using enable --now restores the same set of services afterward.\n\nThe article also suggests running sudo systemctl stop lightdm. According to the author, this frees memory to the maximum without breaking the desktop environment.\n\n## VS Code 設定で自動化\n\nThe third part covers the .vscode folder, which the author jokingly describes as a pile of secret-recipe settings. Through SSH, these settings are meant to automate two steps: building the program and launching a GDB Server on the Pi.\n\nWith this arrangement, the Windows-side VS Code handles editing, the build is triggered remotely, and the debugger connects to the GDB Server running on the Pi. The article presents this as a way to complete the whole cycle of build, run and remote debugging from Windows.\n\n## 狙いと結果\n\nThe summary of the approach is that a low-powered board can still support stable development if the heavy editor backend is kept off it and unneeded services are stopped. By limiting the Pi to Samba sharing, compiling and execution, the workflow aims to let developers work without the constant disconnects associated with Remote SSH on this device.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Pi Zero 2 Wで開発するとき、普段の作業は何が変わるの？",
+          "en": "When I'm developing on a Pi Zero 2 W, what actually changes in my day-to-day?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Remote SSHをやめます。Piはファイル共有とコンパイル、実行だけを担当し、編集やビルド、デバッグはWindowsのVS Codeから行います。",
+          "en": "The article skips Remote SSH. The Pi just handles file sharing, compiling and running, while you edit, build and debug from VS Code on Windows."
+        },
+        {
+          "s": "a",
+          "ja": "Remote SSHだと、前は何が困ってたの？",
+          "en": "So what was going wrong before with Remote SSH?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だとvscode-serverがメモリを食いつぶして、接続が頻繁に切れるそうです。だからPi側の負担を減らす形にしています。",
+          "en": "The article says vscode-server eats up memory and causes frequent disconnects. So this setup keeps the load on the Pi small."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、Piに余計な仕事をさせないことなんだね。",
+          "en": "So the big takeaway is to stop giving the Pi extra work, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。常駐サービスを止めてメモリを空ける点も書かれています。次は、SambaとVS Codeの設定部分に注目です。",
+          "en": "Right. The article also stops background services to free memory. Next, look at the Samba and VS Code setup sections."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T19:32:01.804Z"
+    },
+    "966190a45d377dac": {
+      "bodyJa": "Hyperliquidの隔離ポジションでは、Fundingの支払いによって、Mark価格が動かなくても清算価格が現在価格へ近づいていくと解説されている。この「Funding Drift」をPythonとMCPでリアルタイムに算出する手法が紹介されている。\n\n## 清算価格だけでは足りない\n\n無期限先物（Perps）のポジションを持つ際、多くの人はエントリー直後に表示される清算価格（Liquidation Price）だけを確認して終わる、と指摘されている。\n\nしかしHyperliquidではFunding（資金調達率）が1時間ごとに精算される。年率40%クラスの過熱相場では、Fundingの支払側（例：正のFunding時のロング）の清算価格が、Mark価格が1ドルも動かなくても毎時間、現在価格に向かって歩み寄るという。\n\n## 維持証拠金率の目安\n\nベースティアにおける維持証拠金率（MMR）は、最大レバレッジ時の初期証拠金率の半分とされる。最大40倍ペア（BTCベースティア）ならMMR＝1.25%、最大20倍ペアならMMR＝2.5%である。\n\nエントリー価格P_0、レバレッジL、方向s（ロングは+1、ショートは-1）の隔離ポジションには、即時清算価格を求める式が示されている。清算のトリガーはMark価格である。\n\n例として、最大40倍ペア（MMR＝1.25%）で10倍の隔離ロングを建てた場合、清算までのバッファは10%ではなく8.86%になる。ただし、これはエントリー直後の静的な数字にすぎない。\n\n## 毎時のFunding精算\n\nHyperliquidは、オラクル価格ベースのノショナルに対して、1時間ごと（年間8,760回）にFundingを精算する。隔離ポジションでは、追加担保を入れない限り、支払ったFundingがそのまま隔離証拠金から差し引かれる。\n\nこの積み重ねによって、エントリー時に確認した清算価格との距離が時間とともに縮んでいく。これが、Funding Driftとして算出の対象になっている。\n\n## 近似モデルの前提\n\n紹介されているPythonの例は、ノショナルと1時間あたりのFunding率が一定であると仮定した近似モデルである。実際の相場で変動する要素をすべて織り込んだものではない点に注意が必要だ。",
+      "bodyEn": "## 清算価格だけでは足りない\n\nWhen traders open a perpetual futures position, many check only the liquidation price shown right after entry. The article argues this is not enough on Hyperliquid, and it explains how to calculate the drift in that price using Python and MCP.\n\nAccording to the source, Hyperliquid settles funding every hour. In an overheated market with funding at an annualized rate of around 40%, the paying side (for example, longs under positive funding) sees its liquidation price move toward the current price every hour, even if the mark price does not move by a single dollar.\n\n## 維持証拠金率と即時清算価格\n\nThe article states that the maintenance margin rate (MMR) in Hyperliquid's base tier is half of the initial margin rate at maximum leverage. It gives two examples: a pair with 40x maximum leverage (the BTC base tier) has an MMR of 1.25%, and a pair with 20x maximum leverage has an MMR of 2.5%.\n\nThe immediate liquidation price for an isolated position is defined by entry price P_0, leverage L, and direction s, where +1 is long and -1 is short. The liquidation trigger is the mark price. The article's worked example is a 10x isolated long on a 40x-max pair, where MMR is 1.25%. The buffer to liquidation there is 8.86%, not 10%. The article describes this as the static figure visible right after entry.\n\n## 毎時のFunding Drift\n\nHyperliquid settles funding once per hour, or 8,760 times a year, against a notional value based on the oracle price. The article explains that in an isolated position, funding paid is deducted directly from the isolated margin unless additional collateral is added. This steady erosion of margin is what pushes the liquidation price closer to the market.\n\nThe Python example in the article is an approximation. It assumes the notional value and the hourly funding rate stay constant, so it does not model changes in either over time.\n\n## PythonとMCPによる算出\n\nThe article presents a method for computing this Funding Drift with Python and MCP, so that the liquidation price can be tracked in real time rather than read once at entry. The material provided here does not go into further detail on the implementation, so the points above are the core claims: the static liquidation buffer understates risk for the funding-paying side, and hourly funding payments steadily reduce that buffer in isolated positions.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "10倍ロングを持っているとき、普段の何が変わるの？ 価格が動かなくても気にしたほうがいいのかな？",
+          "en": "If I'm holding a 10x long, what changes day to day? Should I care even when the price isn't moving?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、Fundingを支払う側だと、Mark価格が動かなくても清算価格が毎時間、現在価格へ近づくと説明しています。",
+          "en": "The article says that if you're on the paying side of funding, your liquidation price creeps toward the current price every hour, even if the Mark price doesn't move."
+        },
+        {
+          "s": "a",
+          "ja": "前は、エントリー直後の清算価格を見れば十分だったの？",
+          "en": "So before, was checking the liquidation price right after entry enough?"
+        },
+        {
+          "s": "b",
+          "ja": "多くの人は最初に出る清算価格だけ見て終わりがち、と書かれています。以前の仕様との比較までは、記事からは分かりません。",
+          "en": "The article says many people check only that first number and stop. It doesn't compare with any earlier setup, so I can't say how things differed before."
+        },
+        {
+          "s": "a",
+          "ja": "一番の収穫は、表示された清算価格がずっと同じとは限らなくて、毎時間少しずつ近づくってことかな？",
+          "en": "My big takeaway: the liquidation price you first see may not stay put. It can drift closer a little every hour. Is that right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ、Python例はノショナルと1時間Funding率が一定という近似モデルなので、その前提には注目したいです。",
+          "en": "Yes. Just keep in mind the Python example is an approximation that assumes constant notional and a constant hourly funding rate. That assumption is worth watching."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T20:32:26.321Z"
     }
   }
 }

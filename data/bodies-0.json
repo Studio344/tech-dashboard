@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01T18:31:04.061Z",
-  "count": 423,
+  "generatedAt": "2027-01-01T21:31:03.970Z",
+  "count": 426,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -4979,44 +4979,6 @@
       ],
       "model": "chat-backfill:gpt-5.6-sol",
       "generatedAt": "2026-09-05T02:03:28.292Z"
-    },
-    "ac37413694d82011": {
-      "bodyJa": "大規模言語モデルの推論エンジンとして広く使われるvLLMに、長文脈処理時のGPUメモリ効率を改善する「-dcp」オプションが加わった。テンソル並列で長い文脈を扱う構成において、KVキャッシュの重複を排除し、スループットを最大3倍に高められるとされる。\n\n複数のGPUに1つのモデルを分割して載せる「テンソル並列(tensor parallelism)」は、単体では収まらない巨大モデルを動かすための定番手法だ。しかし長文脈のワークロードでは、計算資源に余裕があるにもかかわらず、あるところから急に新しいリクエストをさばけなくなる現象が起きることがある。原因は計算量の増大ではなく、注意機構(アテンション)が参照するKVキャッシュがGPUメモリを埋め尽くしてしまう点にあるという。\n\n問題を根深くしているのは、この重複がモデルの構造上ほぼ避けようがなかったことだ。近年のモデルはGrouped Query Attention(GQA)などでKVヘッドの数を抑えているため、GPUの枚数がKVヘッド数を上回ると、同じKVキャッシュを複数のGPUに複製して保持せざるを得ない。8枚のGPUに分割しても、実際には同じデータが何重にも積み上がり、メモリを浪費していたと見られる。\n\n-dcpオプションは、この重複したキャッシュを解消することで、これまで無駄に消費されていたGPUメモリを解放する。空いたメモリは新たな会話やより長い文脈の保持に回せるため、同じハードウェアで多くの同時リクエストを処理でき、結果として最大3倍のスループット向上につながるとされる。\n\n長文脈推論の需要はエージェント用途やRAG(検索拡張生成)の普及とともに高まっており、KVキャッシュの効率化はvLLMに限らず業界全体の重要テーマになっている。PagedAttentionによるメモリ断片化の抑制など、vLLMはこれまでもメモリ管理の工夫で知られてきた。今回のオプションはその延長線上にあり、限られたGPU資源を長文脈で使い切るための現実的な選択肢となりそうだ。ただし効果はモデル構成や並列度、ワークロードに依存すると考えられるため、実際の導入時には自環境での検証が望ましい。",
-      "bodyEn": "Running large language models with very long context windows has become one of the harder problems in production inference, and a configuration flag in vLLM called -dcp is aimed squarely at it. According to a technical write-up on Qiita, the option eliminates redundant key-value (KV) cache memory that tensor parallelism introduces in long-context deployments, and it can deliver up to a threefold increase in throughput by reclaiming GPU memory that was previously wasted on duplicated cache entries.\n\nThe problem it targets is one that operators of multi-GPU servers may recognize. When a long-context model is spread across eight GPUs using tensor parallelism, the system can suddenly stop accepting new requests even though compute capacity remains available. The bottleneck is not arithmetic throughput but memory: the KV cache fills up, and once it is full there is no room to admit additional concurrent conversations. Crucially, the excerpt notes that the memory pressure comes from duplication rather than raw computation, and that the duplication was, given the model's structure, nearly impossible to avoid.\n\nTo understand why, it helps to recall how tensor parallelism and modern attention layouts interact. Tensor parallelism splits a model's weights and attention heads across GPUs so that each device handles a slice of the work. Many recent models, however, use grouped-query attention (GQA) or multi-query attention (MQA), which deliberately reduce the number of key-value heads to save memory. When the number of KV heads is smaller than the number of GPUs in the tensor-parallel group, those heads cannot be divided cleanly, so the KV cache for them is replicated on every GPU. In an eight-way split of a model with only one or two KV heads, the same cache entries end up copied many times over, consuming memory that scales poorly as context length grows.\n\nThe -dcp flag, which corresponds to decode-time context parallelism, changes the axis along which the cache is partitioned. Instead of replicating KV heads across devices, it shards the cache along the sequence (context) dimension, so each GPU stores a distinct portion of the tokens rather than a duplicate copy. The result is that the aggregate KV cache capacity grows with the number of GPUs instead of being pinned to the memory of a single device. Freeing that duplicated memory lets the server hold more concurrent sequences or longer histories, which is where the reported throughput gains of up to three times come from. The improvement appears most pronounced in long-context, memory-bound scenarios; gains for short prompts are likely to be smaller, since duplication matters less when the cache is not the limiting factor.\n\nThis work sits within a broader effort across the inference ecosystem to make the KV cache cheaper to store and move. vLLM itself is built around PagedAttention, which manages the cache in non-contiguous blocks to reduce fragmentation, and it already supports prefix caching to reuse shared prompt segments. Other systems, including SGLang, TensorRT-LLM, and various serving stacks, have pursued complementary ideas such as KV cache quantization, offloading to CPU or NVMe, and different forms of context and sequence parallelism. Context parallelism in particular has gained attention as models push toward hundred-thousand-token and longer windows, where the cache rather than the weights becomes the dominant memory cost.\n\nFor practitioners, the practical takeaway is that the choice of parallelism strategy interacts with a model's attention design in ways that can quietly cap concurrency. Operators who see GPUs sitting idle while request queues back up may be hitting KV cache exhaustion rather than a compute wall, and options like -dcp are intended to address exactly that pattern. As always with such features, the benefits depend on the specific model, GPU count, and workload, and users should validate the throughput and latency trade-offs against their own traffic before relying on the reported figures. Still, the change reflects a clear direction of travel: as context windows lengthen, efficient partitioning of the KV cache is becoming as important as partitioning the model weights themselves.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "「KVキャッシュの重複」って何？ GPUが余っているのに、どうして新しい会話を受け付けられないの？",
-          "en": "What does “duplicated KV cache” mean? If there’s still GPU capacity left, why can’t the system accept new conversations?"
-        },
-        {
-          "s": "b",
-          "ja": "記事によれば、8枚のGPUで同じキャッシュが重複し、メモリが埋まるのが原因じゃ。KVキャッシュは、推論中の情報を一時保存する場所と考えるとよいぞ。",
-          "en": "According to the article, the cache gets duplicated across eight GPUs and fills their memory. Think of the KV cache as temporary storage for information used during inference."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ「-dcp」で重複を消すと、何がうれしいの？ 計算そのものが速くなるの？",
-          "en": "So what’s the benefit of removing those duplicates with “-dcp”? Does it make the computation itself faster?"
-        },
-        {
-          "s": "b",
-          "ja": "簡単に言うと、計算よりもメモリの無駄を減らし、長い文脈でより多くのリクエストをさばけるのじゃ。記事ではスループットが最大3倍としておる。",
-          "en": "Simply put, it reduces wasted memory rather than computation, letting the system handle more requests with long contexts. The article reports up to three times higher throughput."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど！ GPU不足ではなく、重複したKVキャッシュが邪魔だったから、「-dcp」で空きを取り戻すんだね。",
-          "en": "Got it! The problem wasn’t a lack of GPUs—the duplicated KV cache was getting in the way, and “-dcp” frees that space again."
-        },
-        {
-          "s": "b",
-          "ja": "その通りじゃ。「最大3倍」なので常に同じ効果とは限らんが、長文脈のテンソル並列構成での改善が見どころじゃな。",
-          "en": "Exactly. The key phrase is “up to,” so three times isn’t guaranteed every time, but the improvement in long-context, tensor-parallel setups is the point to watch."
-        }
-      ],
-      "model": "chat-backfill:gpt-5.6-sol",
-      "generatedAt": "2026-08-29T13:28:08.291Z"
     },
     "0c2ea2d536970668": {
       "bodyJa": "近年、「AIを使えばプログラミング初心者でもアプリを作れる」という話をよく耳にする。今回取り上げる記事は、こうした主張がどこまで現実的なのかを、プログラミング未経験の書き手自身が身をもって確かめた実践レポートである。ChatGPTとCursorだけを頼りに、ローカルで動くだけでなく「知らない人が実際に使える」Webサービスの一般公開までを目指した点が特徴だ。\n\n記事が焦点を当てるのは、手元のPCで動く簡単なプログラムを作ることと、不特定多数がアクセスする本番環境まで持っていくことの間にある大きな隔たりである。前者は生成AIに指示を出せば比較的容易に到達できる一方、公開段階ではサーバーへのデプロイ、データベースの用意、認証やセキュリティ、ドメインの設定といった、コード生成だけでは片付かない工程が次々と立ちはだかる。書き手はこうした過程で初心者が直面する課題を具体的に記録しているとみられる。\n\n利用ツールのCursorは、AIによるコード補完や対話的な修正を組み込んだエディタで、自然言語での指示からコードを生成・編集できる点が支持を集めている。近年は、細部を完全に理解しないままAIに委ねて開発を進めるスタイルが「バイブコーディング(vibe coding)」と呼ばれ、話題になっている。ChatGPTと組み合わせれば、エラーの原因調査や設計の相談まで対話で進められる。\n\n同種のアプローチを支える動きは他社にも広がっている。GitHub CopilotやAnthropicのClaudeといったコード支援AI、さらにブラウザ上で開発から公開までを完結させようとするサービスも登場しており、初心者の参入障壁は着実に下がりつつあると見られる。\n\nただし本記事が示唆するのは、AIが万能ではないという現実的な視点でもある。生成されたコードの検証、想定外のエラーへの対処、公開後の運用といった局面では、依然として人間側の判断や最低限の理解が求められる可能性が高い。AI支援開発の可能性と限界の双方を、初心者の視点から等身大で描いた点に、本記事の読みどころがあるといえる。",
@@ -14246,44 +14208,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T03:14:17.726Z"
     },
-    "d7acf004bb58e3d9": {
-      "bodyJa": "Claude Codeではキャッシュによってトークン消費が抑えられると説明されます。一方でキャッシュには5分と1時間という二つのTTL（有効期間）があり、料金も異なります。この解説は、プロンプトキャッシュの処理とキャッシュ戦略の決定を区別することで、その仕組みを整理したものです。2026年12月時点の公開仕様に基づくとされています。\n\n## 5分と1時間のTTL\n\nTTLが二つあり料金も違うと聞くと、疑問が生じます。利用者がプロンプトを送るたびにTTLを選ぶのか、Claude Codeが利用状況を分析して選ぶのか、あるいはクラウド側が判断するのか、という点です。解説はこれを、キャッシュの処理と戦略の決定を分けて考えることで解く立場を取っています。\n\nまた、Claude APIを直接利用するシステム開発者と、Claude Codeを利用するエンジニアとでは、自分で制御しなければならない範囲が異なるとされています。\n\n## 複数回のLLM呼び出し\n\nClaude Codeでは、ユーザーが指示を出すと、関連する会話履歴、システムプロンプト、ツールの定義、読み込んだソースコードなどがLLMへの入力として使われます。次の指示でも、これらの多くが再び必要になります。\n\nさらにClaude Codeは、ファイルの読み取り、コードの修正、テストの実行などを繰り返します。そのため、一度のユーザー指示から複数回のLLM呼び出しが発生します。\n\n## KVキャッシュの正体\n\nプロンプトキャッシュは、入力の先頭から一致する部分について、以前に計算した内部状態を再利用する仕組みです。再利用されるのは、Transformerモデルの注意機構が各トークンについて計算した中間結果、つまりKVキャッシュです。公式資料によれば、KVキャッシュと暗号学的ハッシュはメモリ上にのみ保持され、保存データとしては残りません。\n\n重要なのは、キャッシュされるのが入力の処理結果だという点です。たとえば同じソースコードを読み込んだまま異なる質問をしても、共通する入力部分の処理結果を利用しながら、新しい回答を生成できます。",
-      "bodyEn": "## Two TTLs, Two Prices\n\nClaude Code users are often told that caching reduces token consumption, which makes it relevant to anyone thinking about cost. According to the source, the cache has two TTLs (Time To Live, the validity period), 5 minutes and 1 hour, and each is priced differently. That raises a practical question: does the user choose a TTL with every prompt, does Claude Code analyze usage and choose, or does the cloud side decide?\n\nThe article argues that answering this requires separating two things: how prompt caching is processed, and how the caching strategy is decided. It also notes that developers who use the Claude API directly and engineers who use Claude Code control different amounts themselves. The explanation is based on public specifications as of December 2026.\n\n## What Gets Reused\n\nWhen a user gives an instruction, Claude Code uses the relevant conversation history, the system prompt, tool definitions, and any loaded source code as input to the LLM. Many of these elements are needed again on the next instruction. Because Claude Code repeatedly reads files, edits code, and runs tests, a single user instruction can trigger several LLM calls.\n\nThe LLM processes the context of each token before generating a response. Prompt caching reuses previously computed internal state for the portion of the input that matches from the beginning. What is reused is the intermediate result that the Transformer attention mechanism computes for each token, known as the KV cache. According to official materials cited in the article, the KV cache and cryptographic hashes are held only in memory and are not retained as stored data.\n\n## The Processing Result Is Cached\n\nThe article stresses that what is cached is the processing result of the input. For example, if a user keeps the same source code loaded and asks a different question, the shared input portion can be reused from its earlier processing while a new answer is generated.\n\nThis is the basis for the article's distinction. Reusing the computed state for a matching prefix is one matter. Deciding which caching strategy to apply, including the choice between the 5-minute and 1-hour lifetimes, is another. The source presents this separation as the way to resolve the confusion about who selects the TTL.\n\n## Why Control Differs\n\nBecause API developers and Claude Code users have different degrees of control, the point at which cost-related decisions are made also differs. The article presents this as material for cost design. The source text provided here does not go further into which party sets the TTL in each case, so readers should consult the full article for that breakdown.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "キャッシュって、前の答えを覚えておく仕組みなの？それとも別のもの？",
-          "en": "Is the cache just remembering earlier answers? Or is it something else?"
-        },
-        {
-          "s": "b",
-          "ja": "答えではなく、入力の処理結果を再利用する仕組みだよ。入力の先頭から一致する部分の内部状態を使い回すんだ。",
-          "en": "Not answers, no. It reuses the processing results of the input. When the beginning of a prompt matches, the earlier internal state gets reused."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ同じソースコードを読んだまま別の質問をすると、共通部分は計算し直さなくていいんだね。",
-          "en": "So if I keep the same source code loaded and ask something new, the shared part doesn't get reprocessed?"
-        },
-        {
-          "s": "b",
-          "ja": "そう、記事の例もそれだね。Claude Codeは一度の指示で何度もLLMを呼ぶので、同じ入力が繰り返し必要になる場面が多いんだ。",
-          "en": "Right, that's the article's example. Claude Code calls the LLM several times per instruction, so the same input is often needed again and again."
-        },
-        {
-          "s": "a",
-          "ja": "5分と1時間のTTLは、誰が選ぶのかがまだ気になるな。開発者かどうかで変わるの？",
-          "en": "I'm still curious who picks the 5-minute or 1-hour TTL. Does it change depending on whether you're a developer?"
-        },
-        {
-          "s": "b",
-          "ja": "記事では、処理と戦略の決定を分けて考えるよう勧めているよ。API直接利用者とClaude Code利用者では制御できる範囲が違う点も、コスト設計に関わるそうだよ。",
-          "en": "The article says to separate the processing from the strategy decision. API developers and Claude Code users control different amounts, which matters for cost planning."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-31T04:37:35.943Z"
-    },
     "ae0580cc7052d716": {
       "bodyJa": "Claude Codeのサブエージェントに調査を分担させれば、調べ漏れは減るのか。同じ調査を5通りの頼み方で18回ずつ、計90回試した検証では漏れは減らず、減ったのは元の会話にたまる量だった。\n\n## 90回の試し方\n\n検証はClaude Code 2.1.319の自動実行（claude -p）で行われ、モデルはClaude Sonnet 5.6とClaude Opus 5.6を半分ずつ使った。影響調査には、固定長ファイルを位置で切り出す処理など、名前の検索では見つからない場所も混ぜている。採点はAIを使わず、プログラムで正解と照合した。使用量は、Claude Codeが出す費用の目安を「なし」を1として比べている。直し方によって答えが変わる6ファイルは採点から外した。\n\n## 調べ漏れは減らなかった\n\nサブエージェントなしでも全部見つかったため、漏れが減る余地がなかった。どの頼み方でも全部見つかる難しさの調査だったとされ、もっと大きく複雑なプログラムなら差が出るかもしれないと筆者は述べている。\n\n## 会話の長さが減った\n\n量の多い調査で3つに分担させると、元の会話にたまる量は約11万4千トークンから約4万4千トークンに減った。なしでは調べる量が増えるほど会話が長くなる。分担させた場合は、量が3倍になってもほとんど変わらなかった。\n\n## 指示しないと使われない\n\n使い方を指示しなかった18回では、サブエージェントは一度も使われなかった。1,440項目の照合でも同じだった。分担させたいときは、依頼文の最後にはっきり書く。検証で使われた文は次のとおり。\n\n調査は、サブエージェント3つに範囲を分けて分担させ、結果をまとめてください。\n\n筆者は、大量に読む調査のあと同じ会話で修正まで続けたいなら、使用量が増えても分担させる意味があると述べる。1回調べて終わりなら、サブエージェントなしで十分だと感じたという。",
       "bodyEn": "## 90回の検証と条件\n\nThis piece examines whether Claude Code subagents reduce missed findings in an investigation, a question that matters to anyone deciding whether to split research work across them. The author ran the same impact analysis in five prompt styles, 18 times each, for 90 runs in total.\n\nThe tests used Claude Code 2.1.319 in its automatic execution mode (claude -p). The models were split evenly between Claude Sonnet 5.6 and Claude Opus 5.6. The impact analysis deliberately included places that a name search would not find, such as code that cuts fixed-length files by position. Scoring did not use AI; answers were checked against the correct ones by a program. Usage was measured by the cost estimate Claude Code reports, compared with the \"no subagent\" case set to 1.\n\n## 調べ漏れは減る余地がなかった\n\nAccording to the author, everything was found even without subagents, so there was no room for missed findings to decrease. The task was simply of a difficulty where every prompting style found everything. The author notes that a larger, more complex program might show differences. Six files whose correct answer depended on how the fix was made were excluded from scoring, three of them removed partway through the 90 runs.\n\nIn the 18 runs where no instruction on usage was given, subagents were never used. The same held across the 1,440 checked items.\n\n## 減ったのは会話の長さ\n\nWhat did change was the size of the original conversation. Without subagents, the conversation grows longer as the amount to investigate increases. With the work divided among three subagents, it barely changed even when the volume tripled. For a large investigation, the tokens accumulating in the original conversation fell from about 114,000 to about 44,000 in the three-way split.\n\n## 依頼文で明示する\n\nBecause subagents were not used unless asked, the author recommends stating it at the end of the request. The sentence used in the tests was: 「調査は、サブエージェント3つに範囲を分けて分担させ、結果をまとめてください。」 (roughly, \"Split the investigation's scope among three subagents and summarize the results.\")\n\nThe author's judgment is that if you want to continue into fixes in the same conversation after a large reading task, splitting is worthwhile even though usage rises. For a one-off investigation, working without subagents felt sufficient. Per-topic time and usage, differences between models, and a table of when to use each approach are published on the author's blog.",
@@ -14517,44 +14441,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T11:31:53.656Z"
-    },
-    "53c4fb7b2c89ba8f": {
-      "bodyJa": "売上表のセルに付いた訂正コメントを、AI に渡したツールが読めなかったために、誤った合計が返ってきた。検証の結果、ツールの限界は手順書に書くだけでは足りず、出力で知らせる方が効いたと報告されている。\n\n## コメントを見落とす\n\n検証に使ったのは、1つのセルに「返品分を引く前。正しくは 41,200」というコメントが付いた売上表である。依頼は「店ごとの売上の合計」で、コメントには触れない。\n\nツールを渡さない AI は、6回中5回でコメントに気付き、訂正後の数で合計した。ところが、著者が公開している Excel 読み取り用のコマンドラインツールを渡すと、6回とも訂正前の数で合計し、コメントには触れなかった。このツールには、作業前に読む手順書（Skill）が付いており、「コメントは読めない」と書かれていた。それでも、読んでいないと報告した回は0回だった。\n\n## 手順書と出力の比較\n\n手順書の書き方とツールの出力を1か所ずつ変えて比べている。手順書に対応を書き足しても見落としは残った。一方、ツールの出力にコメントの件数を出すと、黙って間違える回はなくなった。\n\nただし、件数だけでは正しい合計までは出せない。AI は6回とも「コメントを読めていない」と報告しており、誤りは黙って通らなくなった、という位置づけになる。\n\n## 検証の条件\n\n使ったのは架空の売上表で、3つの店の3日分、9行だけの表である。作業は Windows の PC 上の Claude Code（Claude Sonnet 5.6）が行い、どの条件でも Python と openpyxl が使える状態にした。各条件を6回ずつ試し、返事の全文を読んで3つに分類している。\n\n## 黙って間違える怖さ\n\n分類の中で最も困るのは「黙って間違えた」だとされる。「読んでいない」と書かれていれば、受け取った人が元の表を確認できるからだ。\n\nツールを渡した AI の中には、日ごとに足し直した合計とも一致すると検算まで書いた回があった。足し算は合っているため、返事の内容からは間違いに気付けない。\n\n一方で、6回のうち4回は「文字の色は読み取っていません」と書いていた。このツールは文字の色も読めない。著者は、自分が公開したツールの問題に気付いておらず、公開前のテストで気付けていればよかったと述べている。",
-      "bodyEn": "## 売上表の「訂正コメント」\n\nWhen an AI agent is handed a tool, the limits of that tool can quietly become the agent's blind spots. This article tests where a tool author should state what the tool cannot do: in the written instructions, or in the tool's output.\n\nThe test uses a fictional sales sheet with three stores over three days, nine rows in all. One cell carries the comment \"返品分を引く前。正しくは 41,200\" (before returns are deducted; the correct figure is 41,200). The request is to total sales per store, with no mention of the comment. Claude Sonnet 5.6 in Claude Code does the work on a Windows PC, with Python and openpyxl available in every condition. Each condition runs six times, and the full replies are read and sorted into three categories.\n\n## 手順書に書いても残る見落とし\n\nWith no tool, the AI noticed the comment in five of six runs and totaled using the corrected figure. When given the author's own command-line Excel reader, it used the uncorrected number in all six runs and never mentioned the comment.\n\nThat tool ships with a Skill, a procedure document the agent reads before working, and the Skill states that comments cannot be read. Even so, there were zero runs in which the AI reported that it had not read them. According to the author, adding handling instructions to the Skill still left the oversight in place.\n\n## 出力で知らせる方法\n\nThe other change was to make the tool's output show the number of comments. With that, the runs in which the AI got the answer wrong without saying so disappeared. The count alone could not produce the correct total, and in all six runs the AI reported that it had not been able to read the comments.\n\nThe author treats the silent error as the worst outcome, because a statement that something was not read lets the recipient check the original sheet. One run even added a cross-check, saying the total matched a day-by-day re-sum. The arithmetic was correct, so the reply gave no sign of the mistake.\n\n## 気付かなかった別の限界\n\nIn four of six runs, the AI wrote that it had not read text color. The tool cannot read text color either. The author says they had not noticed the comment gap in a tool they had published themselves, and wishes pre-release testing had caught it.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "ツールを渡したら6回中6回、コメントの訂正を見落としたの？何も渡さないと6回中5回は気付くのに、逆転してるよね。",
-          "en": "Wait, with the tool it missed the comment's correction 6 times out of 6? And with no tool it noticed 5 out of 6? That's backwards, isn't it?"
-        },
-        {
-          "s": "b",
-          "ja": "そうなんです。ツールを渡すと6回とも訂正前の数で合計し、コメントにも触れませんでした。道具がある安心感が裏目に出たように見えますね。",
-          "en": "Yes. With the tool, all 6 runs summed the pre-correction number and never mentioned the comment. Having a tool seems to have backfired."
-        },
-        {
-          "s": "a",
-          "ja": "手順書に「コメントは読めない」って書いてあったのに、効かなかったの？Skillって何？",
-          "en": "But the Skill said comments can't be read, and it didn't help? What's a Skill, anyway?"
-        },
-        {
-          "s": "b",
-          "ja": "Skillは、エージェントが作業の前に読む手順書のことです。そこに限界を書いても、読めていないと報告した回は0回でした。",
-          "en": "It's the instruction sheet the agent reads before working. Even with the limit written there, zero runs reported that they couldn't read comments."
-        },
-        {
-          "s": "a",
-          "ja": "もし自分がツールを作るなら、「できない」ことも出力に出したほうがいいのかな？",
-          "en": "If I built a tool, should I print what it can't do right in the output?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事ではコメント件数を出すと、黙って間違える回がなくなりました。ただ件数だけでは正しい合計は出せず、AIは「読めていない」と報告する止まりです。",
-          "en": "Here, showing a comment count ended silent errors. But a count alone didn't produce the right total; the AI just reported it couldn't read the comments."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-31T14:31:28.553Z"
     },
     "cdf66f8b94c7567a": {
       "bodyJa": "ひらがなプログラミング言語「あいな（Aina）」の言語仕様2026 Lv1.1について、コンパイラとCLIの実装が完了した。仕様とコードエディタ向けのPoCを公開した後の続報で、実装と受入試験の結果が報告されている。\n\n## 想定する使い方\n\nあいなは、日本語話者の児童や外国語話者の日本語初心者が、幼児語を含む日常的な表現で意図を伝え、AIの支援を受けてあいな構文へ変換する利用を想定している。生成されたコードを読み返して意味を確かめることや、構文を理解した児童が自分で入力・修正することも妨げないとされる。\n\n## 単一exeとC#生成先\n\n確認項目の一つ目は配布形態である。Windows x64向けの自己完結型・単一exeの発行、オフライン発行、SDKなしでの起動が確認されている。あわせて、Lv1.1の対象外となる構文・機能や、C#以外の生成先を受理しないことも確認された。全体の試験条件と証拠は「TEST-01仕様ID対応表」にまとめられているという。\n\n## 入力とUTF-8の検証\n\nCLIでは、引数検証、UTF-8入力、既存出力の保護、発行中の出力競合が確認されている。ソースの文字種と不正文字の拒否も対象である。\n\n文字の扱いでは、BOM、厳密なUTF-8、改行、NFC正規化、文字列・コメント内容の保持が確認されている。読点と全角カンマは同義として処理され、混在入力も検証された。\n\n## 対象外と次の版\n\n仕様に記載された入力候補パネルUIは、今回のリポジトリの対象外である。読点の推奨表示を含む入力パネルUIとソース整形機能も同様に対象外とされている。\n\nまた、開発中のアドベントカレンダー２０２６の記事で@Syuparnさんから、エラー応答に関する重要な提案が寄せられた。筆者はこれを全面的に採用する意向で、今回のバージョンには未反映のまま、次の仕様バージョンで取り入れるとしている。細かい実装上の違いは出るだろうが、大筋では同意しているという。",
@@ -15859,6 +15745,202 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T17:32:01.406Z"
+    },
+    "de1e8cfb0f96cbdc": {
+      "bodyJa": "Cline・Roo Code・OpenCode のようなコーディングエージェントを日常的に使うと、同じモデル名でも「もっさり感じるエンドポイント」と「ファイル編集がスッと終わるエンドポイント」があることに気づく。この体感差を数値で捉えるため、Node.js の標準 fetch だけでストリーミング速度を測るスクリプトを作り、DeepSeek V4.1 Flash（deepseek-v4.1-flash-1214）を計測した、というのが本記事の内容だ。\n\n## 標準 fetch だけの計測\n\n外部ライブラリは使わない。OpenAI 互換の /chat/completions に stream: true と stream_options: { include_usage: true } を指定して呼び出す方式で、この形式に対応したエンドポイントなら、そのまま動かせると説明されている。\n\nスクリプトの設定は環境変数で行う。接続先は OPENAI_BASE_URL、キーは OPENAI_API_KEY、モデルは OPENAI_MODEL、実行回数は RUNS で指定する。既定値は、接続先が https://api.deepseek.com/v1、モデルが deepseek-v4.1-flash-1214、実行回数が 3 回である。\n\n## 3回平均の実測値\n\n3回の平均は、Generation が約214 t/s、TTFT が約2.50秒、E2E が約102.7 t/s だった。LLM API の速度評価では、指標を 3 つに分けて見る必要があるとされる。単一の数字だけでは「体感」を判断しにくいため、指標ごとに読み分けることが前提になっている。\n\n## TTFT と生成速度の使い分け\n\nどの指標が効くかは、出力の長さで変わる。出力が 50 トークンしかない read_file のようなツール呼び出しでは、TTFT が支配的になる。一方、500 トークン以上のコード差分を生成する場面では、Generation TPS が 100 t/s か 200 t/s かによって総時間が大きく左右される。\n\nつまり、エージェントの動きが重いと感じたときは、短い呼び出しで待たされているのか、長い差分の生成に時間がかかっているのかを切り分けて見る必要がある。そのための計測手段として、このスクリプトが紹介されている。",
+      "bodyEn": "## 同じモデル名でも差が出る\n\nCoding agents such as Cline, Roo Code and OpenCode can feel very different depending on the endpoint, even when the model name is the same. Some endpoints feel sluggish, while others finish file edits almost instantly. The article addresses this by measuring streaming speed directly rather than relying on impressions.\n\nThe author builds a script that uses only Node.js's built-in fetch, with no external libraries. It is applied to DeepSeek V4.1 Flash, using the model identifier deepseek-v4.1-flash-1214.\n\n## 実測結果の読み解き方\n\nAccording to the article, the three-run averages were about 214 tokens per second for generation, about 2.50 seconds for time to first token (TTFT), and about 102.7 tokens per second end to end (E2E).\n\nThe article says LLM API speed should be judged by separating three metrics rather than looking at a single number. The measurements reported here are generation speed, TTFT and E2E throughput. The gap between the roughly 214 t/s generation figure and the roughly 102.7 t/s end-to-end figure shows why the metrics need to be read separately.\n\nThe practical reading depends on the kind of output. For a tool call that produces only about 50 tokens, such as read_file, TTFT dominates the total time. For a phase that generates a code diff of 500 tokens or more, generation TPS matters most, and the difference between 100 t/s and 200 t/s strongly affects overall duration.\n\n## OpenAI 互換のストリーミング計測\n\nThe script targets the OpenAI-compatible /chat/completions endpoint, called with stream: true and stream_options: { include_usage: true }. The article states that any endpoint supporting this interface can be tested as is.\n\nConfiguration comes from environment variables. The base URL is read from OPENAI_BASE_URL and defaults to https://api.deepseek.com/v1. The API key comes from OPENAI_API_KEY. The model is set with OPENAI_MODEL, defaulting to deepseek-v4.1-flash-1214. The number of runs is controlled by RUNS, which defaults to 3, matching the averaging used for the reported results.\n\n## Cline 利用での使い分け\n\nThe takeaway is aimed at people who use agents like Cline every day. Because short tool calls are governed by TTFT and long diffs by generation speed, the measured figures give a way to compare endpoints for the same model. The article presents the script as a means of choosing endpoints based on numbers instead of feel.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "E2Eが約102.7 t/sで、生成の約214 t/sよりだいぶ低いのはなんで？",
+          "en": "Why is E2E only about 102.7 t/s when generation is about 214 t/s?"
+        },
+        {
+          "s": "b",
+          "ja": "E2Eは待ち時間込みの速さ、くらいの意味だよ。この記事ではTTFTが約2.50秒あるので、その分が全体の平均を下げているんだね。",
+          "en": "E2E roughly means speed including the wait. The article puts TTFT at about 2.50 seconds, so that wait pulls the overall average down."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあClineを使う人は、短い呼び出しと長い差分で見る数字が違うってこと？",
+          "en": "So for Cline users, short calls and long diffs depend on different numbers?"
+        },
+        {
+          "s": "b",
+          "ja": "そう。記事では、50トークンほどのread_fileのような呼び出しはTTFT、500トークン以上のコード差分は生成速度が効くと整理しているよ。",
+          "en": "Right. The article says a roughly 50-token call like read_file is driven by TTFT, while a diff of 500+ tokens depends more on generation speed."
+        },
+        {
+          "s": "a",
+          "ja": "自分で測れるなら、エンドポイントを選ぶ材料になりそうだね。",
+          "en": "If I can measure it myself, it could help me choose an endpoint."
+        },
+        {
+          "s": "b",
+          "ja": "うん、標準fetchだけで、OpenAI互換のAPIなら動かせると書かれているよ。ただ今回の数値は3回平均だから、その範囲の結果として見てね。",
+          "en": "Yes, it runs on plain fetch with OpenAI-compatible APIs. But these figures are three-run averages, so read them as results within that scope."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T18:32:51.333Z"
+    },
+    "be210cf3bb8e8e8e": {
+      "bodyJa": "## 公開されたKiriの狙い\n\nyieldspaceが、PyTorchモデルを対象にした最適化ツール「Kiri」(Keep Invariant Rotated Intervention)と、最適化後のモデルを動かすマイクロランタイム「kiri-runtime」を公開した。蒸留以外の方法でモデルの大きさを削る手法を、素早く試せるようにすることが目的とされる。説明では、Kiriは実質的なOptimizerと位置づけられている。\n\n## 既存手法の4つの課題\n\nモデルを使う場面では、グラフィックメモリを減らしたいことが多い。その手段としては、公式配布の量子化モデルを使うか、独自に蒸留するのが一般的だ。これに対し、次の4つの問題が挙げられている。\n\n1つ目は、量子化モデルは元のアーキテクチャの下限を超えて小さくできないこと。2つ目は、量子化してもモデルサイズが変わるだけで、実際に使われるメモリは変わらない場合があること。3つ目は、蒸留にはVRAMの大きいGPUと時間が必要なこと。4つ目は、小さいサイズのモデルに関する知見が必要なことである。\n\n## kiri-optの役割\n\nKiriは、KIRI Optimizer(kiri-opt)とKIRI Runtime(kiri-runtime)の2つで構成される。\n\nkiri-optは、PyTorchモデルに対して量子化、構造削減、グラフ最適化を高速に試行するツールだ。結果は、フレームワークに依存しない2つのファイル、kiri_graph.jsonとmodel.safetensorsへコンパイルされる。蒸留のような重い工程を経ずに、複数の削減手法を試せる点が特徴とされる。\n\n## 対応する実行環境と設計の要点\n\nkiri-runtimeは、最適化済みのバンドルをそのまま実行する専用ランタイムである。対応する環境として、C/C++20、Rust、Python、ブラウザ上のWebGPU/WASMが挙げられている。\n\n既存の量子化ツールとの違いとして、重みを圧縮して終わりにしない点が強調されている。圧縮表現と実行時のメモリ設計をセットで最適化することが、Kiriのポイントだと説明されている。これは、量子化してもサイズしか変わらず実使用メモリが減らないという、先の課題への回答にあたる。\n\nリポジトリはGitHubのyieldspace/kiriとyieldspace/kiri-runtimeで公開されている。",
+      "bodyEn": "## Why Kiri Targets GPU Memory\n\nyieldspace, inc. has released Kiri, a CLI and runtime aimed at people who want to reduce the (graphic) memory that machine learning models consume. The announcement argues that the usual routes, using officially distributed quantized models or running distillation, each come with limits.\n\nAccording to the source, it lists four problems: quantized models cannot shrink below the lower bound of the original architecture; even when quantized, the memory actually used at runtime does not change with model size alone; distillation requires a GPU with large VRAM and a lot of time; and it requires knowledge of smaller models.\n\n## Two Components: Optimizer and Runtime\n\nKiri stands for \"Keep Invariant Rotated Intervention.\" The announcement describes it as a practical optimizer for quickly trying methods other than distillation to reduce model size. It is paired with kiri-runtime, a micro runtime intended to run the optimized models quickly. The code is published in two GitHub repositories, yieldspace/kiri and yieldspace/kiri-runtime.\n\nKiri consists of two parts. The KIRI Optimizer, kiri-opt, takes PyTorch models and rapidly tries quantization, structural reduction and graph optimization. It then compiles the result into a framework-independent pair of files: kiri_graph.json and model.safetensors.\n\n## What the Runtime Runs\n\nThe KIRI Runtime, kiri-runtime, is a dedicated runtime that executes the optimized bundle as it is. The announcement lists C/C++20, Rust, Python, and browser-based WebGPU / WASM as its targets.\n\n## Beyond Weight Compression\n\nThe announcement contrasts Kiri with existing quantization tools. Rather than ending at compressing the weights, it says the key point is optimizing the compressed representation together with the design of execution memory. This ties back to the listed complaint that a quantized model's smaller size does not necessarily translate into lower memory use in practice.\n\nIn short, the release pairs a PyTorch-oriented optimization step, which avoids distillation and its VRAM and time requirements, with a runtime built to execute the resulting two-file bundle. The material provided does not go further into measured results or usage details, so the announcement's claims about speed and memory reduction are best read as the authors' stated goals for the tool.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T18:32:56.708Z"
+    },
+    "278c8346e7efff01": {
+      "bodyJa": "LLM(文章の続きを予測するモデル)は、今の語を計算するときに、前にある語の情報を足し合わせます。この計算が Attention です。Query・Key・Value が何を担うのかを、小さな数値例と GPT-2 の実際の値で確かめる解説です。\n\n## GPT-2 small で確認\n\n例に使うのは、OpenAI が 2019 年に公開した GPT-2 のうち、いちばん小さいモデルです。出力は torch 2.15.0 と transformers 5.27.1 で実行した結果とされています。式だけでなく実際の数字で仕組みを追えるのが、この説明の特徴です。\n\nQ・K・V の作り方と、ヘッドに分けて計算する話は、続きの記事で扱われます。\n\n## 層の中の ln_1 と attn\n\nLLM は、文字列を区切った 1 つ 1 つ(トークン)を数の並び(ベクトル)にして計算します。GPT-2 は、同じ作りの部品のまとまり(層)を 12 個並べ、ベクトルを順に通します。\n\n各層ではまず正規化(GPT-2 では ln_1)が働き、トークンごとに値の平均と散らばりをそろえます。次が Attention(GPT-2 では attn)です。自分と前のトークンから作ったベクトルに割合を付けて足し合わせる部品で、処理の流れの図でもこの部品に色が付けられています。\n\n## name と dog の比較\n\n入力には Hello, my name is と Hello, my dog is の 2 つの文を使います。GPT-2 ではどちらも 5 トークンです。1 つ目の文は Hello・,・ my・ name・ is に分かれます。単語の前の空白もトークンに含まれるため、my は空白から始まる形で書かれます。\n\nis は、どちらの文でも 5 番目のトークンです。\n\n## ln_1 までは同じ\n\n最初の層の ln_1 までは、トークンのベクトルは前にどんなトークンがあっても変わりません。ln_1 までの計算はトークンごとに別々に行われるためです。\n\nこの 2 つの文では、is のトークンも位置も同じなので、ln_1 の出力も同じになります。違いが生じるのは前のトークンの情報を足し合わせる Attention からで、name と dog の違いが is の計算にどう反映されるかが、この解説の焦点です。",
+      "bodyEn": "## LLM の Attention と GPT-2\n\nThis article explains what attention computes with Query, Key, and Value in a large language model. It is aimed at readers who want to check the mechanism against actual numbers rather than formulas alone, using a small numeric example and real values from GPT-2.\n\nAccording to the article, an LLM is a model that predicts the continuation of text, and attention is the step that adds information from earlier words into the calculation for the current word. The example uses the smallest GPT-2 model, which the article describes as an LLM OpenAI released in 2019. The outputs shown were produced with torch 2.15.0 and transformers 5.27.1.\n\n## 正規化 ln_1 と attn\n\nThe article describes how an LLM first splits a string into units called tokens and turns each one into a sequence of numbers, a vector. GPT-2 passes these vectors in order through 12 layers, each built from the same kind of component.\n\nInside a layer, the first step is normalization, called ln_1 in GPT-2, which aligns the mean and spread of values for each token. The next step is attention, called attn in GPT-2. It takes vectors made from the token itself and the tokens before it, and adds them together with proportions attached. The article's first figure shows the GPT-2 processing flow with attn highlighted as the component under discussion.\n\nTokenization, the overall processing flow, and normalization are covered in separate articles, and this piece points to them. It also links to follow-ups on how Q, K, and V are made and on computing in separate heads.\n\n## Hello, my name is\n\nThe article's inputs are the strings \"Hello, my name is\" and \"Hello, my dog is\". In GPT-2, both come to five tokens. The first sentence splits into Hello, a comma, my, name, and is. A space before a word is part of the token, so the tokens are written starting from the space, as in \" my\".\n\nThe word \"is\" is the fifth token in both sentences. Because the token and its position are the same, and the calculation up to ln_1 is done separately for each token, the ln_1 output for \"is\" is identical in the two sentences. The article also notes that, up to ln_1 in the first layer, a token's vector does not change regardless of which tokens come before it.\n\nThis sets up the comparison the article builds on: the same token with the same input vector, but different preceding words, followed through attention using weighted mixing of earlier tokens.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Hello, my name is と Hello, my dog is を比べるのは、なんで？",
+          "en": "Why compare \"Hello, my name is\" with \"Hello, my dog is\"?"
+        },
+        {
+          "s": "b",
+          "ja": "どちらも5トークンで、5番目の is は同じ語で同じ位置なんだ。ln_1 までは出力が同じなので、Attention の効き方を見比べやすい例だよ。",
+          "en": "Both have five tokens, and \"is\" is the same token in the same position. Its ln_1 output is identical, so it's a clean way to see what attention does."
+        },
+        {
+          "s": "a",
+          "ja": "Attention は、前の語の情報を割合をつけて混ぜる部分ってこと？ それを数字で見られるのは誰に役立つのかな。",
+          "en": "So attention mixes in earlier tokens' information with weights? And who does seeing it in actual numbers help?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。自分と前のトークンから作ったベクトルを、割合を付けて足すと書かれているよ。式だけでなく数字で確かめたい学習者向けだね。",
+          "en": "Right. The article says it adds vectors made from the token and earlier ones, using weights. It's aimed at learners who want to check the idea with real numbers, not just formulas."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ is は最初は同じ状態で、そこに前の語の情報が混ざっていくんだね。",
+          "en": "So \"is\" starts out the same in both, and then information from earlier words gets mixed in?"
+        },
+        {
+          "s": "b",
+          "ja": "その流れだね。ただ、この記事は GPT-2 の一番小さいモデルの例だよ。Q・K・V の作り方は別の記事で続くと案内されているよ。",
+          "en": "That's the flow. Just note it uses the smallest GPT-2 model as its example, and how Q, K, and V are built is covered in a follow-up article."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T18:33:23.928Z"
+    },
+    "8e50e8b05cd45aee": {
+      "bodyJa": "外国人向けの試験問題集を複数の言語に訳す作業を、Claude からローカルの翻訳 AI に移せるか。この疑問に答えるため、同じ20問を6言語に訳させて誤訳数を比べた検証が公開されている。ローカルで総合的に最も良かったのは Gemma 4 だが、ミャンマー語では20問中10問に誤訳があった。ミャンマー語とネパール語では、日本語のまま返すモデルもあったという。\n\n## 20問を6言語に訳す\n\n1問は、問題文、選択肢4つ、解説の計6つの欄でできている。訳したのはローカルの7モデルと Claude Opus 5.5 だ。数字は2026年12月1〜3日に、筆者自身の PC で測定したものである。\n\n## 誤訳の判定と種類\n\n誤訳かどうかは、Claude Opus 5.5 が欄ごとに判定した。種類は、用語、直訳、数値の範囲、抜け、否定の逆転、対象、番号、言語の混入、その他の9つに分けられている。日本語のまま返る現象は、このうち言語の混入にあたる可能性があるが、分類の詳細は示されていない。\n\n## 温度0と実行環境\n\nローカルのモデルは温度0で動かしている。Gemma 4、Qwen3.8、SEA-LION、Index-Translate、Hy-MT3 は Ollama、PLaMo は llama.cpp の llama-server、GLM-5.3-Flash（321B）は Project Maya で実行した。グラボは RTX 5000（16GB）で、GLM だけはもう1枚の RTX 4070 で動かしている。\n\n## 指示の形が揃っていない点\n\n頼み方は全モデルで同じではない。PLaMo 以外には、専門用語を「日本語の語（訳語）」の形で日本語を残して訳を添えること、答えを JSON で返すことを指示した。PLaMo は翻訳だけのモデルで細かい指示が使えないため、専用の形式で文章だけを渡している。\n\nこのため、翻訳専用のモデルには指示の形が合っていなかった可能性もあると筆者は述べている。モデル間の誤訳数の差は、この条件の違いも踏まえて読む必要がある。",
+      "bodyEn": "Translating exam question books for people taking tests in Japan is the author's task, currently done with Claude. The piece asks whether a translation AI running on a home PC could take over that work, and it compares mistranslation counts to find out.\n\n## Same 20 Questions, Six Languages\n\nThe author had each model translate the same 20 questions into six languages. Each question has six fields: the question text, four answer options, and an explanation. The models were seven local ones plus Claude Opus 5.5. The figures come from the author's own PC, measured from December 1 to 3, 2026.\n\nAccording to the article, Gemma 4 was the best local model overall. Even so, 10 of the 20 Burmese questions contained a mistranslation. The title adds that, for Burmese and Nepali, some models returned the text in Japanese.\n\n## How Mistranslations Were Judged\n\nClaude Opus 5.5 decided field by field whether a translation was wrong. The article lists nine error types: terminology, literal translation, numeric range, omission, negation reversal, target, number, language mixing, and other.\n\n## Local Setup and Tools\n\nThe local models ran at temperature 0. Gemma 4, Qwen3.8, SEA-LION, Index-Translate, and Hy-MT3 ran on Ollama. PLaMo ran on llama.cpp's llama-server. GLM-5.3-Flash (321B) ran on Project Maya. The main GPU was an RTX 5000 with 16GB, while GLM alone ran on a second card, an RTX 4070.\n\n## Prompts Were Not All the Same\n\nEvery model except PLaMo received the same instructions. Technical terms were to appear as the Japanese word followed by its translation, keeping the Japanese, and answers were to be returned as JSON. PLaMo is a translation-only model that cannot take detailed instructions, so it was given only the text in its own dedicated format.\n\nThe author notes that this instruction format may not have suited the translation-specialized models, so their results could reflect the prompt as well as the models themselves.\n\nThe comparison is aimed at readers weighing whether to move translation of study materials for foreign test takers from a cloud model to a local one.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ミャンマー語は20問中10問に誤訳があったんだって。半分って、やっぱり大きいことなのかな？",
+          "en": "Burmese had mistranslations in 10 of 20 questions. Half of them... is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "ローカルで総合最良のGemma 4でも、その言語では半分に誤訳が出ています。全体の順位だけでは、言語ごとの弱さは見えにくいんですね。",
+          "en": "Yes. Even Gemma 4, the best local model overall, slipped on half of them in Burmese. An overall ranking can hide weak spots in individual languages."
+        },
+        {
+          "s": "a",
+          "ja": "温度0って何？ローカルのモデルをその設定で動かしたって書いてあったよね。",
+          "en": "What's \"temperature 0\"? The local models were run with that setting, right?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、答えのランダムさを抑えて、毎回なるべく同じ答えが出やすくする設定、くらいの意味です。比べるときのぶれを減らしたい場面で使われます。",
+          "en": "Generally, it means turning down randomness so the model gives similar answers each time. It's handy when you want a fair comparison with less run-to-run variation."
+        },
+        {
+          "s": "a",
+          "ja": "もし自分が問題集を訳すなら、ローカルに全部まかせて大丈夫かな？",
+          "en": "If I were translating a question book myself, could I just hand everything to a local model?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事は筆者のPCで20問を測った結果です。PLaMoには指示の形が合わなかった可能性もあるので、言語ごとに確かめてから決めるのが現実的かもしれません。",
+          "en": "The results come from 20 questions on the author's own PC. Since PLaMo may not have suited the prompt format, checking language by language first seems more realistic."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T19:32:40.530Z"
+    },
+    "36b60da6904879bd": {
+      "bodyJa": "数学向けの強化学習(検証可能な報酬を用いるRLVR)で、チャットテンプレートを使ってベースモデルを学習・評価すると、RLの効果が実際より大きく見えてしまうと指摘する研究が出た。RLの成果を測る評価設計を見直す材料になる内容だ。\n\n## 一般的な学習設定\n\nRLVRは、言語モデルの数学能力を高める標準的な手法とされる。よく使われる構成では、チャット対話を学習していないベースモデルを訓練対象にし、すべての問題をチャットテンプレートの中に入れて提示する。テンプレートとは、問題をチャットボットへのユーザーメッセージとして見せるための特殊なマーカーのことだ。改善幅も、同じテンプレートの下で報告されるのが一般的だという。\n\n## テンプレートだけで低下\n\n研究は、この構成がRLを実際以上に有効に見せうると主張する。根拠として挙げられているのは、チャットテンプレートそれ自体がQwenのベースモデルを壊すという点だ。MATH-500では、Qwen2.5-Math-1.5Bの正答率が、テンプレートを適用しただけで61.5%から34.8%へ下がると報告されている。原因は、多くの回答が無関係な文章へ逸れていくことにある。著者らはこの現象を「derailing」と呼んでいる。\n\n## 修復が成果に化ける\n\nチャットテンプレートの下でRL訓練を行うと、この損傷はすぐに取り除かれる。問題は、その回復分がRLによる改善として計上されてしまうことだ。報告される向上幅には、テンプレートが引き起こした低下を元に戻しただけの部分が混ざりうる、というのが研究の論点である。\n\nRLの真の効果を見極めるには、テンプレートの有無が結果にどう影響するかを踏まえた、より公平な評価設計が必要になる。",
+      "bodyEn": "## 崩壊させてから修復する\n\nA new paper argues that a common setup for training math-focused language models with reinforcement learning can make the results look much better than they are. The concern is evaluation design: if part of the reported improvement is really damage being undone, the true effect of RL is harder to read.\n\n## The Common Setup\n\nThe paper concerns reinforcement learning with verifiable rewards (RLVR), which it describes as a standard way to improve language models at math. In a common configuration, researchers train a base model, meaning one never taught to chat, while showing it every problem inside a chat template. The paper describes a chat template as special markers that present the problem as a user message to a chatbot. The gain is then reported under that same template.\n\n## Template-Induced Derailing\n\nAccording to the paper, the chat template by itself breaks Qwen base models. On the MATH-500 benchmark, Qwen2.5-Math-1.5B falls from 61.5% accuracy to 34.8% when the template is applied. The authors attribute the drop to many answers drifting into unrelated text, a behavior they call derailing.\n\nThe authors say RL training under the chat template quickly removes this damage. Because the repair happens during training and the evaluation uses the same template, the recovery is counted as an RL gain. In the authors' framing, the apparent improvement therefore includes restoration of performance the template had first taken away, and it does not reflect new mathematical ability alone. The paper states that it makes this claim precise, though the supplied text cuts off before describing the method used.\n\n## Why It Matters for Evaluation\n\nThe study's central message is that the setup can make RL look far more effective than it actually is. For researchers running RLVR on base models, the finding points to the need to reconsider how baselines and evaluations are constructed, so that gains attributable to RL can be separated from recovery from template-induced failure. The key figures reported are the fall from 61.5% to 34.8% for Qwen2.5-Math-1.5B on MATH-500 from the template alone, which sets the scale of the damage that RL can appear to fix.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "テンプレートを付けただけで61.5%から34.8%に下がるって、これって大きいこと？",
+          "en": "Just adding the template drops it from 61.5% to 34.8%? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思うよ。この記事では、この落ち込みをRLが元に戻し、その回復分が「RLの成果」として数えられてしまうと指摘しているんだ。",
+          "en": "It looks big. The paper says RL repairs that drop, and the recovery then gets counted as an RL gain."
+        },
+        {
+          "s": "a",
+          "ja": "「derailing」ってなに？答えが壊れちゃうってこと？",
+          "en": "What's \"derailing\"? Do the answers just break?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、答えが問題と関係ない文章にそれていく現象のことだよ。まさに「脱線」だね。",
+          "en": "In the article, it's when answers drift into unrelated text. Basically, going off the rails."
+        },
+        {
+          "s": "a",
+          "ja": "もし私が数学モデルを試すなら、テンプレートありで前後を比べれば十分かな？",
+          "en": "If I tested a math model, would comparing before and after with the template be enough?"
+        },
+        {
+          "s": "b",
+          "ja": "それだと危ないかも。この記事では、同じテンプレート下の改善は実力以上に見えうると言っているよ。公平な評価設計が必要ってことだね。",
+          "en": "That might be risky. The paper says gains under the same template can look inflated, so fairer evaluation design is needed."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T20:31:45.252Z"
+    },
+    "480d803d761b8714": {
+      "bodyJa": "遠く離れた言語でも、文法が異なるのに一つの語に二つの意味を重ねることがあり、この現象はcolexificationと呼ばれます。たとえばmoonとmonthがその例です。本研究は、複数の言語モデルがこうした多様な言語をどの程度似た形で内部に地図化しているのかを調べています。\n\n## 60言語の地図を比べる\n\n対象は5つのモデル系統に属する11個のデコーダ型モデルで、6大陸・24語族にわたる60言語を扱います。言語間の距離を、三つの観点から測っています。一つ目は単語の意味(Concept)、二つ目は節の形を伴う意味(Subspace)、三つ目は語の位置(Rhythm)です。\n\n## 距離の約5分の1\n\n言語間の距離のばらつきのうち、系統関係、言語接触、文字体系、サブワードで説明できるのは約5分の1とされています。残りの大部分は、モデル系統をまたいで共有されていたと報告されています。つまり、モデルごとの癖ではなく、共通した構造が距離に表れていることになります。\n\n## 観点ごとの一致\n\nConceptの観点では、印欧語族の外側でもモデル間の地図が一致していると説明されています。Subspaceの観点では、距離がcolexificationや節の統語構造と対応して動くとされます。意味の重なりと文の組み立てが、モデル内部の表現に反映されているという見方です。\n\n## 中間層の編集実験\n\n中間層に対する編集では、単語の意味は多数のユニットに分散していました。一方、英語とヘブライ語におけるフィードフォワード層の「動詞の数」に関する効果については、15個に満たないユニットで半分が占められていたといいます。意味は広く分散し、文法的な特徴は少数のユニットに集中しているという対照的な結果です。\n\n多言語モデルの内部表現を調べる研究者にとって、言語間の近さが何によって決まるのかを考える手がかりになる成果です。",
+      "bodyEn": "## Colexification across distant languages\n\nDistant languages often put two meanings under a single word, a pattern called colexification, with moon and month as the example. This happens even when the languages' grammars differ. A new arXiv paper asks how language models reconcile that grammatical diversity with shared meaning, which bears on how multilingual models organize what they learn.\n\n## Three maps of 60 languages\n\nThe study examines 11 decoder models drawn from 5 model families. It asks whether they build similar maps of 60 languages spanning 24 language families on six continents. Each map is based on a different view of the language: word meaning, which the authors call Concept; meaning together with clause form, called Subspace; and word position, called Rhythm.\n\nThe authors then ask what accounts for the distances between languages in these maps. According to the abstract, ancestry, contact, script, and subwords together explain about a fifth of the variation in distance. Model families share much of the remainder.\n\n## What the models share\n\nTwo specific agreements are reported. Concept agrees outside Indo-European. Subspace tracks both colexification and clausal syntax. In other words, the similarity between models is not simply a reflection of historical relatedness or writing system, though those factors do account for a portion of it.\n\n## Edits in middle layers\n\nThe paper also reports edits made in the middle layers of the models. Word meaning turns out to be spread over many units. By contrast, fewer than fifteen units hold half of the feed-forward verb-number effect in English and Hebrew. The abstract continues with a further finding, \"A few hundred units shift,\" but the text breaks off there, so the rest of that result cannot be described here.\n\n## Who it is for\n\nThe work compares how several model families represent many typologically varied languages. According to the summary, it is useful for researchers who want to understand the internal representations of multilingual models. The paper is a new arXiv submission, identified as arXiv:2612.49388v1.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「月」と「月(つき)」が同じ単語になる、みたいな例があるの？ それがこの研究とどう関係するのかな？",
+          "en": "So some languages use one word for things like moon and month? How does that connect to this study?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、離れた言語でも一語に二つの意味が入る「colexification」の例です。この記事では、モデルが60言語をどう地図のように並べるかを比べています。",
+          "en": "Yes, that's colexification: one word covering two meanings, even across distant languages. The study compares how models map 60 languages."
+        },
+        {
+          "s": "a",
+          "ja": "系統や文字で説明できるのは約5分の1なんだね。じゃあ残りは、研究者がモデルの中身を調べるときの手がかりになるのかな？",
+          "en": "Ancestry and script explain only about a fifth, right? So the rest could be a clue for researchers studying model internals?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。残りの多くがモデル系統をまたいで共通していたと、この記事では述べています。多言語モデルの内部表現を調べる研究者に役立つ内容です。",
+          "en": "Right. The article says much of the rest is shared across model families, which helps researchers studying multilingual model internals."
+        },
+        {
+          "s": "a",
+          "ja": "意味と節の形、語順を見て、モデル同士に共通点が多いと分かったんだね。中間層の編集では、動詞の数の効果が少数のユニットに集まるとも。",
+          "en": "So models share a lot in meaning, clause form and word position. And in middle-layer edits, verb number effects sit in few units."
+        },
+        {
+          "s": "b",
+          "ja": "ええ。ただ、その一部は英語とヘブライ語での結果で、意味は多くのユニットに広がると書かれています。すべての言語に同じとは言えません。",
+          "en": "Yes. But that unit result is for English and Hebrew, while word meaning is spread widely. It shouldn't be read as true for every language."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T20:32:06.017Z"
     }
   }
 }

@@ -681,6 +681,10 @@ Publisher が毎回書く `data/index.json` の `health.featureOutcomes` に出�
 - `verification-rejected:<文の種類>:<指摘元>`: 文の種類は `point-ja`（要点）、`fact-ja`（出典番号つきの文）、`view-ja`（番号の無い文）、
   `text-en`（英語の要約・本文）。指摘元が `token` なら、機械的な照合でも材料に名前・数値が見つからず、検証者も不支持とした（正しい却下の見込みが高い）。
   `verifier` は検証者の判断だけによるもので、誤検知を疑うときはここから見る。
+- `full-text-short:<長さの帯>`: 取り出せた全文の字数を 300 字刻みで出す（`chars-0-299`・`chars-300-599`・`chars-600-899`・`chars-900-1199`）。
+  1,200 字以上なのに index の抜粋より長くなかった場合は `not-longer-than-snippet`。`chars-900-1199` が続くなら閾値が、
+  `chars-0-299` が続くならページから本文を取り出せていないことが原因と読める。実測の字数は KV の行の `details[].text` に残す。
+  字数は呼び出しの前に測るので、費用は増えない（`fullTextShortDetail`）。
 - 該当した文と検証者の理由（1 記事 5 件まで、各 200 字まで）は、KV の行の `details` と本文 Worker のログにだけ残す。公開データには出さない。
 
 理由の読み方:

@@ -28,6 +28,8 @@ import {
   EDITORIAL_STAGE2_REVISION,
   editorialStage2Request,
   findUnsupportedTokens,
+  fullTextShortDetail,
+  isFullTextShort,
   parseAnalysis,
   parseStage2Body,
   parseVerification,
@@ -36,8 +38,10 @@ import {
   stage2FocusItems,
   stage2LengthPlan,
   stage2Sentences,
+  STAGE2_MIN_FULL_TEXT_CHARS,
   validateEditorialFields,
 } from "../worker/src/editorial-stage2.ts";
+import { featureOutcomeReason } from "../worker/src/feature-outcomes.ts";
 import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract.ts";
 import { analysisForRecord, cardExpandedSummary, expandedSummaryForRecord } from "../web/src/lib/article-analysis.ts";
 
@@ -131,6 +135,44 @@ describe("which jobs ask for stage 2", () => {
     expect(isCurrentEditorialJob({ publisherContractFingerprint: DEPLOYED_PUBLISHER_FINGERPRINT })).toBe(true);
     expect(isCurrentEditorialJob({ publisherContractFingerprint: `sha256:${"e".repeat(64)}` })).toBe(false);
     expect(isCurrentEditorialJob({})).toBe(false);
+  });
+});
+
+describe("full text too short for stage 2", () => {
+  it.each([
+    [0, 0, true],
+    [STAGE2_MIN_FULL_TEXT_CHARS - 1, 0, true],
+    [STAGE2_MIN_FULL_TEXT_CHARS, 0, false],
+    // Long enough, and still no more than the excerpt the entry already has.
+    [1_500, 1_500, true],
+    [1_501, 1_500, false],
+  ])("a full text of %i chars beside an excerpt of %i: short = %s", (fullTextChars, snippetChars, short) => {
+    expect(isFullTextShort(fullTextChars, snippetChars)).toBe(short);
+  });
+
+  it.each([
+    [0, "chars-0-299"],
+    [299, "chars-0-299"],
+    [300, "chars-300-599"],
+    [899, "chars-600-899"],
+    [900, "chars-900-1199"],
+    [STAGE2_MIN_FULL_TEXT_CHARS - 1, "chars-900-1199"],
+  ])("reports %i chars as the band %s, with the measured length", (fullTextChars, code) => {
+    expect(fullTextShortDetail(fullTextChars, 0)).toEqual({ code, text: String(fullTextChars) });
+  });
+
+  it("says so when only the excerpt comparison stopped a long enough text", () => {
+    expect(fullTextShortDetail(1_500, 1_500)).toEqual({
+      code: "not-longer-than-snippet",
+      text: "1500<=1500",
+    });
+  });
+
+  it("reports codes the feature-outcome record counts as they are", () => {
+    for (const chars of [0, 450, 1_199, 1_500]) {
+      const { code } = fullTextShortDetail(chars, 1_500);
+      expect(featureOutcomeReason(code)).toBe(code);
+    }
   });
 });
 

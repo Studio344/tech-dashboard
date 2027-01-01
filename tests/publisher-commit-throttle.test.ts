@@ -989,17 +989,20 @@ describe("finished summaries reach main with the next data commit", () => {
     expect(jobsPerRun).toEqual([SUMMARY_JOBS_PER_RUN, burst.length - SUMMARY_JOBS_PER_RUN, 0, 0, 0]);
   });
 
-  it("spends at most 35 summary jobs' worth per run, a body counting as six", async () => {
+  it("spends at most 53 summary jobs' worth per run, a body counting as six", async () => {
+    expect(main.env.ENRICHMENT_ENQUEUE_MAX_TOTAL).toBe("53");
     const sent: Array<{ summaries: number; bodies: number }> = [];
     for (const hours of [0, 1, 3]) {
       const { jobs, bodyJobs } = await runAndSummarize(hours * HOUR);
       sent.push({ summaries: jobs.length, bodies: bodyJobs });
     }
+    // Summary jobs first; the bodies get (53 - summaries) / 6.
     expect(sent).toEqual([
       { summaries: 35, bodies: 0 },
-      { summaries: 10, bodies: 4 },
-      { summaries: 0, bodies: 5 },
+      { summaries: 10, bodies: 7 },
+      { summaries: 0, bodies: 8 },
     ]);
+    for (const run of sent) expect(run.summaries + 6 * run.bodies).toBeLessThanOrEqual(53);
   });
 
   it("spends at most 65 summary jobs' worth per run while the larger allowance lasts", async () => {
@@ -1010,7 +1013,7 @@ describe("finished summaries reach main with the next data commit", () => {
       const { jobs, bodyJobs } = await runAndSummarize(hours * HOUR);
       sent.push({ summaries: jobs.length, bodies: bodyJobs });
     }
-    // Summary jobs first, as at 35; the bodies get (65 - summaries) / 6.
+    // Summary jobs first, as at 53; the bodies get (65 - summaries) / 6.
     expect(sent).toEqual([
       { summaries: 35, bodies: 0 },
       { summaries: 10, bodies: 9 },

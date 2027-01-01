@@ -12,9 +12,9 @@
  *   - reserve part of the cap for the NEWEST eligible entries, those of
  *     importance 2 and up from the last three days ahead of the others, then
  *   - fill the rest with a cap-sized round-robin window over the backlog.
- * More is looked up this way than one run may send (bodyEnqueueAllowance, five
+ * More is looked up this way than one run may send (bodyEnqueueAllowance, eight
  * bodies at most in production). The misses go out in this order, so older
- * articles wait for as long as about five new ones arrive every hour.
+ * articles wait for as long as about eight new ones arrive every hour.
  *
  * Cloudflare-type-free so it can be unit-tested directly.
  */
@@ -198,8 +198,8 @@ export function selectBodyJobBatch(
   const byNewest = [...eligible].sort((a, b) => dateMs(b.publishedAt) - dateMs(a.publishedAt));
 
   // The newest importance-3 article collected in the last week goes first.
-  // Only five bodies at most go out per run and the misses are sent in this
-  // order, so without this an importance-3 article waits behind every newer
+  // Only eight bodies at most go out per run (five when the figures below
+  // were measured) and the misses are sent in this order, so without this an importance-3 article waits behind every newer
   // article of any importance (measured 2026-12-26: 5 of 12 from the last 7
   // days had a body). The order stays newest publication first, so an article
   // published this week still goes ahead of an older one that is still listed.

@@ -224,7 +224,7 @@ describe("GitHub Actions publisher runner", () => {
 
     expect(capturedEnv).toMatchObject({
       ENQUEUE_MAX_NEW: "35",
-      ENRICHMENT_ENQUEUE_MAX_TOTAL: "35",
+      ENRICHMENT_ENQUEUE_MAX_TOTAL: "53",
       BODY_ENQUEUE_MAX_NEW: "35",
       BODY_LOOKUP_CAP: "35",
     });
@@ -233,8 +233,8 @@ describe("GitHub Actions publisher runner", () => {
   it.each([
     { when: "on the day it was approved", at: "2026-12-26T18:00:00+09:00", total: "65" },
     { when: "in its last second", at: "2026-12-29T23:59:59+09:00", total: "65" },
-    { when: "one second after its end", at: "2026-12-30T00:00:00+09:00", total: "35" },
-    { when: "a month later", at: "2027-01-30T00:00:00+09:00", total: "35" },
+    { when: "one second after its end", at: "2026-12-30T00:00:00+09:00", total: "53" },
+    { when: "a month later", at: "2027-01-30T00:00:00+09:00", total: "53" },
   ])("hands the Publisher a shared allowance of $total $when", async ({ at, total }) => {
     let capturedEnv: PublisherEnv | undefined;
     await expect(
@@ -291,7 +291,7 @@ describe("GitHub Actions publisher runner", () => {
           },
         );
       }
-      expect(totals).toEqual(["65", "35"]);
+      expect(totals).toEqual(["65", "53"]);
     } finally {
       vi.useRealTimers();
     }

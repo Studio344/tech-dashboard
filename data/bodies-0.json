@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01T14:01:06.221Z",
-  "count": 416,
+  "generatedAt": "2027-01-01T16:30:56.774Z",
+  "count": 421,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -15625,6 +15625,196 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T12:02:55.770Z"
+    },
+    "eacc757835f1d52f": {
+      "bodyJa": "Claude Code や Antigravity CLI（agy）から外部の Web API を呼ぶため、stdio 方式の MCP サーバーを Python 標準ライブラリだけで自作した事例である。約 170 行の単一スクリプトで動き、複数台の Windows PC に環境を展開する手間を避けられる点が特徴とされる。\n\n## 標準ライブラリのみ\n\n呼び出す対象は、市販品を検索する API などの外部 Web API である。公式の Python SDK（mcp / FastMCP）を使えば手早く書けるが、筆者は複数台の Windows PC で仮想環境や依存パッケージを揃えずに動かしたかった。そのため外部ライブラリを使わず、単一スクリプトで実装している。\n\nMCP の stdio 通信は「改行区切りの JSON-RPC 2.0」なので、最小構成なら短く書けると説明されている。記事は、運用して効果のあった実装ポイントを 6 つにまとめている。\n\n## id のない通知\n\nツールを提供するだけの最小構成なら、サーバー側で実装するメソッドは 4 つで足りるという。\n\n注意点は通知の扱いである。初期化直後にクライアントから notifications/initialized が届くが、id フィールドのないメッセージは JSON-RPC の通知にあたる。これに応答を返すとプロトコル違反になる。そのため \"id\" not in m の場合は None を返し、何も出力しない。\n\n## UTF-8 固定と flush\n\nWindows では標準入出力の既定エンコーディングが CP932 になることがある。すると、日本語を含むツール説明や検索結果で文字化けや UnicodeEncodeError が起きる。\n\n対策として、sys.stdin.buffer と sys.stdout.buffer を通じて UTF-8 のバイト列を直接読み書きする。さらに 1 メッセージごとに flush() すると安全だと説明されている。\n\n## ツール定義の例\n\nコード例には、プロトコルのバージョン文字列（2025-11-25、2025-06-18、2025-03-26、2024-11-05）を並べた VERSIONS が登場する。ツール説明の例は「Web API で商品を検索し、商品名・価格・在庫・URL を短く返す。」である。\n\n表題には Windows の環境変数を即時に読み込む話も含まれているが、ここで取り上げた内容は上記の範囲にとどまる。",
+      "bodyEn": "## 標準ライブラリだけで書く理由\n\nThe article describes a self-built stdio MCP server that lets Claude Code and Antigravity CLI (agy) call an external web API, such as one that searches commercial products. It matters because the author wanted it to run on several Windows PCs without aligning virtual environments or dependency packages.\n\nThe official Python SDK (mcp / FastMCP) would be quicker to write with, the author says. Instead, the server is a single script of about 170 lines that uses only the Python standard library.\n\n## 改行区切りの JSON-RPC 2.0\n\nAccording to the author, MCP's stdio communication is newline-delimited JSON-RPC 2.0, so a minimal configuration can be surprisingly short. The article organizes what proved effective in actual operation into six implementation points.\n\nFor a server that only provides tools, the author says four methods are enough on the server side. Right after initialization, the client sends notifications/initialized. A message without an id field is a JSON-RPC notification, and replying to one would violate the protocol. The code therefore returns None and outputs nothing when \"id\" not in m holds.\n\nThe script also defines a VERSIONS tuple listing four protocol version strings: 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. The tool description shown in the article says it searches for products through a web API and returns the product name, price, stock and URL in brief form.\n\n## Windows での UTF-8 固定\n\nOn Windows, the default encoding for standard input and output can be CP932. The article says this can cause garbled text or a UnicodeEncodeError when tool descriptions or search results contain Japanese.\n\nThe remedy it describes is to use sys.stdin.buffer and sys.stdout.buffer to fix the streams to binary UTF-8. Reading and writing UTF-8 bytes directly through buffer, and calling flush() after each message, is described as the safe approach.\n\nThe title also mentions instant loading of Windows environment variables as part of the write-up. The material here does not go into how that works, so this explainer does not cover it.\n\n## 想定される利用場面\n\nThe article's summary presents the approach as suited to teams that run Claude Code across multiple Windows PCs where virtual environments and dependencies are hard to keep consistent. In that setting, a single standard-library script lets them call an external API from the client with little setup.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "複数のWindows PCでClaude Codeを使うとき、この方法だと何がラクになるの？",
+          "en": "If I use Claude Code on several Windows PCs, what gets easier with this?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、仮想環境や依存パッケージを揃えなくても動くのが利点です。標準ライブラリだけの約170行の単一スクリプトなので、外部APIを呼ぶ準備が軽くなります。",
+          "en": "The article says you don't need to match virtual environments or packages. It's one script of about 170 lines using only the standard library, so setting up external API calls stays light."
+        },
+        {
+          "s": "a",
+          "ja": "公式のPython SDKもあるのに、前は手軽にできなかったのかな？",
+          "en": "There's an official Python SDK too. Was this not easy to do before?"
+        },
+        {
+          "s": "b",
+          "ja": "SDK（mcp / FastMCP）なら手早く書けると記事にもあります。ただ今回は複数台のPCで環境を揃えたくなくて、標準ライブラリだけにしたそうです。速さの比較までは書かれていません。",
+          "en": "The article says the SDK (mcp / FastMCP) is quick to write with. Here, the author skipped it to avoid matching environments across PCs. It doesn't compare speed."
+        },
+        {
+          "s": "a",
+          "ja": "一番驚いたのは、idのない通知には返事をしないことと、Windowsで文字化けを防ぐ工夫かな。合ってる？",
+          "en": "What stood out to me: don't reply to id-less notifications, and avoid garbled text on Windows. Did I get that right?"
+        },
+        {
+          "s": "b",
+          "ja": "合っています。記事ではUTF-8のバイナリ入出力にして、1メッセージごとにflushすると安全だと説明しています。ほかにも6つの要点があるので、そこも読みたいですね。",
+          "en": "Yes. The article says to use binary UTF-8 I/O and flush after each message to be safe. It covers six tips in all, so the rest is worth reading too."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T14:01:58.602Z"
+    },
+    "72823c61fe3cebcb": {
+      "bodyJa": "## SLMCoachが狙う課題\n\nSLMCoachは、小規模言語モデル(SLM)の推論効率を高めるために提案された、文脈適応型のフレームワークである。複数ターンにわたる対話で、LMヘッドの行をターンをまたいで再利用する点が特徴とされる。\n\nSLMは、プライバシーを守りつつ低遅延で動かせるAIとして、エッジ端末向けの有望な選択肢と位置づけられている。一方で推論はメモリ使用量とデータ移動のオーバーヘッドに制約され続けている。\n\n## ボトルネックはLMヘッド\n\n論文が問題視するのは、語彙サイズに依存する言語モデリングヘッド(LMヘッド)である。これが推論全体の大きなボトルネックになっていると説明されている。\n\nこの負荷を下げる方法として、既存の語彙削減手法がある。これらはコストを減らせるものの、通常は各クエリを独立に扱う。そのため、複数ターンの対話に内在する時間的局所性を見落とし、ターン間でLMヘッドの行を再利用する機会を逃している、というのが論文の指摘である。\n\n## ターン間キャッシュという定式化\n\nこの限界に対処するため、著者らは「ターン間LMヘッドキャッシュ問題」を定式化した。そのうえで、複数ターンのSLM推論を効率化する枠組みとしてSLMCoachを導入している。\n\n従来手法との違いは、クエリ単位で語彙を切り詰めるのではなく、会話の流れで繰り返し使われる行を捉えて使い回す点にある。対話が続くほど、直前までのやり取りで使われた行が後のターンでも必要になりやすいという性質を活用する発想である。\n\n## 期待される効果\n\nSLMCoachは、エッジ端末で小規模モデルを動かす際のメモリ負荷とデータ移動の削減に役立つとされる。LMヘッドの行を文脈に応じてキャッシュし、ターンをまたいで再利用することで、語彙依存のコストを抑える狙いである。\n\nなお、具体的な仕組みの詳細や性能の数値については、ここで確認できる範囲では示されていない。実際の効果や適用条件は、論文本体の記述を参照する必要がある。",
+      "bodyEn": "## SLMCoach and the LM-head bottleneck\n\nSLMCoach is a framework for making multi-turn inference with small language models (SLMs) more efficient. It matters because SLMs are described as a promising route to privacy-preserving, low-latency AI on edge devices, yet their inference is still limited by memory footprint and data-movement overhead.\n\n## Vocabulary-dependent LM-head costs\n\nAccording to the abstract, one major source of that burden is the language modeling head (LM-head), whose size depends on the vocabulary. The paper calls it a substantial bottleneck for SLM inference. Existing vocabulary-reduction methods do lower these costs, but the authors say they typically treat each query independently.\n\n## Temporal locality across turns\n\nThe central observation is that multi-turn interactions have inherent temporal locality. Because earlier methods handle queries one at a time, the authors argue they miss chances to reuse LM-head rows from one turn to the next. The paper responds by formulating what it calls the cross-turn LM-head caching problem, which frames the reuse of those rows across a conversation as a caching task.\n\n## What SLMCoach proposes\n\nBuilding on that formulation, the authors introduce SLMCoach, described as a context-adaptive framework for efficient multi-turn SLM inference. The summary points to caching that adapts to conversational context and reuses LM-head rows between turns, rather than recomputing a reduced vocabulary for every query in isolation. The stated aim is to help edge devices running small models cut memory use and data movement.\n\nThe available abstract is cut off partway through its description of the method, so this explainer covers the problem statement and the core idea, not the specific mechanisms, experiments or results. The work is a research paper, posted on arXiv as version 1 with the identifier 2612.49216.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、スマホみたいな端末でAIと何度もやり取りするとき、何が変わるの？",
+          "en": "So when I chat back and forth with an AI on something like a phone, what actually changes?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、エッジ端末で小さな言語モデルを動かすときのメモリ負荷とデータ移動を減らす狙いだと書かれています。会話の流れを使って、LMヘッドの行を使い回す方法です。",
+          "en": "The paper aims to cut memory load and data movement when small models run on edge devices. It does that by reusing LM-head rows as the conversation goes on."
+        },
+        {
+          "s": "a",
+          "ja": "LMヘッドって何？ 前は使い回しができなかったの？",
+          "en": "What's an LM-head? And couldn't that be reused before?"
+        },
+        {
+          "s": "b",
+          "ja": "LMヘッドは、語彙に応じて次の単語を選ぶ出力側の部分、くらいの意味です。従来の語彙削減も負荷は減らしましたが、各クエリを独立に扱い、ターン間の再利用は見逃していたそうです。",
+          "en": "The LM-head is the output part that picks the next word from the vocabulary. Earlier vocabulary reduction also cut costs, but treated each query alone, so it missed reuse across turns."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、会話は前の話題に近いことが多いから、その「近さ」を使うのが収穫なんだね。",
+          "en": "So the big takeaway is that conversations tend to stay close to earlier topics, and this uses that closeness?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね、時間的局所性を活かす点が核です。この記事の範囲では、文脈に合わせたキャッシュの仕組みをどう作るかが、次に注目したいところです。",
+          "en": "Yes, exploiting temporal locality is the core idea. In this article, the next thing to watch is how the context-adaptive caching framework is actually built."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T14:02:40.454Z"
+    },
+    "9c0206852965a258": {
+      "bodyJa": "## Rattleと rzip\n\nAnthropicが2026年12月に公開した言語「Rattle」で、Zip解凍ツール rzip を作った体験記が公開されている。Rattleは、コードが関数の仕様(contract)どおりに動くことを数学的に証明するための言語で、AIが書いたコードをどう確かめるかという課題に言語仕様で答えようとしている点が注目される。\n\n筆者はPythonとの違いを押さえたうえで、証明を省く近道を使い、Windowsの右クリックからZIPを展開できるところまで作ったという。Rattleは研究プレビューであり、すぐに仕事で使う言語ではないと筆者は位置づけている。それでも生成AIで開発するエンジニアなら、仕様をキャッチアップしておく価値はあるとしている。\n\n## requires と ensures\n\n見た目はRustによく似ているが、関数にcontractを書ける点が異なる。contractは requires と ensures で記述する。requires には呼び出す側が満たすべき条件を、ensures には関数が保証する結果を書く。\n\n公式ガイドの例は、2つの数のうち大きいほうを返す関数だ。通常の関数と違うのは ensures の行だけで、そこには「戻り値(result)は x と y の大きいほうと等しい(≡)」という内容が書かれている。式中の specs.larger は、「大きいほう」の意味を別の場所で定義したものである。\n\n## 証明とテストの違い\n\n通常のビルドでは、contractを満たすことを証明できないとビルドが失敗する。テストが試した入力でしか確かめられないのに対し、証明はすべての入力について確かめる、と説明されている。\n\nこの仕組みが求められる理由として、AIがコードを書く速さに、人間が読んで確かめる速さが追いつかなくなることが挙げられている。READMEにも、LLMがコードの大半を書く時代には正しさを数学的に証明する技術が欠かせない、という考えが書かれているという。\n\n## 動作環境\n\nRattleが動くのはx86-64のLinuxだけである。Windowsで試す場合は、WSL2の中で動かすことになる。筆者のrzipも、この環境を前提に、Windowsの右クリックからZIPを展開できる形にまとめられている。",
+      "bodyEn": "## Rattle, a language built on proof\n\nAnthropic released Rattle in December 2026 as a research-preview language, and the author of this article used it to build rzip, a Zip extraction tool. Rattle matters to developers who work with generative AI because, according to the article, it tries to answer the question of how to check AI-written code through the language specification itself.\n\nThe article describes Rattle as a language for mathematically proving that code behaves according to its contract. A contract is a function's specification, written with requires and ensures. The author says the walkthrough covers the differences from Python, then takes a shortcut that skips some proofs, and ends with a tool that can extract ZIP files from the Windows right-click menu.\n\n## Contracts with requires and ensures\n\nRattle looks much like Rust, the author says. The difference is that a function can carry a contract. The requires clause states the conditions the caller must satisfy, and the ensures clause states the result the function guarantees.\n\nThe article quotes an example from the official guide that works like C#'s Math.Max and returns the larger of two numbers. Its contract line reads ensures { result ≡ specs .larger x y }, meaning the return value equals the larger of x and y. The specs.larger definition fixes the meaning of \"larger\" elsewhere. Apart from the ensures line, the function looks like an ordinary one.\n\nIn a normal build, the build fails if Rattle cannot prove the contract is satisfied. The author contrasts this with testing: tests only check the inputs that were tried, while a proof covers every input.\n\n## Why verification matters for AI code\n\nThe article's reasoning is that the speed at which AI writes code is outpacing the speed at which people can read and verify it. It adds that the README holds that, in an era when LLMs write most of the code, technology for mathematically proving correctness is essential.\n\n## Practical limits\n\nRattle runs only on x86-64 Linux. On Windows, the author runs it inside WSL2. Because it is a research preview, the author says it is not a language to adopt for work right away. Still, the author suggests that engineers who develop with generative AI may find it worthwhile to keep up with the language's specification.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIにコードを書いてもらう場面で、Rattleだと何が変わるの？",
+          "en": "When AI writes my code, what actually changes with Rattle?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、関数にrequiresとensuresで仕様を書き、その通りに動くことを数学的に証明します。AIが書いたコードを確かめる課題への答えとして紹介されています。",
+          "en": "The article says you write a function's spec with requires and ensures, and the language mathematically proves the code follows it. It's presented as an answer to verifying AI-written code."
+        },
+        {
+          "s": "a",
+          "ja": "テストとは違うの？前はできなかったのかな。",
+          "en": "Is that different from testing? Couldn't we do this before?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、テストは試した入力しか確かめられず、証明はすべての入力を確かめるそうです。ほかの言語で以前できたかどうかは、書かれていないので分かりません。",
+          "en": "The article says tests only check the inputs you tried, while proofs cover every input. Whether other languages could do this before isn't mentioned, so I can't say."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、AIの書くコードを人間が全部読まなくても、仕様で確かめられるのが大きいんだね。",
+          "en": "So the big win is checking AI code against a spec, not reading every line myself."
+        },
+        {
+          "s": "b",
+          "ja": "そのとおりです。ただ研究プレビューで、動くのはx86-64 Linuxだけ。Windowsなら、まずWSL2で動く環境を確認したいですね。",
+          "en": "Right. But it's a research preview and runs only on x86-64 Linux. On Windows, you'd start by checking it works under WSL2."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T15:01:47.892Z"
+    },
+    "bca44d5ff7e68c94": {
+      "bodyJa": "## 内省的自己報告の問い\n\n言語モデルは自らの内部状態について報告できるとされるが、その報告が内部表現を反映しているのか、プロンプトを通じて伝わる期待を反映しているのかは明らかでない。本研究は、この自己報告の妥当性を実験的に検証したものである。\n\n自己報告を手がかりにモデルの内側を調べる場合、報告の出どころが区別できなければ解釈の根拠は弱くなる。研究はこの区別に正面から取り組んでおり、内省的な報告をどこまで信頼できるかを判断する材料になるとされる。\n\n## 活性化加算とダミー介入\n\n検証の方法は二つある。一つは、対照的活性化加算(contrastive activation addition)と、ノルムを揃えた直交のダミー(sham)介入との比較である。ダミー介入は、加える変化の大きさを揃えたうえで向きを直交させたもので、内部表現への実際の介入と比べる対照として使われる。\n\nもう一つは、テキストで与える期待を独立に操作することである。活性化への介入とは別に期待の手がかりだけを変えられるため、報告の変化が内部への介入によるのか、期待の伝達によるのかを切り分けられる設計になっている。\n\n## 試行の規模と構成\n\n実験は評価試行4,232回とリプレイ試行24回からなり、六つの要因配置ブロックに分けて実施された。さらに、三つのモデルチェックポイントを50の追加トピックで比較する、より長い実験も行われている。\n\n## Qwenのエンゲージメント実験\n\n元のQwenのエンゲージメント実験では、活性化への介入がない状態でも、期待の手がかりだけで確率のコントラストが0.620になったと報告されている。これは、介入なしでもテキスト上の期待が自己報告を大きく動かしうることを示す数値である。研究は、この値を中立条件でのターゲットとダミーの差と比較している。",
+      "bodyEn": "A new arXiv paper (arXiv:2612.49305v1) asks how far a language model's report about its own internal state can be trusted. The question matters because, as the abstract puts it, it is unclear whether such reports reflect internal representations or simply expectations communicated through the prompt.\n\n## Reports on Internal States\n\nThe abstract starts from the observation that language models can report on their internal states. The difficulty is what drives those reports. One possibility is that they track something in the model's internal representations. The other is that the prompt sets up an expectation and the model answers accordingly. The study sets out to test the validity of these reports by separating the two explanations.\n\n## Norm-Matched Orthogonal Sham Interventions\n\nThe design has two parts. First, it compares contrastive activation addition with norm-matched orthogonal sham interventions. The sham gives a control condition that matches the real intervention in magnitude but points in an orthogonal direction. Second, it independently manipulates textual expectations, so the expectation cue can be varied separately from any activation change.\n\nThe scale of the work is stated in the abstract: 4,232 evaluation trials and 24 replay trials, organized into six factorial blocks. There is also a longer comparison of three model checkpoints over 50 additional topics.\n\n## Probability Contrast of 0.620\n\nThe abstract reports one result from the original Qwen engagement experiment. With no activation intervention, the expectation cue alone produced a probability contrast of 0.620. That figure is set against a neutral target-minus-sham contrast. In other words, a textual cue by itself moved the reported outcome substantially, which is the kind of effect the study wants to distinguish from a change driven by internal representations. The source text breaks off before the comparison value is given, so the full result is not available here.\n\n## Judging How Far to Trust\n\nAccording to the paper's framing, the aim is to help researchers judge how far introspective reports can be trusted. By pairing real and sham activation interventions with separate control over textual expectations, the study offers a way to check whether a model's self-report reflects an internal state or a cue in the prompt.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "モデルが「自分の内側の状態」を報告するって、何を確かめた研究なの？",
+          "en": "When a model reports on its own internal state, what did this study actually test?"
+        },
+        {
+          "s": "b",
+          "ja": "その報告が内部表現から来るのか、プロンプトで伝わる期待から来るのかを調べています。活性化加算と、ノルムを揃えた直交のダミー介入を比べています。",
+          "en": "It asked whether the report comes from internal representations or from expectations set by the prompt. It compared activation addition with norm-matched orthogonal sham interventions."
+        },
+        {
+          "s": "a",
+          "ja": "ダミー介入って、本物と比べるための「偽物」ってこと？",
+          "en": "So the sham intervention is a fake one, there to compare against the real one?"
+        },
+        {
+          "s": "b",
+          "ja": "そんな感じです。記事では4,232回の評価試行があり、期待の手がかりだけでも確率差0.620が出たと書かれています。",
+          "en": "Pretty much. The article reports 4,232 evaluation trials, and the expectation cue alone produced a probability contrast of 0.620."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、自己報告を使う研究者は、報告が本当に内部から来たのか確かめる必要があるんだね。",
+          "en": "So researchers who rely on self-reports need to check whether a report really comes from inside the model?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、そのための妥当性評価に役立つ研究です。ただ、この記事で確認できる結果は、書かれた実験条件の範囲に限られます。",
+          "en": "Yes, it helps with judging that validity. But the results are limited to the experimental conditions the article describes."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T15:36:59.053Z"
+    },
+    "ce7c255ef68609a0": {
+      "bodyJa": "## 空の部屋だけで学ぶOS-JEPA\n\nOS-JEPAは、MiniGridの空の部屋だけで学習したモジュール型エージェントである。研究は「コンパクトな潜在予測、学習された運動反射、エピソード的な計画を、ゼロショット転移を損なわずに切り離せるか」という問いを扱う。デモもテスト時の重み更新も使わず、手書きのナビゲーション規則も持たない点が条件とされている。\n\nその結果として、基準となる制御器は制御時に予測器を必要としなかったと報告されている。\n\n## 世界モデルと予測器\n\n世界モデルは報酬を使わずに学習される。パッチエンコーダと、ゲート付きの局所予測器を組み合わせた構成で、RGB画像に対する予測器の重みは60,680個と小さい。\n\nただし、この予測器は上記の基準制御器の動作時には使われない。\n\n## ACS2-egoの読めるルール\n\n運動反射を担うのは、簡略化した予測型分類子システムであるACS2-egoだ。小さな空の部屋での試行錯誤を通じて、自己中心視点の27〜35個のルールを獲得する。ルールは人間が読める形で得られるとされ、学習後は凍結される。\n\n## エピソードグラフによる割り当て\n\nエピソードグラフは、隣接するサブゴールをこれらの凍結された反射に割り当てる役割を持つ。反射は空の部屋で固めたまま、計画側がサブゴールの受け渡しを担う分業になっている。なお、グラフが何を引き金として動くかなど、この後の詳細は入手できた範囲では確認できない。\n\nデモや手書き規則、テスト時の更新に頼らずにゼロショット転移を目指す研究者にとって、参照できる構成例になる研究である。",
+      "bodyEn": "## Decoupling prediction, reflexes and planning\n\nThe paper \"Frozen Reflexes and Episodic Subgoals: Zero-Shot Hierarchical Control with a Compact JEPA\" asks whether compact latent prediction, learned motor reflexes and episodic planning can be separated without losing zero-shot transfer. This matters for researchers who want transfer without demonstrations, hand-coded navigation rules or test-time weight updates.\n\nThe authors study the question with OS-JEPA, a modular agent trained in MiniGrid exclusively in empty rooms. According to the abstract, the agent uses no demonstrations, no hand-coded navigation rules and no updates to its weights at test time. The authors report that its reference controller never needs the predictor at control time.\n\n## A reward-free world model\n\nThe world model is reward-free. It pairs a patch encoder with a gated local predictor. On RGB images, the predictor has 60,680 weights, which is what the title's \"compact\" refers to. The abstract presents this small predictor as one component of a larger modular design rather than as the part that drives control.\n\n## Frozen, readable reflexes\n\nThe motor layer is a simplified anticipatory classifier system called ACS2-ego. It learns between 27 and 35 readable egocentric rules by trial and error in a small empty room. After learning, the rules are frozen, which is the \"frozen reflexes\" of the title. The abstract describes the rules as readable, so the learned behavior can be inspected as a compact rule set rather than as opaque weights.\n\n## Episodic subgoals\n\nThe planning layer is an episodic graph. According to the abstract, it assigns adjacent subgoals to the frozen reflexes. The text available here breaks off partway through describing what the graph then triggers, so the rest of the mechanism is not covered in this summary.\n\nTaken together, the reported design divides the work cleanly. The world model is small and reward-free, the reflexes are few and frozen after a short period of trial-and-error learning, and the episodic graph supplies subgoals. The headline finding is that control at run time does not require the predictor, even though the agent was trained only in empty rooms.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "空の部屋だけで学習したのに、ほかの場面でも動くの？ どうしてそんなことができるんだろう？",
+          "en": "It was trained only in empty rooms, yet it's meant to work elsewhere? How does that even happen?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、世界モデル・運動の反射・エピソード計画を分けて作っています。デモや手書きの規則、テスト時の更新なしでゼロショット転移を狙う設計です。",
+          "en": "The paper splits the agent into a world model, motor reflexes and episodic planning. The aim is zero-shot transfer with no demonstrations, hand-coded rules or test-time updates."
+        },
+        {
+          "s": "a",
+          "ja": "ACS2-egoが27〜35個の読めるルールを覚えるんだよね。それを固めて使うってこと？",
+          "en": "ACS2-ego learns 27 to 35 readable rules, right? And then they're frozen and reused?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。小さな空の部屋で試行錯誤して学び、そのあと凍結します。制御時に予測器が不要だった点も記事の大事なところですね。",
+          "en": "Yes. It learns by trial and error in a small empty room, then freezes them. The paper also notes control never needed the predictor, which is a key point."
+        },
+        {
+          "s": "a",
+          "ja": "世界モデルは6万680個の重みで小さめなんだね。ゼロショット転移を研究する人に役立ちそう。",
+          "en": "The world model has 60,680 weights, so it's compact. Sounds useful for people studying zero-shot transfer."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ記事で確認できるのはMiniGridでの設定と結果の枠組みです。ほかの環境でも同じかどうかは、ここからは言えません。",
+          "en": "Right. What the paper lets us confirm is the MiniGrid setup and framework. We can't say from it whether other environments would behave the same way."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-01T15:37:15.785Z"
     }
   }
 }

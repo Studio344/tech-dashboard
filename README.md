@@ -243,7 +243,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `SUMMARIZE_TIMEOUT_MS` / `BODY_TIMEOUT_MS` | `120000` / `180000` | 1 回の API 呼び出しの上限 |
 | `ENQUEUE_MAX_NEW` | `35` | Publisher 1 run 当たりの要約 Queue 投入上限 (`scripts/run-publisher.ts` で指定) |
 | `KV_LOOKUP_CAP` | `300` | 要約が KV に出来上がっているかを Publisher が 1 run で確認する記事数の上限 (`scripts/run-publisher.ts` で指定)。確認しなかった記事は要約が無いものとして再投入するため、要約待ちの記事数より大きく保つ (下限は R-026) |
-| `ENRICHMENT_ENQUEUE_MAX_TOTAL` | `35`（2026-12-29 23:59:59 JST までは `65`） | 要約と本文が共有する 1 run 当たりの生成枠。要約 1 件を 1、本文 1 件を 6 と数える (`worker/src/body-queue.ts`)。値は `scripts/run-publisher.ts` が run ごとに `enrichmentEnqueueCapAt` (`worker/src/enrichment-cap.ts`) から取る。`65` は本文待ちを消化するための一時的な値で、期限を過ぎた run から自動で `35` に戻る |
+| `ENRICHMENT_ENQUEUE_MAX_TOTAL` | `53` | 要約と本文が共有する 1 run 当たりの生成枠。要約 1 件を 1、本文 1 件を 6 と数えるので、本文は 1 run に最大 8 件 (`worker/src/body-queue.ts`)。値は `scripts/run-publisher.ts` が run ごとに `enrichmentEnqueueCapAt` (`worker/src/enrichment-cap.ts`) から取る。2027-01-02 に `35` から常設で引き上げた（期限なし）。`65` は 2026-12-29 23:59:59 JST までの一時的な値で、すでに終わっている |
 
 安全側の挙動: 安全分類による拒否はサーバー側 fallback (`fallbacks: "default"`) で別モデルが再実行し、最終的な拒否や `max_tokens` 切れは例外として model chain / Queue retry に戻します (途中で切れた本文や JSON を KV に書かない)。課金は Anthropic の API 料金です。要約生成が使ったトークン数は、次の節の方法で確認できます。
 

@@ -163,9 +163,19 @@ describe("Cloudflare Worker deploy config", () => {
     const totalEnqueueCap = ENRICHMENT_ENQUEUE_CAP;
 
     expect(summaryLookupCap).toBeGreaterThanOrEqual(summaryEnqueueCap);
-    expect(bodyLookupCap).toBeGreaterThanOrEqual(totalEnqueueCap);
-    expect(bodyEnqueueCap).toBeGreaterThanOrEqual(totalEnqueueCap);
-    expect(totalEnqueueCap).toBeLessThanOrEqual(35);
+    // The total is counted in summary jobs and a body counts as six, so the
+    // body caps (counted in bodies) have to cover the bodies the standing
+    // total can send, as they do for the larger allowance below.
+    expect(totalEnqueueCap).toBe(53);
+    const standingBodyJobs = bodyEnqueueAllowance(totalEnqueueCap, 0, bodyEnqueueCap);
+    expect(standingBodyJobs).toBe(8);
+    expect(bodyLookupCap).toBeGreaterThanOrEqual(standingBodyJobs);
+    expect(bodyEnqueueCap).toBeGreaterThanOrEqual(standingBodyJobs);
+    // One KV write per job: a full run of summaries plus the bodies that fit
+    // next to it stays within 40 an hour (960 of the 1,000 a day).
+    expect(
+      summaryEnqueueCap + bodyEnqueueAllowance(totalEnqueueCap, summaryEnqueueCap, bodyEnqueueCap),
+    ).toBeLessThanOrEqual(40);
     // The larger allowance changes the total only: summary jobs stay at 35 a
     // run, and the body caps cover the ten bodies it can send.
     expect(summaryEnqueueCap).toBe(35);

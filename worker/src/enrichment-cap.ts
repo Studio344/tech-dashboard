@@ -7,8 +7,24 @@
  * for it once per run.
  */
 
-/** The standing allowance. */
-export const ENRICHMENT_ENQUEUE_CAP = 35;
+/**
+ * The standing allowance. Raised from 35 to 53 on 2027-01-02 by a decision of
+ * the site owner, with no end date: at 35 a run sent five bodies at most, and
+ * the articles that wait for a body grew by about 20 a day.
+ *
+ * Measured on main data from 2026-12-31 20:31 to 2027-01-01 18:31 UTC (22
+ * hours): 84 bodies merged (about 92 a day), the number that waits went from
+ * 132 to 151, so about 112 new ones a day. At 53 a run sends
+ * floor((53 - summary jobs) / 6) bodies: eight with up to five summary jobs,
+ * seven with six to eleven. At the same share of the hourly maximum that
+ * arrived at 35 (92 of 120), that is about 128 to 147 a day.
+ *
+ * ENQUEUE_MAX_NEW keeps summary jobs at 35 a run, so a run sends
+ * 35 + floor(18 / 6) = 38 jobs at most, one KV write each: 912 a day against
+ * the 1,000 writes of the Free plan. A run sends no more bodies than wait, so
+ * once the waiting ones are done the cost follows the new articles.
+ */
+export const ENRICHMENT_ENQUEUE_CAP = 53;
 
 /**
  * Temporary: a larger allowance to work off the articles that wait for a body.

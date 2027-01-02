@@ -35,6 +35,9 @@
     const head = main.querySelector(".ed-head"), sum = main.querySelector(".ed-tldr");
     const toc = main.querySelector(".entry-toc-inline");
     if (v === "a") { const t = doc.createElement("div"); t.className = "try-intro"; t.append(head); if (sum) t.append(sum); panel.append(t); }
+    // Reading time joins the labels, so writer and source fit one line under the title.
+    const read = head.querySelector(".ed-read");
+    if (read) hero.querySelector(".hd-kicker").append(read);
     // Contents, folded, share the summary's label row instead of taking a box.
     const label = sum && sum.querySelector(".ed-tldr-label");
     if (toc && label) label.append(toc);

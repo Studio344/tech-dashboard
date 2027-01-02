@@ -74,7 +74,10 @@ import {
   featureSentences,
   featureSourceCount,
   featureSummaryText,
+  misattributedFacts,
   parseFeature,
+  parseUncitedFacts,
+  withSourceNumbers,
   type FeatureDraft,
   type ParsedFeature,
 } from "../../worker/src/feature-article.ts";
@@ -562,6 +565,8 @@ async function tryStage2(
   const focus = featureFocusItems(sentences, job.entry, fullText, related);
   let decision: Stage2Decision;
   let rejected: FeatureOutcomeDetail[];
+  let bodyJa: string;
+  let sourceNumbersAdded: number;
   try {
     const { text, call } = await callTracked(
       config, trace, "stage2-verify", stage2.verifyModel,
@@ -570,11 +575,20 @@ async function tryStage2(
     );
     own.push(call);
     const verification = parseVerification(text, sentences.length, focus.length);
-    if (!verification) {
+    const uncited = verification && parseUncitedFacts(text, sentences, featureSourceCount(related));
+    if (!verification || !uncited) {
       return fallback("verification-unreadable", { ...base, sentences: sentences.length });
     }
-    decision = decideStage2(sentences, focus, verification);
-    rejected = featureRejectionDetails(sentences, focus, verification, text);
+    // A fact that only lacks its source number gets it, unless the number would
+    // name a source that does not hold the fact's names and numbers.
+    const misattributed = misattributedFacts(uncited, sentences, job.entry, fullText, related);
+    decision = decideStage2(sentences, focus, {
+      ...verification,
+      unsupported: [...new Set([...verification.unsupported, ...misattributed])],
+    });
+    rejected = featureRejectionDetails(sentences, focus, verification, text, misattributed);
+    bodyJa = withSourceNumbers(draft.bodyJa, sentences, uncited);
+    sourceNumbersAdded = uncited.length;
   } catch (err) {
     return fallback(`verification-failed:${describeAnthropicFailure(err)}`, {
       ...base,
@@ -590,8 +604,12 @@ async function tryStage2(
   if (decision.verdict !== "applied") {
     return fallback("verification-rejected", { ...measured, details: rejected });
   }
-  trace.stage2 = { status: "applied", ...measured };
-  return { bodyJa: draft.bodyJa, bodyEn: draft.bodyEn, editorial };
+  trace.stage2 = {
+    status: "applied",
+    ...measured,
+    ...(sourceNumbersAdded > 0 ? { sourceNumbersAdded } : {}),
+  };
+  return { bodyJa, bodyEn: draft.bodyEn, editorial };
 }
 
 /**

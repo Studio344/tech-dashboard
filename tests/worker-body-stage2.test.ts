@@ -380,6 +380,43 @@ describe("editorial stage 2 in the body consumer (importance-3 jobs)", () => {
     expect(result.record.stage2.divergence).toEqual({ tokenOnly: 0, verifierOnly: 0 });
   });
 
+  // A true fact without its number used to send the whole article back.
+  const WITHOUT_NUMBER = FEATURE_JA.replace("と発表しました[1]。Worker", "と発表しました。Worker");
+  const uncitedAnswer = (source: number, flag = false) => (prompt: string) => {
+    const n = Number(/^\[(\d+)\|feature-ja\] Cloudflare は GLM-5\.2 を/m.exec(prompt)![1]);
+    return JSON.stringify({
+      ...JSON.parse(verifierAnswer(prompt)),
+      ...(flag ? { unsupported: [{ n, reason: "not in the source" }] } : {}),
+      uncited: [{ n, source }],
+    });
+  };
+
+  it("adds the source number the verifier names to a fact that only lacks it, at no extra call", async () => {
+    const result = await deliver({
+      answers: { "feature-ja": WITHOUT_NUMBER, "stage2-verify": uncitedAnswer(1) },
+    });
+    expect(result.kinds).toEqual(["feature-ja", "stage2-body-en", "stage2-verify", "chat"]);
+    const stored = result.writes[0]!;
+    expect(stored.writer).toBe("kairo");
+    expect(stored.bodyJa).toBe(FEATURE_JA.split("@@BODY\n")[1]);
+    expect(result.record.stage2).toMatchObject({ status: "applied", flagged: 0, sourceNumbersAdded: 1 });
+    expect(result.outcomeWrites[0]!.recent[0]).toMatchObject({ status: "applied", sourceNumbersAdded: 1 });
+  });
+
+  it.each([
+    ["the verifier also finds it unsupported", uncitedAnswer(1, true), "verification-rejected", "view-ja:verifier"],
+    ["the named source does not hold its names", uncitedAnswer(2), "verification-rejected", "view-ja:source"],
+    ["the named source does not exist", uncitedAnswer(9), "verification-unreadable", undefined],
+  ])("still falls back when %s", async (_name, verify, reason, code) => {
+    const result = await deliver({ answers: { "feature-ja": WITHOUT_NUMBER, "stage2-verify": verify } });
+    expect(result.writes[0]!.bodyJa).toBe(STANDARD_JA.trim());
+    expect(result.writes[0]!.writer).toBeUndefined();
+    expect(result.record.stage2).toMatchObject({ status: "fallback", reason });
+    expect(result.outcomeWrites[0]!.recent[0]).toMatchObject({
+      reason, ...(code ? { details: [{ code }] } : {}),
+    });
+  });
+
   it.each([
     ["a sentence of the article, commentary included", "feature-ja"],
     ["one of the three points", "feature-summary-ja"],

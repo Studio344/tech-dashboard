@@ -23,6 +23,7 @@ import {
   entryDestination,
   EXTERNAL_ENTRY_REL,
 } from "../lib/entry-destination.ts";
+import { entryCardArt } from "../lib/entry-art.ts";
 import {
   canonicalSourceUrl,
   sourceAuthority,
@@ -83,7 +84,6 @@ const catMeta = CATEGORY_META.find((c) => c.slug === entry.category);
 const catColor = catMeta?.color ?? "#8a847e";
 const catName = catMeta?.name ?? entry.category;
 const catShortLabel = catMeta?.shortLabel ?? catName;
-const catEmoji = catMeta?.emoji ?? "\u{1F4C4}";
 // Phone row (portal.css, <=720px): lettering of the category tile that stands
 // in for a missing or failed picture, the same initials as the Home row.
 const catInitial = catMeta?.initial ?? entry.category.slice(0, 2);
@@ -140,25 +140,6 @@ const summaryQueue = deriveQueueDisplay({
 const queueCopy = summaryQueueCardCopy(summaryQueue.state);
 const sourceExcerpt = hasSummary ? "" : sourceExcerptForEntry(entry);
 
-// Generate a deterministic pattern seed from the entry id
-const patternSeed = entry.id.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-const patternRotate = patternSeed % 360;
-const patternScale = 0.8 + (patternSeed % 5) * 0.1;
-
-// Source type icon character
-function sourceIcon(t: string): string {
-  if (t === "release") return "\u{1F680}";
-  if (t === "changelog") return "\u{1F4CB}";
-  if (t === "paper") return "\u{1F4D1}";
-  if (t === "blog") return "\u{270D}\u{FE0F}";
-  return "\u{1F4AC}";
-}
-const img = entry.image;
-const hasUsableImage =
-  !!img && typeof img.src === "string" && img.src.length > 0;
-// The image origin ("og" / "media") is diagnostic, not reader-facing (site
-// audit): it lives on data-image-source instead of a visible corner mark.
-const thumbSource = hasUsableImage ? img!.source : "";
 const visibleTags = entry.tags.slice(0, 3);
 const hiddenTagCount = Math.max(0, entry.tags.length - visibleTags.length);
 ---
@@ -368,62 +349,18 @@ const hiddenTagCount = Math.max(0, entry.tags.length - visibleTags.length);
   </div>
 
   {/*
-    Decorative: the picture stands next to the title link and its alt repeats
-    the title, so the thumb is hidden from assistive technology and the title
-    is announced once. On phones (portal.css, <=720px) this is the 96x72
-    picture at the right of the row; without a picture it is a category tile
-    that shows `data-initial`.
+    Decorative: the drawing stands next to the title link, so the thumb is
+    hidden from assistive technology and the title is announced once. On phones
+    (portal.css, <=720px) it is the 96x72 picture at the right of the row. If it
+    fails, the box becomes a category tile that shows `data-initial`.
   */}
-  <div aria-hidden="true" class:list={["card-thumb", { fallback: !hasUsableImage, "has-image": hasUsableImage }]} data-initial={catInitial} style={`--cat-color:${catColor}${hasUsableImage ? `;--thumb-src:url("${img!.src.replace(/"/g, "%22")}")` : ""}`} data-image-source={thumbSource || undefined}>
-    {hasUsableImage && (
-      <img
-        src={img!.src}
-        alt={img!.alt || titleJa}
-        loading="lazy"
-        decoding="async"
-        onerror="this.closest('.card-thumb')?.classList.add('failed')"
-      />
-    )}
-    <svg viewBox="0 0 144 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id={`bg-${entry.id}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color={catColor} stop-opacity="0.30" />
-          <stop offset="100%" stop-color={catColor} stop-opacity="0.05" />
-        </linearGradient>
-      </defs>
-      <rect width="144" height="96" fill="#1a1917" />
-      <rect width="144" height="96" fill={`url(#bg-${entry.id})`} />
-      <g opacity="0.10" transform={`rotate(${patternRotate} 72 48) scale(${patternScale})`}>
-        <circle cx="20" cy="15" r="18" fill={catColor} />
-        <circle cx="130" cy="80" r="24" fill={catColor} />
-        <rect x="90" y="5" width="40" height="40" rx="8" fill={catColor} />
-      </g>
-      <text
-        x="72"
-        y="54"
-        text-anchor="middle"
-        dominant-baseline="middle"
-        font-size="40"
-        style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4))"
-      >{catEmoji}</text>
-      <text
-        x="72"
-        y="82"
-        text-anchor="middle"
-        font-family="system-ui, -apple-system, sans-serif"
-        font-size="8.5"
-        fill={catColor}
-        opacity="0.7"
-        letter-spacing="0.08em"
-        font-weight="600"
-      >{catName}</text>
-      <text
-        x="132"
-        y="14"
-        text-anchor="end"
-        font-size="12"
-        opacity="0.85"
-      >{sourceIcon(entry.sourceType)}</text>
-    </svg>
+  <div aria-hidden="true" class="card-thumb has-image" data-initial={catInitial} style={`--cat-color:${catColor}`}>
+    <img
+      src={entryCardArt(entry)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onerror="this.closest('.card-thumb')?.classList.add('failed')"
+    />
   </div>
 </article>

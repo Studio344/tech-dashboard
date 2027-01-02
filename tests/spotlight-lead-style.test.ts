@@ -187,7 +187,9 @@ describe("Spotlight lead on phones: rounded sheet over the photo", () => {
   });
 
   it("leaves the phone lead's boxes to portal.css (compact photo column, panel beside it)", () => {
-    const phoneLeadRules = rules.filter((rule) => rule.at.includes(PHONE) && rule.selector.startsWith(LEAD));
+    // The padding of the <img> sets where the drawing stands inside its box, not the box.
+    const phoneLeadRules = rules.filter((rule) =>
+      rule.at.includes(PHONE) && rule.selector.startsWith(LEAD) && !rule.selector.endsWith(" img"));
     expect(phoneLeadRules.length).toBeGreaterThan(0);
     for (const rule of phoneLeadRules) {
       expect(rule.body, rule.selector).not.toMatch(/(?:^|;)\s*(?:grid-template-columns|margin[a-z-]*|padding[a-z-]*|min-height|height)\s*:/);

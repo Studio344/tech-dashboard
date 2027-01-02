@@ -90,7 +90,7 @@ import {
 import SourceExcerpt from "../../components/SourceExcerpt.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
 import { SOURCE_TYPE_LABEL, hasUsablePhoto } from "../../lib/hybrid-design.ts";
-import { heroArt } from "../../lib/hero-art.ts";
+import { entryCardArt, entryHeroArt, entryShareArt } from "../../lib/entry-art.ts";
 
 export function getStaticPaths() {
   // DETAIL_PAGE_ENTRIES, not the listing set: a summary-pending entry is in no
@@ -382,7 +382,7 @@ const hasToc = tocItemsJa.length > 0 || tocItemsEn.length > 0;
 const breadcrumb = [
   { label: "Home", href: "/" },
   { label: laneName, href: laneHref },
-  { label: titleDisplay },
+  { label: titleDisplay, labelEn: titleEnResult.text },
 ];
 const pendingDescription = {
   ja: "AI 要約は準備中です。共有前にタイトル、カテゴリ、元記事を確認してください。",
@@ -426,7 +426,7 @@ const articleMetadata = createLocalizedPageMetadata({
   socialTitleEn: metadataTitleEn,
   descriptionJa: pageDescriptionJa,
   descriptionEn: pageDescriptionEn,
-  image: articleSocialImage(entry.image, metadataTitleJa, metadataTitleEn),
+  image: articleSocialImage(entryShareArt(entry).key, metadataTitleJa, metadataTitleEn),
 });
 const importanceStandingJa = categoryStanding.total
   ? `${laneName} ${categoryStanding.total}件中、同等以上 ${categoryStanding.sameOrHigher}件`
@@ -528,8 +528,8 @@ function fmtDay(iso: string): string {
 
 const halfLifeMeta = entry.halfLife ? halfLifeLabel[entry.halfLife] : null;
 // The opening is this site's own drawing for every article, never the source's
-// picture (site owner, 2027-01-02): hero-art.ts.
-const heroDrawing = heroArt(entryIsArxiv ? "research" : entry.category, catColor, entry.id);
+// picture (site owner, 2027-01-02): entry-art.ts.
+const heroDrawing = entryHeroArt(entry);
 // A generated illustration of an idea is shown inside the text, only in a feature article whose entry has no usable image of its own.
 const illustration = showsBody && feature && !hasUsablePhoto(entry)
   ? illustrationForEntry(entry.id, illustrationManifest)
@@ -1342,7 +1342,6 @@ const jsonLd = buildArticleJsonLd({
             {sameCategory.map((r) => {
               const rTitleJa = titleForLangWithFallback(r, "ja");
               const rTitleEn = titleForLangWithFallback(r, "en");
-              const rTitle = rTitleJa.text || rTitleEn.text || r.title;
               const rMeta = CATEGORY_META.find((c) => c.slug === r.category);
               const rColor = rMeta?.color ?? catColor;
               const destination = entryDestination(r);
@@ -1355,9 +1354,7 @@ const jsonLd = buildArticleJsonLd({
                   style={`--cat-color:${rColor}`}
                 >
                   <div class="ed-rel-thumb">
-                    {r.image?.src ? (
-                      <img src={r.image.src} alt={r.image.alt || rTitle} loading="lazy" decoding="async" onerror="this.parentElement.classList.add('failed')" />
-                    ) : null}
+                    <img src={entryCardArt(r)} alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('failed')" />
                     <div class="ed-rel-thumb-fallback">
                       <CategoryThumb category={r.category} seed={r.id} height="100%" />
                     </div>
@@ -2658,8 +2655,7 @@ const jsonLd = buildArticleJsonLd({
   .ed-rel-thumb img {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
-    object-fit: cover;
-    filter: saturate(0.92);
+    object-fit: fill;
   }
   .ed-rel-thumb-fallback {
     position: absolute; inset: 0;

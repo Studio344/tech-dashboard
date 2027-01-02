@@ -30,12 +30,6 @@ export interface LocalizedPageMetadata {
   image: SocialImageMetadata;
 }
 
-export interface ArticleImageInput {
-  src?: string;
-  width?: number;
-  height?: number;
-}
-
 export const SOCIAL_IMAGE_PATH = "/social/tech-dashboard-v1.png";
 export const SOCIAL_IMAGE_URL = new URL(SOCIAL_IMAGE_PATH, SITE_URL).toString();
 export const SOCIAL_IMAGE_WIDTH = 1_200;
@@ -48,32 +42,6 @@ export const HOME_DESCRIPTION_JA =
   "公式発表、変更履歴、arXiv 論文、コミュニティ記事を毎時 1 バッチ収集し、各ソースを約 6 時間周期で巡回。出典・重要度・AI 要約とともに整理します。";
 export const HOME_DESCRIPTION_EN =
   "One hourly batch of official announcements, changelogs, arXiv papers, and community posts, with each source revisited about every six hours and organized with AI summaries.";
-
-function absoluteHttpUrl(value: string | undefined): string | null {
-  if (!value?.trim()) return null;
-  try {
-    const url = new URL(value, SITE_URL);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-function positiveDimension(value: number | undefined): number | undefined {
-  return Number.isFinite(value) && Number(value) > 0 ? Math.round(Number(value)) : undefined;
-}
-
-function imageTypeFromUrl(url: string): string | undefined {
-  const pathname = new URL(url).pathname.toLowerCase();
-  if (pathname.endsWith(".png")) return "image/png";
-  if (pathname.endsWith(".jpg") || pathname.endsWith(".jpeg")) return "image/jpeg";
-  if (pathname.endsWith(".webp")) return "image/webp";
-  return undefined;
-}
-
-function hasUnsupportedSocialImageExtension(url: string): boolean {
-  return /\.(?:avif|svg)$/i.test(new URL(url).pathname);
-}
 
 export function brandSocialImage(
   altJa = "TECH Dashboard のレーダー型ブランド画像",
@@ -89,26 +57,23 @@ export function brandSocialImage(
   };
 }
 
+/**
+ * The picture of a shared article: this site's own drawing, never the source's
+ * picture. `key` names the file that the build writes (entry-art.ts,
+ * web/scripts/share-art.mjs).
+ */
 export function articleSocialImage(
-  image: ArticleImageInput | null | undefined,
+  key: string,
   titleJa: string,
   titleEn: string,
 ): SocialImageMetadata {
-  const sourceImageUrl = absoluteHttpUrl(image?.src);
-  if (!sourceImageUrl || hasUnsupportedSocialImageExtension(sourceImageUrl)) {
-    return brandSocialImage(
-      "元記事画像が未収録の記事に使用する TECH Dashboard のブランド画像",
-      "TECH Dashboard brand image for an article without a source image",
-    );
-  }
-
   return {
-    url: sourceImageUrl,
-    altJa: `「${titleJa}」の元記事画像`,
-    altEn: `Source image for "${titleEn}"`,
-    type: imageTypeFromUrl(sourceImageUrl),
-    width: positiveDimension(image?.width),
-    height: positiveDimension(image?.height),
+    url: new URL(`/social/art/${key}.png`, SITE_URL).toString(),
+    altJa: `「${titleJa}」のイメージ図`,
+    altEn: `Illustration for "${titleEn}"`,
+    type: SOCIAL_IMAGE_TYPE,
+    width: SOCIAL_IMAGE_WIDTH,
+    height: SOCIAL_IMAGE_HEIGHT,
   };
 }
 

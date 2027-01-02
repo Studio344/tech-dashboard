@@ -309,7 +309,8 @@ docs/01 の 3 段フォールバック (RSS media → OGP → カテゴリ SVG) 
 - **サムネイル規格**: 320×180 WebP (LCP 配慮で <30KB 目標)
 - **lazy loading**: `loading="lazy"` + `decoding="async"`
 - **フォールバック SVG**: カテゴリ色 + ブランドロゴの組み合わせ (mockup-D の featured-hero-img スタイル流用)
-- **記事ページの冒頭**（2027-01-02）: どの記事も自前の図柄（`web/src/lib/hero-art.ts`）を大きく出し、分類・公開日・見出しを重ね、「イメージ図」と記す。元記事の共有用画像は使わない。図柄はカテゴリごとに 4〜5 種あり、記事 ID で図柄・配色・向き・大きさ・位置が決まる（同じ記事はいつも同じ絵）。会社や製品のロゴ、元記事の絵に似せたもの、数値や結果に見えるグラフは描かない。
+- **記事ページの冒頭**（2027-01-02）: どの記事も自前の図柄（`web/src/lib/hero-art.ts`）を大きく出し、分類・公開日・見出しを重ね、「イメージ図」と記す。元記事の共有用画像は使わない。図柄はカテゴリごとに 4〜9 種あり、記事 ID で図柄・配色・向き・大きさ・位置が決まる。同じ分野で直前に公開された 2〜4 件と同じ図柄になるときは次の図柄に送る（`web/src/lib/entry-motifs.ts`）。会社や製品のロゴ、元記事の絵に似せたもの、数値や結果に見えるグラフは描かない。
+- **カードと共有用画像**（2027-01-02）: トップ、一覧、Knowledge、関連記事のカードと og:image も、記事の冒頭と同じ図柄を使う（`web/src/lib/entry-art.ts`）。元記事の画像はどこにも表示しない。カードの図柄は `data:` URI の `<img>`（`object-fit: fill`、`alt=""`）としてページの中に入れ、画像のリクエストを出さない。og:image は build の最後に `web/scripts/share-art.mjs` が SVG から PNG にする。ありうる組み合わせを全部作る（およそ 1,400 枚）ので、記事の図柄が後で変わっても共有済みのリンクの画像は残る。
 
 ### 5.3 検索仕様 ✅ (§3.4 参照)
 
@@ -401,7 +402,7 @@ SVG インライン (外部アイコンフォント不使用)。カテゴリア�
 ### 7.3 SEO 🟡
 
 - `<title>` / `<meta description>`: 各ページに固有値
-- OGP: og:title / og:description / og:image (Featured のみ動的画像)
+- OGP: og:title / og:description / og:image (記事は自前の図柄の PNG `/social/art/<図柄>.png`、ほかのページは `/social/tech-dashboard-v1.png`)
 - JSON-LD: Article schema (エントリカードには不使用、トップは WebSite schema)
 - sitemap.xml: web 内の共有 route/data helper から静的生成。重複・外部・query URL を除外し、実本文 (`data/bodies.json`) を持つ detail だけを収録する。50,000 URL / uncompressed 50 MB と、生成済み canonical HTML との双方向 parity (`noindex` 宣言ページのみ非収録を許容) を fail-closed で検証
 - robots meta: 実本文のある detail は `index, follow`、本文なしの detail は到達可能なまま `noindex, follow`。判定は sitemap 収録と同じ `web/src/lib/detail-indexability.ts` から取る

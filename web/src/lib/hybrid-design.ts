@@ -1,13 +1,7 @@
 /**
- * hybrid-design.ts — pure helpers for the hybrid listing / article design
- * (D3 typographic covers as the base, real photos where the stored image is
- * usable).
- *
- * The photo/cover decision deliberately adds no criterion of its own: an entry
- * "has a photo" exactly when it still carries an image after the B1 placeholder
- * rule (image-quality.ts). Loaders already strip placeholders with
- * withoutLowQualityImage; the re-check here keeps the answer correct for any
- * caller that hands in an entry that did not go through a loader.
+ * hybrid-design.ts — pure helpers for the hybrid listing / article design.
+ * Every picture on the site is its own drawing (entry-art.ts); the cover
+ * pattern is the base layer and the fill of a picture that fails.
  *
  * Imports no data artifact so unit tests can exercise it directly.
  */
@@ -49,34 +43,10 @@ export function coverPattern(entryId: string): CoverPattern {
   return (fnv1a(entryId) % COVER_PATTERN_COUNT) as CoverPattern;
 }
 
-/** True when the entry's image is shown as a photo (B1 rule, nothing else). */
+/** True when the source shares a usable picture of its own (B1 rule, nothing else). The site does not show it. */
 export function hasUsablePhoto(entry: { image?: { src?: string } }): boolean {
   const src = entry.image?.src;
   return typeof src === "string" && src.trim().length > 0 && !isLowQualityImageSrc(src);
-}
-
-/**
- * Hosts whose og:image is a generated card with the article title rendered
- * into the picture (Qiita serves these through imgix). They pass B1 and stay
- * photo cards in the listing, but the home lead sets the same title in large
- * type beside the photo, so a title-on-title lead is skipped there.
- */
-const TITLE_BAKED_IMAGE_HOST_RE = /^qiita-user-contents\.imgix\.net$/i;
-
-/**
- * True when the entry's photo can carry the home lead: it passes B1 and is not
- * a title-baked social card. Unparseable URLs are not lead photos.
- */
-export function isLeadPhoto(entry: { image?: { src?: string } }): boolean {
-  const src = entry.image?.src;
-  if (typeof src !== "string" || !hasUsablePhoto(entry)) return false;
-  let host: string;
-  try {
-    host = new URL(src).hostname;
-  } catch {
-    return false;
-  }
-  return !TITLE_BAKED_IMAGE_HOST_RE.test(host);
 }
 
 /**

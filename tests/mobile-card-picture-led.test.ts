@@ -80,30 +80,27 @@ function contrast(foreground: string, background: string): number {
 const PICTURE_BOXES = [
   ".hd-card.hd-photo .hd-media img",
   ".hd-card .hd-media > .hd-fallback",
-  ".hd-card .hd-media > .hd-init",
 ];
 
 describe("phone list row (Home timeline)", () => {
   const phone = phoneBlock();
 
   it("puts the category line and the title at the left and a 96x72 picture at the right", () => {
-    for (const media of [".hd-card .hd-media", ".hd-card .hd-media.hd-cover-art"]) {
-      const grid = declarations(phone, media);
-      // Two columns: text, then the 96px picture; two rows: category line, title.
-      // The category row is `max-content`, never `auto`: the category line
-      // clips its overflow (automatic minimum height 0), and an `auto` row
-      // made a one- or two-line title's block 88px tall instead of 72px.
-      expect(grid).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
-      expect(grid).toMatch(/column-gap:\s*16px/);
-      expect(grid).toMatch(/height:\s*auto/);
-    }
+    const grid = declarations(phone, ".hd-card .hd-media");
+    // Two columns: text, then the 96px picture; two rows: category line, title.
+    // The category row is `max-content`, never `auto`: the category line
+    // clips its overflow (automatic minimum height 0), and an `auto` row
+    // made a one- or two-line title's block 88px tall instead of 72px.
+    expect(grid).toMatch(/grid-template:\s*max-content 1fr \/ minmax\(0, 1fr\) 96px/);
+    expect(grid).toMatch(/column-gap:\s*16px/);
+    expect(grid).toMatch(/height:\s*auto/);
     // The overlay box is dropped, so the category line and the title are media grid items.
     expect(declarations(phone, ".hd-card .hd-over")).toMatch(/display:\s*contents/);
     expect(declarations(phone, ".hd-photo:not(.is-img-failed) .hd-over")).toMatch(/display:\s*contents/);
     expect(declarations(phone, ".hd-card .hd-media .hd-kicker")).toMatch(/grid-area:\s*1 \/ 1/);
     expect(declarations(phone, ".hd-card .hd-t")).toMatch(/grid-area:\s*2 \/ 1/);
     expect(declarations(phone, ".hd-card.hd-w2 .hd-t")).toMatch(/grid-area:\s*2 \/ 1/);
-    // The picture, the failed-picture fill and the category tile are one box:
+    // The picture and the failed-picture fill are one box:
     // second column, both rows, 96x72 (4:3), 12px radius, top of the row.
     for (const selector of PICTURE_BOXES) {
       const box = declarations(phone, selector);
@@ -192,15 +189,14 @@ describe("phone list row (Home timeline)", () => {
     expect(chip).toMatch(/backdrop-filter:\s*none/);
     // No colour bar, no cover pattern and no gradient in the row.
     expect(declarations(phone, ".hd-photo .hd-media::after")).toMatch(/content:\s*none/);
-    expect(declarations(phone, ".hd-card .hd-media.hd-cover-art::before")).toMatch(/content:\s*none/);
-    expect(declarations(phone, ".hd-card .hd-media.hd-cover-art")).toMatch(/background:\s*none/);
+    expect(declarations(phone, ".hd-card .hd-fallback.hd-cover-art::before")).toMatch(/content:\s*none/);
+    expect(declarations(phone, ".hd-card .hd-media")).toMatch(/background:\s*none/);
     expect(phone).not.toMatch(/gradient\(/);
   });
 
-  it("shows a category tile of the picture's size when there is no picture or it failed", () => {
-    // Cover card: its initials become the tile. Failed picture: the fallback
-    // box takes the picture's place and centres the same initials.
-    for (const selector of [".hd-card .hd-media > .hd-init", ".hd-card .hd-fallback .hd-init"]) {
+  it("shows a category tile of the picture's size when the picture failed", () => {
+    // The fallback box takes the picture's place and centres the category initials.
+    for (const selector of [".hd-card .hd-fallback .hd-init"]) {
       const tile = declarations(phone, selector);
       expect(tile, selector).toMatch(/position:\s*static/);
       expect(tile, selector).toMatch(/background:\s*color-mix\(in srgb, var\(--c, #8a847e\) 17%, #1c1a17\)/);
@@ -269,15 +265,18 @@ describe("phone list row (Home timeline)", () => {
     // The media stays a non-containing block, so the stretched link covers the whole row.
     expect(phone).not.toMatch(/position:\s*(?:relative|absolute|sticky|fixed)/);
     // The picture is decorative (empty alt) and the tile is hidden from assistive technology.
-    expect(card).toMatch(/<img\s+src=\{imageSrc\}\s+alt=""/);
-    expect(card).toContain('<span class="hd-init" aria-hidden="true">{catInitial}</span>');
+    expect(card).toMatch(/<img\s+src=\{entryCardArt\(entry\)\}\s+alt=""/);
+    expect(card).toContain('<div class="hd-fallback hd-cover-art" data-p={pattern} aria-hidden="true">');
   });
 
   it("leaves the multi-column card as it was: title band over the media, summary shown", () => {
     const outside = hybrid.replace(phone, "");
-    expect(outside).toMatch(/\.hd-grid\s*\{[^}]*--hd-media-h:\s*clamp\(150px, 22cqi, 200px\)/);
+    expect(outside).toMatch(/\.hd-grid\s*\{[^}]*--hd-media-h:\s*clamp\(184px, 28cqi, 236px\)/);
     expect(outside).toMatch(/\.hd-card \.hd-t\s*\{[^}]*background:\s*rgba\(14, 12, 10, 0\.86\)/);
-    expect(outside).toMatch(/\.hd-card \.hd-media,\s*\.hd-card \.hd-media\.hd-cover-art\s*\{[^}]*height:\s*var\(--hd-media-h\)/);
+    expect(outside).toMatch(/\.hd-card \.hd-media\s*\{[^}]*height:\s*var\(--hd-media-h\)/);
+    // The drawing stands whole above the title band, and whole in the phone box.
+    expect(outside).toMatch(/\.hd-photo \.hd-media img\s*\{[^}]*padding-bottom:\s*var\(--hd-band-h\);[^}]*object-fit:\s*fill/);
+    expect(declarations(phone, ".hd-card.hd-photo .hd-media img")).toMatch(/padding:\s*0\b/);
     expect(outside).not.toMatch(/\.hd-text\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.hd-over\s*\{[^}]*display:\s*contents/);
     // One phone row block, on the viewport. No container query sets the

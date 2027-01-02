@@ -98,7 +98,7 @@ jobs:
         if: steps.publisher.outputs.changed == 'true' && env.PUBLISHER_DRY_RUN != 'true' && env.PUBLISHER_FULL_RECONCILE != 'true' && steps.clean-checkout.outputs.stale != 'true'
         run: |
           npm run secrets:scan
-          npm test -- tests/data-schema.test.ts tests/publisher-impact.test.ts tests/publisher-runner.test.ts tests/publisher-updates.test.ts tests/major-update-ledger.test.ts
+          npm test -- tests/data-schema.test.ts tests/publisher-impact.test.ts tests/publisher-runner.test.ts tests/publisher-updates.test.ts tests/art-ledger.test.ts tests/major-update-ledger.test.ts
           git diff --check -- data
 
       - name: Install full reconciliation dependencies
@@ -168,7 +168,7 @@ jobs:
 
           node -e 'for (const file of JSON.parse(process.env.FILES_JSON)) process.stdout.write(file + "\0")' | xargs -0 git add --
           test -z "$(git diff --name-only -- data)"
-          test -z "$(git diff --cached --name-only | grep -Ev '^data/(index|stats)\.json$|^data/bodies(-[0-3])?\.json$|^data/archive/(_index|[0-9]{4}-[0-9]{2})\.json$|^data/updates/(_index|[0-9]{4}-[0-9]{2})\.json$' || true)"
+          test -z "$(git diff --cached --name-only | grep -Ev '^data/(index|stats|art-motifs)\.json$|^data/bodies(-[0-3])?\.json$|^data/archive/(_index|[0-9]{4}-[0-9]{2})\.json$|^data/updates/(_index|[0-9]{4}-[0-9]{2})\.json$' || true)"
           test -n "$(git diff --cached --name-only)"
           npm run publisher:run -- --preflight
 

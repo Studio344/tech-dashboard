@@ -110,6 +110,22 @@ describe("Publisher incremental impact plan", () => {
     expect(impact.routeFamilies).toEqual(expect.arrayContaining(["digest", "major-rss", "update-json"]));
     expect(impact.changedEntryIds).toEqual([]);
   });
+
+  it("allows the list of drawings and counts it as a change of every page with a card", () => {
+    expect(PUBLISHER_DATA_PATH_RE.test("data/art-motifs.json")).toBe(true);
+    expect(PUBLISHER_DATA_PATH_RE.test("data/art-motifs/x.json")).toBe(false);
+    const index = { generatedAt: "2026-08-12T00:00:00Z", entries: [] };
+    const impact = buildPublisherImpactPlan({
+      approvalManifest: manifest(),
+      baseRef: "a".repeat(40),
+      beforeFiles: files({ "data/index.json": index, "data/art-motifs.json": {} }),
+      afterFiles: files({ "data/index.json": index, "data/art-motifs.json": { "00000000000000c1": 2 } }),
+      changedPaths: ["data/art-motifs.json"],
+    });
+    expect(impact.routeFamilies).toEqual(expect.arrayContaining(["home", "detail-pages", "category-pages"]));
+    expect(impact.incremental.detailMode).toBe("global");
+    expect(impact.incremental.shadowSafe).toBe(false);
+  });
   it("keeps an entry-only change scoped to that detail while declaring all affected aggregates", () => {
     const beforeEntry = entry("00000000000000c1");
     const afterEntry = entry("00000000000000c1", { summaryEn: "Updated usable summary." });

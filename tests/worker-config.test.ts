@@ -230,9 +230,10 @@ describe("Cloudflare Worker deploy config", () => {
     expect(publisherWorkflow).toContain("scripts/publisher-impact.ts --report");
     expect(publisherWorkflow).toContain("Verify incremental data and invalidation plan");
     expect(publisherWorkflow).toContain(
-      "npm test -- tests/data-schema.test.ts tests/publisher-impact.test.ts tests/publisher-runner.test.ts tests/publisher-updates.test.ts tests/major-update-ledger.test.ts",
+      "npm test -- tests/data-schema.test.ts tests/publisher-impact.test.ts tests/publisher-runner.test.ts tests/publisher-updates.test.ts tests/art-ledger.test.ts tests/major-update-ledger.test.ts",
     );
     expect(publisherWorkflow).toContain("^data/updates/(_index|[0-9]{4}-[0-9]{2})\\.json$");
+    expect(publisherWorkflow).toContain("^data/(index|stats|art-motifs)\\.json$");
     expect(publisherWorkflow).toContain("Run full static reconciliation");
     const fullReconcileStart = publisherWorkflow.indexOf("      - name: Run full static reconciliation");
     const commitStart = publisherWorkflow.indexOf("      - name: Commit and push verified data");

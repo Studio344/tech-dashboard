@@ -6,19 +6,24 @@
 import { CATEGORY_META } from "./category-meta.ts";
 import { ENTRY_MOTIFS } from "./entry-motifs.ts";
 import type { NormalizedEntry } from "./entry-types.ts";
-import { cardArt, cardGround, heroArt, shareArt, shareArtSheet, type ArtSubject, type ShareArt } from "./hero-art.ts";
+import { cardArt, cardGround, heroArt, heroArtMotifCount, shareArt, shareArtSheet, type ArtSubject, type ShareArt } from "./hero-art.ts";
 import { isArxivEntry } from "./research-lane.ts";
 
 const UNKNOWN_CATEGORY_COLOR = "#8a847e";
 
 type EntryArtInput = Pick<NormalizedEntry, "id" | "category" | "source" | "sourceType" | "url">;
 
-const drawnAs = (entry: EntryArtInput): ArtSubject => ({
-  category: isArxivEntry(entry) ? "research" : entry.category,
-  color: CATEGORY_META.find((category) => category.slug === entry.category)?.color ?? UNKNOWN_CATEGORY_COLOR,
-  entryId: entry.id,
-  motif: ENTRY_MOTIFS.get(entry.id),
-});
+function drawnAs(entry: EntryArtInput): ArtSubject {
+  const category = isArxivEntry(entry) ? "research" : entry.category;
+  const motif = ENTRY_MOTIFS[entry.id];
+  return {
+    category,
+    color: CATEGORY_META.find(({ slug }) => slug === entry.category)?.color ?? UNKNOWN_CATEGORY_COLOR,
+    entryId: entry.id,
+    // An article can move to a category with fewer motifs after it got its number.
+    motif: motif === undefined ? undefined : motif % heroArtMotifCount(category),
+  };
+}
 
 /** Inline SVG for the opening of the article. */
 export const entryHeroArt = (entry: EntryArtInput): string => heroArt(drawnAs(entry));

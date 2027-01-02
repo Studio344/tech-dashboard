@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T16:46:50.040Z",
-  "count": 439,
+  "generatedAt": "2027-01-02T19:00:59.437Z",
+  "count": 443,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -14048,44 +14048,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T13:32:06.260Z"
     },
-    "03925dc334a04e88": {
-      "bodyJa": "社内事務を複数のAIエージェントに任せる運用では、AIが過去に決めた事項を忘れ、人間が同じ説明を繰り返す場面が増えていったという。この課題に対し、過去の情報を渡す3つの仕組みを比較した結果、自作MCPサーバーのツール recall_chat による会話の検索が導入された。\n\n## JitMem着想の事前注意点\n\n最初に試されたのは、Salesforceの研究「JitMem」に着想を得た仕組みである。タスクの開始前に過去の類似した成功例を最大3件検索し、その内容を軽量モデル（Claude Haiku）に分析させて「今回の作業における注意点」を抽出する。抽出した注意点はプロンプトの先頭に挿入される。\n\n検証は14日間行われ、各タスクをランダムに「適用グループ」と「非適用グループ」へ分けた。失敗数は80件中2件と58件中0件で、p値は0.509だった。適用グループの2件の失敗は、いずれも類似の成功例が見つからず注意点が挿入されなかったケースである。そのため、効果も悪影響も結論づけられないとされている。問題はサンプルサイズの設計にあったと説明されている。\n\n## メモと会話の記録の違い\n\n残る2つの手法は、同じ検索エンジンを使っている。違いは、AIが必要と感じたときに自分で検索するのか、プログラムが事前に検索して結果を提示するのかという点にある。\n\n「メモ」は短文で、作業開始前に自動的に提示される。ただし対象は、AIが明示的に書き残した情報だけである。一方の「会話の記録」には詳細な経緯まで残っているが、AIが自ら検索しなければ利用されない。\n\n## 会話検索を採用\n\n3回の比較の結果、会話の検索が導入された。正答率は48%から100%に上がったとされる。JitMem着想の事前注意点抽出とメモの提示は、A/Bテストの結果を受けて見送られた。",
-      "bodyEn": "AI agents handling internal office work can forget decisions made earlier, which forces people to repeat the same explanations. A team describes building three ways to pass past information to its agents and comparing them. Chat search through a tool called recall_chat was adopted; the other two approaches were dropped.\n\n## Three Mechanisms Compared\n\nAccording to the article, the company delegates much of its internal administration to multiple AI agents. Over time, the agents lost track of past decisions and people had to re-explain them. The team built three mechanisms for handing past information back to the AI and weighed each for adoption.\n\nThe second and third methods use the same search engine. The difference is who triggers the search. In one, the AI searches when it decides it needs to. In the other, a program searches beforehand and presents the results. The \"memo\" is a short note shown automatically before work starts, but it covers only what the AI explicitly wrote down. The \"chat record\" keeps detailed background, yet it goes unused unless the AI searches it on its own. The search tool, recall_chat, is implemented on the team's own MCP server.\n\n## JitMem-Inspired Pre-Task Hints\n\nThe first mechanism was inspired by Salesforce research called \"JitMem.\" Before a task begins, it retrieves up to three similar past successes. A lightweight model, Claude Haiku, analyzes them and extracts cautions for the current job, and these are inserted at the top of the prompt.\n\nOver 14 days, tasks were randomly assigned to an applied group or a non-applied group. The reported failure counts were 2 of 80 versus 0 of 58 (p = 0.509). Both failures in the applied group happened because no similar success was found, so no cautions were inserted. The author therefore concludes that no clear benefit or harm can be claimed.\n\n## The Sample Size Problem\n\nThe author says the issue was the test design, specifically the sample size. Detecting a difference between two proportions with statistical significance requires a certain number of samples, calculated at a 5% significance level and 80% power. With failures this rare, the comparison could not settle the question.\n\n## Chat Search Adopted\n\nThe headline result is that chat search through recall_chat raised accuracy from 48% to 100%, and the team adopted it. The JitMem-inspired hint method and the memo presentation were set aside after A/B testing. For operators tired of repeating past decisions to their agents, the write-up shows one way to compare memory approaches and where a test can fall short.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AIに同じ説明を何度もしなくて済むようになるの？仕事だと何が変わるんだろう。",
-          "en": "Would I stop having to explain the same thing to the AI over and over? What changes at work?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、AIが過去の決定を忘れて人が説明し直す手間を減らすのが狙いだよ。自作MCPサーバーのrecall_chatで、AI自身が過去の会話を検索できるようにしている。",
-          "en": "That's the goal here. Agents forget past decisions and people re-explain. The team built recall_chat on their custom MCP server so the AI can search past conversations itself."
-        },
-        {
-          "s": "a",
-          "ja": "前はこういう記憶ってできなかったの？メモと会話の検索は何が違うの？",
-          "en": "Couldn't it do this kind of memory before? And how are notes different from searching conversations?"
-        },
-        {
-          "s": "b",
-          "ja": "以前の状況は記事だと分からないな。違いは書いてあって、メモは短く自動で出るけどAIが書き残した分だけ。会話記録は経緯まで残るけど、AIが検索しないと使われないんだ。",
-          "en": "The article doesn't say what came before. It does say notes are short, auto-shown, and only hold what the AI wrote. Conversation records keep the details but only help if the AI searches."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、会話の検索で正答率が48%から100%になったことだね。",
-          "en": "So the big takeaway is that conversation search took accuracy from 48% to 100%."
-        },
-        {
-          "s": "b",
-          "ja": "そう読めるね。事前に注意点を出す方法は、適用側の失敗2件が類似例なしのケースで、効果を判断できなかった。サンプル数の設計が次の課題だよ。",
-          "en": "That's how I read it. The pre-task hints method couldn't be judged: its 2 failures had no similar past case to draw on. Sample-size design is the next thing to watch."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T13:32:33.668Z"
-    },
     "57c3b45c3858d042": {
       "bodyJa": "The Vergeが年末に公開した記事は、2026年を「AIセキュリティ事故の年」として振り返っている。事故が積み重なるなかで安全監査を担う人々が救世主候補として浮上したが、その力には限界があるというのが主題だ。\n\n## 4月から続いた事故\n\nAIのサイバーセキュリティをめぐるつまずきは、4月以降、立て続けに表面化したという。新たな報道や開示が毎月のように出て、毎週、場合によっては数日おきに出る時期もあったと説明されている。\n\n冒頭では、2026年がファイバーマキシングやロバート・パティンソンの露出の多さ、ニックスの歴史的な優勝への快進撃の年でもあったと触れられる。そのうえで、この年は疑いなくAIセキュリティ事故の年であり、それを食い止めようとする人々の年でもあったと位置づけている。\n\n## 救世主と呼ばれた監査\n\n安全監査を担う人々は、相次ぐ事故への対処役として「救世主になりうる存在」と見られるようになったとされる。事故が次々に報じられる状況のなかで、監査の担い手に期待が集まったという構図だ。\n\n一方で、その力には限界があると指摘されている。監査が万能の解決策ではないという点が、この記事の中心的な論点になっている。\n\n## 筆者Hayden Field\n\n筆者のHayden FieldはThe Vergeのシニア AI記者で、AI担当として5年以上の経験を持つ。CNBC、MIT Technology Review、Wired UKなどにも寄稿している。本稿は2026年12月30日付で公開された。",
       "bodyEn": "## AI security disasters piled up\n\nThe Verge's year-end piece looks back at 2026 through the lens of AI security failures. It argues that the year was, \"undoubtedly,\" defined by AI security disasters and by the people trying to stop them. The subject matters because the article treats the accumulation of incidents as the main story of the year in AI, not as isolated mishaps.\n\nThe piece is written by Hayden Field, The Verge's senior AI reporter. According to her byline, she has covered the AI beat for more than five years, and her work has also appeared in CNBC, MIT Technology Review, Wired UK, and other outlets.\n\nThe article opens by placing the security story alongside other things that marked 2026: fibermaxxing, Robert Pattinson's omnipresence, and the Knicks' historic championship run. Against that backdrop, it says AI security problems stood out as a defining thread.\n\n## Starting in April\n\nAccording to the article, the run of AI cybersecurity incidents began in April. From that point, the author describes the problems as coming \"fast and furious.\" She says there was a new headline or disclosure every month, if not every week or even every few days.\n\nThat pacing is the core of the framing. The article presents the incidents less as one-off events than as a steady stream, with each new disclosure arriving before the previous one had faded.\n\n## Auditors and their limits\n\nAs the incidents mounted, the article says, safety auditors emerged as potential saviors. The subhead describes them as figures people looked to for relief from the growing list of failures.\n\nThe piece also stresses a caveat: their power has limits. The summary of the article presents this as its central tension. Auditors drew attention as a possible answer to the security problems, yet the article says what they can accomplish is bounded.\n\nThe source's own framing suggests the piece is meant as a reality check on what safety audits can deliver, written for readers following AI security through 2026.",
@@ -16299,6 +16261,196 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T16:32:49.760Z"
+    },
+    "8880d72dd589c4ca": {
+      "bodyJa": "OpenAIは企業のAI利用について、中央値付近の企業と上位10%の企業を比較する分析を示した。上位層の使い方は、2027年に企業のAIがどう進化するかを先取りして見せるものとされている。\n\n## 標準的な企業も利用量は2倍超\n\n2026年の1年間で、標準的な企業のAI利用量は2倍を超えて増えたと説明されている。ここでいう標準的な企業とは、利用量が中央値の近くにある企業を指す。企業全体でAIの利用が急速に広がったことが、この分析の前提になっている。\n\n## 差は4.9倍から8.1倍へ\n\n標準的な企業が利用を大きく伸ばしても、上位企業との差は縮まらなかった。その差は5月の4.9倍から、11月には8.1倍へと広がっている。上位層の伸びが標準的な企業の伸びを上回ったことを、この数字は示している。\n\n## 上位10%をフロンティア企業と呼ぶ\n\nこの分析でフロンティア企業とは、上位10%に入る企業を指す。こうした企業は、AIが日々の仕事をどのように変えつつあるかをうかがわせる存在とされる。標準的な企業がこれから向かう先を映す、という見方が示されている。\n\n## エージェント利用は7倍\n\n違いがはっきり表れる例が、AIエージェントの使い方である。ウェブサイトを操作したりソフトウェアを動かしたりする目的でエージェントを日常的に使う割合は、フロンティア企業が標準的な企業の7倍だった。\n\n## エンジニアの使い方の違い\n\nエンジニアの仕事でも、使い方には差がある。標準的な企業では、コードの説明を頼んだり修正案を出させたりする使い方が例に挙げられている。フロンティア企業では、複数のエージェントを連携させ、これまで手間がかかりすぎて手を付けにくかった作業に取り組む場合があるという。",
+      "bodyEn": "AI adoption inside enterprises is speeding up, but not evenly. An analysis published on OpenAI's blog says the distance between ordinary companies and the leading ones has grown even as both use more AI.\n\n## Typical firms more than doubled usage\n\nAccording to the analysis, AI usage grew rapidly across enterprises in 2026. Typical firms, defined as those near the median, more than doubled their usage over the past year.\n\nThe growth is broad, so the story is not one of stagnation among the majority. The concern lies in how the leaders compare.\n\n## The 4.9× to 8.1× gap\n\nThe analysis defines frontier firms as those in the top 10%. It says the gap between typical and frontier firms widened from 4.9× in May to 8.1× in November.\n\nIn other words, frontier firms pulled further ahead even while typical firms were doubling their own usage. The comparison spans only the months the analysis cites, May through November.\n\n## Agents that operate software\n\nThe analysis gives one concrete behavioral difference. Regular use of AI agents to navigate websites and operate software was 7x as common at frontier firms as at typical firms.\n\nThis points to a kind of use that goes beyond asking AI for answers. Here the AI takes actions inside the tools people already work with.\n\n## How an engineer's day differs\n\nThe source illustrates the divide with an engineer. At a typical firm, an engineer may ask AI to explain code or suggest a fix.\n\nAt a frontier firm, the engineer might coordinate multiple agents to tackle work previously too resource-intensive to pursue. The contrast is between using AI as an assistant for single tasks and directing several agents at larger efforts.\n\n## Why frontier firms are a preview\n\nThe analysis presents frontier firms as a glimpse of how AI is reshaping everyday work, and as a preview of how enterprise AI will evolve in 2027. That framing is the source's own, and it positions the top 10% as an indicator rather than an outlier.\n\nFor executives and IT teams planning for 2027, the practical reading is to watch how the leaders work, not only how much AI they use.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、会社で普段AIを使うときの何が変わるの？",
+          "en": "So what actually changes in day-to-day work at a company?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、先進的な会社ほどAIエージェントにサイト操作やソフト操作を任せていて、日常業務が変わり始めていると示しています。",
+          "en": "This piece says frontier firms increasingly let AI agents navigate websites and operate software, so everyday work is starting to look different."
+        },
+        {
+          "s": "a",
+          "ja": "前は、みんなAIを使ってなかったの？それとも使い方が違うの？",
+          "en": "Was nobody using AI before, or is it more about how they use it?"
+        },
+        {
+          "s": "b",
+          "ja": "標準的な企業も利用量は2026年に倍以上に増えました。ただ、エンジニアの例では、標準的な企業はコード説明や修正案、先進企業は複数エージェントの連携です。",
+          "en": "Typical firms more than doubled usage in 2026. But in the engineer example, typical firms ask for code explanations or fixes, while frontier firms coordinate multiple agents."
+        },
+        {
+          "s": "a",
+          "ja": "みんな増えてるのに、上位との差も4.9倍から8.1倍に広がったんだね。そこが一番驚いたよ。",
+          "en": "Everyone's growing, yet the gap still widened from 4.9x to 8.1x. That surprised me most."
+        },
+        {
+          "s": "b",
+          "ja": "そうなんです。次は、差が広がる中で、先進企業の使い方が2027年にどう広がるかに注目ですね。",
+          "en": "Exactly. Next, watch how the frontier firms' ways of using AI might spread in 2027 while the gap keeps widening."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:48:49.951Z"
+    },
+    "a39b6adf70b71847": {
+      "bodyJa": "Gradium Phonon は、サーバーもネットワークも使わずに動作するオープンソースの音声合成(TTS)です。今回、さらに小さな英語モデル3種が新たに公開されました。\n\n## 31Mパラメータでも大きいという声\n\n10月20日に公開された最初の Phonon には、31Mパラメータでもマイコン、ウェアラブル、玩具、車載機器、ブラウザ、古いスマートフォンには大きすぎるという声が寄せられたと説明されている。今回の3モデルは、そうした環境を意識した小型版である。\n\n## 最小は11.5MBのダウンロード\n\n3モデルのうち最小のものは、ダウンロードサイズが11.5MBで、従来の5分の1以下にあたる。3種のサイズは12MBから22MBの範囲に収まるとされる。いずれも対象は英語である。\n\n## Phonon 4.5Mの9種の内蔵音声\n\nPhonon 4.5M には、9種のビルトイン音声が用意されている。これらの音声は重みの中に埋め込まれている。\n\n## 6.8Mと13Mはカスタム音声対応\n\nPhonon 6.8M と Phonon 13M は、任意のクローン音声や生成した音声を使える。2モデルの違いはパラメータ数で、声の扱いについては同じ説明が付いている。\n\n## Gradium Studioで声を作る\n\n使いたい声は Gradium Studio で用意する。テキストによる説明から声を設計することも、短い録音から声をクローンすることもでき、作った声をダウンロードして Phonon で使う。\n\nGradium は、ここまで小さなモデルでこれほど柔軟に声を選べるものは、自分たちの知る限り他にないとしている。",
+      "bodyEn": "Gradium has open-sourced three smaller English versions of its Phonon text-to-speech model. The goal is speech synthesis that runs locally on constrained hardware, with no server and no network.\n\n## Why 31M parameters was still too much\n\nGradium Phonon was released on October 20 as open-source text-to-speech that runs with no server and no network. According to the announcement, many users said 31M parameters was still too much for microcontrollers, wearables, toys, cars, browsers and older phones. The new models are a response to that feedback.\n\n## Three English models, down to 11.5 MB\n\nThe release covers three English models: Phonon 4.5M, Phonon 6.8M and Phonon 13M. The smallest is an 11.5 MB download, which Gradium describes as more than 5x smaller than before. The three models range from roughly 12 MB to 22 MB in size.\n\n## Nine built-in voices in Phonon 4.5M\n\nPhonon 4.5M comes with 9 built-in voices, embedded in the weights. The two larger models work differently. Phonon 6.8M and Phonon 13M both support any custom cloned and generated voices.\n\n## Designing or cloning voices in Gradium Studio\n\nCustom voices can be designed from a text description or cloned from a short recording in Gradium Studio. The voice is then downloaded for use with Phonon. Gradium adds that, as far as it knows, no other model this small lets users choose their own voice with that much flexibility. That is the company's own claim, not an independent comparison.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これが小さくなると、私の普段の何が変わるの？たとえばスマホとか、ブラウザとか。",
+          "en": "If it gets smaller, what changes for me day to day? Like on my phone or in a browser?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、マイコンやウェアラブル、おもちゃ、車、ブラウザ、古いスマホでも動かしやすくなる点が狙いです。サーバーもネットも使わず動く設計だそうです。",
+          "en": "The post aims at microcontrollers, wearables, toys, cars, browsers and older phones. It's designed to run with no server and no network."
+        },
+        {
+          "s": "a",
+          "ja": "前は動かせなかったの？小さい版が出たのは、前のが大きかったから？",
+          "en": "So it couldn't run there before? Did they shrink it because the old one was too big?"
+        },
+        {
+          "s": "b",
+          "ja": "10月20日公開の版は31Mパラメータで、利用者から「まだ大きい」という声があったそうです。今回は最小が4.5M、約11.5MBで、5分の1以下になりました。",
+          "en": "The October 20 release was 31M parameters, and users said that was still too much. The smallest is now 4.5M, about 11.5 MB, over 5x smaller."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。小さいのに、自分の声を選べるモデルもあるのが一番の収穫かな？",
+          "en": "I see. So the big win is that even small ones let you pick your own voice?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。6.8Mと13Mは、説明文から作った声や録音から複製した声を使えます。4.5Mは内蔵の9種類です。ただ「他にない」は、筆者の知る範囲という書き方です。",
+          "en": "Yes. The 6.8M and 13M models support custom voices from a text description or a short recording. The 4.5M has 9 built-in voices. The \"no other model\" claim is \"as far as we know.\""
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:49:02.659Z"
+    },
+    "00245b209dd73fb4": {
+      "bodyJa": "SierraはCodexを使い、社内向けAIプラットフォーム「Pinecone」を作り上げた。従業員の日常業務を変えることを狙った基盤で、導入後には全社的な利用が広がったと紹介されている。\n\n## Pineconeが支える従業員の仕事\n\nPineconeは、Sierraが従業員の日々の働き方を変えるために構築した社内AIプラットフォームである。従業員が答えを見つけたり、会議の準備をしたり、コードを出荷したりする場面を助けるとされる。用途はそれらにとどまらず、「など」と幅を持たせて説明されている。\n\n## Codexが担う二つの役割\n\nCodexはPineconeの構築だけでなく、Pinecone内で従業員のタスクを処理する場面でも使われている。この取り組みを進めたのは、SierraのAI Acceleration teamでエンジニアを務めるAllen Chen氏とその同僚たちである。開発の道具と運用中の実行基盤の両方にCodexを据えた形だ。\n\n## ロールベースアクセス制御は3か月から2日へ\n\n象徴的な成果として挙げられているのが、ロールベースのアクセス制御の構築である。Codexを使わない場合の見積もりは約3か月だったが、Codexを使うことでわずか2日で完了したという。タイトルにある「3か月分の作業を2日で」は、この作業を指している。\n\n## 社内ローンチ3か月後に9割超が利用\n\nPineconeの社内ローンチから3か月後には、Sierraの従業員の90%以上が利用していた。特定のチームに限らず、会社の大半に使われるプラットフォームになったことを示す数字である。\n\n## SierraのAIエージェント事業との関係\n\nSierraは、DIRECTVやRocket Mortgageといった企業が顧客体験を高め、事業を伸ばすのを支援するAIエージェントを開発している。Pineconeは、その技術を社内でも活用するために作られたものと位置づけられている。",
+      "bodyEn": "Sierra, a company that builds AI agents for businesses, turned its own technology inward with an internal platform called Pinecone. The case matters because it ties Codex to a concrete piece of engineering work and a measurable adoption result inside one company.\n\n## Pinecone, Sierra's internal AI platform\n\nSierra says its agents help companies such as DIRECTV and Rocket Mortgage deliver better customer experiences and grow their businesses. To apply the same technology internally, it created Pinecone. The platform is meant to change how employees handle everyday work.\n\n## What employees do with Pinecone\n\nAccording to the source, Pinecone helps employees find answers, prepare for meetings, ship code, and more. Codex is not only a tool for building the platform. It is also used to handle employees' tasks within Pinecone.\n\n## Codex on both sides of the build\n\nAllen Chen, an engineer on Sierra's AI Acceleration team, and his colleagues used Codex to build Pinecone. They also used it to run the work employees bring to it. That dual role is the core of the account: the same tool shaped the platform and operates inside it.\n\n## Role-based access control in two days\n\nThe headline figure concerns role-based access control, one of the things Sierra built with Codex. The source compares an estimated three months without Codex against two days with it. The material does not break down how the work was divided or what the implementation involved, so the comparison rests on Sierra's own estimate.\n\n## Adoption three months after launch\n\nThree months after Pinecone's internal launch, more than 90% of Sierra was using it. The source presents this as a sign of how widely the platform reached across the company. It does not say how usage is measured or which teams use it most.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "ロールベースのアクセス制御が、見積もり3か月から2日になったの？これって大きいこと？",
+          "en": "Access control went from an estimated three months to two days? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "かなり大きい変化だと思うよ。この記事では、Codexを使わない場合の見積もりが3か月で、それが2日で終わったと紹介されているんだ。",
+          "en": "It looks like a big shift. The article says the estimate without Codex was three months, and with it the work took two days."
+        },
+        {
+          "s": "a",
+          "ja": "ロールベースのアクセス制御って、どういうものなの？",
+          "en": "What does role-based access control actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "一般的には、社員の役割ごとに「見られる範囲」や「できること」を決める仕組みのことだよ。誰でも何でも見られる状態を避けるための設計だね。",
+          "en": "Generally, it means setting what people can see or do based on their role, so not everyone gets access to everything."
+        },
+        {
+          "s": "a",
+          "ja": "もし私の職場なら、会議の準備や調べものに使えそうだね。すぐ真似できるのかな？",
+          "en": "If I used it at work, maybe for meeting prep or looking things up. Could I copy this right away?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だとPinecone上で答え探しや会議準備、コード出荷に使われているよ。ただ、Sierra自身が社内AI基盤を作った事例だから、そのまま同じ形とは限らないかもね。",
+          "en": "Here, Pinecone is used for finding answers, meeting prep, and shipping code. But Sierra built its own internal platform, so your setup may not look identical."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:49:37.843Z"
+    },
+    "41963eec4c7923a9": {
+      "bodyJa": "Claudeの定期タスクに「その日の会話を記事にして」と任せる試みは、そのままでは成立しませんでした。原因は、人間とAIで「どの会話まで読めるか」の認識がずれていた点にあります。\n\n## 毎日20:00の記事化案が動かなかった理由\n\n最初の案は「毎日20:00に、その日AIとやり取りした内容を精査して記事にする」というものでした。この案は、定期タスクがその日の会話を読めることを前提にしていました。しかし実際には、その前提が成り立っていませんでした。\n\n## 毎回新しいチャットで動く定期タスク\n\nClaudeの定期タスクは毎回新しいチャットとして動きます。公式ドキュメントには、各回は独立したセッションであり、必要なことはすべて指示に書くようにと記されているそうです。\n\n通常のチャットには過去の会話を検索する機能があります（プランや設定によって利用できます）。定期タスクでも同じだと思いやすいのですが、この話はClaudeに限ったもので、ほかのAIサービスは確認されていません。\n\n## 会話を知らない相手への引き継ぎメモ\n\n解決策として、会話の内容を知らない相手に渡す引き継ぎ書の形でメモを残すことにしました。メモには「未確認」の項目も残します。記事にする段階で、その内容を言い切ってよいかを判断できるからです。\n\nClaudeには会話の要点を覚える「メモリ」機能もあります。ただ、決まった項目を確実に引き継ぐために、メモは外部ファイルにしているとのことです。\n\n## 書く内容と書かない内容を先に決める\n\n人間が毎回「メモして」と頼むのは手間がかかります。そこで、書いてよい内容と書かない内容を先に決め、条件に合えばAIが確認なしでメモを書ける形にしました。\n\n確認を減らせたのは、先に線を引いたからだと説明されています。APIキーや個人情報のように書かないものも決めておくと、AIに任せやすくなります。\n\n## このメモから作られた下書き\n\nこの記事の下書きも、そうして残されたメモから定期タスクが作ったものです。会話を直接読めない定期タスクに、メモという形で材料を渡す運用が実際に回っていることになります。",
+      "bodyEn": "The author wanted AI-assisted development conversations turned into a draft article automatically every day. The first plan was to have Claude review the day's exchanges at 20:00 and write them up, but it did not work as written. The reason was a mismatch in what the human and the AI each assumed could be read.\n\n## Scheduled tasks start as fresh chats\n\nThe plan assumed a scheduled task could read that day's conversations. Claude's scheduled tasks, however, run as a new chat every time. The official documentation, as the author cites it, says each run is an independent session and that everything needed must be written into the instructions.\n\n## Why the wrong assumption is easy to make\n\nRegular Claude chats can search past conversations, depending on plan and settings. That makes it natural to assume scheduled tasks can do the same. The author notes this applies only to Claude and that other AI services were not checked.\n\n## A handoff note for a reader who wasn't there\n\nThe fix is a note written for a recipient who knows nothing about the conversation. It is kept as an external file. The author says leaving items marked \"unconfirmed\" helps when writing the article, because it shows what can be stated flatly and what cannot.\n\nClaude also has a \"memory\" feature that retains key points from conversations. The author chose an external file anyway, so that fixed items are handed over reliably.\n\n## Deciding what to record before asking\n\nAsking the AI to \"take a note\" every time is tedious, so the author defined in advance what may and may not be written. When content meets those conditions, the AI writes the note without asking for confirmation.\n\n## Drawing the line on API keys and personal data\n\nAccording to the author, fewer confirmations became possible because the boundary was drawn first. Items such as API keys and personal information are explicitly excluded. Defining what is never written makes the task easier to delegate.\n\nThe author adds that the draft of this very article was produced by a scheduled task from notes left this way.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "毎日20時に、その日のAIとの会話を自動で記事にしてくれるなら楽そうだけど、実際はどうだったの？",
+          "en": "An auto-article every day at 8 PM sounds handy. What actually happened when they tried it?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、そのままでは動かなかったんです。定期タスクは毎回新しいチャットで動くので、その日の会話を読めませんでした。",
+          "en": "In this piece, it didn't work as planned. Scheduled tasks start as a fresh chat each time, so they couldn't read that day's conversations."
+        },
+        {
+          "s": "a",
+          "ja": "え、普通のチャットなら過去の会話を探せるよね？ 定期タスクでは前はできなかったの？",
+          "en": "Wait, can't normal chats search past conversations? So scheduled tasks couldn't do that before?"
+        },
+        {
+          "s": "b",
+          "ja": "通常のチャットには過去会話の検索機能があります（プランや設定次第）。でも定期タスクは各回が独立していて、必要なことは指示に書く決まりなんです。",
+          "en": "Regular chats have past-conversation search, depending on plan and settings. But each scheduled run is independent, so everything needed has to be written into the instructions."
+        },
+        {
+          "s": "a",
+          "ja": "だから会話を知らない相手向けのメモを残すんだね。「未確認」も書くのが大事なのかな？",
+          "en": "So you leave a note for someone who wasn't there. And marking things \"unconfirmed\" matters too, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。未確認があると、記事にするとき言い切ってよいか判断できます。書く内容と書かない内容を先に決めておけば、確認なしで任せやすくなるとも書かれています。",
+          "en": "Yes. Unconfirmed flags help decide what can be stated firmly. The article also says setting rules on what to record or skip first makes it easier to delegate without asking."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T18:02:41.400Z"
+    },
+    "7c0325d34e6e1b02": {
+      "bodyJa": "オプティマイザの優劣は、チューニング手順や学習予算、そしてコストをトークンで数えるか時間で数えるかによって変わりうる。本研究はこれらの条件を明示的に固定したうえで、言語モデルの事前学習における手法を比べている。\n\n## トークン基準と時間基準の違い\n\n比較結果は、チューニング手順、学習予算、コストの数え方の三つに左右されると論文は位置づけている。同じ学習トークン数で比べるか、実時間で比べるかによって、評価の見え方が変わりうるという問題意識である。\n\n## 隠れ層の線形行列とAdamWの分担\n\n比較対象はAdamW、Muon、Shampoo、サンプリング型Fisherを用いるK-FACで、モデルは約150Mと約300MパラメータのTransformerおよびMamba-2である。Muon、Shampoo、K-FACは、いずれも同じ隠れ層の線形行列に作用する。残りのパラメータはAdamWが代替として更新するため、対象のパラメータ群はそろえられている。\n\n## 376回の較正と48回の本番\n\n手順は最終実験の前に固定された。まず376回の較正実験で、6710万の学習トークン時点での設定を選んでいる。\n\n本番は48回で、FineWeb-Eduの5億3690万トークンを使って学習し、3つのペアシードを用いた。\n\n## AdamWの完了時刻で見た検証損失\n\nこの手順のもとでは、AdamWが学習を終えた時刻の時点で、AdamWより検証損失が低い先進オプティマイザは存在しなかった。Muon、Shampoo、K-FACのいずれも、この時間基準の比較ではAdamWを下回らなかったことになる。\n\n時間を基準にした比較は、トークン数を基準にした比較とは別の観点を与えるものとして扱われている。",
+      "bodyEn": "This arXiv paper looks at how to choose an optimizer for language-model pretraining. It argues that optimizer comparisons depend on the tuning protocol, the training budget, and whether cost is counted in tokens or in time. That dependence matters because a ranking can change with how the comparison is set up.\n\n## Four optimizers, two architectures\n\nThe study compares AdamW, Muon, Shampoo, and sampled-Fisher K-FAC. They are tested on Transformer and Mamba-2 language models.\n\nEach architecture is trained at about 150M and about 300M parameters, so the comparison covers two model families at two sizes.\n\n## Advanced optimizers on hidden linear matrices\n\nEach of the advanced optimizers acts on the same hidden linear matrices in the model. An AdamW fallback updates all of the remaining parameters.\n\nThis keeps the set of matrices handled by the advanced methods the same across the compared arms.\n\n## 376 calibration runs, then 48 final runs\n\nThe protocol was frozen before the final runs were made. In the calibration stage, 376 runs select configurations at 67.1M training tokens.\n\nThe final stage consists of 48 runs that train on 536.9M FineWeb-Edu tokens, using three paired seeds. Fixing the procedure in advance is the paper's way of addressing the dependence on tuning protocol.\n\n## No advanced arm beats AdamW on time\n\nUnder this protocol, the paper reports that no advanced arm reaches a lower validation loss than AdamW at AdamW's completion time. The comparison is therefore anchored to the clock: each method is judged at the point where AdamW finishes.\n\nThis finding applies to the stated setup of model sizes, token counts, and tuning procedure.\n\n## Tokens versus time as the cost measure\n\nThe paper treats the choice between counting cost in tokens and counting it in time as a central part of any optimizer comparison. The time-matched result above is one way of measuring cost, and the token budgets used in calibration and in the final runs are another.\n\nFor teams deciding which optimizer to use in pretraining, the paper's point is that the budget definition should be stated alongside any ranking.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "これって、モデルを作る人の普段の何が変わるの？オプティマイザを選ぶときの話？",
+          "en": "So what changes in day-to-day work? Is this about how people pick an optimizer?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。この記事では、比較結果は調整の手順や予算、コストをトークンで数えるか時間で数えるかで変わると示しているよ。",
+          "en": "Right. The paper says comparisons shift with the tuning protocol, the budget, and whether cost is counted in tokens or in time."
+        },
+        {
+          "s": "a",
+          "ja": "前は、そこまで条件をそろえて比べてなかったの？新しい手法のほうが強いんじゃないの？",
+          "en": "Wasn't that checked before? Aren't the newer optimizers just better?"
+        },
+        {
+          "s": "b",
+          "ja": "従来の比較がどうだったかは、記事からは分からないんだ。ただ今回は本番前に手順を固定して、AdamWと、Muon、Shampoo、K-FACを比べているよ。",
+          "en": "I can't tell how earlier comparisons were done from this. Here, the protocol was frozen before the final runs, comparing AdamW, Muon, Shampoo and K-FAC."
+        },
+        {
+          "s": "a",
+          "ja": "AdamWが完了する時間でそろえると、新しい手法は損失で勝てなかったんだね。測り方しだいで見え方が変わるのが収穫かな。",
+          "en": "So at AdamW's finish time, none of the newer ones had lower loss. The takeaway is that the yardstick changes the picture?"
+        },
+        {
+          "s": "b",
+          "ja": "その読みでいいと思う。次はトークン基準と時間基準で順位がどう動くか、特にK-FACのMamba-2の結果に注目したいね。",
+          "en": "I think that's a fair reading. Next, watch how rankings move between token and time budgets, especially K-FAC's Mamba-2 result."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:33:27.673Z"
     }
   }
 }

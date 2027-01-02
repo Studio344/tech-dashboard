@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-02T16:46:50.040Z",
+  "generatedAt": "2027-01-02T19:00:59.437Z",
   "count": 430,
   "bodies": {
     "d9b0da9f34ed444d": {
@@ -12648,44 +12648,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T14:33:18.849Z"
     },
-    "d9bb27f2a3caa27e": {
-      "bodyJa": "## 期限を決めない外部API呼び出し\n\n外部APIを呼ぶコードで期限を決めていないと、相手の応答が遅いときに処理が長く待たされ、接続やメモリを抱えたままになる。この問題に対し、Node.jsのfetchへ期限を付ける5つの書き方を、標準のAbortSignal.timeout()と合成用のAbortSignal.any()を軸に整理した解説である。ここでは、そのうち単純なタイムアウトの書き方と、キャンセル条件を併用する考え方を取り上げる。\n\n## 従来のsetTimeoutとの違い\n\n以前からの定番は、AbortControllerとsetTimeoutを組み合わせる方法だ。setTimeoutでタイマーを作り、指定時間(例では3000ミリ秒)が過ぎたらcontroller.abort()を呼び、controller.signalをfetchのsignalに渡す。この方法でも動作するが、clearTimeoutの書き忘れや、キャンセル条件が増えたときの複雑化が起きがちだと指摘されている。現在は標準APIだけで簡潔に書けるという。\n\nなお、コードはESM(.mjs)を想定している。実際に使う場合は、サポート期間内のLTS版を選ぶよう勧めている。Node.jsはMIT Licenseで公開されているOSSである。\n\n## パターン1：AbortSignal.timeout()\n\n単純なタイムアウトは、AbortSignal.timeout(ms)をfetchのsignalに渡すだけで実装できる。例では、fetchのオプションにsignal: AbortSignal.timeout(3000)を指定し、取得したレスポンスからres.text()で本文を読む。\n\nポイントは、この3秒がレスポンスヘッダーの受信までではなく、本文の読み取りにも効くことだ。fetchが解決した後でも、res.text()やres.json()の途中で期限が来れば例外になる。そのため、tryは本文の読み取りまで囲むべきだと説明されている。\n\n## AbortSignal.any()で合成する\n\nユーザー操作などによるキャンセルと期限を併用したい場合は、AbortSignal.any()で複数のシグナルを合成する。キャンセル条件が増えるほど複雑になりやすい従来の方法と比べ、条件ごとのシグナルを組み合わせて扱える点が、この解説の軸となっている。\n\n残る書き方の詳細は、ここでは扱わない。外部APIを呼ぶ開発者にとっては、応答遅延による待ち時間と資源の占有を避ける際の整理として参考になるだろう。",
-      "bodyEn": "## Fetch timeouts in Node.js\n\nAn external API call with no deadline can leave a process waiting for a slow response while it holds on to connections and memory. A Qiita guide addresses this by presenting five ways to set a timeout on Node.js fetch, built around the standard AbortSignal.timeout() and AbortSignal.any().\n\n## The older setTimeout approach\n\nAccording to the article, the long-standing method combines AbortController with setTimeout. The code creates a timer that calls controller.abort() after 3000 milliseconds, then passes controller.signal to fetch and reads the response with res.json(). The author says this works, but it tends to cause two problems: forgetting to call clearTimeout, and growing complexity when more cancellation conditions are added. The article says the same result can now be written concisely using only standard APIs.\n\n## Pattern 1: AbortSignal.timeout()\n\nThe first pattern passes AbortSignal.timeout(3000) as the signal option of fetch. The article summarizes the simple case this way: a plain timeout needs only AbortSignal.timeout(ms) handed to fetch.\n\nThe article highlights one point about how the deadline behaves. The three seconds apply not only until the response headers arrive but also to reading the body. Even after fetch has resolved, an exception is thrown if the deadline passes partway through res.text() or res.json(). The author therefore advises wrapping the try block so that it covers the body read as well as the fetch call.\n\n## Combining cancel conditions\n\nWhen a timeout must be used together with other forms of cancellation, such as a user action, the article says to merge the signals with AbortSignal.any(). This replaces the manual bookkeeping that the AbortController and setTimeout approach requires as conditions multiply. The source text provided here details only the first of the five patterns in full, so the remaining patterns are not described.\n\n## Usage notes\n\nThe article states that its code assumes ESM, using .mjs files. For real use, it recommends choosing a Node.js LTS release that is still within its support period. It also notes that Node.js is open-source software published under the MIT License.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "AbortSignal.timeout()って、fetchに渡すだけで本当にタイムアウトになるの？",
-          "en": "So AbortSignal.timeout() really just gets passed to fetch and that's the timeout?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、AbortSignal.timeout(3000)をsignalに渡すだけです。しかもこの3秒は、res.text()などの本文の読み取りにも効くと書かれています。",
-          "en": "Yep, pass AbortSignal.timeout(3000) as the signal. The article notes those 3 seconds also cover reading the body, like res.text() or res.json()."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、外部APIが遅いときに待ちっぱなしにならなくて済むんだね。昔のやり方は何が困るの？",
-          "en": "So we don't get stuck waiting when an external API is slow. What's wrong with the old way?"
-        },
-        {
-          "s": "b",
-          "ja": "AbortControllerとsetTimeoutだと、clearTimeoutの書き忘れや、キャンセル条件が増えたときの複雑化が起きがちだそうです。そこでany()で合成できます。",
-          "en": "With AbortController and setTimeout, it's easy to forget clearTimeout, and things get messy as cancel conditions grow. AbortSignal.any() lets you combine them instead."
-        },
-        {
-          "s": "a",
-          "ja": "ユーザー操作のキャンセルと時間切れを、any()でまとめられるんだね。",
-          "en": "So any() lets us combine a user cancel and a timeout into one."
-        },
-        {
-          "s": "b",
-          "ja": "そうです。ただ、tryは本文の読み取りまで囲むのが大事です。fetchが解決した後でも、期限が来れば例外になるので。",
-          "en": "Right. One caution: wrap the try around the body reading too, since the timeout can still throw after fetch has resolved."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T15:31:51.322Z"
-    },
     "25451258a3fa21ef": {
       "bodyJa": "LLM が文字列を受け取ってから続きを予測するまでに、どんな部品をどの順に通るのか。この解説は、最小サイズの GPT-2 を例に、その全体を部品の名前と順番で追っています。\n\n## GPT-2 と実行環境\n\n例に使うのは、OpenAI が 2019 年に公開した LLM である GPT-2 のいちばん小さいモデルです。出力は torch 2.15.0 と transformers 5.27.1 で実行した結果とされています。\n\nLLM は、文字列を区切った 1 つ 1 つ（トークン）を番号（token ID）にし、さらにベクトルにしてから計算します。ここまでの処理は別の記事で扱われており、今回はその後の処理も含めた全体を見る構成です。前半で次トークンの候補に付く点数を確認し、後半でその点数を出すまでに通る部品を見ていきます。\n\n## John という予測\n\n「Hello, my name is」を入力すると、GPT-2 は次のトークンを「 John」と予測します。GPT-2 では単語の前の空白もトークンに含まれるため、記事では空白から書く表記が採られています。\n\n## 点数の形を確かめる\n\nモデルは、入力したトークン 1 つごとに、次に来るトークンの候補すべてについて点数を出します。記事はこの点を、入れる値と出る値の形で確かめます。\n\n示されるコードでは、まずトークナイザーと GPT-2 のモデルを \"gpt2\" から読み込みます。モデルには eval() を付けますが、これは学習用のランダムな処理（dropout）を止めるためと説明されています。その後、文字列を token ID にしてモデルへ入れ、出てきた点数の形を表示します。\n\n## 通る部品の順番\n\n後半では、点数が出るまでに通る部品を順に見ます。挙げられているのは、埋め込み、12 個の層、そして lm_head などです。入力文が token ID とベクトルを経て、これらの部品を通り、次トークンの点数になるという流れを、実行結果とあわせて整理しています。内部構造を押さえたい読者に向けた入門的な内容です。",
       "bodyEn": "## GPT-2 を例にした全体像\n\nThis article explains how an LLM takes a string and arrives at a prediction for what follows it. It uses GPT-2 as the worked example, and it matters because it lays out the whole path by component name and order rather than treating the model as a black box.\n\nAccording to the source, an LLM splits a string into individual pieces called tokens, converts each into a number (a token ID), and then turns those into vectors before computing. Those earlier steps are covered in separate articles. This piece looks at the full sequence, including what happens afterward.\n\nThe example is the smallest GPT-2 model, which the article describes as an LLM OpenAI released in 2019. The printed output was produced with torch 2.15.0 and transformers 5.27.1.\n\n## Hello, my name is と John\n\nThe first half of the article looks at the scores GPT-2 assigns to candidates for the next token when given \"Hello, my name is\". The model predicts John. The article notes that in GPT-2 the space before a word is part of the token, so it writes the result with the leading space, as in \" John\".\n\nA key point is that for each token fed in, the model produces a score for every possible next-token candidate. The article checks this by looking at the shape of the values going in and coming out. Its code loads the tokenizer and the model with the \"gpt2\" name, then calls eval(), which the article explains stops dropout, a random process used during training. The code then converts the string into token IDs, passes them to the model, and prints the shape of the resulting scores.\n\n## 埋め込み・12 個の層・lm_head\n\nThe second half moves from the scores to the components that produce them. The article says it will walk through the parts the input passes through on the way: the embedding step, the 12 layers, and lm_head, among others.\n\nFollowing the order given in the article, the text is first turned into token IDs and vectors. The vectors then pass through the stack of 12 layers, and lm_head is among the final components involved in producing the per-candidate scores. The article presents these by name and in sequence, confirming each stage against actual execution results instead of describing the structure only in the abstract.\n\n## 読者にとっての位置づけ\n\nThe article is framed as an introduction for readers who want to understand the internal structure of an LLM. By pairing a concrete input, a concrete prediction, and real output, it gives a traceable account of how a Transformer moves from input text to a next-token prediction.",
@@ -13331,56 +13293,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T12:32:18.494Z"
-    },
-    "1550f49aa62d67ea": {
-      "bodyJa": "PobBotは、個人向けのローカルファーストAIワークスペースです。1つの万能チャットに頼らず、役割を9系統・60個の専門サブエージェントに分ける設計を採っています。長い指示でルールが薄れる問題や、自己採点が甘くなる問題への一つの答えとして示されています。\n\n## 万能チャットの壁\n\n1つのチャット欄に設計・実装・テスト・レビューをまとめて任せると、コンテキストが薄まってルールを忘れ、自分で書いたコードに自分で「問題ありません」と採点し始める。筆者はこの現象を、AIエージェントを実務に組み込み始めた多くの人が直面する壁として挙げています。\n\nこの限界を超えるために作られているのがPobBotです。掲げる思想は「Simple atoms. Scale is intelligence.」の2行で、設計の過程でたどり着いた4つのアーキテクチャ原則と、巨大な万能モデルではなく小さな原子(サブエージェント)の群れにした理由が整理されています。\n\n## 9系統・60個の直交原子\n\n筆者は、生物学でも物理でも複雑な知能や構造は役割の狭く明確な単位から生まれると捉えています。その例として挙げられているのが原子、塩基対、ニューロンです。AIエージェントでも同じだったと言い、1つのプロンプトに全役割を盛るほど精度が落ちるとしています。\n\n一方で「1エージェント=1つの狭い責務・明確な入出力・排他的な書き込み境界」に切り分けると、個々の挙動が劇的に安定すると説明されています。PobBotでは専門サブエージェントのすべてを、9つの直交プレフィックスに分類しています。\n\n## 書いた本人に採点させない\n\n最大の鉄則は「Builders never grade their own work(書いた本人に採点させない)」です。たとえばdevがコードを書くと、編集権限を持たないリードオンリーのqaとreviewが独立して検証します。そこでP0やP1の問題が出れば、差し戻されます。\n\nこの点で、チェック構造をプロンプト上の努力目標にとどめていません。排他的なライト権限とリードオンリーの検証という権限分離として、システムに埋め込んでいるとされています。",
-      "bodyEn": "## Why One General Chat Falls Short\n\nAccording to the source, many people who start using AI agents in real work hit the same wall. When a single chat window is asked to handle design, implementation, testing, and review all at once, the context gets diluted, rules are forgotten, and the agent ends up grading its own code as \"no problem.\" The article is a write-up of how PobBot's author responded to that limit, and it matters for anyone who wants agent output they can trust.\n\nPobBot is described as a local-first AI workspace for individuals. Its philosophy is stated in two lines: \"Simple atoms. Scale is intelligence.\" The article says it organizes four architectural principles reached during design, and the portion available here covers the first.\n\n## 9 Families, 60 Orthogonal Atoms\n\nThe article argues that complex intelligence and structure, in biology and physics alike, come from combining units with narrow, clear roles, such as atoms, base pairs, and neurons, rather than from one huge all-purpose component. The author says the same held for AI agents. Loading every role into one prompt lowered accuracy, while splitting work so that each agent has one narrow responsibility, clear inputs and outputs, and an exclusive write boundary made individual behavior far more stable.\n\nFollowing this, PobBot classifies all of its specialized sub-agents under nine orthogonal prefixes, totaling 60 agents. Rather than one giant generalist model, the system is a group of small, distinct units.\n\n## Builders Never Grade Their Own Work\n\nThe article calls the central rule \"Builders never grade their own work.\" In its example, when the dev agent writes code, the qa and review agents, which hold read-only permissions and cannot edit, verify it independently. If they find P0 or P1 issues, the work is sent back.\n\nThe author stresses that this check structure is not an aspirational instruction placed in a prompt. It is built into the system as permission separation: exclusive write authority for the builder and read-only authority for the verifiers.\n\n## Who Benefits\n\nThe summary positions the design as a reference for developers who want to avoid rules being forgotten under long instructions and lenient self-review. The enforcement mechanism is the notable point: roles and write scopes are separated structurally instead of relying on the model to follow guidance.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "60個のサブエージェントを9系統に分けたんだね。これって、そんなに大きな変化なの？",
-          "en": "60 sub-agents in nine families, huh. Is that really a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、1つのチャットに全部任せるとコンテキストが薄まり、ルールを忘れると整理しています。役割を狭く切って挙動を安定させる設計ですね。",
-          "en": "The article says cramming everything into one chat dilutes context and makes rules get forgotten. Splitting into narrow roles is meant to keep each agent's behavior stable."
-        },
-        {
-          "s": "a",
-          "ja": "「直交」と「排他的な書き込み境界」って、どういうこと？",
-          "en": "What do \"orthogonal\" and \"exclusive write scope\" mean?"
-        },
-        {
-          "s": "b",
-          "ja": "直交は、役割が重ならないくらいの意味です。排他的な書き込み境界は、書ける担当が1つだけに決まっている、というイメージですね。",
-          "en": "Orthogonal roughly means roles don't overlap. Exclusive write scope means only one designated agent is allowed to write to a given area."
-        },
-        {
-          "s": "a",
-          "ja": "自分なら、コードを書く子とチェックする子を分けて使いたいな。そういう使い方でいいのかな？",
-          "en": "I'd want one agent to write code and another to check it. Does that fit?"
-        },
-        {
-          "s": "b",
-          "ja": "方向は合っています。記事では dev が書き、編集権限のない qa と review が検証し、P0/P1 が出たら差し戻します。努力目標ではなく権限分離で仕組みにしている点が条件です。",
-          "en": "That fits. Here, dev writes, while read-only qa and review verify and send work back on P0/P1 issues. The catch is that it's built in as permission separation, not just a prompt guideline."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T13:31:52.584Z"
-    },
-    "7642cc3d2f70a53a": {
-      "bodyJa": "TaroBird 1.16.2 では、ユーザー自身が管理するドメインを使って、Muse や Grok Bot などの外部アシスタントを接続できるようになった。このアドレスは再起動後も変わらないため、外部アシスタントは同じドメインから、パソコン上の Claude Code、Codex、Antigravity に作業を依頼し、進捗の確認や結果の受け取りができる。\n\n## TaroBirdとは\n\nTaroBird は、チャットアプリ（IM）のようなオープンソース・セルフホスト型の ADE（エージェント開発環境）である。Codex、Claude Code、DeepSeek などのターミナルエージェントに対応し、Antigravity もサポート対象に含まれる。コンピュータのタスクはスマホで引き継げ、席を離れていても、タスクの依頼、進み具合の確認、結果の受け取りができるとされる。\n\n## リモートMCPでの接続\n\n外部アシスタントは、Streamable HTTP と OAuth を使うリモート MCP で TaroBird に接続する。クラウドのアシスタントとして対応しているのは Grok Bot、ChatGPT、Claude、Muse、Poke で、これらはインターネットから TaroBird を実行しているパソコンにアクセスする。一方、同じパソコン上の Claude Code、Codex、Cursor は、ローカルアドレスで接続できる。\n\n## 公開アドレスの選択肢\n\nインターネット側からの接続手段として、次の四つが挙げられている。\n\n独自ドメインは、TaroBird を実行しているパソコンに転送されるドメインが必要で、再起動後もアドレスは変わらない。自前のリレーは、すでに使っているものがあれば利用でき、こちらも再起動後にアドレスは変わらない。Tailscale は、インストールしてログインし、初回に Funnel による公開アクセスを許可する方法で、アドレスは再起動後も変わらない。\n\nCloudflare の一時アドレスは、cloudflared があればアカウントなしで使える。ただし再起動するとアドレスが変わるため、アシスタントの再接続が必要になる。",
-      "bodyEn": "## TaroBird 1.16.2 and your own domain\n\nTaroBird 1.16.2 lets you connect external assistants such as Muse and Grok Bot through a domain you manage yourself. According to the source, the address does not change after a restart, so the assistants keep reaching the same place and can hand work to Claude Code, Codex, and Antigravity on your computer, check progress, and collect results.\n\n## Open-source, self-hosted ADE\n\nThe source describes TaroBird as an open-source, self-hosted agent development environment (ADE) that works like a chat app. It supports terminal agents including Codex, Claude Code, and DeepSeek, and Antigravity is among the supported terminal agents. Computer tasks can be picked up from a phone at any time, so you can request tasks, check progress, and receive results while away from your desk.\n\n## Remote MCP connection\n\nExternal assistants connect to TaroBird through remote MCP using Streamable HTTP and OAuth. The cloud assistants listed as supported are Grok Bot, ChatGPT, Claude, Muse, and Poke. These assistants reach the computer running TaroBird over the internet. Claude Code, Codex, and Cursor running on the same computer can connect through a local address instead.\n\n## Ways to get an address\n\nThe source lists four options for making the computer reachable.\n\nA custom domain requires a domain that forwards to the computer running TaroBird. The address stays the same after restarts.\n\nA relay you already use can also be employed, and the address likewise persists across restarts.\n\nTailscale requires installing it and signing in, then allowing public access through Funnel the first time. The address does not change after restarts.\n\nA temporary Cloudflare address is available if you have cloudflared, and no account is needed. The address changes whenever you restart, so assistants must be reconnected.\n\nTaken together, the stable options are the custom domain, an existing relay, and Tailscale, while the Cloudflare temporary address is the one that requires reconnection after a restart.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T13:31:52.039Z"
-    },
-    "f290397a3dcea33f": {
-      "bodyJa": "公開MCPサーバの情報を手軽に使えるインデックスが、アルファ版の試作品として公開された。Museなど、AIエージェントが手元にある人が自分の環境で使うことを想定している。\n\n## プロンプトを貼って試す\n\n使い方は、画面のボタンからプロンプトをコピーし、自分のAIエージェントに貼り付けるだけである。動作確認用として、公開データ（https://mcp.us-public-data.org/mcp）につなぎ、接続できたら何ができるかを一般の人にも分かる言葉で3〜5個の選択肢にして提案し、番号で選べるようにする、という文面が示されている。インデックスは https://nkaki2.github.io/mcp-index/ で公開されている。\n\n## 二つの層に分けた一覧\n\n一覧は二つの層に分かれており、混ぜていないと説明されている。一つは人手で確認した約60件の注釈だ。公式か第三者・個人運営か、見るだけか更新・送信ありか、鍵が必要か、といった点に注意書きが付く。\n\nもう一つは公式MCPレジストリから機械的に同期した分である。こちらは未確認のため、おすすめにはしていない。レジストリへの掲載は名前空間の所有確認であり、安全審査ではない点も明記されている。\n\n## 毎日の同期と公開\n\nAIエージェント向けには、人手注釈だけを収めたllms.txt（https://nkaki2.github.io/mcp-index/llms.txt）が用意されている。公式レジストリとの同期、静的ページの生成と公開は、GitHub Actionsで毎日自動実行される。リポジトリ（https://github.com/nkaki2/mcp-index）は、コピーやフォークをしてよいとされる。\n\n## 接続の仕組みと注意\n\n外部ページのボタンだけで利用者のAIエージェントを起動し、外部サーバにつなぐ仕組みは、現時点では存在しない。そのためには、受け取る入口が各人のエージェント側に必要になる。\n\n貼り付ける文は利用者が自分で読んで直せる。また、指示が紛れ込んでいても意図に反する動作や個人情報の送信をしないよう、定型文にも書き込まれている。作者はこれを、サーバ名の一覧というより、調べたいことと使える外部能力をつなぐ索引の試みと位置づけている。",
-      "bodyEn": "## Public MCP server index\n\nAn alpha-stage index of public MCP servers has been published for people who already have an AI agent such as Muse at hand. It aims to make information about public MCP servers easy to use, and the author describes it as a prototype. Because it separates verified from unverified entries, it speaks to users who want to judge how much to trust a server.\n\n## Two layers, kept apart\n\nAccording to the announcement, the list is split into two layers that are not mixed. The first is about 60 entries that were checked by hand and annotated. Each annotation notes whether the server is official or run by a third party or individual, whether it is view-only or can update or send data, whether a key is required, and any cautions.\n\nThe second layer is synced by machine from the official MCP registry. These entries are unverified, so they are not presented as recommendations. The author stresses that a registry listing confirms ownership of a namespace and is not a safety review.\n\nFor AI agents, a separate llms.txt file has been prepared that contains only the hand-annotated entries.\n\n## Trying the prompt\n\nTo use the index, a person copies a prompt from a button on the page and pastes it into their own AI agent. As a way to check that it works, the author suggests pasting a prompt into Muse. That prompt asks the agent to connect to a public dataset at the address given in the post, then propose three to five options, in plain language, describing what can be done with it, and let the user choose by number.\n\nThe index is available at nkaki2.github.io/mcp-index, and the llms.txt is at the same site under /llms.txt.\n\n## Automation and limits\n\nA GitHub Actions workflow runs daily to sync with the official registry and to generate and publish the static pages. The repository is at github.com/nkaki2/mcp-index, and the author says copying and forking are welcome.\n\nThe author also notes a current limitation: there is no mechanism for a button on an external page alone to launch a user's AI agent and connect it to an external server. Each person's agent needs its own entry point to receive such input. The pasted text can be read and edited by the user, and the template wording includes instructions not to act against the user's intent or send personal information, even if stray instructions are mixed in.\n\nThe author frames the project less as a list of server names and more as an attempt at an index linking what a person wants to find out with the external capabilities available to them.",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T16:15:48.797Z"
     },
     "3022c60ebeffd1f6": {
       "bodyJa": "GitHub Copilotが従量課金制になったことを受け、日々どれくらいのクレジットを消費しているかを知る方法を探った記事です。設定画面では使用状況の全体像しか分からないため、著者はVS Codeのローカル出力をPythonで検索し、消費量を拾い出す方法を試しています。\n\n## 設定画面は使用割合のみ\n\nGitHubにログインし、右上のプロフィールアイコンから「Copilot Settings」を開くと、クレジットを何パーセント使ったかを確認できます。総量は把握できる一方で、いつどれくらい使ったかという明細は表示されないと著者は述べています。日ごとの消費を知りたいという目的には、この画面だけでは足りないというのが出発点です。\n\n## Agentモードの表示\n\n手がかりになったのは、CopilotをAgentモードで使ったときにチャット欄へ表示される結果です。「Raptor mini (Preview) • X.X credits」のように、1回の処理で消費したクレジット数が出てきます。著者はこの表記をヒントに、同じ文字列がローカルのファイルにも残っていないかを探しました。\n\n## Pythonによるファイル検索\n\nVS Code関連の出力は C:/Users/ユーザ名/AppData/Roaming/Code に書き出されているため、検索対象はこの配下に絞られています。スクリプトは、フォルダ内のすべてのファイルを再帰的にたどり、各ファイルのテキストを読み込みます。読み込みでは、文字コードの問題があっても止まらないようエラーを無視する設定になっています。\n\nそのテキストに対して、数値のあとに「credits」が続く部分を正規表現で探します。整数と小数のどちらにも対応し、数値と単語のあいだに空白があっても拾える形です。ユーザー名は環境変数から取得するため、パスを手で書き換える必要はありません。\n\n## 出力される項目\n\n一致したファイルごとに、フォルダ名、ファイル名、時刻が記録されます。時刻はファイルの更新日時を「年-月-日_時:分:秒」の形式に整えたものです。これらをインデント付きのJSONとして、日本語を崩さずに出力します。記事には出力結果の例も掲載されており、これによってクレジット表記がいつ更新されたファイルに含まれていたかを追えるようになります。",
@@ -15762,6 +15674,126 @@
       "bodyEn": "Connecting several MCP (Model Context Protocol) servers to Cursor or VS Code has a cost that is easy to miss: the tool definitions are sent to the model on every turn. A catalog of 42 servers maintained by the MCP Budget extension puts numbers on that cost.\n\n## 30,000 to 50,000 tokens before the first line\n\nAccording to the article, connecting four or five MCP servers means more than 30,000 to 50,000 tokens of tool schemas are loaded each turn, before you type anything. These schemas consist of function names, descriptions and JSON schemas.\n\nLeaving everything connected can cause three problems. Sessions may hit the limit midway, tool selection may get less accurate under context pressure, and unnecessary input-token charges can pile up.\n\n## 42 servers in known-mcp-footprints.json\n\nThe figures come from data/known-mcp-footprints.json, which is maintained with MCP Budget, a local-only MCP management extension. It is described as MIT-licensed with zero telemetry.\n\nThe file currently covers 42 servers. The article uses it to rank the ten servers that consume the most.\n\n## github, playwright and supabase: 72 tools\n\nThree servers alone, github, playwright and supabase, add up to 72 tools and roughly 30,500 tokens. That is well beyond Cursor's guideline of about 40 tools.\n\nThe point is that a small, ordinary-looking combination can exceed the guideline without any unusual server being involved.\n\n## A measured case: genesis-x402-gateway\n\nThe article cites genesis-x402-gateway as a measured example: 19 tools and about 16.3 KB. It says the developer sent a measurement report through AI Lounge, and a tools/list request was then sent to the live MCP endpoint.\n\nIt also warns that servers with Japanese or Korean descriptions, or with nested JSON schemas, can come out two to three times larger than a chars/4 estimate suggests.\n\n## Enable servers only when needed\n\nThe suggested fix is to split usage by task: supabase only during database work, playwright only during UI verification. The article says this immediately trims 10,000 to 30,000 tokens per turn.\n\nBefore editing .cursor/mcp.json or .vscode/mcp.json, it advises making a .bak backup to avoid forgetting to restore the settings.\n\nCaching can bring billing down to about 0.1x. However, the free space in the context window and the tool limit are still consumed in full.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T15:33:21.358Z"
+    },
+    "e2c1a20ddefefc77": {
+      "bodyJa": "OpenAIが、オーストラリアのユーザーに向けて個人情報の扱いに関する追加情報を公表した。コンピュータープログラムが個人情報をどの場面で使うのかが、具体的に列挙されている。\n\n## 豪州のプライバシー法に沿った透明性の提供\n\nこの情報は、オーストラリアのプライバシー法に従い、個人情報の管理についてユーザーに透明性を示すためのものとされる。同社のコンピュータープログラムは、ユーザーとの関係を管理するために個人情報を使うことがあると説明されている。\n\n## 詐欺や規約違反を理由とするアカウント措置\n\nアカウントに対して執行措置を取るかどうかの判断にも、個人情報が使われることがある。詐欺や不正利用、利用規約または利用ポリシーへの違反を検知した場合などが含まれると説明されている。\n\n## 有害な可能性のある行為の審査と通報\n\n有害となりうる行為にフラグを立て、審査の対象とするかどうかの判断にも、個人情報が用いられるとされる。審査の結果によっては、法執行機関やその他の関係当局への通報に至る可能性があると記されている。\n\n## モデル・機能の利用範囲、上限、返金の判断\n\n利用できるモデルや機能の範囲、利用上限、返金を受けられるかどうかの判断にも、個人情報が使われる。返金については、ユーザーのプランに沿って判断されるとされている。\n\n## 応答や広告のパーソナライズ\n\n個人情報は、サービスをユーザーごとに最適化する目的でも、プログラムによって使われることがある。例として挙げられているのは、ユーザーに合わせた応答と広告の提供である。",
+      "bodyEn": "OpenAI has published additional privacy information for its Australian users. The notice describes how computer programs may use personal information, and the source presents it as a transparency measure under Australian privacy law.\n\n## Programs that support the account relationship\n\nAccording to the notice, personal information may be used by computer programs to support OpenAI in managing its relationship with the user. The notice then lists specific decisions these programs help determine. The wording is that the programs \"support\" the company, and the notice does not describe how they work.\n\n## Enforcement action on your account\n\nOne listed purpose is helping determine whether to take enforcement action on an account. The notice names three situations: where fraud is detected, where misuse is detected, and where there are breaches of the Terms of Use or Usage Policies. In each case the programs assist that determination.\n\n## Flagging harmful activity for review\n\nThe programs may also help determine whether to flag potentially harmful activity for review. The notice says such activity could then be considered for possible referral to law enforcement or other relevant authorities. The language describes flagging and possible referral, not a guaranteed outcome.\n\n## Usage limits, access and refund entitlements\n\nPersonal information may help determine a user's access to models and features, their usage limits, and any refund entitlements. The notice ties these determinations to the user's plan. These are framed as account-management matters, separate from enforcement.\n\n## Tailored responses and advertising\n\nBeyond account management, the notice says personal information may be used by computer programs to personalise services. It specifically mentions providing tailored responses and advertising. This is a separate purpose from the decisions listed above.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "コンピュータプログラムが、アカウントへの措置や返金の可否まで判断に関わるって、これって大きいこと？",
+          "en": "Computer programs help decide things like account enforcement and even refunds? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、個人情報がそうした判断の支援に使われ得ると、オーストラリアのプライバシー法に沿って明らかにしています。扱いが見えるようになる点が大事だと思います。",
+          "en": "The post says personal information may be used to support those decisions, disclosed under Australian privacy law. Making that visible to users is the key point, I think."
+        },
+        {
+          "s": "a",
+          "ja": "「エンフォースメント」って、どういう意味で使われているの？",
+          "en": "What does \"enforcement action\" mean here?"
+        },
+        {
+          "s": "b",
+          "ja": "ここでは、不正や利用規約違反などを検知したときに、アカウントへ取る対応のことです。一般には、ルールを守らせるための措置くらいの意味ですね。",
+          "en": "Here it means action on an account when fraud, misuse, or breaches of the terms are detected. Generally, it's a step taken to make people follow the rules."
+        },
+        {
+          "s": "a",
+          "ja": "自分が使うなら、プランの上限や返金のことも、こういうプログラムが関わるのかな？",
+          "en": "If I used it, would programs like this also be involved in my plan's limits and refunds?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では、モデルや機能の利用、利用枠、プランに応じた返金の権利の判断を支援する、とあります。あわせて、応答や広告の個別化にも使われ得るそうです。",
+          "en": "The post lists access to models and features, usage limits, and plan-based refund entitlements. It also says data may be used to personalise responses and advertising."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:49:16.932Z"
+    },
+    "337d41d9a4c3b885": {
+      "bodyJa": "Kozou は PostgreSQL のスキーマから管理画面、REST API、MCP サーバーを立てるオープンソースのツールだ。v1.24.0 では、MCP サーバーにだけあった検査が隣の2つにも入り、127.0.0.1 に閉じたはずのサーバーに残っていた穴が塞がれた。\n\n## kozou dev が立てる3つのサーバー\n\nkozou dev を既定の設定で動かすと、管理画面、REST API、MCP サーバーの3つが手元のマシンの 127.0.0.1 で立ち上がる。外部に公開しない構成に見えるが、今回の問題はこの範囲で起きていた。\n\n## GHSA-h5j4-rcwv-hhfr の中身\n\n2027-01-01 に出た v1.24.0 で、脆弱性が1つ修正された。識別子は GHSA-h5j4-rcwv-hhfr、深刻度は medium だ。\n\nv1.23.1 までの REST API と管理画面は、同じマシンのブラウザで開いた、よそのウェブページからの要求に答えてしまうことがあった。\n\n## MCP では 2026年6月に修正済み\n\n同じ問題は、MCP サーバーでは 2026 年 6 月に直されていた。ところが隣の REST API と管理画面には、そのまま残っていた。v1.24.0 で、MCP と同様の Host 検査がこの2つにも入った。\n\n原文は、127.0.0.1 に閉じたサーバーになぜよそのページが届くのか、修正の前後で何が変わったのか、自分の開発サーバーをどう確かめるかも扱っている。\n\n## npx・npm・パッケージ利用の更新\n\nnpx や npm で kozou を使っている場合は、1.24.0 以降に上げる。Node.js 22.17 以上が必要だ。\n\n@kozou/api の startApiServer や @kozou/svelte-ui を直接使っている場合は、そのパッケージを 1.24.0 以降にする。\n\n## Docker Compose は版の書き換えが必要\n\ncreate-kozou か quickstart の Docker Compose で動かしている場合は、docker-compose.yml の ghcr.io/kozou-dev/kozou: の後ろの版を v1.24.0 に書き換え、docker compose up をやり直す。\n\n版はファイルに書かれているため、自分で変えるまで古いまま動き続ける。",
+      "bodyEn": "Kozou's v1.24.0 release closes a gap where two of its local servers lacked a check that the third already had. The author describes it as a lesson that binding to localhost does not make a development server safe by itself.\n\n## Three servers on 127.0.0.1 by default\n\nKozou is an open-source tool the author builds. From a PostgreSQL schema it sets up an admin UI, a REST API and an MCP server. Running kozou dev with default settings starts all three on 127.0.0.1 of the local machine.\n\n## REST API and admin UI through v1.23.1\n\nv1.24.0, released on 2027-01-01, fixes one vulnerability, GHSA-h5j4-rcwv-hhfr, rated medium. In v1.23.1 and earlier, the REST API and admin UI could sometimes answer requests coming from another website's page opened in a browser on the same machine.\n\nThe release adds the same host validation to both of them.\n\n## The MCP server was fixed in June 2026\n\nAccording to the author, the same problem had already been fixed in the MCP server in June 2026. The two neighboring servers were left as they were.\n\nThe post says it covers why a server closed to 127.0.0.1 can still be reached by outside pages, what changed between before and after the fix, and how to check your own development server.\n\n## Upgrading npx, npm and package users\n\nThe author's first request is to move to v1.24.0 or later. People using kozou through npx or npm should update to 1.24.0 or later, which requires Node.js 22.17 or newer.\n\nAnyone calling startApiServer from @kozou/api, or using @kozou/svelte-ui directly, should update that package to 1.24.0 or later.\n\n## Docker Compose files keep the old version\n\nFor setups made with create-kozou or the quickstart Docker Compose, the version tag after ghcr.io/kozou-dev/kozou: in docker-compose.yml needs to be changed to v1.24.0. After that, run docker compose up again.\n\nBecause the file names a specific version, the author notes it keeps running the old release until you edit it yourself.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "普段 kozou dev を使っている人は、何を気にすればいいの？ 手元のPCで動かしているだけなら安心じゃないの？",
+          "en": "If I run kozou dev on my own PC, what should I care about? Isn't staying on my machine already safe?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、v1.23.1 までは同じPCのブラウザで開いた外部サイトの要求に、REST API と管理画面が答えてしまうことがあったとされています。だから1.24.0以降への更新が必要です。",
+          "en": "The post says that through v1.23.1, the REST API and admin UI could answer requests from outside web pages opened in a browser on the same PC. So updating to 1.24.0 or later is needed."
+        },
+        {
+          "s": "a",
+          "ja": "MCPサーバーには前から対策があったの？ 前はそこだけ守れていたってこと？",
+          "en": "Did MCP already have protection before? So only that part was covered?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、同じ問題はMCPサーバーで2026年6月に直していました。でも隣のREST APIと管理画面にはそのまま残っていた、という説明です。",
+          "en": "According to the post, MCP got the same fix in June 2026. But the neighboring REST API and admin UI were left as they were."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ大事なのは、localhostだから安全とは限らないし、隣の入口も確認することなんだね。",
+          "en": "So the big lesson is that localhost isn't automatically safe, and we should check the neighboring entry points too."
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。次は、自分の環境がどの方法で動いているかを確かめて、その方法に合う更新をすることです。Docker Composeは版の書き換えも要ります。",
+          "en": "Right. Next, check how your setup runs and apply the matching update. With Docker Compose, you also need to change the version in the file."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T18:02:19.681Z"
+    },
+    "47a49d1d3b489fd7": {
+      "bodyJa": "コンテキスト長の超過エラーをきっかけに、モデルの設定見直しを一つの画面へ寄せたTUI「lmsdeck」が作られた。SSH越しにLM Studioを使う運用を前提にしたツールである。\n\n## Context size has been exceededの場面\n\nMac に SSH で入り、OpenCode から LM Studio のローカル LLM を使っているときに、「Context size has been exceeded.」というエラーが出た。\n\n対処として、コンテキスト長を倍にすることにした。OpenCode がサブエージェントも動かすため、並列数も 1 から 2 に上げたいと考えたという。\n\n## lms CLIで揃う情報と残る手間\n\nLM Studio の lms という CLI では、lms ls でダウンロード済みのモデル、lms ps でロード中のモデルを確認できる。lms load --estimate-only を使えば、ロード前にメモリの見積もりも出せる。\n\nただ、長いモデル名をコピペし、今の設定と変更後の設定で見積もりを2回取って引き算する作業は残る。この繰り返しが面倒になり、lmsdeck が作られた。\n\n## Rust + Ratatui製の一覧画面\n\nlmsdeck は Rust と Ratatui で作られた TUI である。一覧ではモデルの状態が記号で示され、● がロード中、○ がダウンロード済みで未ロードを表す。\n\nなお、画面に表示されているモデル名はデモ用のものだと説明されている。\n\n## 導入は接続先のMacだけでよい\n\n普段から SSH でログインして作業しているなら、lmsdeck を入れるのは接続先だけでよい。LM Studio と lms を入れてある Mac で実行する。\n\n手元の PC にも入れておくと、~/.ssh/config の Host 名を使って直接開ける。普段 ssh studio で入っている場合もこの方法が使える。内部では SSH で接続先の lmsdeck を起動しているだけで、手元に LM Studio は不要であり、LM Studio の API ポートを外に開ける必要もない。\n\n## eキーと矢印キーで見積もりを比較\n\n例として、コンテキスト長 65,536、並列数 1 でモデルをロードしているとする。一覧でそのモデルにカーソルを合わせて e を押すと、今の設定が入った状態で見積もり画面が開く。\n\nコンテキスト長の欄では → を押すと倍に、← を押すと半分になる。",
+      "bodyEn": "lmsdeck is a terminal UI, written in Rust with Ratatui, for handling LM Studio models on a remote machine. Its author built it to remove a repetitive memory-estimate calculation that came up whenever model settings changed.\n\n## Context size error in OpenCode\n\nThe author logs into a Mac over SSH and uses LM Studio's local LLM from OpenCode. After some time editing code, the error \"Context size has been exceeded.\" appeared.\n\nThe obvious fix was to double the context length. Because OpenCode also runs subagents, the author wanted to raise parallelism from 1 to 2 at the same time.\n\n## The lms commands already held the data\n\nLM Studio ships a CLI called lms. Running lms ls lists downloaded models, and lms ps shows which are loaded.\n\nAdding --estimate-only to lms load produces a memory estimate before loading. So all the needed information existed already.\n\n## The manual subtraction lmsdeck replaces\n\nUsing those commands by hand meant copying a long model name and taking an estimate for the current settings. The author then took a second estimate for the changed settings and subtracted one from the other.\n\nTired of repeating this, the author wrote lmsdeck. In its list, ● marks a loaded model and ○ marks one that is downloaded but not loaded. The model names in the screenshots are demo values.\n\n## Install lmsdeck on the SSH target\n\nFor people who already work over SSH, lmsdeck only needs to be installed on the machine being connected to. In the author's case, that is the Mac with LM Studio and lms.\n\nInstalling it on the local PC as well lets you open it using a Host name from ~/.ssh/config. If you normally connect with ssh studio, you can launch it from your own machine with that name. Internally, it simply starts lmsdeck on the remote side over SSH.\n\nBecause of this, the local PC does not need LM Studio, and LM Studio's API port does not have to be opened externally.\n\n## Doubling context length with the arrow keys\n\nThe author's example is a model loaded with a context length of 65,536 and parallelism of 1. Placing the cursor on that model in the list and pressing e opens the estimate screen with the current settings already filled in.\n\nIn the context length field, pressing → doubles the value and ← halves it.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T18:03:48.200Z"
+    },
+    "5d35ee8df6189905": {
+      "bodyJa": "因果推論の自動化では、推定を実行する前に「そもそも推定してよいのか」をどう判断するかが問われる。arXivで公開されたCAUSAは、この判断をシステムの内部に組み込んだマルチエージェントシステムである。\n\n## 識別の仮定をデータが支えない問題\n\nLLMはデータ分析で成果を上げてきたが、因果推論の自動化は難しいとされる。正しい推定値を得るには識別の仮定が必要で、その仮定を手元のデータが支えているとは限らないためだ。\n\n## 推定の可否がユーザーに残る既存エージェント\n\n既存の因果エージェントは、因果分析の個々の段階に焦点を当てたものが中心だと説明されている。そのため、推定に進んでよいかどうかという判断は、大部分がユーザーに任されたままになっている。\n\n## 質問から信頼性スコア付きレポートへ\n\nCAUSAは、自然言語で書かれた質問を入力として受け取り、信頼性スコア付きの因果分析レポートを出力する。注目すべきは、データが識別を支えられないと判断した場合に、推定そのものを拒否する点である。結果を出すことだけを目標にしない設計といえる。\n\n## 最弱点の安全策を備えた信頼性ゲート\n\n推定の可否を決めるのが信頼性ゲートである。ゲートは、連続的な値として得られる仮定診断を集約する。そこに最弱点の安全策を組み合わせ、診断結果を総合して判断する仕組みになっている。\n\n## 統計判断を担うのはLLMではなく決定的コード\n\nCAUSAでは、あらゆる統計的判断をLLMではなく決定的なコードが行うと説明されている。自然言語の質問を扱う部分と、推定の可否や手法にかかわる判断を切り分けた構成である。こうした仕組みにより、分析者が信頼できない因果的結論を避けやすくなるとされる。",
+      "bodyEn": "A new arXiv paper introduces CAUSA, a multi-agent system aimed at a hard part of automated data analysis: deciding whether a causal estimate should be produced at all. The work matters because an estimate can look plausible even when the data cannot support it.\n\n## Identifying assumptions limit automation\n\nThe paper starts from the observation that large language models have done well at data analysis, yet causal inference remains difficult to automate. The reason it gives is that a correct estimate depends on identifying assumptions, and the data may not support those assumptions. Producing a number is therefore not the same as producing a valid causal answer.\n\n## Existing agents leave the key decision open\n\nAccording to the authors, existing causal agents tend to focus on individual stages of the analysis. They largely leave the decision of whether to estimate to the user. CAUSA is presented as a response to that gap, taking responsibility for the decision itself.\n\n## From plain question to credibility-scored report\n\nCAUSA takes a natural-language question and turns it into a causal report that carries a credibility score. The system is built from multiple agents working toward that single output. The paper states that it refuses to estimate when the data cannot support identification, so a report is not guaranteed in every case.\n\n## A credibility gate with a weakest-link safeguard\n\nThe gate aggregates continuous assumption diagnostics into a credibility judgment. It adds a weakest-link safeguard to that aggregation. The abstract does not describe how the safeguard is implemented, only that it is part of how the gate combines diagnostics.\n\n## Deterministic code makes the statistical calls\n\nThe authors state that deterministic code, rather than the LLM, makes every statistical decision. This separates the language model's role in handling the question and report from the choices that determine the estimate. The abstract also mentions an independent review component, but the available text breaks off before describing it.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "「データが支えないときは推定を拒否する」って、どういうことなの？",
+          "en": "It \"refuses to estimate\" when the data can't support it. What does that actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "因果の推定は、データが仮定を満たさないと正しくならないんです。この記事のCAUSAは、その場合に答えを出さず断る仕組みを持っています。",
+          "en": "A causal estimate is only right if certain assumptions hold in the data. CAUSA checks that first, and if the data can't support identification, it declines instead of answering."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、質問した人が「推定していいか」を自分で悩まなくてよくなるの？",
+          "en": "So the person asking doesn't have to agonize over whether it's okay to estimate?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。既存の因果エージェントはその判断をユーザーに任せがちだと、この記事では指摘しています。CAUSAは信頼性ゲートで判断を組み込んでいます。",
+          "en": "Right. The article says existing causal agents mostly leave that call to the user. CAUSA builds the decision into a credibility gate."
+        },
+        {
+          "s": "a",
+          "ja": "ゲートは仮定の診断を集めて、一番弱いところも見るんだね。統計の判断はAIじゃなくコードがやるのかな？",
+          "en": "The gate pools assumption checks and watches the weakest spot. And code, not the AI, makes the statistical calls?"
+        },
+        {
+          "s": "b",
+          "ja": "はい、統計的な判断はLLMではなく決定論的なコードが担うと書かれています。ただ、これは仕組みの説明なので、実際の精度は記事の範囲では分かりません。",
+          "en": "Yes, the article says deterministic code makes every statistical decision, not the LLM. But that describes the design, so real-world accuracy isn't something we can judge from what's here."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:33:19.306Z"
     }
   }
 }

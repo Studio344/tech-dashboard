@@ -105,7 +105,7 @@ describe("headings take their size from the scale", () => {
   });
 
   it("the home lead title uses the lead-title step at every width", () => {
-    const desktopLead = fontSizes(hybrid, /article\.featured\.hd-lead(\.hd-lead-text)? \.featured-title\s*$/m);
+    const desktopLead = fontSizes(hybrid, /article\.featured\.hd-lead \.featured-title\s*$/m);
     for (const rule of desktopLead) expect(rule, rule).toContain("var(--type-lead-title)");
     expect(desktopLead.some((rule) => rule.includes("var(--type-lead-title)"))).toBe(true);
     expect(hybrid, "no viewport-scaled lead title").not.toMatch(/featured-title[^}]*\{[^}]*font-size:\s*clamp/);

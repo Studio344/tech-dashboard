@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T12:01:02.465Z",
-  "count": 424,
+  "generatedAt": "2027-01-02T14:31:05.363Z",
+  "count": 426,
   "bodies": {
     "d9b0da9f34ed444d": {
       "bodyJa": "Metaは、Ray-Ban MetaやOakley Meta VanguardsといったAIスマートグラスに搭載する超細型バッテリーの設計・製造プロセスを、自社のエンジニアリングブログで明らかにした。カメラやスピーカー、AI処理、さらにはディスプレイまでを動かすための電力を、メガネのテンプル（つる）という極めて限られた空間に収める技術は、ウェアラブル端末の使い勝手を左右する重要な要素となっている。\n\nスマートグラスが抱える最大の制約は、形状そのものにある。一般的なスマートフォンが平たく比較的大きな空間を確保できるのに対し、メガネのつるは細く湾曲しており、装着感や重量バランスを損なわずに電池を組み込む必要がある。Metaによれば、こうした条件下では従来型の角張ったセルをそのまま流用することが難しく、細長い形状に最適化したバッテリーをゼロから設計する必要があったとされる。\n\nカメラ撮影やオンデバイスでのAI処理、音声アシスタントの応答といった機能は、瞬間的に大きな電力を要求する。限られた容量の中でこれらをこなしつつ、一日を通じた実用的な駆動時間を確保するには、セルの素材選定から内部構造、製造工程までを一体で見直すアプローチが求められたと見られる。同社は安全性や発熱、繰り返し充電による劣化への対応も、設計段階から織り込んでいると説明している。\n\nスマートグラス分野では、Metaのほかにもさまざまな企業が参入を模索しており、ディスプレイ搭載モデルの登場によって消費電力はさらに増す傾向にある。バッテリー技術はカメラやチップの性能と並び、製品の差別化を左右する基盤になりつつある。小型化が進むほど熱設計や安全マージンの確保は難しくなるため、各社にとって電源まわりの作り込みは今後いっそう重要性を増す可能性がある。\n\n今回の解説は、完成品の見た目からは分かりにくいハードウェア開発の舞台裏を示すものだ。Metaは近年、Ray-Banブランドとの協業を通じてスマートグラスのラインアップを広げており、こうした基盤技術の積み重ねが、より高機能な次世代モデルへの布石になっていくと考えられる。エンジニアリング情報の公開は、同領域における技術的な課題と方向性を理解するうえでの手がかりにもなりそうだ。",
@@ -12294,44 +12294,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T05:17:00.080Z"
     },
-    "de00ef178d7d924e": {
-      "bodyJa": "Muse Glimmer 1.5 30B を VRAM 12GB の RTX 3060 で動かした検証です。公式の4bit GGUFでは返事に約21分半かかりましたが、2bit量子化と下書き役を組み合わせると約79秒まで縮んだと報告されています。\n\n## 載らない14.61 GiB\n\nMuse Glimmer 1.5 30B は、Meta が重みを公開した約30Bのモデルで、ライセンスはApache 2.0です。一部だけを使って計算を減らすMoEではなく、毎回すべての重みを使う作りです。そのためVRAMに載りきるかどうかが速さに直結します。\n\n公式のGGUFは4bitで14.61 GiBあり、12GBのGPUには収まりません。載らない分はCPU側で計算されます。\n\n## 比較した4つの版\n\n比べたのは次の版です。\n\n公式4bitは14.61 GiBです。2bit（IQ2_XS）は10.23 GiBで、研究グループISTA-DASLabが部品ごとに細かさを変えて小さくした版です。平均は2.50bitで、単語の表は除きます。3bit（IQ3_XXS）は11.76 GiBで、同じ作り手による平均3.00bitの版です。こちらも単語の表は除きます。\n\nBetelgeuse用は13.39 GiBで、公式4bitの重みを量子化し直さずに使い、専用エンジンBetelgeuseで動かします。\n\n## 単語の表と下書き役\n\nファイルの大きさとGPUに載る大きさは同じではありません。2bitと3bitでは、約2.5 GiBある単語の表をPC本体のメモリに置きます。Betelgeuseも表を本体のメモリに置き、残りの重みを読み込み時に値を変えずに小さく詰め直します。\n\nこのモデルには下書き役（DFlash-2）が付いています。小さなモデルが先の言葉をまとめて予想し、本体が確かめる仕組みで、予想が当たるほど速くなります。\n\n測定の組み合わせは、2bitが下書き役のありとなしの両方です。3bitはVRAMに余裕がないためなし、Betelgeuseはありで測りました。環境はWindows 11とWSL2（Ubuntu 24.04）です。\n\n## 約79秒という結果\n\n公式4bitの約21分半に対し、2bitに下書き役を加えた構成は約79秒でした。VRAMの小さいGPUで、全重みを使う大型モデルを動かしたい場合の参考になる比較です。",
-      "bodyEn": "## 12GB に載りきるかが速さを決める\n\nMuse Glimmer 1.5 30B は、Meta が重みを公開した約30B のモデルで、ライセンスは Apache 2.0 です。 This article tests it on a 12GB RTX 3060, and the result matters for anyone running a large model on a small GPU: the official 4-bit GGUF took about 21.5 minutes for one reply, while a 2-bit build with a draft model cut that to about 79 seconds.\n\nThe model is not a mixture-of-experts design that uses only part of its weights. It uses all weights every time, so whether it fits in VRAM bears directly on speed. The official 4-bit GGUF is 14.61 GiB and does not fit in 12GB, so the portion that does not fit is computed on the CPU side.\n\n## 比べた版とファイルの大きさ\n\nThe author compared four variants. The official 4-bit is 14.61 GiB. The 2-bit build (IQ2_XS) is 10.23 GiB, made by the research group ISTA-DASLab by varying precision per component, and averages 2.50 bits excluding the vocabulary table. The 3-bit build (IQ3_XXS) is 11.76 GiB, from the same group, averaging 3.00 bits on the same basis. The Betelgeuse build is 13.39 GiB; it uses the official 4-bit weights without re-quantizing them and runs on a dedicated engine called Betelgeuse.\n\nFile size is not the same as the size that lands on the GPU. For the 2-bit and 3-bit builds, a vocabulary table of about 2.5 GiB is kept in the PC's main memory. Betelgeuse also keeps the table in main memory and repacks the remaining weights into a smaller form at load time without changing their values.\n\n## 下書き役 DFlash-2\n\nThe model comes with a draft model called DFlash-2. According to the article, a small model predicts several upcoming words at once and the main model verifies them, so the more predictions are correct, the faster generation becomes.\n\nThe author measured the 2-bit build both with and without the draft model. The 3-bit build was measured without it because VRAM had no spare room. Betelgeuse was measured with it. \n\n## 測定環境と結果\n\nAll tests ran on Windows 11 with WSL2 (Ubuntu 24.04). The headline figures are about 21.5 minutes for the official 4-bit GGUF and about 79 seconds for the 2-bit build combined with the draft model.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "自分のPCでこのモデルを使うとき、普段の何が変わるの？VRAM12GBでも動くのかな。",
-          "en": "If I run this on my own PC, what actually changes? Can it work with 12GB of VRAM?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、公式の4bit GGUFは14.61GiBで12GBに載らず、約21分半かかりました。2bitと下書き役の併用なら約79秒です。",
-          "en": "In this test, the official 4-bit GGUF is 14.61 GiB, doesn't fit in 12GB, and took about 21.5 minutes. The 2-bit plus draft model setup took about 79 seconds."
-        },
-        {
-          "s": "a",
-          "ja": "前は、小さいGPUだとほぼ使えなかったってこと？下書き役って何？",
-          "en": "So before, a small GPU basically couldn't handle it? And what's a draft model?"
-        },
-        {
-          "s": "b",
-          "ja": "従来との差は公式4bit版との比較で分かります。載らない分をCPU側で計算して遅くなりました。下書き役は、小さなモデルが先の言葉を予想し、本体が確かめる仕組みです。",
-          "en": "The comparison is with the official 4-bit version: what didn't fit was computed on the CPU, which slowed it down. The draft model guesses upcoming words, and the main model checks them."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、小さく詰めて載せて、予想役で急ぐと12GBでも現実的になるってことかな？",
-          "en": "So the big takeaway is that shrinking it to fit and adding a guesser makes 12GB realistic?"
-        },
-        {
-          "s": "b",
-          "ja": "そうだね。ただファイルの大きさとGPUに載る大きさは別で、単語の表は本体メモリに置く点も、この記事で確かめたい部分だよ。",
-          "en": "Right. But file size isn't the same as what fits on the GPU, since the word table sits in system memory. That's worth checking in this article."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T06:32:47.340Z"
-    },
     "d5b6789beb93ed51": {
       "bodyJa": "Microsoftが主催する「Microsoft Ignite 2026」の現地参加レポートが公開された。keynoteを含む4つの講演の要点がまとめられており、Azure上でCopilot、IQ、Agent365が連携するエージェント基盤の構想が紹介されている。\n\n## 22,000人が集った会場\n\n開催期間は11/16〜11/20で、アメリカ・サンフランシスコのモスコーニセンターを中心に、現地参加者は合計22,000人にのぼったとされる。筆者は最新のMicrosoftのサービス動向をキャッチアップできたことに加え、講演ごとの規模や聴講者の熱から、どのテーマがホットなのかを肌で感じられたと振り返っている。これを今後の業務の方向性を定める材料にできそうだという。現地参加者との交流も、現地ならではの醍醐味だったと述べられている。\n\n## keynoteの掲げた構想\n\nオープニングのkeynoteでは、最先端のエコシステムを構築する「Building the frontier ecosystem」というテーマのもと、3つのキーワードが紹介された。このエコシステムの全体像として、Microsoftは次のような構成を発表したと説明されている。\n\n## Azure上の三者の関係\n\n大きなAzure環境の枠の中に、エージェントのセキュリティ管理サービスであるPerceptionが置かれる。その中で、人が指示を出すCopilot、Microsoft 365の全データが含まれるIQ、エージェントを管理するAgent365が、相互に関係し合うシステムとして示された。\n\nこのうち今回新しくリリースされたサービスとして挙げられたのが、PerceptionとAgent365である。\n\n## GitHub Copilot Fusion\n\n講演の中盤では最新のモデルアップデートが紹介され、大きな目玉としてCopilot関連のモデル「GitHub Copilot Fusion」が発表された。",
       "bodyEn": "## Microsoft Ignite 2026 On Site\n\nThis report comes from an attendee of Microsoft Ignite 2026, and it matters because it shows which Microsoft services and themes drew the most attention. According to the author, the event ran from November 16 to 20, centered on the Moscone Center in San Francisco, with 22,000 people attending in person.\n\nThe author says being there made it possible to catch up on the latest Microsoft service trends and to sense which topics were hot from the scale of each session and the energy of the audience. The author also values the chance to talk with other on-site attendees, and says the experience will help set the direction of future work. The report summarizes four sessions, including the keynote, which collected the event's updates.\n\n## Building the Frontier Ecosystem\n\nThe keynote was themed \"Building the frontier ecosystem,\" and the author says three keywords were presented to support it. The report cites the slides from the keynote session (KEY01) as its source.\n\nAccording to the author, Microsoft described an ecosystem in which a large Azure environment contains a service called Perception, which handles security management for agents. Within that sit three interrelated parts: Copilot, where people give instructions; IQ, which includes all of the Microsoft 365 data; and Agent 365, which manages the agents. The author notes that Perception and Agent 365 were the services highlighted as newly released at this event.\n\n## Model Updates and Fusion\n\nIn the middle of the keynote, the author says, the latest model updates were introduced. The main highlight among Copilot-related models was the announcement of GitHub Copilot Fusion.\n\nThe author describes the report as a summary of the key points from the sessions attended, written so readers can follow what was presented. The material available here covers the keynote's framing of the agent platform and the model announcement, and it presents the Copilot, IQ and Agent 365 arrangement on Azure as a way to think about agent strategy and future work direction.",
@@ -12565,44 +12527,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T11:32:12.215Z"
-    },
-    "b5bcccf3ea709f5e": {
-      "bodyJa": "OpenAIの音声合成モデル tts-1 などが2027年1月6日に廃止される。2026年12月21日から27日のAI API変更をまとめた週次記事では、この廃止を筆頭に11件の変更が並んでいる。\n\n## tts-1系の廃止\n\n廃止対象は、tts-1、tts-1-hd、gpt-4o-mini-tts を含む音声合成モデル4種で、停止日は2027年1月6日とされている。注目されるのは移行先の扱いだ。移行先である gpt-realtime-2.1-mini が /v1/audio/speech では動かないことが、廃止ページに明記されたと紹介されている。このエンドポイントで音声合成を呼び出している場合は、この点を確認しておく必要がある。\n\n## 規約変更と新機能の一覧\n\nAnthropic関連では、規約変更として3件が挙がっている。structured outputs / strict tool c… 、Usage and Cost Analytics API、Plugins API と MCPコネクタのツール画像である。新機能は、Claude Opus 5.6 / Claude Sonnet 5.…、thinking titles、claude-opus-5-6 の fast mode、Resumable Messages の4件だ。\n\nGoogleについては、gemini-live-duplex-1 の standby 課金が値下げとして整理されている。OpenAIでは、gpt-6.2-cyber と gpt-6.3-astra-law が新機能に分類されている。個々の変更の中身は、各項目の原典で確かめる必要がある。\n\n## 12月31日の期限\n\n最も近い期限は2026年12月31日で、対象は GPT-6 Astra for Law とされている。一覧では、OpenAIの GPT-6 Astra for Law などが「値上げ」の項目に分類され、この日付が期限として付されている。\n\n## 非公式まとめとしての位置づけ\n\nこのまとめは公式ドキュメントを出典に毎週作成されているが、個人が運営する非公式のものだ。OpenAI、Anthropic、Googleなど記事に登場する各社とは一切関係がない。移行の判断をする前には、必ず原典リンクで最新の内容を確認するよう注意が促されている。",
-      "bodyEn": "Weekly roundups of API changes help developers keep track of retirements, pricing shifts and term changes across providers. This edition, covering 12/21 to 12/27, leads with OpenAI's retirement of several speech synthesis models and also lists an Anthropic terms change for its Usage and Cost API.\n\n## tts-1 Being Retired\n\nAccording to the roundup, OpenAI's tts-1, tts-1-hd and gpt-4o-mini-tts are among four speech synthesis models that stop working on 2027-01-06. The item adds that the deprecation page now states plainly that the migration target, gpt-realtime-2.1-mini, does not work on /v1/audio/speech. Anyone planning a move to that model should check this point first, since the endpoint they use today is not supported by the replacement.\n\n## Usage and Cost Terms Change\n\nThe roundup lists Anthropic's Usage and Cost Analytics API among its items classified as terms changes. Other Anthropic entries include structured outputs and strict tool calling, plus the Plugins API and tool images for MCP connectors, which are also marked as terms changes. The new-feature entries cover Claude Opus 5.6, thinking titles, a fast mode for claude-opus-5-6 and Resumable Messages. The source gives only short labels for these items, so details should be confirmed in the original documentation.\n\n## Pricing and Nearest Deadline\n\nOn the pricing side, the roundup records a price cut for Google's gemini-live-duplex-1 standby billing. It also records a price increase for OpenAI's GPT-6 Astra for Law and GPT-6.2 Astra-related models, and it names 2026-12-31 as the nearest deadline, tied to GPT-6 Astra for Law. Another OpenAI item covers gpt-6.2-cyber and gpt-6.3-astra-law as new features.\n\n## Unofficial Weekly Summary\n\nThe author stresses that this is a personal, unofficial compilation based on official documentation. It has no affiliation with OpenAI, Anthropic, Google or any other company mentioned. Readers are told to check the latest content at the original source links before making any actual migration decision. In total the roundup organizes roughly eleven changes, and its value lies in giving API users a quick overview of what changed during the week rather than serving as the authoritative reference.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "音声合成モデルが止まるって書いてあったけど、どれがいつ止まるの？",
-          "en": "The article says some speech models are shutting down. Which ones, and when?"
-        },
-        {
-          "s": "b",
-          "ja": "tts-1、tts-1-hd、gpt-4o-mini-ttsが2027年1月6日に廃止予定です。移行先の gpt-realtime-2.1-mini は /v1/audio/speech では動かない、とも書かれています。",
-          "en": "tts-1, tts-1-hd and gpt-4o-mini-tts are set to retire on January 6, 2027. The article also says the migration target, gpt-realtime-2.1-mini, doesn't work on /v1/audio/speech."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、音声合成を使っている人は、名前を置き換えるだけじゃ済まないのかな？",
-          "en": "So for people using speech synthesis, swapping the model name isn't enough?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事の書き方だと、そう単純ではなさそうです。/v1/audio/speech を使っているなら、移行先がそのまま動かないと明記されているので、早めの確認が大事です。",
-          "en": "From how the article puts it, it doesn't look that simple. If you use /v1/audio/speech, the replacement is stated not to work there, so checking early matters."
-        },
-        {
-          "s": "a",
-          "ja": "Anthropicの規約変更やGoogleの値下げもまとまってるんだね。週の変更を一度に見渡せるのが助かるのかな。",
-          "en": "It also lists Anthropic's term changes and Google's price cut. So the use is seeing a whole week of changes at once?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。ただ、これは個人運営の非公式まとめです。移行を決める前に、必ず原典リンクで最新の内容を確かめてくださいね。",
-          "en": "Right. But it's an unofficial, personally run roundup. Before deciding on any migration, be sure to check the latest details through the original source links."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T11:33:04.455Z"
     },
     "e5036e37e0c32fa3": {
       "bodyJa": "日本・米国・中国大陸にまたがるチームがAIツールを選ぶ際の、地域別の可用性と代替ツールの選び方を整理したガイドが公開された。機能比較表だけでは実運用が止まるケースが頻発する、という問題意識が出発点だ。\n\n## 機能表だけでは止まる\n\n日本語や中国語のUIページが閲覧できても、利用できるとは限らない。アカウントの登録可否、法人カードでの決済、データの保存地域、無料プランで生成した出力の商用利用権は、UIの言語とは別の問題だと説明されている。\n\n多言語UIがあることは、登録可否、現地決済、商用利用権の証明にならない。導入前には、利用地域の担当者アカウントで契約主体、保存先、出力権利を確認するよう求めている。\n\n## 4領域と17件の比較\n\n対象は、AIコーディング・エージェント、AI文章作成・リサーチ、AI画像生成・デザイン、AI動画・音声・マルチモーダルの4領域である。記載された17件の代替比較ページは、2026-12-26時点でHTTP 200を確認済みとされる。\n\n関連資料として、MITライセンスのクロスマーケットAIツール一覧がGitHubで公開されている。8領域31ツールを収録し、2026-12-25に確認したものだ。日本語版のAIツール総合ディレクトリも用意されている。\n\n## 対象地域明記の意味\n\n本ガイドでは用語の意味が限定されている。「対象地域明記」は、ベンダー公式の対応地域ページに記載があることを指す。「未記載」は、公開ドキュメント上で個人・一般向けの利用可否を確認できないことを意味する。\n\n「未記載」は利用できないという断定ではなく、確認できていない状態を示す表現である。\n\n## 公式対応地域の確認\n\n代替ツールへ切り替える際は、知名度ではなく4層を順番に確認するのが安全だとされる。最初の層は、アカウント適格性を左右する公式対応地域だ。ChatGPT対応地域、Anthropic対応地域、Google Gemini利用可能地域など、公式の一次ページで確認する。\n\n注意点として、Geminiの中国大陸に関する記載はGoogle Workspace向けである。一般向けWebやAPIの適用範囲とは別だと指摘されている。",
@@ -15662,6 +15586,62 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T11:03:08.034Z"
+    },
+    "d81ab4348c1984e2": {
+      "bodyJa": "小型のローカル LLM をアプリに組み込むと、「賢さ」より先に「出力フォーマットが崩れる問題」に突き当たります。ここでは syki の2つの超小型モデルで実際に起きた失敗と、その対処が整理されています。\n\n## sykiとローカルの小型モデル群\n\nsyki は、思いついた瞬間に開いて書ける、ローカルファーストの Markdown スクラッチパッドです。メモはクラウドに送らず、補完・判断・整形は手元の小型モデル群が担当すると説明されています。\n\n題材は、判断用の syki-decision（172 MB）と図解用の syki-diagram（510 MB）の2つです。\n\n## 原因は知識不足ではなく形の維持\n\n会議メモを図にしたいのに、図の構文が壊れてプレビューに出ない。入力の行き先を分類させたいのに、余計な前置きが付いてプログラムが読めない。こうした問題が起きました。\n\nどちらもモデルの知識不足ではなく、出力の形を守らせる負担が原因だったとされます。共通する答えは「モデルに全部やらせない」ことです。\n\n## decisionはlogprobsだけを読む\n\n最初は「この入力を分類して {\"route\": \"search\"} のように返して」と頼んでいました。しかし 172 MB クラスでは、余計な前置きが出たり括弧が壊れたりして安定しませんでした。分類自体ができていても、読める形で返らなければ、アプリ側は毎回パース失敗と向き合うことになります。\n\n解決策は、文章を生成させず、選択肢のトークン確率（logprobs）だけを読む方式への変更です。\n\n## 確信度が低いときは質問モード\n\n確信度が低いときは、安全な質問モードへフォールバックさせています。これにより誤操作を構造的に防いだとされます。\n\n方針は「喋らせず、判断だけさせる」ことです。生成をやめた時点で、フォーマット崩れという問題自体が消えたと報告されています。\n\n## diagramでMermaidが崩れた場面\n\n510 MB の syki-diagram では、Mermaid を直接書かせる方法で失敗しました。図の構文が壊れると、プレビューに図が表示されません。\n\n出発点は、会議メモや仕様書を前にして「図にしたら一目で伝わる」と感じる場面です。ここでも、出力の形を守らせる役割をモデルに任せきらないことが共通の考え方として示されています。",
+      "bodyEn": "syki is a local-first Markdown scratchpad that aims to be open and writable the moment an idea arrives. According to its write-up, notes are not sent to the cloud, and small local models handle completion, decision-making, and formatting. The article's central point is that broken output format, not lack of intelligence, is the first obstacle when such models go into a real app.\n\n## Format breakage, not missing knowledge\n\nThe author describes two symptoms. A meeting note was meant to become a diagram, but the diagram syntax broke and nothing appeared in the preview. In another case, the app asked a model to classify where an input should go, but extra preamble made the reply unreadable to the program.\n\nIn both cases the cause was the burden of keeping the output in a fixed shape, not the model's knowledge. The shared lesson is not to make the model do everything.\n\n## Why JSON failed on the 172 MB model\n\nThe first attempt asked syki-decision to classify an input and return something like {\"route\": \"search\"}. At the 172 MB size, the output was unstable: extra preamble appeared and brackets broke.\n\nThe author notes that classification itself may have been correct. But if the answer cannot be parsed, the app faces a parse failure every time.\n\n## Reading option logprobs instead of generating\n\nThe fix was to stop generating text and read only the token probabilities (logprobs) of the candidate options. The author summarizes this as letting the model judge without speaking.\n\nAccording to the article, once generation was dropped, the format-breakage problem itself disappeared.\n\n## Low confidence falls back to a question mode\n\nThe design adds a second safeguard. When confidence is low, the app falls back to a safe question mode.\n\nThe article says this structurally prevents misoperation, so an uncertain judgment does not trigger the wrong action.\n\n## Mermaid written directly by the 510 MB model\n\nThe second failure involved syki-diagram, the 510 MB model. It was asked to write Mermaid directly, which is the route that led to the broken diagram syntax described above.\n\nThe article introduces this through the everyday wish to turn meeting notes or specifications into a diagram that communicates at a glance.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T13:30:00.671Z"
+    },
+    "3ad7be1ceb20ff19": {
+      "bodyJa": "冬物30個を20%引きにする作業を、AIへの一言で済ませる試みです。WebMCPを使い、商品管理画面がその場で書き換わる様子を確かめています。\n\n## 冬物30個を手で値引きする手間\n\nネットショップの管理画面で冬物30個を20%引きにする場合、手作業では計算と入力を30回くり返すことになります。検証には本物のClaude Codeとの会話と練習用の商品管理画面が使われました。動画は記録を同じ順で再生したもので、AIの待ち時間は早送りされています。\n\n## サイトが用意するAI用の窓口\n\nWebMCPは、サイトが「AI用の窓口」を用意しておく仕組みです。AIは画面のボタンを押さず、変更の一覧をそこへ渡すだけで済み、画面を書き換えるのは受け取ったサイト側です。まだ提案段階のWeb標準で、Chromeが試験的に対応しているとされます。\n\n## registerToolで登録した2つの操作\n\nページのJavaScriptで、AIに頼まれたときに実行する操作を2つ登録しました。登録にはdocument.modelContext.registerToolを使い、この窓口は人の画面には表示されません。今回は自作の小さな橋渡しを通してClaude Codeから呼んでおり、普段のブラウザとClaudeでそのまま使えるわけではないと説明されています。\n\n## 下書きが画面に出て、確定は自分で押す\n\nAIの下書きは、自分が見ている画面にそのまま表示されます。同じ画面で内容を直し、確定だけを自分で押せる点が、WebMCPならではの利点として挙げられています。受け取ったページのJavaScriptが値段を書き換える瞬間に、動画では値段が一度に変わります。\n\n## 12個で7回、120個で43回\n\ndraft_changesは変更を何件でもまとめて渡せる形で作られており、商品が増えても2回で済みます。画面を1つずつ操作させる方法は、12個で7回、120個で43回に増えました。1件ずつの操作にすると件数だけ呼ぶことになるためです。\n\n数が少なければ、なくても困りません。最初に果物12個のTier表で試したときは、利点がはっきりしなかったといいます。差が出るのは、数が多く同じ作業をくり返す画面です。",
+      "bodyEn": "Discounting 30 winter items by 20% in a shop admin screen means calculating and typing the same thing 30 times. This piece tests WebMCP as a way to hand that repetition to an AI, using a practice product-management screen and Claude Code.\n\n## A window the site opens for AI\n\nWith WebMCP, the site prepares an entry point for AI. The AI no longer presses buttons on the screen; it passes a list of changes to that entry point. The site then rewrites its own screen.\n\nThe author describes WebMCP as a web standard still at the proposal stage, with experimental support in Chrome.\n\n## Two tools registered with registerTool\n\nThe author registered two actions in the page's JavaScript through document.modelContext.registerTool. These actions are what the AI can call, and they do not appear on screen for people.\n\nClaude performs only those two actions, with no mouse movement or button presses. The page's JavaScript then updates the prices shown, which is the moment in the demo video where values change all at once.\n\n## draft_changes accepts any number of items\n\nThe drop in operations comes from building draft_changes to take any number of changes in one call. Designing it as a per-item operation would mean one call for every item.\n\nThe AI's draft appears directly on the screen the user is looking at. The user can correct it there and press the final confirmation personally.\n\n## 43 operations versus 2 for 120 items\n\nAccording to the author, driving the screen one step at a time took 7 operations for 12 items and 43 for 120 items. With a batch operation, two calls were enough even as the number of products grew.\n\nThe comparison shows where this approach pays off: screens with many items and the same task repeated.\n\n## Small lists gain little, and limits remain\n\nThe author's first attempt used a 12-fruit Tier table, and the benefit was not clear. With few items, doing without WebMCP causes little trouble.\n\nThe demonstration also relied on a small self-made bridge to let Claude Code call page actions. The author notes that this does not work as-is with an everyday browser and Claude.\n\nThe recording replays a real Claude Code conversation with AI wait times sped up. The button press was added afterward.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "冬物を全部20%引きにする、みたいな作業って、普段の何が変わるの？",
+          "en": "When you need to mark all the winter stock 20% off, what actually changes in day-to-day work?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、AIが変更の一覧をサイトの窓口へ渡すだけになります。30個を手で計算して入力する作業を、AIに任せられる例です。",
+          "en": "In this piece, the AI just hands a list of changes to a window the site provides. Instead of calculating and typing 30 times yourself, you leave that to the AI."
+        },
+        {
+          "s": "a",
+          "ja": "前は、AIにボタンを押してもらう方法じゃダメだったの？",
+          "en": "Before this, couldn't the AI just click the buttons for you?"
+        },
+        {
+          "s": "b",
+          "ja": "画面を1つずつ操作する方法でも試していて、120個で43回かかりました。まとめて変える窓口なら2回で済んだ、と書かれています。",
+          "en": "The article tested that too. Clicking through the screen took 43 steps for 120 items, while a batch tool needed only 2."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ一番の収穫は、AIの下書きを画面で見て、直して、確定だけ自分で押せることかな？",
+          "en": "So the big win is seeing the AI's draft on screen, fixing it, and only pressing confirm myself?"
+        },
+        {
+          "s": "b",
+          "ja": "その点は大事だと思います。あわせて、差が出るのは数が多く同じ作業を繰り返す画面、と書かれています。次は、そういう場面での使い方に注目ですね。",
+          "en": "That's a key point, yes. The article also says the gap shows up in screens with many repeated tasks, so watch how it's used in those cases."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T13:30:56.181Z"
+    },
+    "a20dddf51c8891af": {
+      "bodyJa": "AIコーディングエージェントの利用で起きやすい2つの見落としに、Go製ツールの Wardori v0.6.0 が取り組んでいます。インストール前の検証と、スキャン結果を証跡として残す仕組みが中心です。\n\n## slopsquattingと静かなグリーンCI\n\nClaude Code や Cursor などを使うと、セキュリティ上の落とし穴が2つ生じやすいとされています。1つ目は slopsquatting で、AI が推測または誤記した存在しない npm / PyPI パッケージをそのまま導入してしまう問題です。\n\n2つ目は静かなグリーン CI です。スキャナのクラッシュ、ロックファイル不足、Maven の HTTP 429 などで未検査のファイルが残っていても、CI が exit 0 で通過してしまいます。\n\n## 12リポジトリ中7件の欠損\n\nWardori v0.6.0 は Apache-2.0 の Go 単一バイナリです。12個の OSS リポジトリを scripts/benchmark-v060.sh で計測したところ、12件中7件にカバレッジ欠損が見つかったと報告されています。\n\n## wardori admit による導入前チェック\n\nwardori admit（wardori_admit）は、パッケージをインストールする前に検証するコマンドです。未存在のパッケージ、タイポスクワット、極端に新しいパッケージ、install script の有無を確認します。\n\n出力例では react-codeshift-autofix-helper が 0.90、not_found として BLOCK されています。レジストリへ送るのはパッケージ名のみです。\n\n## --receipt と exit 2\n\nwardori scan . --receipt receipt.json は、スキャナの欠損やエラーを「問題なし」として扱わない fail-closed のスキャンです。\n\n結果は署名なしの in-toto v1 形式のレシートとして出力され、終了コードは exit 2 になります。未検査の部分があるのに CI が緑になる状況を、終了コードで止める設計です。\n\n## 検証付き修正PRと自動ロールバック\n\n3つ目の機能として、検証付きの修正 PR と自動ロールバックが挙げられています。コマンドは wardori fix . から始まる形式です。\n\n導入前検査とレシート付きスキャンに続く、修正段階の機能として位置づけられています。",
+      "bodyEn": "Wardori v0.6.0 is an Apache-2.0 tool, shipped as a single Go binary, aimed at two security problems that the author says tend to arise when developers use AI coding agents such as Claude Code or Cursor. The release matters because, in the author's measurement, coverage gaps showed up in 7 of 12 open-source repositories.\n\n## Two silent pitfalls with AI agents\n\nThe first pitfall is slopsquatting: an AI guesses or misspells an npm or PyPI package name, and the nonexistent package gets installed anyway. The second is a silent green CI, where a run passes with exit 0 even though some files were never checked.\n\nAccording to the article, causes include scanner crashes, missing lockfiles, and HTTP 429 responses from Maven.\n\n## Seven of twelve repositories had gaps\n\nThe author measured Wardori v0.6.0 against 12 OSS repositories using scripts/benchmark-v060.sh. Coverage gaps turned up in 7 of the 12.\n\nThe article presents this as evidence that unchecked files can slip through without any visible failure.\n\n## Checking packages before install\n\nThe command is wardori admit, also exposed as wardori_admit. The article's example output reads BLOCK react-codeshift-autofix-helper 0.90 not_found.\n\nBefore installation, it checks for packages that do not exist, typosquats, extremely new packages, and install scripts. Only the package name is sent to the registry.\n\n## Fail-closed coverage receipts\n\nRunning wardori scan . --receipt receipt.json changes how missing coverage is reported. Rather than treating a scanner gap or error as \"no problem,\" it returns an unsigned receipt in in-toto v1 format and exits with code 2.\n\nThat exit code is what keeps a CI pipeline from reporting success when files went unchecked.\n\n## Verified fix PRs with rollback\n\nThe third feature is titled as verified fix pull requests with automatic rollback, invoked through wardori fix. The available text cuts off after the command name, so the article's own description of how the verification and rollback work is not reproduced here.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T13:35:57.474Z"
+    },
+    "0ccb82eb8d85de42": {
+      "bodyJa": "Wardori v0.6.0は、AIコーディングエージェントの利用で生じやすいセキュリティ上の見落としを抑えるための、Apache-2.0ライセンスのGo単一バイナリです。パッケージ導入前の検証、スキャン欠損の記録、修正PRの検証という3つの仕組みが示されています。\n\n## slopsquattingと静かなグリーンCI\n\nClaude CodeやCursorなどのAIエージェントでは、2種類の落とし穴が起きやすいとされます。一つは、AIが推測・誤記したnpmやPyPIのパッケージをそのまま導入してしまうslopsquattingです。\n\nもう一つは、スキャナのクラッシュやロックファイル不足、MavenのHTTP 429などで未検査のファイルが残っても、CIがexit 0で通過してしまう「静かなグリーン」です。\n\n## wardori admitによる導入前チェック\n\nwardori admit(MCP側ではwardori_admit)は、パッケージをインストールする前に検証するコマンドです。未存在、タイポスクワット、極端に新しいパッケージ、install scriptの有無を確認します。\n\n例では react-codeshift-autofix-helper が not_found としてBLOCKされています。レジストリへ送るのはパッケージ名のみです。\n\n## --receiptとexit 2の扱い\n\nwardori scan . --receipt receipt.json を実行すると、スキャナの欠損やエラーを「問題なし」として扱わず、署名なしのin-toto v1形式のレシートを出力します。このとき終了コードはexit 2になります。\n\n失敗を成功に見せない、fail-closedの考え方に沿った挙動です。\n\n## 検証を通ったときだけ作るfix PR\n\nwardori fix . --pr は、relock、build_cmd、test_cmd、再スキャンのすべてが通った場合にだけ、Remediation Evidence Block付きのPRを作成します。\n\n途中で失敗した場合は、変更をアトミックにロールバックするとされています。\n\n## 12リポジトリ中7件の欠損\n\nscripts/benchmark-v060.sh を使い、12個のOSSリポジトリでv0.6.0を計測したところ、12件中7件でカバレッジ欠損が見つかりました。\n\nCIが通過していても検査が完了しているとは限らない、という問題が実際のリポジトリで確認された形です。",
+      "bodyEn": "Wardori v0.6.0 is an Apache-2.0 security tool, shipped as a single Go binary, for teams that let AI coding agents such as Claude Code or Cursor work on their code. The source argues that failures in this workflow tend to be silent, so the tool is built to stop, rather than pass, when it cannot be sure.\n\n## Slopsquatting and silent green CI\n\nThe source names two pitfalls. In slopsquatting, an AI guesses or misspells an npm or PyPI package name, and the nonexistent package is installed as is.\n\nIn a silent green CI run, a scanner crash, a missing lockfile, or a Maven HTTP 429 leaves files unchecked while CI still exits 0.\n\n## Gaps in 7 of 12 OSS repositories\n\nWardori v0.6.0 was measured on 12 open-source repositories using scripts/benchmark-v060.sh. Coverage gaps were found in 7 of the 12. That count is the headline result of the measurement.\n\n## wardori admit checks before install\n\nThe admit command, also exposed as wardori_admit, checks a package before it is installed. The sample output reads BLOCK react-codeshift-autofix-helper 0.90 not_found.\n\nIt sends only the package name to the registry. It looks for nonexistent packages, typosquats, extremely new packages, and install scripts.\n\n## The receipt returns exit 2 on gaps\n\nRunning wardori scan . --receipt receipt.json changes how missing coverage is reported. A missing scanner or a scan error is not treated as \"no problem.\"\n\nInstead, the command writes an unsigned in-toto v1 receipt and returns exit 2.\n\n## fix --pr rolls back on failure\n\nThe wardori fix . --pr command runs relock, build_cmd, test_cmd, and a rescan. Only when all of them pass does it open a pull request carrying a Remediation Evidence Block.\n\nIf any step fails, the changes are rolled back atomically.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T13:36:24.881Z"
     }
   }
 }

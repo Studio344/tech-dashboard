@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T12:01:02.465Z",
-  "count": 425,
+  "generatedAt": "2027-01-02T14:31:05.363Z",
+  "count": 426,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -13098,44 +13098,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T10:30:16.905Z"
     },
-    "020769ee7414f8b4": {
-      "bodyJa": "## 未指定運用で起きる問題\n\n推論モデルを本番ワークフローに組み込むと、応答の最初の1文字が出るまで数十秒待たされる、あるいはリクエスト数が増えていないのに出力トークンの消費だけが数倍に膨らむ、といった現象に遭遇する。この記事では、原因の多くはプロンプトではなく、推論強度パラメータを未指定のまま運用している点にあると指摘されている。\n\n対象はGPT、Claude、DeepSeek、Kimi、Qwenの5つのモデル群で、いずれもlow・medium・high・xhigh・maxといった段階的な思考レベルを備えるとされる。ラベル名は似ていても、デフォルト値と内部推論トークンの消費特性はベンダーごとに大きく異なると説明されている。\n\n## 思考レベルが制御するもの\n\n思考レベルは推論速度を上げるスイッチではない。最終回答を出力する前に、モデルが内部推論へ割くトークン枠を制御する設定である。レベルを上げるほど不可視の思考トークンが増え、初動待ち時間(TTFT)が伸びる。\n\n見落としやすいのは課金の仕組みだ。思考トークンは通常の出力トークンと合算して課金される。分類や短文整形のような軽量タスクをデフォルトの高設定のまま流すと、画面上の返答は短くても、その裏で数倍の出力枠を消費し続けることになる。\n\n## ベンダーごとの違い\n\n同じレベル名でも、制御対象と初期値はベンダーによって異なる。Claudeの output_config.effort は、思考・本文・ツール呼び出しの長さを一括で拡大する。そのため返答の文字数を抑えたい場合は、プロンプト側で文字数制約を明記する必要がある。\n\nOpenAIの reasoning.effort が制御するのは推論深度のみである。Qwenは enable_thinking スイッチと thinking_budget の上限を組み合わせて調整する方式だ。名前が似たパラメータでも作用する範囲が違うため、同じ感覚で設定すると意図しない結果になりうる。\n\n## 比較の根拠と読みどころ\n\n本稿は、Artificial Analysisの2026年12月26日時点のデータと、BoostRail、DataLLM Lab、Vals AI、AIHubMixの公開測定値をもとに、各モデルのスコア、TTFT、出力トークン削減の手順を整理している。タスクの重さに応じてlow・medium・highを使い分け、軽量タスクで過剰なコストや待ち時間を避けたい開発者にとって、設定を見直す際の指針になる内容といえる。",
-      "bodyEn": "## Unspecified reasoning strength\n\nTeams that put reasoning models into production workflows can run into two problems: waits of tens of seconds before the first character of a reply appears, and output-token use that grows several times over even though the number of requests has not changed. According to the article, the cause is usually not the prompt but running with the reasoning-strength parameter left unspecified.\n\nThe piece covers five model families: GPT, Claude, DeepSeek, Kimi and Qwen. It says all of them offer graded thinking levels such as low, medium, high, xhigh and max. The labels look alike, but the article states that defaults and the way internal reasoning tokens are consumed differ greatly by vendor. It draws on Artificial Analysis data dated December 26, 2026, along with published measurements from BoostRail, DataLLM Lab, Vals AI and AIHubMix, to organize each model's score, time to first token (TTFT) and steps for reducing output tokens.\n\n## What thinking levels control\n\nThe article stresses that a thinking level is not a switch for speeding up inference. It is a setting that controls how many tokens the model may spend on internal reasoning before it writes the final answer. Raising the level increases the invisible thinking tokens and lengthens the wait for the first response.\n\nThese thinking tokens are billed together with ordinary output tokens. For lightweight work such as classification or short-text formatting, leaving a high default in place means that a brief on-screen reply can hide a much larger output allowance being consumed behind it.\n\n## Vendor differences in scope\n\nThe same level name does not mean the same thing everywhere. The article says Claude's output_config.effort expands the length of thinking, body text and tool calls all at once. Anyone who wants shorter replies therefore needs to state a character limit explicitly in the prompt.\n\nOpenAI's reasoning.effort, by contrast, controls only reasoning depth. Qwen is adjusted by combining an enable_thinking switch with an upper limit set through thinking_budget.\n\n## Why it matters\n\nThe guide's stated aim is to match levels to task type and to lay out a procedure for trimming output tokens. Its practical value is for developers who want to avoid unnecessary cost and slow first responses when running light tasks on reasoning models.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "推論強度って、上げると速くなるスイッチじゃないの？",
-          "en": "Is reasoning effort a kind of speed switch? Like, turn it up and it gets faster?"
-        },
-        {
-          "s": "b",
-          "ja": "逆なんです。最終回答の前に内部で考えるトークン枠を決める設定で、上げるほど見えない思考が増えて、最初の文字が出るまで長くなります。",
-          "en": "Actually, it's the opposite. It sets how many tokens the model spends thinking before answering, so higher levels mean more hidden thinking and a slower first response."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ分類や短文整形みたいな軽い作業を高設定のまま回すと、どうなるの？",
-          "en": "So if I run light jobs like classification or short rewrites on a high setting, what happens?"
-        },
-        {
-          "s": "b",
-          "ja": "短い返答の裏で、思考トークンが出力として課金されます。この記事では、数倍の出力枠を使い続ける例が挙げられています。",
-          "en": "Behind a short reply, the thinking tokens are billed as output. The article describes this as quietly using several times the output budget."
-        },
-        {
-          "s": "a",
-          "ja": "軽いタスクはレベルを見直せば、待ち時間もコストも減らせるんだね。",
-          "en": "So for light tasks, adjusting the level could cut both waiting time and cost."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ同じレベル名でも制御範囲や初期値はベンダーで違います。Claudeのeffortは本文やツール呼び出しの長さにも効くので、確認が必要です。",
-          "en": "Right. But the same level name can have different scope and defaults by vendor. Claude's effort also affects reply and tool-call length, so check each one."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T11:32:29.229Z"
-    },
     "4fdac9f06e16453e": {
       "bodyJa": "NVIDIA Isaac SimがMicroduckのネイティブAPIに対応し、ロボット向けアプリケーションをシミュレーション上で開発・テストできるようになった。あわせて、Jetson Orin Nano上でHermesエージェントを動かし、テキストの指示とカメラ映像からロボットを制御するチュートリアルが公開されている。\n\n## Isaac SimがMicroduckに対応\n\n開発者はMicroduckが備えるネイティブAPIを使い、Isaac Sim上でアプリケーションを作れる。物理ロボットに触れなくても、シミュレーションの中でロボット向けアプリの構築とテストを進められる点が今回の対応の中心である。\n\n## 実機と共通のインターフェース\n\nシミュレーション上のMicroduckと実機のMicroduckでは、同じインターフェースが使える。動作を指示するモーションコマンドの送信に加え、カメラ画像、センサーの読み取り値、ロボットの状態の受信も、どちらの環境でも同じ形で行える。つまり、一つのアプリケーションをシミュレーションでも実機でも同じインターフェースで動かせる構成になっている。\n\n## Hermesエージェントの役割\n\nチュートリアルでは、この統合を利用してエージェントアプリケーションを組み立てる。Jetson Orin Nano上のHermesエージェントが、NVIDIA CosmosとNemotron 3.5 Boltを用いて、シーン理解、ナビゲーション、シーンに関する質問応答を実現すると説明されている。\n\nエージェントはユーザーのテキストによる依頼と、ロボットのカメラ観測の両方を解釈し、その内容に基づいてロボットを制御する。言葉による指示と、ロボットが見ている情報の両方がエージェントの入力になる。\n\n## チュートリアルの位置づけ\n\nこのチュートリアルは、プロンプトを起点にロボットの動作までをつなぐ流れを示すものだ。シミュレーションと実機で共通のAPIを土台にしているため、シミュレーションで作ったエージェントアプリケーションを、同じインターフェースを通じて物理ロボットに適用する前提で組まれている。",
       "bodyEn": "## Native APIs in Isaac Sim\n\nNVIDIA Isaac Sim now supports Microduck's native APIs, which lets developers build and test robot applications in simulation before using a physical robot. The announcement says this matters because the same application interface applies in both environments, so work done in simulation is not tied to a separate simulated-only workflow.\n\nDevelopers can use that shared interface to send motion commands to Microduck. They can also receive camera images, sensor readings, and robot state back from the robot. According to the source, this works the same way whether the Microduck is simulated or physical.\n\n## Same Interface as the Robot\n\nThe source stresses a single interface across both targets. An application written against Microduck's native APIs in Isaac Sim uses the same calls it would use with the physical robot. Motion commands go out, and camera images, sensor readings, and robot state come back through that one path.\n\nThis consistency is the core of the integration described. Rather than maintaining separate code for simulation and hardware, developers work against the robot's own APIs in both places.\n\n## A Hermes Agent on Jetson Orin Nano\n\nThe tutorial uses this integration to build an agent application. The agent interprets text requests together with camera observations and uses them to control the robot, moving from a prompt to an action.\n\nThe agent is a Hermes agent running on Jetson Orin Nano. It relies on NVIDIA Cosmos and Nemotron 3.5 Bolt. The source lists three capabilities the agent adds: scene understanding, navigation, and scene Q&A. In practice, that means the agent can interpret what the robot's camera sees, move the robot, and answer questions about the scene.\n\nThe announcement says the agent uses the same application interface as the physical robot. This ties the agent work back to the Isaac Sim integration: the control and observation path used by the agent is the same one developers can exercise in simulation.\n\n## What the Tutorial Covers\n\nThe tutorial is presented as a walkthrough of building this kind of agent application with Microduck in Isaac Sim and on Jetson Orin Nano. Its stated focus is on turning text requests and camera observations into robot behavior using the native APIs. The source describes the overall result as an agentic control setup for Microduck that spans simulation and the physical robot through one interface.",
@@ -15895,6 +15857,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T11:03:19.586Z"
+    },
+    "fef49477f61d907c": {
+      "bodyJa": "書籍の収集と電子化に巨額を投じたAnthropicの取り組みが、Claudeにどんな追加的価値をもたらしたのかを問う考察です。米国の著作権訴訟で明らかになった経緯を出発点に、LLM企業の競争資産とは何かを考えます。\n\n## 2025年6月の地裁判断が示した狙い\n\n2025年6月の米国連邦地裁の判断によると、Anthropicは世界最高水準のLLMを開発するうえで、書籍の利用を費用対効果の高い方法だと考えていました。同社が重視したのは単なる文章データの量ではなかった、とも述べられています。\n\n## Project Panamaとトム・ターヴィー氏\n\n2024年2月、AnthropicはGoogleの書籍電子化事業で提携責任者を務めたトム・ターヴィー氏を採用しました。世界中の書籍を大規模に電子化する「Project Panama」は、この体制のもとで進められたとされています。\n\n## 紙の書籍を裁断してスキャンする手法\n\n出版社との利用許諾交渉が進まなかったこともあり、Anthropicは取次会社や小売業者から紙の書籍を大量に購入する方針を採りました。背を裁断してページをスキャンし、文字認識を行って原本を廃棄するという方法で、裁判資料によれば数百万冊規模にのぼります。\n\n## 日販グループ子会社の販売と15億ドルの和解\n\n日本でも、日販グループの子会社が2024年から2025年にかけてAnthropicに書籍を販売していたと報じられています。これとは別に、海賊版サイトから取得した書籍を巡っては、15億ドル規模の和解に至りました。\n\n## 三つのLLMを併用して見える差\n\nこれだけの費用をかけたなら、Claudeの知識量や洞察力が他社を大きく上回っても不思議はありません。ところがGPT、Claude、Geminiを日常的に併用すると、回答の性格には明確な違いを感じる一方、知識量や気づきの良さに一貫した優劣は感じられないといいます。\n\n筆者が考えたいのは書籍学習一般の有効性ではなく、独自の収集・電子化にどれほどの追加的価値があったのかという点です。",
+      "bodyEn": "Anthropic spent heavily to collect books for training Claude, yet a daily user of several chatbots may not see a clear knowledge advantage as a result. This essay asks what extra value Anthropic's own costly book collection and digitization actually added, and what that suggests about an LLM company's real competitive asset.\n\n## A $1.5 billion settlement over pirated books\n\nThe essay says Anthropic gathered a huge number of books from around the world for Claude's development. Separately from its purchases, it reached a settlement of about $1.5 billion over books obtained from pirate sites. Given that spending, the author says it would not be surprising if Claude had far more knowledge and insight than rival models.\n\n## The author's experience with GPT, Claude and Gemini\n\nThe author uses GPT, Claude and Gemini side by side every day. The three differ clearly in the character of their answers, but the author perceives no consistent superiority in knowledge or quality of insight. The question is therefore not whether book training works in general, but how much Anthropic's own collection effort added.\n\n## Project Panama and the scanning of print books\n\nAccording to a June 2025 US federal district court decision, Anthropic considered books a cost-effective way to build a world-class LLM. In February 2024 it hired Tom Turvey, who had led partnerships on Google's book digitization project, and pursued \"Project Panama\" to digitize books at scale. Licensing talks with publishers did not progress, so the company bought print books in bulk from distributors and retailers.\n\n## Cutting, scanning and discarding originals\n\nThe purchased books had their spines cut, and their pages were scanned and run through character recognition. The originals were then discarded. Court materials indicate that millions of print books were bought.\n\n## Purchases from Japan\n\nReports say a subsidiary of the Nippan Group sold books to Anthropic between 2024 and 2025. The essay adds that Anthropic cared about more than the raw quantity of text, and it goes on from there to weigh what matters most as a competitive asset.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "Claudeを普段使う私たちにとって、この話は何が変わるの？書籍をたくさん集めたなら、答えが賢くなってるのかな？",
+          "en": "For people who use Claude day to day, what changes here? If they gathered so many books, are the answers smarter now?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、GPT・Claude・Geminiを併用しても、回答の性格の違いはあるけれど、知識量や気づきの良さに一貫した優劣は感じられないそうです。",
+          "en": "The writer uses GPT, Claude and Gemini side by side. Their answer styles clearly differ, but no consistent edge in knowledge or insight shows up."
+        },
+        {
+          "s": "a",
+          "ja": "えっ、そうなんだ。じゃあ前は、書籍を集めるのは別のやり方だったの？今回は何が特別だったの？",
+          "en": "Oh, really? So was book collecting done differently before? What made this time special?"
+        },
+        {
+          "s": "b",
+          "ja": "記事だと、紙の書籍を大量購入し、裁断してスキャンし、原本を廃棄しました。別に、海賊版サイトの書籍を巡る15億ドルの和解もあります。従来との比較は書かれていません。",
+          "en": "The piece describes buying print books in bulk, cutting and scanning them, then discarding the originals. Separately, a $1.5 billion settlement. It doesn't compare with earlier methods."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、すごくお金をかけても、それだけで他社より知識が上とは言い切れない、ってことかな？",
+          "en": "So even after spending so much, that alone doesn't prove more knowledge than the others. Is that it?"
+        },
+        {
+          "s": "b",
+          "ja": "そう読めます。記事は、独自収集にどれだけ追加的な価値があったのかを問い、LLM企業の本当の競争資産は何かを考えていきます。",
+          "en": "That's how the piece reads. It asks how much extra value the in-house collection added, then explores what the real competitive asset of an LLM company is."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T13:34:56.277Z"
+    },
+    "90735a5cae4a6d79": {
+      "bodyJa": "AI製SRPG「Der」の開発記第4回は、約3か月の中断を経て再開した制作環境の大きな変化を扱う。Tripoを使ったキャラクター制作の流れは、現在は使われていない。\n\n## 再開までの空白とGodotへの移行\n\n開発は10月19日のコミットを最後に止まり、再開は12月15日だった。ゲームエンジンもUnityからGodotへ移っており、今回の記事に載るゲーム画面はすべてGodotで撮影されている。移行の詳細は今回は扱われていない。\n\n## 演習ステージと主人公の攻撃\n\n前半では、最初のマップである演習ステージの画質を4段階で比較する。後半では主人公の攻撃を見せ、傭兵と将軍には通常攻撃、最後の騎兵にはチャージ攻撃を使っている。\n\n騎兵を全滅させる場面を見せるため、最後の1戦だけ主人公の攻撃力を通常より高くしているという。\n\n## 歩兵から飛兵まで膨らんだ物量\n\n第3回の時点では、主人公1体で固めた流れをほかの主要キャラクターへ広げる予定だった。ところがシナリオと戦闘を具体化すると、歩兵、槍兵、弓兵、魔法兵、騎兵、飛兵がいて、さらに種族ごとに見た目も変わることが分かった。\n\nAIを使っても個人開発で対応、調整できる範囲を超えており、筆者は数を見て絶望したと振り返っている。\n\n## Blender統合後に出る個別の不具合\n\n時間がかかるのは生成後の調整である。パーツを別々に生成しているため、Blenderで統合する段階でキャラクターごとに違う問題が出る。\n\n具体的には、剣の刃が体を通る、手首が不自然に曲がる、倒れたときにマントが床へ沈む、といった症状だ。パーツの形が毎回違うので、1体で見つけた直し方を次へそのまま使えず、1か所を直すと別の場所が崩れることもある。AIが作業しても、確認と判断は人間が担う。\n\n## Opus 5.6からT3 Codeまでの流れ\n\nこの物量の壁を起点に、Opus 5.6の登場、Tripoを使わない3D制作、T3 Codeによる制作とレビューの統合へと制作環境が変わった。記事では、その過程を主人公のBefore / Afterと演習ステージの画質比較を交えてまとめるとされている。",
+      "bodyEn": "Part 4 of the \"Der\" development diary, a project to build a full SRPG with AI from start to finish, arrives after a gap of nearly three months. It explains why the author stopped using the character pipeline introduced earlier and what replaced it.\n\n## Development paused from October 19 to December 15\n\nThe last commit before the break was on October 19, and work resumed on December 15. According to the author, the production environment changed substantially after the restart, and the flow from Part 3 is no longer in use.\n\nThe article traces the sequence as a 3D model volume problem, the arrival of Opus 5.6, 3D production without Tripo, and T3 Code combining creation and review. It illustrates this with Before and After views of the protagonist.\n\n## Unit types and races multiplied the models\n\nPart 3 used the protagonist to show a character workflow built on Tripo, and the plan was to extend it to the other main characters. Once the scenario and battles became concrete, the required volume became clear.\n\nThe game has infantry, spear, archer, mage, cavalry, and flying units, and appearances also differ by race. The author says this exceeded what one developer could handle and adjust, even with AI, and admits to despairing at the count.\n\n## Blender merging produced different faults each time\n\nThe author says the time sink is the adjustment afterward. Because parts are generated separately, each character shows different problems when the parts are merged in Blender.\n\nExamples include a sword blade passing through the body, a wrist bending unnaturally, and a cape sinking into the floor when the character falls. Fixing one spot can break another, and a fix found on one character cannot be reused as is. The author notes that even when AI does the work, humans handle checking and judgment.\n\n## Godot replaces Unity as the engine\n\nThe engine has moved from Unity to Godot. This installment does not go into the migration itself, but every game screen shown from here on was captured in Godot.\n\n## Stage quality comparison and protagonist attacks\n\nThe first half of the article compares four image-quality levels of the first map, the training stage. The second half shows the protagonist's attacks.\n\nNormal attacks are used against the mercenary and the general, and a charge attack against the final cavalry. To show the cavalry being wiped out, the protagonist's attack power is set higher than usual for that last battle only.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "転機は「物量の壁」だったんだね。具体的には、何がそんなに大変だったの？",
+          "en": "So the turning point was the sheer volume of models. What exactly made it so hard?"
+        },
+        {
+          "s": "b",
+          "ja": "歩兵から飛兵まで兵種がいて、種族ごとに見た目も変わります。AIを使っても、個人で対応できる範囲を超えていたそうです。",
+          "en": "There are infantry, spearmen, archers, mages, cavalry and flying units, and looks change by race too. Even with AI, it was beyond what one developer could handle."
+        },
+        {
+          "s": "a",
+          "ja": "この話は、AIでゲームを作る個人開発の人に役立つのかな？",
+          "en": "Is this useful for solo developers making games with AI?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。Tripoを使わない3D制作や、T3 Codeでの制作とレビューの統合など、制作フローを見直した流れが書かれています。",
+          "en": "Yes. It walks through reworking the pipeline: 3D creation without Tripo, and merging creation and review in T3 Code."
+        },
+        {
+          "s": "a",
+          "ja": "数が増えると、作るだけじゃなく直す作業も膨らむんだね。それで作り方を変えたのかな。",
+          "en": "So more units means more fixing, not just more making. Is that why they changed how they worked?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ、AIが作業しても確認と判断は人間が行う、とこの記事でも書かれています。Godot移行の詳細は今回は扱っていません。",
+          "en": "Right. But the post says that even when AI does the work, humans still check and decide. It also doesn't cover the Godot move in detail this time."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T13:35:27.804Z"
     }
   }
 }

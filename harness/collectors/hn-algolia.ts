@@ -1,5 +1,6 @@
 import type { RawEntry, SourceDefinition } from "../types.ts";
 import { matchesKeywordFilter } from "../pipeline/source-filter.ts";
+import { FEED_TIMEOUT_MS } from "./request-timeout.ts";
 
 /**
  * HN Algolia collector — queries the public Algolia API for recent front-page
@@ -20,6 +21,7 @@ export async function collectHnAlgolia(
     headers: {
       "User-Agent": "tech-dashboard-harness/0.1",
     },
+    signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`hn-algolia HTTP ${res.status}`);
   const data = (await res.json()) as {

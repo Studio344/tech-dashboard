@@ -325,6 +325,9 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
   const paras: RenderedParagraph[] = [];
   let headed = 0;
   let paraNo = 0;
+  // A tag is a link at its first mention in the article, not at every one:
+  // the median body had 5 underlines for 2 tags (2027-01-02, 1,687 bodies).
+  const linkedTags = new Set<string>();
   sections.forEach((section, si) => {
     if (section.heading) headed += 1;
     const sec: RenderedSection = {
@@ -339,7 +342,7 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
       paraNo += 1;
       // Only the Japanese text of a feature article carries source numbers.
       const cited = lang === "ja" ? feature : null;
-      const highlight = (text: string) => highlightTagsInText(text, entry.tags, tagHrefForEntry);
+      const highlight = (text: string) => highlightTagsInText(text, entry.tags, tagHrefForEntry, linkedTags);
       paras.push({
         id: `p-${lang}-${paraNo}`,
         label: lang === "ja" ? tocLabelJa(cited ? withoutSourceNumbers(p) : p) : tocLabelEn(p),
@@ -1799,6 +1802,14 @@ const jsonLd = buildArticleJsonLd({
 
   /* HERO */
   .entry-detail {
+    /* One reading column for everything in the panel: 40em = 40 full-width
+       characters of 16px text, the upper limit WCAG 1.4.8 gives for CJK (it
+       was 47 at 1440px). The measure is the panel's gutter, not a max-width on
+       the prose, so the title block, summary, body, analysis and dialogue keep
+       one left and one right edge (the complaint of 2026-12-21 was a prose
+       column narrower than the blocks around it). */
+    --article-measure: 640px;
+    --article-gutter: max(32px, (100% - var(--article-measure)) / 2);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -1818,7 +1829,9 @@ const jsonLd = buildArticleJsonLd({
     margin: 0;
     width: 100%;
     aspect-ratio: 21 / 9;
-    max-height: 620px;
+    /* 320px (620px until 2027-01-02): on a 1440x900 screen the photo took
+       597px and the summary started below the first screen. */
+    max-height: 320px;
     border-radius: 6px;
     overflow: hidden;
     background: #0c0b0a;
@@ -1871,7 +1884,7 @@ const jsonLd = buildArticleJsonLd({
     padding: 24px 32px;
   }
   .hd-ahero-photo .hd-ahead {
-    margin: -150px 36px 0;
+    margin: -120px 36px 0;
     max-width: 1120px;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
   }
@@ -1929,7 +1942,7 @@ const jsonLd = buildArticleJsonLd({
   .hd-ahead .hd-kicker { flex-wrap: wrap; }
   /* TITLE */
   .ed-head {
-    padding: 24px 32px 18px;
+    padding: 20px var(--article-gutter) 16px;
     border-bottom: 1px dashed var(--border);
     /* This is the article title block, not page chrome: neutralize the
      * site-wide `header` element styles (sticky translucent bar + blur)
@@ -1986,12 +1999,12 @@ const jsonLd = buildArticleJsonLd({
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin: 24px 32px 0;
+    margin: 24px var(--article-gutter) 0;
     padding-top: 18px;
     border-top: 1px solid var(--border);
   }
   .ed-collected-via {
-    margin: 22px 32px 0;
+    margin: 22px var(--article-gutter) 0;
     color: var(--muted);
     font-size: 12.5px;
     line-height: 1.6;
@@ -2045,7 +2058,7 @@ const jsonLd = buildArticleJsonLd({
     text-overflow: ellipsis;
   }
   .ed-pending-summary {
-    margin: 24px 32px 0;
+    margin: 24px var(--article-gutter) 0;
     padding: 16px 18px;
     border: 1px solid color-mix(in srgb, var(--important) 42%, var(--border));
     border-radius: 12px;
@@ -2066,7 +2079,7 @@ const jsonLd = buildArticleJsonLd({
 
   /* TL;DR */
   .ed-tldr {
-    margin: 24px 32px 0; padding: 18px 22px 16px;
+    margin: 24px var(--article-gutter) 0; padding: 18px 22px 16px;
     border-radius: 12px;
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--cat-color) 14%, transparent), color-mix(in srgb, var(--cat-color) 4%, transparent)),
@@ -2116,10 +2129,10 @@ const jsonLd = buildArticleJsonLd({
   .ed-tldr--lead .ed-tldr-single { color: var(--text-2); }
 
   /* BODY */
-  .ed-body { padding: 24px 32px 8px; }
-  /* The prose fills the panel between the same 32px gutters as the title block,
-     the AI summary above and the dialogue below, so every block in the article
-     panel shares one left and one right edge (no fixed measure, 2026-12-21). */
+  .ed-body { padding: 32px var(--article-gutter) 8px; }
+  /* The prose fills the space between the gutters of .entry-detail, like the
+     title block, the AI summary above and the dialogue below, so every block
+     in the article panel shares one left and one right edge. */
   .ed-body-prose {
     margin-inline: 0;
     /* 16px is the reading floor (tests/e2e/article-reading.spec.ts) and the
@@ -2128,10 +2141,13 @@ const jsonLd = buildArticleJsonLd({
     font-size: 16px;
     line-height: var(--leading-body);
   }
+  /* A bar in the category colour marks a section; a rule across the column
+     under every heading cut a short article into boxes. The space above is
+     more than three times the space below, so a heading belongs to its text. */
   .ed-sec-h {
-    margin: 32px 0 12px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border-strong);
+    position: relative;
+    margin: 40px 0 12px;
+    padding-left: 14px;
     font-size: 18px;
     line-height: 1.45;
     font-weight: 700;
@@ -2140,6 +2156,16 @@ const jsonLd = buildArticleJsonLd({
     text-wrap: balance;
     overflow-wrap: anywhere;
     scroll-margin-top: 84px;
+  }
+  .ed-sec-h::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.25em;
+    bottom: 0.25em;
+    width: 4px;
+    border-radius: 2px;
+    background: var(--cat-color);
   }
   .ed-body-prose .ed-sec-h:first-child { margin-top: 4px; }
   .ed-body-prose p {
@@ -2174,6 +2200,9 @@ const jsonLd = buildArticleJsonLd({
     margin: 18px 0 28px;
     opacity: 0.55;
   }
+  /* The dots give an article without headings a pause; where the writer set
+     headings they would cut a section in two. */
+  .ed-body-prose:has(> .ed-sec-h) .ed-divider { display: none; }
   .ed-divider span {
     width: 4px; height: 4px; border-radius: 50%;
     background: var(--cat-color);
@@ -2230,7 +2259,7 @@ const jsonLd = buildArticleJsonLd({
   /* Entries without a long-form body keep the summary honest and refer back to
      the single source action above instead of duplicating the CTA. */
   .ed-summary-only {
-    margin: 4px 32px 4px; padding: 18px 20px;
+    margin: 4px var(--article-gutter) 4px; padding: 18px 20px;
     border: 1px solid var(--border); border-radius: 12px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--cat-color) 7%, var(--bg-2)), var(--bg-2));
     display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
@@ -2245,7 +2274,7 @@ const jsonLd = buildArticleJsonLd({
 
   /* RELATED TOPICS */
   .ed-topics {
-    margin: 24px 32px 0;
+    margin: 24px var(--article-gutter) 0;
     padding: 18px 0 0;
     border-top: 1px solid var(--border);
     color: var(--text-2);
@@ -2296,7 +2325,7 @@ const jsonLd = buildArticleJsonLd({
 
   /* Secondary signals are available on demand; the byline remains scannable. */
   .ed-meta-details {
-    margin: 22px 32px 24px;
+    margin: 22px var(--article-gutter) 24px;
     border-top: 1px solid var(--border);
   }
   .ed-meta-details summary {
@@ -2408,7 +2437,6 @@ const jsonLd = buildArticleJsonLd({
   [data-article-format="feature"] .ed-body-prose.i18n-ja p { margin-bottom: 1.5em; }
   [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h {
     margin: 48px 0 16px;
-    padding-bottom: 8px;
     font-size: 20px;
     line-height: 1.4;
   }
@@ -2667,7 +2695,7 @@ const jsonLd = buildArticleJsonLd({
   @media (max-width: 1180px) {
     .entry-toc-inline {
       display: block;
-      margin: 20px 32px 0;
+      margin: 20px var(--article-gutter) 0;
       padding: 0 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -2825,15 +2853,11 @@ const jsonLd = buildArticleJsonLd({
     .hd-ahead .hd-init, .hd-ahero-cover .hd-ahead .hd-init { font-size: 132px; }
     .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.08; }
     .hd-ahead.hd-hi .hd-init { opacity: 0.07; }
-    .ed-head, .ed-pending-summary, .ed-tldr, .ed-body, .ed-reaction-panel, .ed-topics, .ed-collected-via, .ed-meta-details {
-      margin-left: 18px; margin-right: 18px;
-    }
-    .ed-head { padding: 18px 0 14px; }
+    .entry-detail { --article-gutter: 18px; }
+    .ed-head { padding-block: 18px 14px; }
     .ed-tldr { padding: 14px 16px; }
-    .ed-body { padding: 22px 0 4px; }
-    .ed-summary-only { margin-left: 0; margin-right: 0; }
+    .ed-body { padding-block: 24px 4px; }
     .ed-tldr-list li, .ed-tldr-single { font-size: 14px; line-height: 24px; }
-    .entry-toc-inline { margin-inline: 18px; }
     .ed-pullquote { padding: 18px 18px 14px; }
     .ed-rel-grid { grid-template-columns: 1fr; }
     .ed-pn { grid-template-columns: 1fr; }
@@ -2842,6 +2866,15 @@ const jsonLd = buildArticleJsonLd({
     /* Same 16px gutter as the article card under it, so the two panels share
        their left and right edges. */
     .hd-ahero { padding-inline: 16px; }
+    /* No card inside the page on a phone: its border and gutter cost 38px of a
+       390px screen and left 20 characters a line (22 without them). */
+    .entry-detail {
+      --article-gutter: 0px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
     .ed-meta-strip { grid-template-columns: minmax(0, 1fr); }
     /* Both actions stay inset and rounded like the rest of the reading column. */
     .ed-action-strip {

@@ -14,7 +14,7 @@ test.describe("release lab", () => {
     await page.locator(".lab-index").getByRole("link", { name: "Codex CLI" }).click();
     await expect(page).toHaveURL(/\/lab\/codex-cli\/?$/);
     await expect(page.locator(".lab-release").first()).toBeVisible();
-    await expect(page.locator("main")).toContainText(`${count}件`);
+    await expect(page.locator(".page-hero-description")).toContainText(`${count}件`);
     await expect(page.locator('.lab-products a[aria-current="page"]')).toHaveText("Codex CLI");
   });
 

@@ -15061,7 +15061,7 @@ test.describe("TECH Dashboard smoke", () => {
             const parent = node.parentElement;
             if (!parent || !/[\u3041-\u3096\u30a1-\u30fa\u4e00-\u9fff]/.test(text)) continue;
             // An English variant may quote a Japanese name; it is not leftover copy.
-            if (parent.closest("script, style, .tag, .src, .i18n-en")) continue;
+            if (parent.closest("script, style, .tag, .kg-tag, .tag-chip, .src, .i18n-en")) continue;
             if (parent.closest("[lang]")?.getAttribute("lang") === "ja") continue;
             if (parent.getClientRects().length === 0) continue;
             found.push(text.slice(0, 80));
@@ -15070,7 +15070,16 @@ test.describe("TECH Dashboard smoke", () => {
         return [...new Set(found)];
       });
 
-    for (const path of ["/en/knowledge/", "/en/categories/", "/en/archive/", "/en/search/", "/en/status/"]) {
+    for (const path of [
+      "/en/knowledge/",
+      "/en/categories/",
+      "/en/archive/",
+      "/en/search/",
+      "/en/status/",
+      "/en/editorial-policy/",
+      "/en/page/2/",
+      "/en/t/claude/",
+    ]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
       expect(await unmarkedJapanese(), `${path} unmarked Japanese`).toEqual([]);

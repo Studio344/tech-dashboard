@@ -17,6 +17,7 @@ function host(url?: string): string {
   }
 }
 
+const JAPANESE = /[\u3041-\u3096\u30a1-\u30fa\u4e00-\u9fff]/;
 const searchText = `${t.term} ${(t.aliases ?? []).join(" ")} ${t.ja} ${t.note ?? ""}`.toLowerCase();
 ---
 
@@ -34,7 +35,11 @@ const searchText = `${t.term} ${(t.aliases ?? []).join(" ")} ${t.ja} ${t.note ??
         {t.trending && <span class="gl-trend">▲ trending</span>}
       </div>
       {t.aliases && t.aliases.length > 0 && (
-        <div class="gl-aliases">{t.aliases.join(" · ")}</div>
+        <div class="gl-aliases">
+          {t.aliases.map((alias, index) => (
+            <>{index > 0 && " · "}<span lang={JAPANESE.test(alias) ? "ja" : undefined}>{alias}</span></>
+          ))}
+        </div>
       )}
       <span class="gl-cat-tag">{meta.label}</span>
     </div>

@@ -31,7 +31,8 @@ export function relativeTime(iso: string | null, now = new Date(), lang: Relativ
   if (weeks < 5) return ageLabel("w", weeks, lang);
   const months = Math.floor(days / 30);
   if (months < 12) return ageLabel("mo", months, lang);
-  return ageLabel("y", Math.floor(days / 365), lang);
+  // Days 360 to 364 are past twelve 30-day months but short of 365 days.
+  return ageLabel("y", Math.max(1, Math.floor(days / 365)), lang);
 }
 
 /** The same for a calendar day, which has no clock time to count hours from. */
@@ -43,7 +44,8 @@ export function relativeDay(day: string, now = new Date(), lang: RelativeTimeLan
   if (days < 30) return ageLabel("d", days, lang);
   const months = Math.floor(days / 30);
   if (months < 12) return ageLabel("mo", months, lang);
-  return ageLabel("y", Math.floor(days / 365), lang);
+  // Days 360 to 364 are past twelve 30-day months but short of 365 days.
+  return ageLabel("y", Math.max(1, Math.floor(days / 365)), lang);
 }
 
 /** A label inside copy that exists in one language only stays in that one. */

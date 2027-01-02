@@ -162,6 +162,7 @@ describe("relativeTime", () => {
     [3 * DAY, "3日前", "3d ago"],
     [14 * DAY, "2週間前", "2w ago"],
     [60 * DAY, "2か月前", "2mo ago"],
+    [362 * DAY, "1年前", "1y ago"],
     [800 * DAY, "2年前", "2y ago"],
   ])("%i ms 前は日本語で「%s」、英語で「%s」", (age, ja, en) => {
     const iso = new Date(now.getTime() - age).toISOString();
@@ -172,6 +173,7 @@ describe("relativeTime", () => {
   it("日付だけのものは、今日から日数で数える", () => {
     expect([relativeDay("2027-01-02", now), relativeDay("2027-01-02", now, "en")]).toEqual(["今日", "today"]);
     expect([relativeDay("2027-01-01", now), relativeDay("2027-01-01", now, "en")]).toEqual(["1日前", "1d ago"]);
+    expect([relativeDay("2026-01-05", now), relativeDay("2026-01-05", now, "en")]).toEqual(["1年前", "1y ago"]);
     expect([relativeDay("2026-10-01", now), relativeDay("2026-10-01", now, "en")]).toEqual(["3か月前", "3mo ago"]);
     expect(relativeDay("", now)).toBe("");
   });

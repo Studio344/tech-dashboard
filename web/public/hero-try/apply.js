@@ -24,16 +24,20 @@
     const art = v === "c" || kind !== "photo";
     if (!figure) { figure = doc.createElement("figure"); figure.className = "hd-ahero-figure"; hero.prepend(figure); }
     hero.dataset.picture = art ? "art" : "photo";
-    if (art) figure.innerHTML = window.heroArt(category, color, id, hi);
-    else figure.querySelectorAll(".hd-fallback").forEach((n) => n.remove());
+    const drawArt = () => { hero.dataset.picture = "art"; figure.innerHTML = window.heroArt(category, color, id, hi); };
+    if (art) drawArt();
+    else {
+      figure.querySelectorAll(".hd-fallback").forEach((n) => n.remove());
+      // A picture that does not load gives way to the drawing, in the same box.
+      if (img.complete && img.naturalWidth === 0) drawArt(); else img.addEventListener("error", drawArt);
+    }
     const main = doc.querySelector(".entry-detail");
     const head = main.querySelector(".ed-head"), sum = main.querySelector(".ed-tldr");
     const toc = main.querySelector(".entry-toc-inline");
     if (v === "a") { const t = doc.createElement("div"); t.className = "try-intro"; t.append(head); if (sum) t.append(sum); panel.append(t); }
-    // Contents, folded, go after the opening paragraphs, before the first section.
-    const prose = main.querySelector(".ed-body-prose.i18n-ja");
-    const first = prose && prose.querySelector("h2");
-    if (toc && first && first.previousElementSibling) prose.insertBefore(toc, first);
+    // Contents, folded, share the summary's label row instead of taking a box.
+    const label = sum && sum.querySelector(".ed-tldr-label");
+    if (toc && label) label.append(toc);
     return kind;
   };
 })();

@@ -51,18 +51,36 @@
     board.id = "art";
     Object.keys(COLORS).forEach((c, i) => board.insertAdjacentHTML("beforeend", heroArt(c, COLORS[c], "seed" + i, false)));
     ["mcp", "codex"].forEach((c) => board.insertAdjacentHTML("beforeend", heroArt(c, COLORS[c], "x", true)));
+  } else if (mode === "img") {
+    // What the stored pictures look like at banner size, with their real dimensions.
+    board.id = "art";
+    for (const id of ids) fetch(`/e/${id}/`).then((r) => r.text()).then((t) => {
+      const src = new DOMParser().parseFromString(t, "text/html").querySelector(".ed-hero-img")?.getAttribute("src");
+      const fig = document.createElement("figure");
+      fig.setAttribute("aria-hidden", "true");
+      fig.innerHTML = `<figcaption>${id.slice(0, 6)} <span></span></figcaption>`;
+      const img = new Image();
+      img.style.cssText = "width:100%;aspect-ratio:2/1;object-fit:cover;display:block";
+      const note = (s) => { fig.querySelector("span").textContent = s; };
+      img.onload = () => note(`${img.naturalWidth}x${img.naturalHeight}`);
+      img.onerror = () => note("load error");
+      if (src) img.src = src; else note("none");
+      fig.append(img); board.append(fig);
+    });
   } else {
     const cells = ids.flatMap((id) => vs.map((v) => [id, v]));
     board.style.gridTemplateColumns = mode === "full" ? "none" : `repeat(${Number(q.get("cols")) || (mode === "pc" ? 2 : cells.length)}, max-content)`;
     for (const [id, v] of cells) {
       const fig = document.createElement("figure");
-      fig.innerHTML = `<figcaption><b>${NAMES[v]}</b><span></span></figcaption><div class="frame"><iframe title="${NAMES[v]}"></iframe></div>`;
+      fig.innerHTML = `<figcaption><b>${NAMES[v]}</b><span></span></figcaption><div class="frame"><iframe title="${NAMES[v]}"${mode === "full" ? "" : ' aria-hidden="true" tabindex="-1"'}></iframe></div>`;
       const frame = fig.querySelector(".frame"), f = fig.querySelector("iframe");
       frame.style.cssText = `width:${size[0] * size[2]}px;height:${size[1] * size[2]}px`;
       f.style.cssText = `width:${size[0]}px;height:${size[1]}px;transform:scale(${size[2]})`;
       f.addEventListener("load", () => {
         const doc = f.contentDocument;
         const kind = applyHero(doc, v, id);
+        // No scrollbar in the frame: the page gets the width a phone gives it.
+        const bar = doc.createElement("style"); bar.textContent = "html{scrollbar-width:none}"; doc.head.append(bar);
         const measure = () => {
           const n = [...doc.querySelectorAll(".ed-body-prose p, .ed-body-prose h2")].find((e) => e.getClientRects().length);
           const over = doc.documentElement.scrollWidth - f.clientWidth;

@@ -56,7 +56,6 @@ import { summaryPoints } from "../../lib/summary-points.ts";
 import { sectionizeBody, type BodySection } from "../../lib/body-sections.ts";
 import { entryTocItems } from "../../lib/entry-toc.ts";
 import { highlightTagsInText } from "../../lib/body-highlight.ts";
-import { dropCapKind, type DropCapKind } from "../../lib/drop-cap.ts";
 import { ARCHIVE_WARM_ENTRIES } from "../../lib/archive.ts";
 import { collectAddressableDetailEntries } from "../../lib/detail-addressability.ts";
 import { detailRobotsContent } from "../../lib/detail-indexability.ts";
@@ -314,8 +313,6 @@ interface RenderedParagraph {
   secStart: boolean;
   /** Scroll-spy key: section key when the TOC lists sections, else own id. */
   tocKey: string;
-  /** Drop cap of the article's opening paragraph (lib/drop-cap.ts); null elsewhere. */
-  dropCap: DropCapKind;
 }
 interface RenderedSection {
   index: number;
@@ -355,7 +352,6 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
         sec: si,
         secStart: pi === 0,
         tocKey: sec.tocKey,
-        dropCap: paraNo === 1 ? dropCapKind(cited ? withoutSourceNumbers(p) : p) : null,
       });
     });
   });
@@ -969,7 +965,7 @@ const jsonLd = buildArticleJsonLd({
                       {p.secStart && sec?.heading && (
                         <h2 class="ed-sec-h" id={sec.anchorId}>{sec.heading}</h2>
                       )}
-                      <p id={p.id} data-toc-key={p.tocKey} data-dropcap={p.dropCap ?? undefined} set:html={p.html} />
+                      <p id={p.id} data-toc-key={p.tocKey} set:html={p.html} />
                       {showQuote && quote && (
                         <figure class="ed-pullquote">
                           <span class="ed-pullquote-mark" aria-hidden="true">“</span>
@@ -1003,7 +999,7 @@ const jsonLd = buildArticleJsonLd({
                       {p.secStart && sec?.heading && (
                         <h2 class="ed-sec-h" id={sec.anchorId}>{sec.heading}</h2>
                       )}
-                      <p id={p.id} data-toc-key={p.tocKey} data-dropcap={p.dropCap ?? undefined} set:html={p.html} />
+                      <p id={p.id} data-toc-key={p.tocKey} set:html={p.html} />
                       {showQuote && quote && (
                         <figure class="ed-pullquote">
                           <span class="ed-pullquote-mark" aria-hidden="true">“</span>
@@ -2225,30 +2221,11 @@ const jsonLd = buildArticleJsonLd({
     scroll-margin-top: 84px;
     text-wrap: pretty;
   }
-  /* The opening paragraph is set apart by weight (it was also 5% larger,
-     16.8px, until 2027-01-02) and by its first letter. */
+  /* The opening paragraph is set apart by weight only (it was also 5% larger,
+     16.8px, until 2027-01-02). */
   .ed-body-prose > p:first-of-type { font-weight: 500; }
-  /* Drop cap: the first letter of the article over two lines, in the category
-     colour. It is ::first-letter of the paragraph, so the text in the markup
-     is whole and a screen reader reads the letter once, inside its word.
-     lib/drop-cap.ts sets the attribute only for an opening that stands as a
-     large letter (kanji, kana, an uppercase Latin letter); a number, a
-     lowercase name or a bracket keeps the plain opening. The box is two lines
-     tall (2 x 28px); the size differs because a kanji fills its em box and a
-     Latin capital is about 0.72 of it. flow-root keeps a one-line opening
-     paragraph from letting the next one run beside the letter. */
-  .ed-body-prose p[data-dropcap] { display: flow-root; }
-  .ed-body-prose p[data-dropcap]::first-letter {
-    float: left;
-    margin: 0 8px 0 0;
-    font-size: 46px;
-    line-height: 56px;
-    font-weight: var(--weight-heading);
-    color: var(--cat-color);
-  }
-  .ed-body-prose p[data-dropcap="latin"]::first-letter { font-size: 54px; }
   /* End mark: a small square in the category colour closes the last
-     paragraph, as the drop cap opens the first. */
+     paragraph. */
   .ed-body-prose > p:last-of-type::after {
     content: "";
     display: inline-block;
@@ -2547,12 +2524,6 @@ const jsonLd = buildArticleJsonLd({
   /* 30px lines, one step above the 28px of a standard article (31.2px until
      2027-01-02): a long read keeps the wider leading. */
   [data-article-format="feature"] .ed-body-prose.i18n-ja { line-height: 1.875; }
-  /* Two 30px lines for the drop cap of a long read. */
-  [data-article-format="feature"] .ed-body-prose.i18n-ja p[data-dropcap]::first-letter {
-    font-size: 48px;
-    line-height: 60px;
-  }
-  [data-article-format="feature"] .ed-body-prose.i18n-ja p[data-dropcap="latin"]::first-letter { font-size: 58px; }
   [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h {
     margin: 48px 0 12px;
     font-size: 20px;

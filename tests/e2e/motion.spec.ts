@@ -182,52 +182,42 @@ test("the body starts on the first screen, under a compact title block", async (
   }
 });
 
-test("the opening letter is a drop cap drawn by CSS, and sections carry their number", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`/e/${article.id}/`);
-  const state = await page.evaluate(() => {
-    const prose = document.querySelector<HTMLElement>(".ed-body-prose.i18n-ja")!;
-    const paragraphs = [...prose.querySelectorAll<HTMLElement>(":scope > p")];
-    const first = paragraphs[0]!;
-    const letter = getComputedStyle(first, "::first-letter");
-    const line = parseFloat(getComputedStyle(first).lineHeight);
-    const headings = [...prose.querySelectorAll<HTMLElement>(".ed-sec-h")];
-    const next = first.nextElementSibling as HTMLElement;
-    return {
-      kind: first.getAttribute("data-dropcap"),
-      marked: prose.querySelectorAll("[data-dropcap]").length,
-      float: letter.float,
-      capLines: parseFloat(letter.lineHeight) / line,
-      capSize: parseFloat(letter.fontSize),
-      bodySize: parseFloat(getComputedStyle(first).fontSize),
-      // The text is whole in the markup: no copy of the letter for the eye,
-      // none hidden from a screen reader.
-      hiddenCopies: first.querySelectorAll("[aria-hidden], .visually-hidden").length,
-      // flow-root: what follows starts below the paragraph, never beside the letter.
-      nextBelow: next.getBoundingClientRect().top >= first.getBoundingClientRect().bottom,
-      numbers: headings.map((heading) => getComputedStyle(heading, "::before").content),
-      headingTexts: headings.map((heading) => heading.textContent ?? ""),
-      overflow: document.documentElement.scrollWidth - innerWidth,
-    };
-  });
-  expect(state.marked, "at most the opening paragraph is marked").toBeLessThanOrEqual(1);
-  if (state.kind) {
-    expect(["cjk", "latin"]).toContain(state.kind);
-    expect(state.float).toBe("left");
-    expect(state.capLines, "the cap is two lines tall").toBeCloseTo(2, 1);
-    expect(state.capSize).toBeGreaterThan(state.bodySize * 2.5);
-  } else {
-    // A number, a lowercase name or a bracket keeps the plain opening.
-    expect(state.float).toBe("none");
-    expect(state.capSize).toBe(state.bodySize);
+test("the opening letter matches the rest of the body, and sections carry their number", async ({ page }) => {
+  for (const { lang, width, height } of [
+    { lang: "ja", width: 1440, height: 900 },
+    { lang: "ja", width: 390, height: 844 },
+    { lang: "en", width: 1440, height: 900 },
+    { lang: "en", width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${lang === "en" ? "/en" : ""}/e/${article.id}/`);
+    const at = `${lang} ${width}px`;
+    await expect(page.locator(`.ed-body-prose.i18n-${lang}`), at).toBeVisible();
+    const state = await page.evaluate((code) => {
+      const prose = document.querySelector<HTMLElement>(`.ed-body-prose.i18n-${code}`)!;
+      const first = prose.querySelector<HTMLElement>(":scope > p")!;
+      const letter = getComputedStyle(first, "::first-letter");
+      const body = getComputedStyle(first);
+      const headings = [...prose.querySelectorAll<HTMLElement>(".ed-sec-h")];
+      return {
+        float: letter.float,
+        letter: [letter.fontSize, letter.color, letter.fontWeight],
+        body: [body.fontSize, body.color, body.fontWeight],
+        numbers: headings.map((heading) => getComputedStyle(heading, "::before").content),
+        headingTexts: headings.map((heading) => heading.textContent ?? ""),
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    }, lang);
+    // No drop cap (site owner, 2027-01-02): size, colour and weight are the paragraph's.
+    expect(state.float, at).toBe("none");
+    expect(state.letter, at).toEqual(state.body);
+    expect(state.body[0], at).toBe("16px");
+    expect(state.overflow, at).toBeLessThanOrEqual(0);
+    if (lang === "ja") expect(state.numbers.length, at).toBeGreaterThanOrEqual(3);
+    for (const number of state.numbers) expect(number).toMatch(/^counter\(ed-section, decimal-leading-zero\)/);
+    // The number is drawn, not typed: the heading's own text has none.
+    for (const text of state.headingTexts) expect(text).not.toMatch(/^\s*\d{2}\s/);
   }
-  expect(state.hiddenCopies).toBe(0);
-  expect(state.nextBelow).toBe(true);
-  expect(state.numbers.length).toBeGreaterThanOrEqual(3);
-  for (const number of state.numbers) expect(number).toMatch(/^counter\(ed-section, decimal-leading-zero\)/);
-  // The number is drawn, not typed: the heading's own text has none.
-  for (const text of state.headingTexts) expect(text).not.toMatch(/^\s*\d{2}\s/);
-  expect(state.overflow).toBeLessThanOrEqual(0);
 });
 
 test("the summary is on the first desktop screen and a tag is linked once per article", async ({ page }) => {

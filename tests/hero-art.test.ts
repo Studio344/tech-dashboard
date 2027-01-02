@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATEGORY_META } from "../web/src/lib/category-meta.ts";
-import { HERO_ART_CATEGORIES, cardArt, heroArt, heroArtMotifCount, shareArt, shareArtSheet, spreadMotifs } from "../web/src/lib/hero-art.ts";
+import { HERO_ART_CATEGORIES, cardArt, cardGround, heroArt, heroArtMotifCount, shareArt, shareArtSheet, spreadMotifs } from "../web/src/lib/hero-art.ts";
 
 const ID = "8b2915e88d690d05";
 const IDS = Array.from({ length: 240 }, (_, i) => `article-${i}`);
@@ -90,7 +90,9 @@ describe("the same drawing on cards and shared links", () => {
       const card = decodeURIComponent(uri.slice("data:image/svg+xml,".length));
       const opening = heroArt({ category: slug, color, entryId: id });
       expect(shapes(card), slug).toBe(shapes(opening));
-      expect(card).toContain(`style='background:${opening.match(/fill="(#[0-9a-f]{6})"/)![1]}'`);
+      const ground = opening.match(/fill="(#[0-9a-f]{6})"/)![1];
+      expect(card).toContain(`style='background:${ground}'`);
+      expect(cardGround({ category: slug, color, entryId: id })).toBe(ground);
       expect(uri.length, `${slug}: page weight`).toBeLessThan(6000);
     }
   });

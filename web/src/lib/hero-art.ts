@@ -263,7 +263,7 @@ const MORE: Readonly<Record<string, readonly Motif[]>> = {
   mcp: [
     // One hub, cables to every side.
     (k, r) => {
-      const ends = [[190, 120], [1010, 130], [170, 480], [1030, 470]] as const;
+      const ends = [[240, 120], [960, 130], [225, 480], [975, 470]] as const;
       const on = Math.floor(r() * 4);
       return ends.map(([x, y]) => P(`M600 300 C${(600 + x) / 2} 300 ${(600 + x) / 2} ${y} ${x} ${y}`, k.mid, 30)).join("")
         + R(460, 170, 280, 260, k.main, 36) + each(6, (i) => R(504 + (i % 3) * 72, 222 + Math.floor(i / 3) * 90, 46, 60, k.bg, 8))
@@ -728,10 +728,13 @@ export function heroArt(subject: ArtSubject): string {
  */
 export function cardArt(subject: ArtSubject): string {
   const art = compose(subject);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 10 800 610" style="background:${art.ground}">`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 -20 880 670" style="background:${art.ground}">`
     + `${placed(art, 600, 315, 0.96)}</svg>`;
   return `data:image/svg+xml,${svg.replaceAll('"', "'").replace(/[%#<>]/g, encodeURIComponent)}`;
 }
+
+/** The ground of that drawing, for a box that is larger than the <img> may fill. */
+export const cardGround = (subject: ArtSubject): string => compose(subject).ground;
 
 export interface ShareArt {
   /** File name without extension. */
@@ -752,7 +755,7 @@ function drawShareArt(category: string, color: string, choice: Choice): ShareArt
   return {
     key,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">`
-      + `<rect width="1200" height="630" fill="${art.ground}"/>${placed(art, 600, 315, 1.08)}</svg>`,
+      + `<rect width="1200" height="630" fill="${art.ground}"/>${placed(art, 600, 315, 0.96)}</svg>`,
   };
 }
 

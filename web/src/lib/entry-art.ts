@@ -6,7 +6,7 @@
 import { CATEGORY_META } from "./category-meta.ts";
 import { ENTRY_MOTIFS } from "./entry-motifs.ts";
 import type { NormalizedEntry } from "./entry-types.ts";
-import { cardArt, heroArt, shareArt, shareArtSheet, type ArtSubject, type ShareArt } from "./hero-art.ts";
+import { cardArt, cardGround, heroArt, shareArt, shareArtSheet, type ArtSubject, type ShareArt } from "./hero-art.ts";
 import { isArxivEntry } from "./research-lane.ts";
 
 const UNKNOWN_CATEGORY_COLOR = "#8a847e";
@@ -25,6 +25,9 @@ export const entryHeroArt = (entry: EntryArtInput): string => heroArt(drawnAs(en
 
 /** `data:` URI for the <img> of a card. */
 export const entryCardArt = (entry: EntryArtInput): string => cardArt(drawnAs(entry));
+
+/** #rrggbb behind that drawing. */
+export const entryCardGround = (entry: EntryArtInput): string => cardGround(drawnAs(entry));
 
 /** File name and SVG source of the picture of a shared link. */
 export const entryShareArt = (entry: EntryArtInput): ShareArt => shareArt(drawnAs(entry));

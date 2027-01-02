@@ -54,10 +54,10 @@ describe("category colours as lettering", () => {
   }
 });
 
-// Article body accents of 2027-01-02 (e/[id].astro): the section number of a
-// heading (13px bold, small text: 4.5:1) and the drop cap (46px and more, large
-// text: 3:1) are set in the category colour. Above 720px the body sits on the
-// article card (--surface), which is lighter than the page background.
+// Article body accent of 2027-01-02 (e/[id].astro): the section number of a
+// heading (13px bold, small text: 4.5:1) is set in the category colour. Above
+// 720px the body sits on the article card (--surface), which is lighter than
+// the page background.
 describe("category colours as article body accents", () => {
   const surface = portal.match(/:root\s*\{[^}]*--surface:\s*(#[0-9a-fA-F]{6});/)?.[1];
   const page = readFileSync(new URL("../web/src/pages/e/[id].astro", import.meta.url), "utf8");
@@ -66,9 +66,10 @@ describe("category colours as article body accents", () => {
     expect(surface).toBe("#2d2a26");
   });
 
-  it("sets the section number and the drop cap in the category colour", () => {
+  it("sets the section number in the category colour, and no opening letter", () => {
     expect(page).toMatch(/\.ed-sec-h::before\s*\{[^}]*color:\s*var\(--cat-color\)/);
-    expect(page).toMatch(/\.ed-body-prose p\[data-dropcap\]::first-letter\s*\{[^}]*color:\s*var\(--cat-color\)/);
+    // The drop cap was taken out on the site owner's word (2027-01-02).
+    expect(page).not.toMatch(/::first-letter|data-dropcap/);
   });
 
   for (const { slug, color } of CATEGORY_META) {
@@ -76,10 +77,6 @@ describe("category colours as article body accents", () => {
       expect(contrast(color, surface!)).toBeGreaterThanOrEqual(4.5);
     });
   }
-
-  it("keeps the fallback colour legible as a drop cap on the article card", () => {
-    expect(contrast(FALLBACK, surface!)).toBeGreaterThanOrEqual(3);
-  });
 });
 
 // --muted-2 is the quietest text tone (dates, counts, source types, notes). At

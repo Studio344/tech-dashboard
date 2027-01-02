@@ -530,6 +530,12 @@ const halfLifeMeta = entry.halfLife ? halfLifeLabel[entry.halfLife] : null;
 // The opening: the source's picture, or this site's own drawing when there is
 // none that can be shown large (hybrid-design.ts hasHeroPhoto).
 const heroPhoto = hasHeroPhoto(entry);
+// Most sources give the article's title as the alt text. The title follows as
+// the page's heading, so reading it twice says nothing about the picture.
+const heroPhotoAltText = entry.image?.alt?.trim() ?? "";
+const heroPhotoAlt = [entry.title, titleJa, titleEn, titleDisplay].includes(heroPhotoAltText)
+  ? ""
+  : heroPhotoAltText;
 const heroDrawing = heroArt(entryIsArxiv ? "research" : entry.category, catColor, entry.id);
 // The official image comes first: a generated illustration of an idea is shown
 // only in a feature article whose entry has no usable image of its own.
@@ -634,7 +640,7 @@ const jsonLd = buildArticleJsonLd({
         <img
           class="ed-hero-img"
           src={entry.image!.src}
-          alt={entry.image!.alt || titleDisplay}
+          alt={heroPhotoAlt}
           width={entry.image!.width || 1200}
           height={entry.image!.height || 630}
           loading="eager"
@@ -676,7 +682,15 @@ const jsonLd = buildArticleJsonLd({
         </span>
       </div>
       {(titleJaResult.isFallback || titleEnResult.isFallback) && (
-        <div class="ed-title-provenance" id={titleProvenanceId}>
+        <div
+          class:list={[
+            "ed-title-provenance",
+            // No empty row in the language whose title is not a fallback.
+            !titleEnResult.isFallback && "i18n-ja",
+            !titleJaResult.isFallback && "i18n-en",
+          ]}
+          id={titleProvenanceId}
+        >
           {titleJaResult.isFallback && titleJaResult.fallbackLang && (
             <span class="i18n-ja">
               <LanguageFallbackBadge fallbackLang={titleJaResult.fallbackLang} variant="title" />
@@ -2991,6 +3005,10 @@ const jsonLd = buildArticleJsonLd({
     .ed-rel-grid { grid-template-columns: 1fr; }
     .ed-pn { grid-template-columns: 1fr; }
   }
+  /* English names are longer: the reading time and the contents switch share
+     the summary's label row. */
+  @media (max-width: 430px) { .entry-toc-count.i18n-en { display: none; } }
+  @media (max-width: 350px) { .ed-read .i18n-en { display: none; } }
   @media (max-width: 720px) {
     /* The same 16px as the article under it, which has no card here. */
     .hd-ahero { --hero-pad-x: 16px; }

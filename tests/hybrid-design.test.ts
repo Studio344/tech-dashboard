@@ -64,6 +64,14 @@ describe("hasHeroPhoto (shown large, with the title over it)", () => {
     ]) expect(hasHeroPhoto({ image: { src } }), src).toBe(false);
   });
 
+  it("rejects animations, diagrams and the 480px video still", () => {
+    for (const src of [
+      "https://github.blog/wp-content/uploads/demo.gif?w=600",
+      "https://blog.example.com/posts/stack.svg",
+      "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+    ]) expect(hasHeroPhoto({ image: { src } }), src).toBe(false);
+  });
+
   it("accepts other pictures, also from a host shared with such cards", () => {
     expect(hasHeroPhoto({ image: { src: "https://example.com/hero.jpg" } })).toBe(true);
     expect(hasHeroPhoto({ image: { src: "https://res.cloudinary.com/other/image/upload/a.jpg" } })).toBe(true);

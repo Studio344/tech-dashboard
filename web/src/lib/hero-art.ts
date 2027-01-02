@@ -1,7 +1,7 @@
 /**
  * hero-art.ts: the drawing at the top of an article that has no picture of its
  * own to show large: none at all, or a card with the article's title set as a
- * picture (hybrid-design.ts heroPhotoSrc). One flat drawing per category, in
+ * picture (hybrid-design.ts hasHeroPhoto). One flat drawing per category, in
  * the category colour. It is the same on every build (the small differences
  * between articles come from the entry id) and holds no outside picture, font
  * or logo. The page labels it as an illustration, so nothing in it may pass for

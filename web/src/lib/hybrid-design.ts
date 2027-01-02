@@ -42,7 +42,7 @@ function fnv1a(value: string): number {
 
 /**
  * Cover composition for an entry. Deterministic in the entry id so a card,
- * the home lead and the article hero of the same entry always share one look,
+ * and the home lead of the same entry always share one look,
  * and a rebuild never reshuffles covers.
  */
 export function coverPattern(entryId: string): CoverPattern {
@@ -83,9 +83,16 @@ export function isLeadPhoto(entry: { image?: { src?: string } }): boolean {
 const TITLE_CARD_HOST_RE = /^(?:opengraph\.githubassets\.com|static\.zenn\.studio)$/i;
 
 /**
+ * Pictures that do not stand being shown large and cropped: animations (they
+ * would loop beside the title with no way to stop them), diagrams, and
+ * YouTube's 480px still, which has black bars.
+ */
+const NOT_LARGE_PATH_RE = /\.(?:gif|svg)$|\/hqdefault\.jpg$/i;
+
+/**
  * True when the entry's photo can be shown large at the top of its article,
- * with the title set over it: it passes B1 and is not a card with that same
- * title in it. The other articles open with a drawing (hero-art.ts).
+ * with the title set over it: it passes B1, it is not a card with that same
+ * title in it, and it is a still picture. The other articles open with a drawing (hero-art.ts).
  */
 export function hasHeroPhoto(entry: { image?: { src?: string } }): boolean {
   const src = entry.image?.src;
@@ -93,6 +100,7 @@ export function hasHeroPhoto(entry: { image?: { src?: string } }): boolean {
   // isLeadPhoto has parsed the address.
   const { hostname, pathname } = new URL(src);
   return !TITLE_CARD_HOST_RE.test(hostname)
+    && !NOT_LARGE_PATH_RE.test(pathname)
     && !(hostname === "res.cloudinary.com" && pathname.startsWith("/zenn/"));
 }
 

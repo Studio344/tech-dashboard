@@ -640,10 +640,10 @@ test("article right rail stays inside the viewport, scrolls as one unit, and cle
       const rail = page.locator(".layout.entry-layout > aside.right");
       if (width === 1180) {
         await expect(rail, `${width}x${height}: the rail is hidden`).toBeHidden();
-        await expect(page.locator(".ed-byline-signals")).toBeVisible();
+        await expect(page.locator(".ed-tldr-label .ed-read")).toBeVisible();
         continue;
       }
-      await expect(page.locator(".ed-byline-signals")).toBeHidden();
+      await expect(page.locator(".ed-tldr-label .ed-read")).toBeHidden();
       const maxScroll = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
       for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
         for (const railEnd of [false, true]) {
@@ -1485,6 +1485,25 @@ test("at 1180px and below the hidden rails' contents and trending topics stay re
     await expect(inlineToc, `${width}px Escape closes the contents`).not.toHaveAttribute("open", "");
     await expect(summary, `${width}px the focus is back on the switch`).toBeFocused();
   }
+
+  // The switch shares the summary's label row: nothing in it may overlap.
+  for (const prefix of ["", "/en"]) {
+    for (const width of [320, 360, 375, 390, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${prefix}/e/${layoutEntry!.id}/`);
+      const row = await page.evaluate(() => {
+        const label = [...document.querySelectorAll<HTMLElement>(".ed-tldr-title, .ed-read")]
+          .filter((node) => node.getClientRects().length > 0)
+          .map((node) => node.getBoundingClientRect().right);
+        const title = [...document.querySelectorAll<HTMLElement>(".entry-toc-title")]
+          .find((node) => node.getClientRects().length > 0)!;
+        return { labelEnd: Math.max(...label), switchStart: title.getBoundingClientRect().left };
+      });
+      expect(row.labelEnd, `${prefix}/ ${width}px: the label row fits`).toBeLessThanOrEqual(row.switchStart);
+    }
+  }
+  await page.evaluate(() => localStorage.clear());
+  await page.context().clearCookies();
 
   await page.goto("/");
   const narrowTopics = page.locator("main.home-main .narrow-topics");

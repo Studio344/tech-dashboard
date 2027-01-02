@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATEGORY_META } from "../web/src/lib/category-meta.ts";
 import { HERO_ART_CATEGORIES, heroArt } from "../web/src/lib/hero-art.ts";
@@ -43,11 +44,28 @@ function luminance(rgb: readonly number[]): number {
 
 describe("labels over the picture", () => {
   it("keep 4.5:1 in every lane colour, also over a white picture", () => {
-    // [id].astro: 55% lane colour on white lettering, over rgb(12 11 10 / .86) at the labels' top edge.
-    const shade = luminance([12, 11, 10].map((value) => value * 0.86 + 255 * 0.14));
-    for (const { slug, color } of CATEGORY_META) {
-      const label = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16) * 0.55 + 255 * 0.45);
-      expect((luminance(label) + 0.05) / (shade + 0.05), slug).toBeGreaterThanOrEqual(4.5);
+    const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
+    const number = (pattern: RegExp) => {
+      const value = page.match(pattern)?.[1];
+      expect(value, String(pattern)).toBeDefined();
+      return Number(value);
+    };
+    const tint = number(/\.hd-ahead \.hd-kicker \{[^}]*color-mix\(in srgb, var\(--c\) (\d+)%, #fff\)/) / 100;
+    // The shade where the text begins: under the labels' top edge on a phone
+    // (56px, the panel's top padding) and at the text column's end elsewhere.
+    expect(page).toContain("padding: 56px var(--hero-pad-x) var(--hero-pad-y);");
+    const shades = [
+      number(/rgb\(var\(--hero-ink\) \/ ([\d.]+)\) 56px/),
+      number(/rgb\(var\(--hero-ink\) \/ ([\d.]+)\) var\(--hero-text\)/),
+    ];
+    for (const alpha of shades) {
+      const shade = luminance([12, 11, 10].map((value) => value * alpha + 255 * (1 - alpha)));
+      for (const { slug, color } of CATEGORY_META) {
+        const label = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16) * tint + 255 * (1 - tint));
+        expect((luminance(label) + 0.05) / (shade + 0.05), `${slug} on ${alpha}`).toBeGreaterThanOrEqual(4.5);
+      }
+      // --muted (#b8b2ac): the quietest text in the column.
+      expect((luminance([184, 178, 172]) + 0.05) / (shade + 0.05), `muted on ${alpha}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

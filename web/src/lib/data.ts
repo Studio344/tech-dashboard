@@ -43,7 +43,6 @@ import { isKnowledgeEligibleEntry } from "./knowledge-eligibility.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "./release-signal.ts";
 import { isOffTopicForHero } from "./hero-relevance.ts";
 import { withoutLowQualityImage } from "./image-quality.ts";
-import { isLeadPhoto } from "./hybrid-design.ts";
 import { isDefaultMutedCategory } from "./category-visibility.ts";
 import { sourceAuthority } from "./source-meta.ts";
 import { normalizeTagKey } from "./tag-normalize.ts";
@@ -457,20 +456,6 @@ export function featured(): NormalizedEntry | undefined {
     if (pick) return pick;
   }
   return undefined;
-}
-
-/**
- * Home lead of the hybrid design (it replaces the Spotlight pick on the home
- * page). The newest Spotlight-eligible importance-3 entry with a photo that can
- * carry the lead (B1 pass, not a title-baked card; see isLeadPhoto) is shown
- * as a large photo. Without one, the regular
- * Spotlight pick is used and renders as a wide typographic cover.
- */
-export function leadEntry(): NormalizedEntry | undefined {
-  const withPhoto = MAIN_TIMELINE_ENTRIES.find(
-    (e) => e.importance === 3 && isSpotlightEligible(e) && isLeadPhoto(e),
-  );
-  return withPhoto ?? featured();
 }
 
 const TRENDING_TOPIC_CACHE = new Map<number, RankedTopicTag[]>();

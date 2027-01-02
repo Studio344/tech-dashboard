@@ -1,8 +1,8 @@
 ---
 /**
  * Card for the Knowledge lane (evergreen best-practice / engineering guides).
- * Uniform card height with an optional thumbnail column. Image-less entries use
- * the full card width instead of spending space on decorative placeholders.
+ * Uniform card height with a thumbnail column that shows this site's own
+ * drawing of the entry (entry-art.ts).
  */
 import {
   CATEGORY_META,
@@ -11,6 +11,7 @@ import {
   summaryForLangWithFallback,
   type NormalizedEntry,
 } from "../lib/data.ts";
+import { entryCardArt } from "../lib/entry-art.ts";
 import { entryDestination } from "../lib/entry-destination.ts";
 import { sourceFaviconUrl, sourceHost } from "../lib/favicon.ts";
 import ArticleLike from "./ArticleLike.astro";
@@ -36,12 +37,9 @@ const siteHost = sourceHost(entry.url);
 const favicon = sourceFaviconUrl(entry.url);
 const tags = (entry.tags ?? []).slice(0, 2);
 const destination = entryDestination(entry);
-
-const imgSrc = typeof entry.image?.src === "string" && entry.image.src.length > 0 ? entry.image.src : "";
-const hasImage = imgSrc.length > 0;
 ---
 
-<article class={`kg-card ${hasImage ? "has-image" : "no-image"}`} style={`--cat-color:${catColor}`}>
+<article class="kg-card has-image" style={`--cat-color:${catColor}`}>
   <a
     class="kg-card-link"
     href={destination.href}
@@ -49,17 +47,15 @@ const hasImage = imgSrc.length > 0;
     rel={destination.rel}
     data-detail-destination={destination.external ? "source" : "internal"}
   >
-    {hasImage && (
-      <div class="kg-thumb" aria-hidden="true">
-        <img
-          src={imgSrc}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onerror="const card=this.closest('.kg-card'); card?.classList.remove('has-image'); card?.classList.add('no-image'); this.closest('.kg-thumb')?.remove()"
-        />
-      </div>
-    )}
+    <div class="kg-thumb" aria-hidden="true">
+      <img
+        src={entryCardArt(entry)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onerror="const card=this.closest('.kg-card'); card?.classList.remove('has-image'); card?.classList.add('no-image'); this.closest('.kg-thumb')?.remove()"
+      />
+    </div>
 
     <div class="kg-body">
       <div class="kg-src">
@@ -173,7 +169,7 @@ const hasImage = imgSrc.length > 0;
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: fill;
   }
   .kg-body {
     display: flex;

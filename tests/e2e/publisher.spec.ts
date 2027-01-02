@@ -36,7 +36,8 @@ import {
 } from "../../web/src/lib/feed-catalog.ts";
 import { canonicalArchiveSearchKey } from "../../web/src/lib/cold-archive-search-core.ts";
 import { isArxivEntry } from "../../web/src/lib/research-lane.ts";
-import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
+import { entryShareArt } from "../../web/src/lib/entry-art.ts";
+import type { NormalizedEntry } from "../../web/src/lib/entry-types.ts";
 import { isRealBodyRecord } from "../../web/src/lib/body-quality.ts";
 import {
   DETAIL_INDEX_MODE,
@@ -437,27 +438,26 @@ test.describe("Publisher generated artifact", () => {
         & {
           id: string;
           archiveTier?: string;
-          image?: { src?: string };
         }
+        & Pick<NormalizedEntry, "category" | "source" | "sourceType" | "url">
       >;
     };
-    const imageLess = index.entries.find(
+    const article = index.entries.find(
       (entry) =>
         entry.archiveTier !== "cold"
         && entry.archiveTier !== "dropped"
         && isPublishableEntry(entry)
         // The route must actually exist: content policy AND publication gate
         // (a held fresh entry has no built page — detail-route-fixture.ts).
-        && isBuiltDetailEntry(entry)
-        && articleSocialImage(entry.image, "JA", "EN").url === SOCIAL_IMAGE_URL,
+        && isBuiltDetailEntry(entry),
     );
-    expect(imageLess, "fixture includes a built image-less article").toBeTruthy();
+    expect(article, "fixture includes a built article").toBeTruthy();
     const articleStaticHtml = readFileSync(
-      path.join("web/dist/e", imageLess!.id, "index.html"),
+      path.join("web/dist/e", article!.id, "index.html"),
       "utf8",
     );
     const articleResponse = await localizeArticleMetadata({
-      request: new Request(`${SITE_URL}/e/${imageLess!.id}/?lang=en`),
+      request: new Request(`${SITE_URL}/e/${article!.id}/?lang=en`),
       next: async () => new Response(articleStaticHtml, {
         headers: { "Content-Type": "text/html; charset=utf-8" },
       }),
@@ -474,12 +474,12 @@ test.describe("Publisher generated artifact", () => {
       /AI 要約は準備中|AI summary pending|近日中/,
     );
     expect(localizedHeadValue(articleHtml, "og:url")).toBe(
-      `${SITE_URL}/en/e/${imageLess!.id}/`,
+      `${SITE_URL}/en/e/${article!.id}/`,
     );
     expect(articleHtml).toContain(
-      `<link rel="canonical" href="${SITE_URL}/en/e/${imageLess!.id}/"`,
+      `<link rel="canonical" href="${SITE_URL}/en/e/${article!.id}/"`,
     );
-    expect(articleHtml).toContain(`content="${SOCIAL_IMAGE_URL}"`);
+    expect(articleHtml).toContain(`content="${articleSocialImage(entryShareArt(article!).key, "", "").url}"`);
   });
 
   test("keeps actual pending metadata source-grounded and ready metadata summary-backed", async ({
@@ -674,8 +674,9 @@ test.describe("Publisher generated artifact", () => {
     expect(failures).toEqual([]);
   });
 
-  test("keeps source images and gives image-less articles complete localized metadata", async ({
+  test("gives every article its own drawing and complete localized metadata", async ({
     page,
+    request,
   }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: Array<
@@ -684,45 +685,29 @@ test.describe("Publisher generated artifact", () => {
         & {
           id: string;
           archiveTier?: string;
-          image?: { src?: string; width?: number; height?: number };
+          image?: { src?: string };
         }
+        & Pick<NormalizedEntry, "category" | "source" | "sourceType" | "url">
       >;
     };
     const addressable = index.entries.filter(
       (entry) => isBuiltDetailEntry(entry),
     );
-    // The web loaders drop placeholder images (image-quality.ts) before
-    // rendering, so judge each entry by the image its page actually shows.
-    const displayedImage = (entry: (typeof addressable)[number]) =>
-      entry.image?.src && isLowQualityImageSrc(entry.image.src) ? undefined : entry.image;
-    const imageBacked = addressable.find(
-      (entry) => articleSocialImage(displayedImage(entry), "JA", "EN").url !== SOCIAL_IMAGE_URL,
-    );
-    const imageLess = addressable.find(
-      (entry) =>
-        isPublishableEntry(entry)
-        && articleSocialImage(displayedImage(entry), "JA", "EN").url === SOCIAL_IMAGE_URL,
-    );
-    expect(imageBacked, "fixture includes an addressable image-backed article").toBeTruthy();
-    expect(imageLess, "fixture includes an addressable image-less article").toBeTruthy();
+    const article = addressable.find((entry) => isPublishableEntry(entry) && entry.image?.src);
+    expect(article, "fixture includes an addressable article whose source shares a picture").toBeTruthy();
+    const { url: pictureUrl } = articleSocialImage(entryShareArt(article!).key, "JA", "EN");
 
-    await page.goto(`/e/${imageBacked!.id}/`, { waitUntil: "domcontentloaded" });
-    const backedExpected = articleSocialImage(displayedImage(imageBacked!), "JA", "EN");
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
-      "content",
-      backedExpected.url,
-    );
-    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
-      "content",
-      backedExpected.url,
-    );
-    expect(
-      JSON.parse(
-        (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",
-      ).image.url,
-    ).toBe(backedExpected.url);
+    // The build drew it: a real PNG of the size that the metadata claims.
+    const picture = await request.get(new URL(pictureUrl).pathname);
+    expect(picture.status()).toBe(200);
+    expect(picture.headers()["content-type"]).toContain("image/png");
+    const bytes = await picture.body();
+    expect(bytes.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect(bytes.readUInt32BE(16)).toBe(SOCIAL_IMAGE_WIDTH);
+    expect(bytes.readUInt32BE(20)).toBe(SOCIAL_IMAGE_HEIGHT);
+    expect(readdirSync("web/dist/social/art").filter((name) => !name.endsWith(".png"))).toEqual([]);
 
-    await page.goto(`/e/${imageLess!.id}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`/e/${article!.id}/`, { waitUntil: "domcontentloaded" });
     for (const selector of [
       'link[rel="canonical"]',
       'meta[property="og:title"]',
@@ -738,11 +723,11 @@ test.describe("Publisher generated artifact", () => {
     }
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
       "content",
-      SOCIAL_IMAGE_URL,
+      pictureUrl,
     );
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
       "content",
-      SOCIAL_IMAGE_URL,
+      pictureUrl,
     );
     await expect(page.locator('meta[property="og:image:type"]')).toHaveAttribute(
       "content",
@@ -771,13 +756,13 @@ test.describe("Publisher generated artifact", () => {
         (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",
       ).image,
     ).toMatchObject({
-      url: SOCIAL_IMAGE_URL,
-      contentUrl: SOCIAL_IMAGE_URL,
+      url: pictureUrl,
+      contentUrl: pictureUrl,
       width: SOCIAL_IMAGE_WIDTH,
       height: SOCIAL_IMAGE_HEIGHT,
     });
 
-    await page.goto(`/e/${imageLess!.id}/?lang=en`, {
+    await page.goto(`/e/${article!.id}/?lang=en`, {
       waitUntil: "domcontentloaded",
     });
     const title = page.locator("title");
@@ -798,11 +783,11 @@ test.describe("Publisher generated artifact", () => {
     );
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
       "content",
-      `${SITE_URL}/en/e/${imageLess!.id}/`,
+      `${SITE_URL}/en/e/${article!.id}/`,
     );
     await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
       "content",
-      /without a source image/,
+      /^Illustration for "/,
     );
   });
 

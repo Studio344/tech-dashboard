@@ -23,7 +23,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
-import { isLeadPhoto } from "../../web/src/lib/hybrid-design.ts";
+import { hasUsablePhoto } from "../../web/src/lib/hybrid-design.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import { hasMeaningfulSourceSnippet } from "../../web/src/lib/source-snippet.ts";
 import { DEFAULT_MUTED_CATEGORIES } from "../../web/src/lib/category-visibility.ts";
@@ -5025,7 +5025,7 @@ test.describe("TECH Dashboard smoke", () => {
       }>;
     };
     // Only addressable (summary-ready) entries have a /e/[id]/ detail route.
-    const imageEntry = index.entries.find((entry) => isLeadPhoto(entry) && isBuiltDetailEntry(entry));
+    const imageEntry = index.entries.find((entry) => hasUsablePhoto(entry) && isBuiltDetailEntry(entry));
     expect(imageEntry?.image?.src, "the generated corpus contains an entry with a source picture").toBeTruthy();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/e/${imageEntry!.id}/`);
@@ -5372,7 +5372,8 @@ test.describe("TECH Dashboard smoke", () => {
     ).toHaveCount(1);
 
     const visibleCrumbs = (
-      await page.locator(".crumb-bar .crumb-inner > *:not(.sep)").allTextContents()
+      // Rendered text: the title is in the page in both languages.
+      await page.locator(".crumb-bar .crumb-inner > *:not(.sep)").allInnerTexts()
     ).map((label) => label.trim());
     expect(visibleCrumbs).toHaveLength(3);
     expect(visibleCrumbs[0]).toBe("Home");
@@ -12782,10 +12783,10 @@ test.describe("TECH Dashboard smoke", () => {
     await page.locator('.lang-btn[data-lang="ja"]').click();
 
     // Every group exposes a source heading + at least one card. Cards keep one
-    // uniform height, but only entries with a real image reserve a thumb slot.
+    // uniform height and show this site's own drawing.
     const allHeights: number[] = [];
     let imageCardCount = 0;
-    let textOnlyCardCount = 0;
+    let cardTotal = 0;
     for (let i = 0; i < groupCount; i++) {
       const group = groups.nth(i);
       await expect(group.locator("h2")).toBeVisible();
@@ -12801,7 +12802,7 @@ test.describe("TECH Dashboard smoke", () => {
       );
       for (const structure of structures) {
         if (structure.hasImageClass) imageCardCount++;
-        if (structure.noImageClass) textOnlyCardCount++;
+        cardTotal++;
         expect(
           structure.hasImageClass || structure.noImageClass,
           `group ${i} card declares its media state`,
@@ -12822,8 +12823,7 @@ test.describe("TECH Dashboard smoke", () => {
       uniqueHeights,
       `all knowledge cards share one height, got ${JSON.stringify(uniqueHeights)}`,
     ).toEqual([152]);
-    expect(imageCardCount, "Knowledge corpus includes real-image cards").toBeGreaterThan(0);
-    expect(textOnlyCardCount, "Knowledge corpus includes text-only cards").toBeGreaterThan(0);
+    expect(imageCardCount, "every Knowledge card shows a drawing").toBe(cardTotal);
 
     // Lane rail "Sources" nav is alphabetical (A->Z by label) with favicon icons,
     // matching the rest of the site's category/source lists (LL-103).

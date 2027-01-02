@@ -1,12 +1,13 @@
 /**
- * hero-art.ts: the drawing that opens every article (site owner, 2027-01-02:
+ * hero-art.ts: the drawing of every article, in its opening, on its cards and
+ * on its shared links (site owner, 2027-01-02:
  * "our own drawings for all of them", because no source has been found to allow
  * its shared picture to be cropped and shown large). Flat shapes written for
  * this site: no outside picture, font, logo or product mark, and nothing that
  * could pass for a figure from the source (no charts, no numbers). The page
  * labels it as an illustration.
  *
- * A category has four or five motifs. The entry id picks the motif, the
+ * A category has four to nine motifs, more where more articles come in. The entry id picks the motif, the
  * colouring, the side it faces, its size and its place, so the articles of one
  * category do not look alike and an article looks the same on every visit and
  * every build. Changing the order or number of motifs reshuffles them.
@@ -81,6 +82,9 @@ const COLOURINGS: readonly ((color: string, turned: string) => Palette)[] = [
   (color, turned) => ({ bg: mix(turned, GROUND, 0.46), main: mix(color, "#ffffff", 0.6), mid: mix(turned, GROUND, 0.78), cream: CREAM }),
   (color, turned) => ({ bg: mix(turned, GROUND, 0.8), main: mix(color, GROUND, 0.1), mid: mix(turned, GROUND, 0.5), cream: CREAM }),
 ];
+
+/** Degrees the ground turns from the lane colour: with the colourings, 12 grounds. */
+const HUE_TURNS: readonly number[] = [-16, 0, 16];
 
 const n = (value: number): number => Math.round(value * 10) / 10;
 const path = (d: string): string => d.replace(/-?\d+\.\d+/g, (value) => String(n(Number(value))));
@@ -290,6 +294,39 @@ const MORE: Readonly<Record<string, readonly Motif[]>> = {
           return P(`M${x} 380 V${380 - h * 1.2 * 4 * t * (1 - t)}`, k.main, 14);
         }) + C(600, 120, 46, k.cream);
     },
+    // Two wheels driving each other.
+    (k, r) => {
+      const wheel = (x: number, y: number, radius: number, teeth: number, turn: number, f: string) =>
+        each(teeth, (i) => R(x - 30, y - radius - 34, 60, 74, f, 8, `transform="rotate(${n((i * 360) / teeth + turn)} ${x} ${y})"`))
+        + C(x, y, radius, f) + C(x, y, radius * 0.56, k.bg);
+      const turn = r() * 20;
+      return wheel(465, 350, 176, 10, turn, k.main) + C(465, 350, 40, k.main) + wheel(800, 210, 118, 7, turn + 12, k.mid) + C(800, 210, 30, k.cream);
+    },
+    // One line of track dividing into two.
+    (k, r) => {
+      const ties = (at: (t: number) => readonly [number, number, number]) => each(9, (i) => {
+        const [x, y, a] = at(i / 8);
+        return R(x - 62, y - 11, 124, 22, k.mid, 5, `transform="rotate(${n(a)} ${n(x)} ${n(y)})"`);
+      });
+      const light = r() < 0.5 ? 380 : 820;
+      return ties((t) => [600, 580 - t * 520, 0]) + ties((t) => [600 + 250 * t * t, 400 - t * 340, 40 * t])
+        + P("M564 600 V40 M636 600 V40", k.main, 20) + P("M564 430 C564 260 700 190 800 40 M636 430 C636 330 780 240 886 60", k.main, 20)
+        + P(`M${light} 560 V330`, k.mid, 18) + C(light, 290, 56, k.main) + C(light, 290, 28, k.cream);
+    },
+    // A crate on the hook, others waiting below.
+    (k, r) => {
+      const crate = (x: number, y: number, f: string, slat: string) => R(x, y, 230, 150, f, 10) + each(3, (i) => R(x + 30 + i * 62, y + 24, 30, 102, slat, 5));
+      const x = 385 + r() * 200;
+      return P(`M${x + 115} -40 V70`, k.main, 18) + P(`M${x + 20} 150 L${x + 115} 70 L${x + 210} 150`, k.main, 14)
+        + crate(x, 150, k.cream, k.bg) + crate(250, 420, k.main, k.bg) + crate(490, 420, k.mid, k.main) + crate(730, 420, k.main, k.bg);
+    },
+    // A key on its way to the lock.
+    [(k, r) => {
+      const gap = r() * 50;
+      return C(800, 315, 190, k.mid) + C(800, 285, 56, k.bg) + F("M773 300 H827 L850 424 H750 Z", k.bg)
+        + C(300 - gap / 2, 315, 104, k.main) + C(300 - gap / 2, 315, 46, k.bg) + R(390 - gap / 2, 293, 300, 44, k.main, 8)
+        + R(590 - gap / 2, 330, 36, 66, k.main, 6) + R(648 - gap / 2, 330, 36, 46, k.cream, 6);
+    }, false],
   ],
   claude: [
     // A list of steps, worked off from the top.
@@ -321,6 +358,27 @@ const MORE: Readonly<Record<string, readonly Motif[]>> = {
       const w = 260 + Math.round(r() * 50), x = 250 + i * 90, y = 60 + i * 110, f = [k.mid, k.main, k.cream][i] ?? k.main;
       return F(`M${x} ${y + 30} q0 -24 24 -24 h130 l36 40 h${w} q24 0 24 24 v230 q0 24 -24 24 h-${166 + w} q-24 0 -24 -24 Z`, f);
     }),
+    // Round after round over the same page.
+    (k, r) => P("M418 215 A210 210 0 1 0 600 110", k.mid, 44) + F("M606 30 L484 110 L606 190 Z", k.mid)
+      + R(500, 200, 200, 240, k.main, 18) + each(4, (i) => R(532, 236 + i * 46, 70 + r() * 66, 20, i === 2 ? k.cream : k.bg, 7)),
+    // A box of tools, open at the top.
+    (k, r) => {
+      const lift = r() * 40;
+      return P("M470 300 V190 Q470 150 510 150 H690 Q730 150 730 190 V300", k.mid, 34)
+        + R(330, 130 - lift, 54, 230, k.cream, 10) + R(300, 96 - lift, 114, 74, k.mid, 12)
+        + R(820, 110 + lift / 2, 44, 230, k.mid, 10) + F(`M800 ${110 + lift / 2} h84 l-18 -66 h-48 Z`, k.cream)
+        + R(240, 300, 720, 270, k.main, 26) + R(240, 380, 720, 30, k.bg) + R(540, 352, 120, 86, k.cream, 12);
+    },
+    // A pencil at the end of the line it draws.
+    [(k, r) => {
+      const bend = r() * 80;
+      return P(`M220 520 C330 ${420 - bend} 380 ${600 + bend / 2} 500 500`, k.cream, 26)
+        + `<g transform="translate(500 500) rotate(-45)">${F("M0 0 L96 -58 V58 Z", k.cream) + F("M0 0 L40 -24 V24 Z", k.bg)
+          + R(96, -58, 400, 116, k.main) + R(96, -18, 400, 36, k.mid) + R(496, -58, 40, 116, k.cream) + R(536, -58, 74, 116, k.mid, 18)}</g>`;
+    }, false],
+    // A shield in front of the work.
+    [(k, r) => each(4, (i) => R(230, 100 + i * 112, 560 + r() * 180, 62, k.mid, 14))
+      + F("M600 60 L830 140 V320 C830 460 730 540 600 590 C470 540 370 460 370 320 V140 Z", k.main) + P("M500 320 l72 76 l132 -150", k.cream, 44), false],
   ],
   codex: [
     // Keys, one of them pressed.
@@ -548,8 +606,10 @@ export const HERO_ART_CATEGORIES: readonly string[] = Object.keys(FIRST);
 /** Inputs, orbits, strips and facets: say nothing about a topic, so they fit any. */
 const NEUTRAL = "gemini";
 
+const artSet = (category: string): string => Object.hasOwn(FIRST, category) ? category : NEUTRAL;
+
 function motifsOf(category: string): readonly Motif[] {
-  const own = Object.hasOwn(FIRST, category) ? category : NEUTRAL;
+  const own = artSet(category);
   return [FIRST[own]!, ...(MORE[own] ?? [])];
 }
 
@@ -557,22 +617,89 @@ export function heroArtMotifCount(category: string): number {
   return motifsOf(category).length;
 }
 
-/** The drawing as an SVG string for a 1200 x 630 box that may be cropped on any side. */
-export function heroArt(category: string, color: string, entryId: string): string {
-  if (!HEX_COLOR_RE.test(color)) throw new Error(`heroArt: expected a #rrggbb colour, got "${color}"`);
+interface Composition {
+  /** Motif, colouring and side: what the drawings of one article have in common. */
+  key: string;
+  ground: string;
+  size: number;
+  x: number;
+  y: number;
+  mirrored: boolean;
+  shapes: string;
+}
+
+/** `shared` draws the small variations inside a motif from the key, so every article with that key gets one picture. */
+function compose(category: string, color: string, entryId: string, shared = false): Composition {
+  if (!HEX_COLOR_RE.test(color)) throw new Error(`hero-art: expected a #rrggbb colour, got "${color}"`);
   const r = seeded(entryId);
-  const pick = <T>(list: readonly T[]): T => list[Math.floor(r() * list.length)]!;
+  const index = (length: number): number => Math.floor(r() * length);
   r();
-  const motif = pick(motifsOf(category));
+  const motifs = motifsOf(category);
+  const motifIndex = index(motifs.length);
+  const motif = motifs[motifIndex]!;
   const draw = typeof motif === "function" ? motif : motif[0];
-  const k = pick(COLOURINGS)(color, turnHue(color, pick([-16, 0, 16])));
+  const colouring = index(COLOURINGS.length);
+  const turn = index(HUE_TURNS.length);
   const mirrored = typeof motif === "function" && r() < 0.5;
-  const size = pick([0.92, 1.04, 1.2]);
-  // The title covers the lower half on a phone and the text the left third on
-  // a wide screen, so the middle of the drawing sits up and to the right.
+  const size = [0.92, 1.04, 1.2][index(3)]!;
   const x = n(640 + r() * 80);
   const y = n(270 + r() * 30);
-  const place = `translate(${x} ${y}) scale(${mirrored ? -size : size} ${size}) translate(-600 -315)`;
+  const k = COLOURINGS[colouring]!(color, turnHue(color, HUE_TURNS[turn]!));
+  const key = `${artSet(category)}-${color.slice(1).toLowerCase()}-${motifIndex}${colouring}${turn}${mirrored ? "m" : ""}`;
+  return { key, ground: k.bg, size, x, y, mirrored, shapes: draw(k, shared ? seeded(key) : r) };
+}
+
+/** The shapes of a composition with their middle at (x, y). */
+function placed({ shapes, mirrored }: Composition, x: number, y: number, size: number): string {
+  return `<g transform="translate(${x} ${y}) scale(${mirrored ? -size : size} ${size}) translate(-600 -315)">${shapes}</g>`;
+}
+
+/**
+ * The opening of an article: an SVG string for a 1200 x 630 box that may be
+ * cropped on any side. The title covers the lower half on a phone and the text
+ * the left third on a wide screen, so the middle of the drawing sits up and to
+ * the right.
+ */
+export function heroArt(category: string, color: string, entryId: string): string {
+  const art = compose(category, color, entryId);
   return `<svg viewBox="0 0 1200 630" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">`
-    + `<rect width="1200" height="630" fill="${k.bg}"/><g transform="${place}">${draw(k, r)}</g></svg>`;
+    + `<rect width="1200" height="630" fill="${art.ground}"/>${placed(art, art.x, art.y, art.size)}</svg>`;
+}
+
+/**
+ * The same drawing for a card, as a `data:` URI for an <img>. Cards show it in
+ * boxes from 84px squares to wide strips, so it is never cropped: the shapes
+ * are centred and fitted, and the ground fills the rest of the box. The <img>
+ * needs `object-fit: fill`, which hands the whole box to the SVG.
+ *
+ * In the page itself rather than a file of its own: a page of 30 cards grows by
+ * about 3 KB compressed and asks for no picture at all, and the site stays far
+ * from the file limit of its host.
+ */
+export function cardArt(category: string, color: string, entryId: string): string {
+  const art = compose(category, color, entryId);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 10 800 610" style="background:${art.ground}">`
+    + `${placed(art, 600, 315, 0.96)}</svg>`;
+  return `data:image/svg+xml,${svg.replaceAll('"', "'").replace(/[%#<>]/g, encodeURIComponent)}`;
+}
+
+export interface ShareArt {
+  /** File name without extension. */
+  key: string;
+  svg: string;
+}
+
+/**
+ * The picture of a shared link, 1200 x 630. Social sites take no SVG, so the
+ * build turns these into PNG files (web/scripts/share-art.mjs). One file serves
+ * every article with the same motif, colours and side: the number of files has
+ * a ceiling (motifs x 12 grounds x 2 sides) however many articles there are.
+ */
+export function shareArt(category: string, color: string, entryId: string): ShareArt {
+  const art = compose(category, color, entryId, true);
+  return {
+    key: art.key,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">`
+      + `<rect width="1200" height="630" fill="${art.ground}"/>${placed(art, 600, 315, 1.08)}</svg>`,
+  };
 }

@@ -1,6 +1,7 @@
 /* ============ HYBRID DESIGN ============
- * D3 typographic covers as the base, real photos where the stored image
- * passes B1 (hybrid-design.ts). Loaded after portal.css (Portal.astro).
+ * This site's own drawing on every card (entry-art.ts), over D3 typographic
+ * covers that stay as the base layer and as the fill of a picture that fails.
+ * "photo" in the class names means the card's picture. Loaded after portal.css (Portal.astro).
  * Everything is scoped under .hd-* classes, plus .featured.hd-lead for the home
  * lead, so pages that do not use the hybrid markup are unaffected.
  *
@@ -107,7 +108,9 @@ article.featured.hd-lead {
 }
 article.featured.hd-lead.hd-lead-text { grid-template-columns: minmax(0, 1fr); }
 article.featured.hd-lead .featured-thumb.has-image::before { display: none; }
-article.featured.hd-lead .featured-thumb img { object-fit: cover; }
+/* `fill` hands the whole box to the drawing, which fits itself inside it and
+   fills the rest with its ground (hero-art.ts cardArt): nothing is cut off. */
+article.featured.hd-lead .featured-thumb img { object-fit: fill; }
 /* The fallback is the cover fill; it replaces the photo in the same box. */
 article.featured.hd-lead .featured-thumb-fallback {
   min-height: 0;
@@ -373,7 +376,7 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
  * foot each start on one y and card bottoms line up. */
 .hd-grid {
   --hd-cols: 3;
-  --hd-media-h: clamp(150px, 22cqi, 200px);
+  --hd-media-h: clamp(184px, 28cqi, 236px);
   display: grid;
   grid-template-columns: repeat(var(--hd-cols), minmax(0, 1fr));
   column-gap: 16px;
@@ -421,8 +424,12 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   z-index: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  /* the photo never sizes the media (it only fills it) */
+  /* The drawing stands whole in the part above the title band: the padding is
+     the band's height, and `fill` lets the drawing fit itself in the rest. */
+  box-sizing: border-box;
+  padding-bottom: var(--hd-band-h);
+  object-fit: fill;
+  /* the drawing never sizes the media (it only fills it) */
   contain: size;
 }
 .hd-photo .hd-media::after {
@@ -480,13 +487,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   background: rgba(14, 12, 10, 0.66);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-}
-/* A publisher picture is often a white card that is itself a large headline
-   (Qiita, Zenn). Its lower part darkens into the title band, so the picture
-   recedes where the card title starts instead of ending on a hard edge.
-   Covers and the failed-photo fallback are already dark and stay as they are. */
-.hd-photo:not(.is-img-failed) .hd-over {
-  background: linear-gradient(180deg, rgba(14, 12, 10, 0) 0%, rgba(14, 12, 10, 0.08) 38%, rgba(14, 12, 10, 0.62) 100%);
 }
 .hd-card .hd-t {
   box-sizing: border-box;
@@ -700,6 +700,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   .hd-photo:not(.is-img-failed) .hd-over { display: contents; }
   /* The picture, its failed-load fill, or the category tile of a cover card:
      one box, top right, beside the text. */
+  .hd-card.hd-photo .hd-media img { padding: 0; }
   .hd-card.hd-photo .hd-media img,
   .hd-card .hd-media > .hd-fallback,
   .hd-card .hd-media > .hd-init {
@@ -923,7 +924,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .top-rank .top-rank-item:hover .rank-bg img {
@@ -1158,14 +1159,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     height: calc(100% + 16px);
     filter: blur(3px) saturate(1.15);
   }
-  /* Lead thumbnail: a ~100px-wide crop of a headline picture shows a few
-     cut-off glyphs beside the real title. Dimmed and softened it reads as a
-     picture, not as a second title (dark, translucent header images). */
   article.featured.hd-lead .featured-thumb.has-image { background: #15130f; }
-  article.featured.hd-lead .featured-thumb.has-image:not(.failed) img {
-    opacity: 0.58;
-    filter: blur(2.5px) saturate(1.1);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .top-rank .top-rank-item .rank-bg img { transition: none; }

@@ -23,6 +23,7 @@ import {
   entryDestination,
   EXTERNAL_ENTRY_REL,
 } from "../lib/entry-destination.ts";
+import { entryCardArt } from "../lib/entry-art.ts";
 import {
   canonicalSourceUrl,
   sourceAuthority,
@@ -153,12 +154,6 @@ function sourceIcon(t: string): string {
   if (t === "blog") return "\u{270D}\u{FE0F}";
   return "\u{1F4AC}";
 }
-const img = entry.image;
-const hasUsableImage =
-  !!img && typeof img.src === "string" && img.src.length > 0;
-// The image origin ("og" / "media") is diagnostic, not reader-facing (site
-// audit): it lives on data-image-source instead of a visible corner mark.
-const thumbSource = hasUsableImage ? img!.source : "";
 const visibleTags = entry.tags.slice(0, 3);
 const hiddenTagCount = Math.max(0, entry.tags.length - visibleTags.length);
 ---
@@ -374,16 +369,14 @@ const hiddenTagCount = Math.max(0, entry.tags.length - visibleTags.length);
     picture at the right of the row; without a picture it is a category tile
     that shows `data-initial`.
   */}
-  <div aria-hidden="true" class:list={["card-thumb", { fallback: !hasUsableImage, "has-image": hasUsableImage }]} data-initial={catInitial} style={`--cat-color:${catColor}${hasUsableImage ? `;--thumb-src:url("${img!.src.replace(/"/g, "%22")}")` : ""}`} data-image-source={thumbSource || undefined}>
-    {hasUsableImage && (
-      <img
-        src={img!.src}
-        alt={img!.alt || titleJa}
-        loading="lazy"
-        decoding="async"
-        onerror="this.closest('.card-thumb')?.classList.add('failed')"
-      />
-    )}
+  <div aria-hidden="true" class="card-thumb has-image" data-initial={catInitial} style={`--cat-color:${catColor}`}>
+    <img
+      src={entryCardArt(entry)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onerror="this.closest('.card-thumb')?.classList.add('failed')"
+    />
     <svg viewBox="0 0 144 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <linearGradient id={`bg-${entry.id}`} x1="0%" y1="0%" x2="100%" y2="100%">

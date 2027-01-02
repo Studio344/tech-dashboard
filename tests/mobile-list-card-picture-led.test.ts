@@ -174,15 +174,15 @@ describe("phone list row (EntryCard)", () => {
     expect(picture).toMatch(/(?:^|[;\s])height:\s*72px/);
     expect(picture).toMatch(/border-radius:\s*12px/);
     expect(picture).toMatch(/border:\s*0;/);
-    expect(declarations(phone, ".card.has-thumb .card-thumb img")).toMatch(/object-fit:\s*cover/);
+    // The drawing fits itself in the box (hero-art.ts cardArt), at every width.
+    expect(portal).toMatch(/\.card-thumb img\s*\{[^}]*object-fit:\s*fill/);
     for (const selector of [".card.has-thumb .meta", ".card.has-thumb .pending-summary-stack", ".card.has-thumb .card-footer"]) {
       expect(declarations(phone, selector), selector).toMatch(/grid-column:\s*1 \/ -1/);
     }
     // The picture box of the Home row is the same size.
     expect(hybrid).toMatch(/\.hd-card \.hd-media > \.hd-init\s*\{[^}]*width:\s*96px;[^}]*height:\s*72px;[^}]*border-radius:\s*12px/);
     // Nothing is drawn over a picture.
-    expect(declarations(phone, ".card.has-thumb .card-thumb.has-image::before")).toMatch(/display:\s*none/);
-    expect(phone).not.toMatch(/\.card-thumb\.has-image::after/);
+    expect(portal).not.toMatch(/\.card-thumb\.has-image::(?:before|after)/);
     expect(phone).not.toMatch(/gradient\(/);
   });
 
@@ -258,7 +258,6 @@ describe("phone list row (EntryCard)", () => {
       ".card.has-thumb .card-insight",
       ".card.has-thumb .card-thumb.fallback svg",
       ".card.has-thumb .card-thumb.has-image.failed svg",
-      ".card.has-thumb .card-thumb.has-image::before",
       // The category is named by the line above the title on the phone row.
       ".card.has-thumb .meta > .badge.cat",
       ".card.has-thumb .meta > .spacer",
@@ -283,7 +282,7 @@ describe("phone list row (EntryCard)", () => {
   });
 
   it("marks the picture as decorative so the title is announced once", () => {
-    expect(card).toMatch(/<div aria-hidden="true" class:list=\{\["card-thumb"/);
+    expect(card).toMatch(/<div aria-hidden="true" class="card-thumb has-image"/);
   });
 
   it("gives the share target more than 44px, so a fractional page offset cannot measure it short", () => {
@@ -319,7 +318,6 @@ describe("phone list row (EntryCard)", () => {
     expect(outside).not.toMatch(/\.card-thumb\s*\{\s*display:\s*none;\s*\}/);
     expect(outside).not.toMatch(/\.card-thumb\s*\{[^}]*height:\s*140px/);
     expect(outside).toMatch(/\.card\.has-thumb\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 118px/);
-    expect(outside).toMatch(/\.card-thumb img\s*\{[^}]*object-fit:\s*contain/);
     expect(outside).not.toMatch(/\.summary-stack\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.card-insight\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.card \.url\s*\{[^}]*display:\s*none/);

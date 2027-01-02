@@ -31,7 +31,7 @@ import {
   MAIN_TIMELINE_ENTRIES,
   PAGE_SIZE,
   CATEGORY_META,
-  leadEntry,
+  featured,
   importanceLabel,
   latestListedCollectedAtForEntry,
   relativeTime,
@@ -46,7 +46,8 @@ import { entryDestination } from "../lib/entry-destination.ts";
 import { sourceFreshnessStatus } from "../lib/freshness.ts";
 import { effectiveImportance, isRoutineReleaseEntry } from "../lib/release-signal.ts";
 import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
-import { coverPattern, hasUsablePhoto, isLeadPhoto } from "../lib/hybrid-design.ts";
+import { entryCardArt } from "../lib/entry-art.ts";
+import { coverPattern } from "../lib/hybrid-design.ts";
 import { serializeJsonLd } from "../lib/json-ld.ts";
 import { SITE_ORGANIZATION } from "../lib/structured-data.ts";
 import { deriveWorkerRunStatus, runCadenceLead } from "../lib/run-health.ts";
@@ -74,9 +75,7 @@ const arxivEntries = ARXIV_ENTRIES;
 const totalPages = Math.max(1, Math.ceil(primaryEntries.length / PAGE_SIZE));
 const pageEntries = primaryEntries.slice(0, PAGE_SIZE);
 
-// The hybrid lead replaces the Spotlight pick: it prefers a lead-worthy photo
-// within the same eligibility rules and falls back to featured() (data.ts).
-const feat = leadEntry();
+const feat = featured();
 const featuredId = feat?.id ?? null;
 const featuredDestination = feat ? entryDestination(feat) : null;
 const featuredTopic = feat ? decisionTopicKey(feat) : null;
@@ -153,14 +152,6 @@ const homeJsonLd = {
   <Fragment slot="head">
     <link rel="alternate" type="application/rss+xml" title={MAJOR_RSS_FEED.title} href={MAJOR_RSS_FEED.href} />
     <script type="application/ld+json" set:html={serializeJsonLd(homeJsonLd)} />
-    {/* The lead photo is the LCP element only where it is the large left
-        half of the lead (>720px). There it is preloaded from the head at high
-        priority. On phones it is a 100px thumbnail and the lead's text is the
-        LCP element, so the photo must not compete with the render-blocking
-        stylesheets: no preload, and the image tag carries no fetchpriority. */}
-    {feat && isLeadPhoto(feat) && (
-      <link rel="preload" as="image" href={feat.image!.src} fetchpriority="high" media="(min-width: 721px)" />
-    )}
   </Fragment>
   <section class="banner">
     <div class="banner-bg-grid"></div>
@@ -385,11 +376,8 @@ const homeJsonLd = {
         const featAuthority = sourceAuthority(feat.source, feat.sourceType);
         const featAuthorityBadgeClass = ["badge", "authority", featAuthority.kind].join(" ");
         const featFavicon = sourceFaviconUrl(canonicalSourceUrl(feat.url));
-        // Hybrid lead: a large photo + colour panel only when the photo can
-        // carry the lead (B1 pass, not a title-baked card); otherwise the
-        // panel alone is the lead (wide typographic cover).
-        const featPhoto = isLeadPhoto(feat);
-        const featImg = featPhoto ? feat.image!.src : "";
+        // Hybrid lead: this site's own drawing of the entry, large, beside a
+        // colour panel. The drawing is in the page itself, so nothing is preloaded.
         const featPattern = coverPattern(feat.id);
         const featInitial = featCat?.initial ?? feat.category.slice(0, 2);
         const featCatLabel = featCat?.shortLabel ?? feat.category;
@@ -403,30 +391,28 @@ const homeJsonLd = {
         );
         return (
         <article
-          class:list={["featured", "hd-lead", featPhoto ? "hd-lead-photo" : "hd-lead-text"]}
+          class:list={["featured", "hd-lead", "hd-lead-photo"]}
           data-pagefind-body
           data-reveal="featured"
           data-source={feat.source}
           data-decision-topic={featuredTopic ?? `entry:${feat.id}`}
-          data-lead-kind={featPhoto ? "photo" : "cover"}
+          data-lead-kind="photo"
           style={`--cat-color:${featCatColor};--c:${featCatColor}`}
         >
-          {featPhoto && (
-            <div class="featured-thumb has-image hd-lead-media">
-              <img
-                src={featImg}
-                alt={feat.image?.alt || feat.title}
-                loading="eager"
-                decoding="async"
-                onerror="this.closest('.featured-thumb')?.classList.add('failed')"
-              />
-              {/* Same box as the photo, so a load failure keeps the lead's height. */}
-              <div class="featured-thumb-fallback hd-cover-art" data-p={featPattern} aria-hidden="true">
-                <span class="hd-init">{featInitial}</span>
-              </div>
-              {share}
+          <div class="featured-thumb has-image hd-lead-media">
+            <img
+              src={entryCardArt(feat)}
+              alt=""
+              loading="eager"
+              decoding="async"
+              onerror="this.closest('.featured-thumb')?.classList.add('failed')"
+            />
+            {/* Same box as the drawing, so a failure keeps the lead's height. */}
+            <div class="featured-thumb-fallback hd-cover-art" data-p={featPattern} aria-hidden="true">
+              <span class="hd-init">{featInitial}</span>
             </div>
-          )}
+            {share}
+          </div>
           <div
             class:list={["featured-body", "hd-cover-art", { "hd-hi": effectiveImportance(feat) === 3 }]}
             data-p={featPattern}
@@ -438,7 +424,6 @@ const homeJsonLd = {
                 <span class="i18n-en" lang="en">Spotlight · {featCatLabel} · {featImportance.en}</span>
               </span>
             </div>
-            {!featPhoto && share}
             <h2 class="featured-title">
               <a
                 href={featuredDestination?.href}
@@ -557,32 +542,27 @@ const homeJsonLd = {
               const rankAuthority = sourceAuthority(e.source, e.sourceType);
               const destination = entryDestination(e);
               const decisionTopic = decisionTopicKey(e);
-              const rankPhoto = hasUsablePhoto(e);
               const rankSourceLabel = sourceLabel(e.source, e.url);
               return (
                 <li
                   class={`top-rank-item rank-${i + 1}`}
                   data-source={e.source}
                   data-decision-topic={decisionTopic ?? `entry:${e.id}`}
-                  data-card-kind={rankPhoto ? "photo" : "cover"}
+                  data-card-kind="photo"
                   style={`--cat-color:${meta?.color ?? "#8a847e"};--c:${meta?.color ?? "#8a847e"}`}
                 >
-                  {/* The card's whole panel is its media: the stored photo when it
-                      passes the B1 rule, otherwise the category cover (the same
-                      media as the timeline cards). The cover is the base layer,
-                      so a photo that fails to load falls back to it in the same
-                      box, and a scrim keeps the text above it readable. */}
+                  {/* The card's whole panel is its media: this site's own drawing of
+                      the entry, over the category cover as the base layer, with a
+                      scrim that keeps the text above it readable. */}
                   <span class="rank-bg hd-cover-art" data-p={coverPattern(e.id)} aria-hidden="true">
                     <span class="hd-init">{meta?.initial ?? e.category.slice(0, 2)}</span>
-                    {rankPhoto && (
-                      <img
-                        src={e.image!.src}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        onerror="this.remove()"
-                      />
-                    )}
+                    <img
+                      src={entryCardArt(e)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onerror="this.remove()"
+                    />
                   </span>
                   <span class="rank-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                   {effectiveImportance(e) === 3 && (

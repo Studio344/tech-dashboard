@@ -16,6 +16,7 @@ import {
 import { ARCHIVE_WARM_ENTRIES } from "../web/src/lib/archive.ts";
 import { collectAddressableDetailEntries } from "../web/src/lib/detail-addressability.ts";
 import { buildUniqueArticleMetadataTitleMap } from "../web/src/lib/article-metadata.ts";
+import { entryShareArt } from "../web/src/lib/entry-art.ts";
 import { sourceLabel } from "../web/src/lib/source-meta.ts";
 import {
   HOME_DESCRIPTION_EN,
@@ -164,55 +165,15 @@ describe("localized social metadata", () => {
     expect(HOME_PAGE_METADATA.descriptionJa).not.toBe(HOME_PAGE_METADATA.descriptionEn);
   });
 
-  it("keeps a valid source image and only claims dimensions that are known", () => {
-    expect(
-      articleSocialImage(
-        {
-          src: "https://cdn.example.com/cover.webp?size=large",
-          width: 1_600,
-          height: 900,
-        },
-        "日本語タイトル",
-        "English title",
-      ),
-    ).toEqual({
-      url: "https://cdn.example.com/cover.webp?size=large",
-      altJa: "「日本語タイトル」の元記事画像",
-      altEn: 'Source image for "English title"',
-      type: "image/webp",
-      width: 1_600,
-      height: 900,
+  it("names this site's own drawing for a shared article, with its real size", () => {
+    expect(articleSocialImage("claude-fbbf24-000", "日本語タイトル", "English title")).toEqual({
+      url: "https://techdb.studio344.net/social/art/claude-fbbf24-000.png",
+      altJa: "「日本語タイトル」のイメージ図",
+      altEn: 'Illustration for "English title"',
+      type: SOCIAL_IMAGE_TYPE,
+      width: SOCIAL_IMAGE_WIDTH,
+      height: SOCIAL_IMAGE_HEIGHT,
     });
-
-    const unknownDimensions = articleSocialImage(
-      { src: "/media/cover", width: 0, height: 0 },
-      "日本語タイトル",
-      "English title",
-    );
-    expect(unknownDimensions.url).toBe("https://techdb.studio344.net/media/cover");
-    expect(unknownDimensions.type).toBeUndefined();
-    expect(unknownDimensions.width).toBeUndefined();
-    expect(unknownDimensions.height).toBeUndefined();
-  });
-
-  it("uses the repository-owned fallback for missing, unsafe, or unsupported source images", () => {
-    for (const image of [
-      undefined,
-      { src: "" },
-      { src: "javascript:alert(1)" },
-      { src: "https://cdn.example.com/cover.svg" },
-      { src: "https://cdn.example.com/cover.avif?size=large" },
-    ]) {
-      const metadata = articleSocialImage(image, "日本語タイトル", "English title");
-      expect(metadata).toMatchObject({
-        url: SOCIAL_IMAGE_URL,
-        type: SOCIAL_IMAGE_TYPE,
-        width: SOCIAL_IMAGE_WIDTH,
-        height: SOCIAL_IMAGE_HEIGHT,
-      });
-      expect(metadata.altJa).toContain("元記事画像が未収録");
-      expect(metadata.altEn).toContain("without a source image");
-    }
   });
 
   it("never fills missing-language metadata with another language or pending boilerplate", () => {
@@ -519,8 +480,8 @@ describe("localized social metadata", () => {
         /AI 要約は準備中|AI summary pending|近日中/,
       );
       expect(
-        articleSocialImage(entry.image, jaTitle, enTitle).url,
-      ).not.toMatch(/\.(?:avif|svg)(?:$|[?#])/i);
+        articleSocialImage(entryShareArt(entry).key, jaTitle, enTitle).url,
+      ).toMatch(/^https:\/\/techdb\.studio344\.net\/social\/art\/[a-z-]+-[0-9a-f]{6}-\d{3}m?\.png$/);
       expect(jaTitles.has(jaTitle), `duplicate JA metadata title: ${jaTitle}`).toBe(false);
       expect(enTitles.has(enTitle), `duplicate EN metadata title: ${enTitle}`).toBe(false);
       jaTitles.add(jaTitle);

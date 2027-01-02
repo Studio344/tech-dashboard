@@ -2,16 +2,15 @@
 /**
  * HybridCard — home timeline card of the hybrid design.
  *
- * Two kinds, decided only by the B1 image rule (hasUsablePhoto):
- *   - photo card: the stored image as the media
- *   - cover card: category-colour typographic cover as the media
- * Both kinds carry one overlay inside the media (kicker chips on top, the
- * title on a fixed-height translucent band at the bottom), so the title sits
- * at the same position on every card, over photo or cover alike.
+ * The media is this site's own drawing of the entry (entry-art.ts), the one
+ * that opens its article, never the source's picture (site owner, 2027-01-02).
+ * One overlay lies over it (kicker chips on top, the title on a fixed-height
+ * translucent band at the bottom), so the title sits at the same position on
+ * every card, and the drawing stands in the part above the band.
  *
  * Alignment contract (measured by the coordinator): every card spans three
  * rows of its day grid through `grid-template-rows: subgrid`, as
- *   row 1 `.hd-media`  fixed height (same for photo and cover, w1 and w2)
+ *   row 1 `.hd-media`  fixed height (same for w1 and w2)
  *   row 2 `.hd-text`   summary (or the shared `.summary-state` pending badge)
  *   row 3 `.hd-foot`   source + time + share
  * so media, text and foot rows start at the same y for every card in a grid
@@ -20,8 +19,7 @@
  * Phone column (hybrid.css, the `@media (max-width: 720px)` block that sets
  * `--hd-cols: 1`): the same
  * markup is laid out as a list row. The category line and the title sit at
- * the left, the picture (or the category tile of a cover card) is a 96x72
- * box at the right, and the summary row of a summarized card is not
+ * the left, the picture is a 96x72 box at the right, and the summary row of a summarized card is not
  * displayed (a pending card keeps its state badge).
  *
  * Kept from the old timeline card for the filter and tests: `article.card`,
@@ -43,7 +41,8 @@ import { isDefaultMutedCategory } from "../lib/category-visibility.ts";
 import { effectiveImportance } from "../lib/release-signal.ts";
 import { entryDestination, EXTERNAL_ENTRY_REL } from "../lib/entry-destination.ts";
 import { sourceLabel } from "../lib/source-meta.ts";
-import { SOURCE_TYPE_LABEL, cardSpan, coverPattern, hasUsablePhoto } from "../lib/hybrid-design.ts";
+import { entryCardArt } from "../lib/entry-art.ts";
+import { SOURCE_TYPE_LABEL, cardSpan, coverPattern } from "../lib/hybrid-design.ts";
 import { cardExpandedSummary } from "../lib/article-analysis.ts";
 import { bodyForEntry } from "../lib/bodies.ts";
 import LanguageFallbackBadge from "./LanguageFallbackBadge.astro";
@@ -61,7 +60,6 @@ const external = destination.external;
 const importance = effectiveImportance(entry);
 const hi = importance === 3;
 const wide = cardSpan(importance) === 2;
-const photo = hasUsablePhoto(entry);
 const pattern = coverPattern(entry.id);
 
 const catMeta = CATEGORY_META.find((c) => c.slug === entry.category);
@@ -83,7 +81,6 @@ const summaryEn = expandedSummary
 const hasSummary = Boolean(summaryJa.text || summaryEn.text);
 const typeLabel = SOURCE_TYPE_LABEL[entry.sourceType];
 const rel = relativeTime(entry.publishedAt, now);
-const imageSrc = photo ? entry.image!.src : "";
 
 // Pending cards share the summary queue state with EntryCard and the footer
 // run link (same derivation), so a reader sees one consistent state badge.
@@ -103,14 +100,14 @@ const queueCopy = summaryQueueCardCopy(summaryQueue.state);
 ---
 
 <article
-  class:list={["card", "hd-card", photo ? "hd-photo" : "hd-cover", { "hd-w2": wide, "hd-hi": hi }]}
+  class:list={["card", "hd-card", "hd-photo", { "hd-w2": wide, "hd-hi": hi }]}
   data-entry-id={entry.id}
   data-category={entry.category}
   data-catvis={isDefaultMutedCategory(entry.category) ? "muted" : "visible"}
   data-summary-state={hasSummary ? "ready" : "pending"}
   data-detail-destination={external ? "source" : "internal"}
   data-archive-tier={entry.archiveTier}
-  data-card-kind={photo ? "photo" : "cover"}
+  data-card-kind="photo"
   data-importance-level={String(importance)}
   data-summary-length={expandedSummary ? "long" : undefined}
   data-pagefind-body
@@ -122,27 +119,20 @@ const queueCopy = summaryQueueCardCopy(summaryQueue.state);
     ≤720px), which collapsed hybrid media and removed photos on mobile.
   */}
   <div
-    class:list={["hd-media", { "has-image": photo, "hd-cover-art": !photo, "hd-hi": hi && !photo }]}
-    data-p={pattern}
+    class="hd-media has-image"
   >
-    {photo ? (
-      <>
-        <img
-          src={imageSrc}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onerror="this.closest('.hd-card')?.classList.add('is-img-failed')"
-        />
-        {/* Shown in place of the photo when it fails to load (same box, same height). */}
-        <div class="hd-fallback hd-cover-art" data-p={pattern} aria-hidden="true">
-          <span class="hd-init">{catInitial}</span>
-        </div>
-      </>
-    ) : (
-      <span class="hd-init" aria-hidden="true">{catInitial}</span>
-    )}
-    {/* One overlay for photo and cover: kicker chips on top, the title on a
+    <img
+      src={entryCardArt(entry)}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onerror="this.closest('.hd-card')?.classList.add('is-img-failed')"
+    />
+    {/* Shown in place of the drawing should it fail (same box, same height). */}
+    <div class="hd-fallback hd-cover-art" data-p={pattern} aria-hidden="true">
+      <span class="hd-init">{catInitial}</span>
+    </div>
+    {/* One overlay: kicker chips on top, the title on a
         translucent band of fixed height at the bottom of the media. */}
     <div class="hd-over">
         <span class="hd-kicker">

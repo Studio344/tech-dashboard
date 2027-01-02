@@ -35,7 +35,8 @@ export interface Props {
   noindex?: boolean;
   metadata?: LocalizedPageMetadata;
   pageKey?: "timeline" | "digest" | "categories" | "arxiv" | "knowledge" | "glossary" | "sources" | "archive" | "status" | "about" | "editorial" | "writers" | "privacy" | "contact" | "search" | "not-found";
-  breadcrumb?: Array<{ label: string; href?: string }>;
+  /** `labelEn` is for a label that is a title and differs between the languages. */
+  breadcrumb?: Array<{ label: string; labelEn?: string; href?: string }>;
   rssHref?: string;
   rssTitle?: string;
 }
@@ -445,7 +446,16 @@ const footerLastRunRelative = footerLastRunAt
           <div class="crumb-inner">
             {breadcrumb.map((b, i) => (
               <>
-                {b.href ? <a href={b.href}>{b.label}</a> : <span class="current">{b.label}</span>}
+                {b.href ? <a href={b.href}>{b.label}</a> : (
+                  <span class="current">
+                    {b.labelEn && b.labelEn !== b.label ? (
+                      <>
+                        <span class="i18n-ja">{b.label}</span>
+                        <span class="i18n-en" lang="en">{b.labelEn}</span>
+                      </>
+                    ) : b.label}
+                  </span>
+                )}
                 {i < breadcrumb.length - 1 && <span class="sep">›</span>}
               </>
             ))}

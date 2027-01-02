@@ -237,7 +237,7 @@ for (const viewport of [
           expect(card.picture, `${label} picture fills its box`).not.toBeNull();
           expect(Math.abs(card.picture!.width - card.thumb!.width), `${label} picture width`).toBeLessThanOrEqual(0.5);
           expect(Math.abs(card.picture!.height - card.thumb!.height), `${label} picture height`).toBeLessThanOrEqual(0.5);
-          expect(card.pictureFit, `${label} picture fills the box without bands`).toBe("cover");
+          expect(card.pictureFit, `${label} picture fills the box without bands`).toBe("fill");
           expect(card.tile, `${label} nothing is drawn over a picture`).toBe("none");
         } else {
           // No picture, or one that failed: the category tile, not an empty box.
@@ -527,7 +527,7 @@ for (const viewport of [
         expect(card.thumb!.width, `${label} thumbnail width`).toBeCloseTo(118, 1);
         expect(card.thumb!.height, `${label} thumbnail height`).toBeCloseTo(116, 1);
         expect(card.thumb!.left, `${label} thumbnail is beside the text`).toBeGreaterThanOrEqual(card.title.right);
-        if (card.kind === "photo") expect(card.pictureFit, `${label} thumbnail shows the whole picture`).toBe("contain");
+        if (card.kind === "photo") expect(card.pictureFit, `${label} thumbnail shows the whole picture`).toBe("fill");
         if (card.state === "ready") {
           expect(card.summary, `${label} shows its summary`).not.toBeNull();
           expect(card.insight, `${label} shows its reading-priority row`).not.toBeNull();

@@ -269,15 +269,18 @@ describe("phone list row (Home timeline)", () => {
     // The media stays a non-containing block, so the stretched link covers the whole row.
     expect(phone).not.toMatch(/position:\s*(?:relative|absolute|sticky|fixed)/);
     // The picture is decorative (empty alt) and the tile is hidden from assistive technology.
-    expect(card).toMatch(/<img\s+src=\{imageSrc\}\s+alt=""/);
-    expect(card).toContain('<span class="hd-init" aria-hidden="true">{catInitial}</span>');
+    expect(card).toMatch(/<img\s+src=\{entryCardArt\(entry\)\}\s+alt=""/);
+    expect(card).toContain('<div class="hd-fallback hd-cover-art" data-p={pattern} aria-hidden="true">');
   });
 
   it("leaves the multi-column card as it was: title band over the media, summary shown", () => {
     const outside = hybrid.replace(phone, "");
-    expect(outside).toMatch(/\.hd-grid\s*\{[^}]*--hd-media-h:\s*clamp\(150px, 22cqi, 200px\)/);
+    expect(outside).toMatch(/\.hd-grid\s*\{[^}]*--hd-media-h:\s*clamp\(184px, 28cqi, 236px\)/);
     expect(outside).toMatch(/\.hd-card \.hd-t\s*\{[^}]*background:\s*rgba\(14, 12, 10, 0\.86\)/);
     expect(outside).toMatch(/\.hd-card \.hd-media,\s*\.hd-card \.hd-media\.hd-cover-art\s*\{[^}]*height:\s*var\(--hd-media-h\)/);
+    // The drawing stands whole above the title band, and whole in the phone box.
+    expect(outside).toMatch(/\.hd-photo \.hd-media img\s*\{[^}]*padding-bottom:\s*var\(--hd-band-h\);[^}]*object-fit:\s*fill/);
+    expect(declarations(phone, ".hd-card.hd-photo .hd-media img")).toMatch(/padding:\s*0\b/);
     expect(outside).not.toMatch(/\.hd-text\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.hd-over\s*\{[^}]*display:\s*contents/);
     // One phone row block, on the viewport. No container query sets the

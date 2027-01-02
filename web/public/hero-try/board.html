@@ -15,7 +15,7 @@
   .frame { position: relative; overflow: hidden; background: #1c1a17; border-radius: 8px; }
   iframe { border: 0; display: block; transform-origin: 0 0; }
   body.full #board { display: block; padding: 0; }
-  body.full figcaption { display: none; }
+  body.full figcaption, body.full #tune { display: none; }
   body.full .frame { border-radius: 0; }
   #art { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 14px; }
   #art svg { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 8px; }
@@ -23,6 +23,7 @@
 </head>
 <body>
 <div id="board"></div>
+<details id="tune"><summary>CSS を試す</summary><textarea id="css" aria-label="CSS" rows="8" cols="100"></textarea></details>
 <script src="/hero-try/art.js"></script>
 <script src="/hero-try/apply.js"></script>
 <script>
@@ -33,6 +34,16 @@
   const vs = (q.get("v") || "now,a,b,c").split(",").filter((s) => s in NAMES);
   const lang = q.get("lang") === "en" ? "/en" : "";
   const board = document.getElementById("board");
+  const frames = [];
+  // Typed by hand on this page only, to try a value without a new build.
+  document.getElementById("css").addEventListener("input", (event) => {
+    for (const { f, measure } of frames) {
+      let style = f.contentDocument.getElementById("tune-css");
+      if (!style) { style = f.contentDocument.createElement("style"); style.id = "tune-css"; f.contentDocument.head.append(style); }
+      style.textContent = event.target.value;
+      measure();
+    }
+  });
   const size = mode === "pc" ? [1440, 900, Number(q.get("scale")) || 0.5] : mode === "full" ? [innerWidth, innerHeight, 1] : [Number(q.get("w")) || 390, 844, 1];
   if (mode === "full") document.body.classList.add("full");
   if (mode === "art") {
@@ -57,6 +68,7 @@
           const over = doc.documentElement.scrollWidth - f.clientWidth;
           fig.querySelector("span").textContent = `本文まで ${Math.round(n.getBoundingClientRect().top + f.contentWindow.scrollY)}px${over > 0 ? ` はみ出し${over}` : ""}${q.has("debug") ? " " + kind : ""}`;
         };
+        frames.push({ f, measure });
         setTimeout(measure, 1200); setTimeout(measure, 3000);
       });
       f.src = `${lang}/e/${id}/`;

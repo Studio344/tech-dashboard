@@ -10175,7 +10175,8 @@ test.describe("TECH Dashboard smoke", () => {
     const detailHref = await page.locator('article.card h3.title a[href^="/e/"]').first().getAttribute("href");
     expect(detailHref).toBeTruthy();
     await page.goto(detailHref!);
-    const detailTime = page.locator(".ed-byline time.ed-published[datetime]");
+    // The day of publication is one of the labels above the title (2027-01-02).
+    const detailTime = page.locator("#ed-hero .hd-kicker time.ed-published[datetime]");
     await expect(detailTime).toBeVisible();
     await expect(detailTime.locator(".mono")).not.toHaveText("");
     await expect(detailTime.locator(".ed-rel")).not.toHaveText("");

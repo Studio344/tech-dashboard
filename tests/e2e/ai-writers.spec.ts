@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "./hermetic-test.ts";
+import { readBodyStorageFromDisk } from "../../scripts/body-storage-node.mjs";
+import { topicWriterForEntry } from "../../web/src/lib/ai-writers.ts";
+import { isAddressableDetailEntry, type DetailAddressableEntry } from "../../web/src/lib/detail-addressability.ts";
 
 // The writers' page (/writers/): the three AI writers who sign the feature
 // articles. A byline on an article page links here (tests/ai-writers.test.ts
-// covers the byline markup; no feature article is in the repository's data).
+// covers the byline markup). The opening of an article page is at the end.
 
 const WRITERS = [
   { id: "fukamachi", ja: "深町レン", en: "Ren Fukamachi" },
@@ -142,5 +146,101 @@ test.describe("AI writers page", () => {
     await expect(link).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/writers\/?$/);
+  });
+});
+
+// The opening of an article page (2027-01-02): the day of publication among
+// the labels above the title, and a writer under it. A feature article shows
+// its writer as a byline; every other article names the writer whose topics
+// it falls under, labelled as that, so nobody is shown as having written what
+// they did not write.
+const indexEntries = (JSON.parse(readFileSync("data/index.json", "utf8")) as {
+  entries: (DetailAddressableEntry & { id: string; category: string; sourceType: string; tags?: string[] })[];
+}).entries;
+const storedBodies = (readBodyStorageFromDisk() as {
+  bodies: Record<string, { bodyJa?: string; bodyEn?: string; writer?: string }>;
+}).bodies;
+const addressable = indexEntries.filter((entry) => isAddressableDetailEntry(entry));
+const standardArticle = addressable.find((entry) => {
+  const body = storedBodies[entry.id];
+  return Boolean(body?.bodyJa) && Boolean(body?.bodyEn) && !body?.writer;
+});
+const featureArticle = addressable.find(
+  (entry) => Boolean(storedBodies[entry.id]?.writer) && Boolean(storedBodies[entry.id]?.bodyJa),
+);
+
+test.describe("article opening: date and writer", () => {
+  for (const viewport of [VIEWPORTS[0], VIEWPORTS[2]]) {
+    test(`names the writer of the topic, as AI and not as the author, at ${viewport.name}`, async ({ page }) => {
+      expect(standardArticle, "an article with a body that is not a feature").toBeTruthy();
+      const expected = topicWriterForEntry(standardArticle!);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto(`/e/${standardArticle!.id}/`);
+
+      const date = page.locator("#ed-hero .hd-kicker .hd-published");
+      await expect(date).toBeVisible();
+      await expect(date.locator(".i18n-ja")).toHaveText("公開");
+      await expect(date.locator("time .mono")).toHaveText(/^\d{4}\/\d{2}\/\d{2}$/);
+
+      const desk = page.locator(".ed-head .ed-desk");
+      await expect(desk).toHaveCount(1);
+      await expect(desk).toHaveAttribute("data-article-topic-writer", expected.id);
+      await expect(desk.locator(".i18n-ja .ed-desk-label")).toHaveText("分野担当");
+      await expect(desk.locator(".i18n-ja .ed-writer-name")).toHaveText(expected.nameJa);
+      await expect(desk.locator("[data-ai-badge]")).toBeVisible();
+      await expect(desk.locator(".writer-avatar img.i18n-ja")).toHaveAttribute("alt", /AIライター/);
+      await expect(page.locator(".ed-head .ed-writer")).toHaveCount(0);
+      const link = desk.locator("[data-article-topic-writer-link]");
+      await expect(link).toHaveAttribute("href", `/writers/#${expected.id}`);
+
+      const geometry = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const target = document.querySelector<HTMLElement>("[data-article-topic-writer-link]")!;
+        return {
+          desk: box(".ed-desk"),
+          credit: box(".ed-credit"),
+          panelBottom: box(".hd-ahead").bottom,
+          summaryTop: box(".ed-tldr").top,
+          target: parseFloat(getComputedStyle(target, "::after").height),
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      // Under the title panel, before the source credit and the summary.
+      expect(geometry.desk.top).toBeGreaterThanOrEqual(geometry.panelBottom);
+      expect(geometry.desk.bottom).toBeLessThanOrEqual(geometry.summaryTop);
+      expect(geometry.desk.top).toBeLessThanOrEqual(geometry.credit.top + 2);
+      // No taller than the source credit's row, and still a 44px target.
+      expect(geometry.desk.height).toBeLessThanOrEqual(24);
+      expect(geometry.target).toBe(44);
+      expect(geometry.overflow).toBeLessThanOrEqual(0);
+
+      await expect(page.locator(".ed-disclaim")).toContainText("この記事の書き手でも元記事の著者でもありません");
+
+      // English: same parts, and still no "by".
+      await page.evaluate(() => document.documentElement.setAttribute("data-lang", "en"));
+      await expect(date.locator(".i18n-en")).toHaveText("Published");
+      await expect(desk.locator(".i18n-en .ed-desk-label")).toHaveText("Covers this topic");
+      await expect(desk.locator(".i18n-en .ed-writer-name")).toHaveText(expected.nameEn);
+      await expect(desk.locator("[data-ai-badge]")).toBeVisible();
+
+      await link.click();
+      await expect(page).toHaveURL(new RegExp(`/writers/#${expected.id}$`));
+      await expect(page.locator(`[data-writer-profile="${expected.id}"]`)).toBeVisible();
+    });
+  }
+
+  test("a feature article keeps its byline and gains no second writer", async ({ page }) => {
+    test.skip(!featureArticle, "no feature article in this data");
+    const writer = storedBodies[featureArticle!.id]!.writer!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/e/${featureArticle!.id}/`);
+    await expect(page.locator("#ed-hero .hd-kicker .hd-published time .mono")).toHaveText(/^\d{4}\/\d{2}\/\d{2}$/);
+    const byline = page.locator(".ed-head .ed-writer");
+    await expect(byline).toHaveAttribute("data-article-writer", writer);
+    await expect(byline.locator("[data-ai-badge]")).toBeVisible();
+    await expect(byline.locator(".writer-avatar")).toBeVisible();
+    await expect(byline.locator("[data-article-writer-link]")).toHaveAttribute("href", `/writers/#${writer}`);
+    await expect(page.locator(".ed-desk")).toHaveCount(0);
+    await expect(page.locator(".ed-byline .ed-published")).toHaveCount(0);
   });
 });

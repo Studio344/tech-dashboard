@@ -738,9 +738,13 @@ test("article supporting links, actions, and reactions follow one reading order"
   await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("この記事の要約");
   await expect(page.locator(".ed-tldr-label .ai-badge")).toHaveCount(0);
   await expect(page.locator(".ed-byline .ed-host, .rail-published")).toHaveCount(0);
+  // The labelled day of publication, above the title; the time of day is in
+  // "Article details".
+  await expect(page.locator(".hd-kicker .hd-published .i18n-ja")).toHaveText("公開");
   await expect(page.locator(".ed-published")).toHaveText(
-    /^\s*\d{4}\/\d{2}\/\d{2} \d{2}:\d{2} JST\s*\S.*$/,
+    /^\s*\d{4}\/\d{2}\/\d{2}\s*\S.*$/,
   );
+  await expect(page.locator(".ed-byline .ed-published, .ed-byline-date")).toHaveCount(0);
 
   for (const [width, minHeight] of [[1440, 46], [721, 46], [720, 52], [320, 52]] as const) {
     await page.setViewportSize({ width, height: 900 });

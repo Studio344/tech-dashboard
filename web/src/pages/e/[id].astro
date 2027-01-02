@@ -37,9 +37,11 @@ import { TOPIC_TAG_WINDOW_DAYS } from "../../lib/topic-tags.ts";
 import { articleBodyState, bodyForEntry, isFeatureWithheld } from "../../lib/bodies.ts";
 import {
   aiWriterProfilePath,
+  aiWritersDisplayPolicy,
   featureForRecord,
   illustrationForEntry,
   renderWithSourceLinks,
+  topicWriterForEntry,
   withoutSourceNumbers,
 } from "../../lib/ai-writers.ts";
 import illustrationManifest from "../../lib/ai-illustrations.json";
@@ -478,8 +480,28 @@ const featureDisclosureJa = showsBody && feature
 const featureDisclosureEn = showsBody && feature
   ? `${bodyBasisEn}, not a copy or translation of the full source article. The Japanese edition is a long-form article signed "${feature.writer.nameEn}", an AI writer of this site: not a real person, with no career and no first-hand testing or reporting behind it. In that edition a sentence with a source number states a fact from the original article or this site's earlier articles, and a sentence without one is the writer's commentary.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`
   : null;
-const generationDisclosureJa = featureDisclosureJa ?? `${showsBody ? bodyBasisJa : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
-const generationDisclosureEn = featureDisclosureEn ?? `${showsBody ? bodyBasisEn : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
+// An article that is not a feature names the writer whose topics it falls
+// under (ai-writers.ts: the rule that signs a feature). That writer did not
+// write it, so the label says "topics", never "by", and the note at the end
+// of the page says so in full. The display switch that hides the feature
+// articles hides this too, and a page without a body names no one.
+const topicWriter = showsBody && !feature && aiWritersDisplayPolicy().enabled
+  ? topicWriterForEntry(entry)
+  : null;
+const topicWriterTitleJa = topicWriter
+  ? `この記事の分野を担当する AI ライターです。この記事の本文は${topicWriter.nameJa}が書いたものではありません。`
+  : undefined;
+const topicWriterTitleEn = topicWriter
+  ? `The AI writer who covers this topic. ${topicWriter.nameEn} did not write this article.`
+  : undefined;
+const topicWriterDisclosureJa = topicWriter
+  ? `冒頭の「分野担当」は、記事の分野から決まる当サイトの AI ライター（${topicWriter.nameJa}）です。実在の人物ではなく、この記事の書き手でも元記事の著者でもありません。`
+  : "";
+const topicWriterDisclosureEn = topicWriter
+  ? ` "Covers this topic" names the AI writer of this site (${topicWriter.nameEn}) whose topics the article falls under: not a real person, not the writer of this article, and not the author of the source.`
+  : "";
+const generationDisclosureJa = featureDisclosureJa ?? `${showsBody ? bodyBasisJa : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}${topicWriterDisclosureJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
+const generationDisclosureEn = featureDisclosureEn ?? `${showsBody ? bodyBasisEn : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn}${topicWriterDisclosureEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
 // A summary-pending page has nothing AI-generated on it yet, so the usual
 // "AI-generated summary" note would be false there. It still gets the one
 // disclosure every detail page carries, worded for what is actually shown: the
@@ -495,6 +517,15 @@ function fmtDate(iso: string): string {
     return new Intl.DateTimeFormat("ja-JP", {
       timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit",
       day: "2-digit", hour: "2-digit", minute: "2-digit",
+    }).format(new Date(iso));
+  } catch { return iso; }
+}
+
+/** The day of publication in Japan, as 2027/01/02: the date of the title panel. */
+function fmtDay(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(new Date(iso));
   } catch { return iso; }
 }
@@ -640,6 +671,18 @@ const jsonLd = buildArticleJsonLd({
             · <span class="i18n-ja">{srcAuthority.ja}</span><span class="i18n-en" lang="en">{srcAuthority.en}</span>
           </span>
         </span>
+        {/* The day of publication, labelled, where the page opens (reader
+            feedback 2027-01-02: "the date at least belongs at the top"). It
+            was in the byline under the panel, unlabelled and with the time;
+            the time of day is in "Article details" at the end of the page. */}
+        <span class="hd-published" data-article-published>
+          <span class="i18n-ja">公開</span>
+          <span class="i18n-en" lang="en">Published</span>
+          <time class="ed-published" datetime={entry.publishedAt}>
+            <span class="mono">{fmtDay(entry.publishedAt)}</span>
+            <span class="ed-rel" data-relative-time data-datetime={entry.publishedAt}>{rel}</span>
+          </time>
+        </span>
       </div>
       {(titleJaResult.isFallback || titleEnResult.isFallback) && (
         <div class="ed-title-provenance" id={titleProvenanceId}>
@@ -677,8 +720,9 @@ const jsonLd = buildArticleJsonLd({
           <span class="ed-title-text">{titleEnResult.text}</span>
         </span>
       </h1>
-      {/* No facts row here since 2027-01-02: source and date are the byline
-          directly below, reading time is in the byline (and the rail), and
+      {/* No facts row here since 2027-01-02: the date is in the labels above
+          the title, the source is the byline directly below, reading time is
+          in the byline (and the rail), and
           format and shelf life are in "Article details" at the end of the
           article. The row repeated all five and pushed the body off the
           first screen. */}
@@ -733,6 +777,29 @@ const jsonLd = buildArticleJsonLd({
               <span class="ed-writer-note i18n-en" lang="en">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
             </p>
           )}
+          {/* An article that is not a feature: the writer whose topics it
+              falls under, in the byline's form (avatar, name, AI badge, link
+              to the writers' page) and one size smaller, behind a label that
+              says what the name is. The writer did not write this article, so
+              there is no "by" and the note at the end of the page repeats it.
+              It stands apart from the source credit, which follows with its
+              favicon and authority badge. */}
+          {topicWriter && (
+            <p class="ed-desk" data-article-topic-writer={topicWriter.id}>
+              <span class="ai-badge" data-ai-badge>AI</span>
+              <a class="ed-desk-link" href={aiWriterProfilePath(topicWriter)} data-article-topic-writer-link>
+                <WriterAvatar writer={topicWriter} size={96} display={24} loading="eager" />
+                <span class="i18n-ja" title={topicWriterTitleJa}>
+                  <span class="ed-desk-label">分野担当</span><span class="visually-hidden">: </span>
+                  <span class="ed-writer-name">{topicWriter.nameJa}</span>
+                </span>
+                <span class="i18n-en" lang="en" title={topicWriterTitleEn}>
+                  <span class="ed-desk-label">Covers this topic</span><span class="visually-hidden">: </span>
+                  <span class="ed-writer-name">{topicWriter.nameEn}</span>
+                </span>
+              </a>
+            </p>
+          )}
           <div class="ed-byline">
             <span class="ed-credit">
               {entryFavicon && (
@@ -748,16 +815,6 @@ const jsonLd = buildArticleJsonLd({
                 <span class="i18n-ja">{srcAuthority.ja}</span>
                 <span class="i18n-en" lang="en">{srcAuthority.en}</span>
               </span>
-            </span>
-            <span class="ed-byline-date">
-              <span class="visually-hidden">
-                <span class="i18n-ja">公開</span>
-                <span class="i18n-en" lang="en">Published</span>
-              </span>
-              <time class="ed-published" datetime={entry.publishedAt}>
-                <span class="mono">{fmtDate(entry.publishedAt)} JST</span>
-                <span class="ed-rel" data-relative-time data-datetime={entry.publishedAt}>{rel}</span>
-              </time>
             </span>
             {/* Stands in for the "before reading" card where the right rail is hidden. */}
             <span class="ed-byline-signals">
@@ -1906,9 +1963,24 @@ const jsonLd = buildArticleJsonLd({
   /* Lane + importance + authority can outgrow a phone-width panel, whose
      cover art clips overflow: wrap instead of cutting the line off. */
   .hd-ahead .hd-kicker { flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px; }
+  /* The day of publication: the third label of the row, in the labels' own
+     12px and colour. The label and the day stay together on one line. */
+  .hd-published,
+  .ed-published {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .ed-published { font-variant-numeric: tabular-nums; }
+  .ed-published .mono { font-family: inherit; }
+  /* How long ago, after the day: lighter than the labels, which are 700. */
+  .ed-rel { font-weight: 500; }
+  /* In CSS because the relative-time refresh replaces the element's text. */
+  .ed-rel::before { content: "·"; margin-inline-end: 4px; }
   /* TITLE */
-  /* Byline of the article: one row (writer, then source and date), no rule
-     under it. The summary follows 16px below. */
+  /* Byline of the article: one row (writer, then source), no rule under it.
+     The summary follows 16px below. */
   .ed-head {
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 8px 24px;
@@ -1932,9 +2004,7 @@ const jsonLd = buildArticleJsonLd({
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 8px 16px; font-size: 12.5px; color: var(--muted);
   }
-  .ed-credit,
-  .ed-byline-date,
-  .ed-published {
+  .ed-credit {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1943,11 +2013,6 @@ const jsonLd = buildArticleJsonLd({
   }
   .ed-favicon { border-radius: 3px; }
   .ed-src-name { color: var(--text-2); font-weight: 600; }
-  .ed-published { font-variant-numeric: tabular-nums; }
-  .ed-published .mono { font-family: inherit; }
-  .ed-rel { color: var(--muted-2); }
-  /* In CSS because the relative-time refresh replaces the element's text. */
-  .ed-rel::before { content: "·"; margin-inline-end: 7px; }
   .ed-byline-signals {
     display: inline-flex;
     flex-wrap: wrap;
@@ -2439,6 +2504,44 @@ const jsonLd = buildArticleJsonLd({
     flex-basis: 100%;
     font-size: 12.5px; color: var(--muted);
   }
+  /* The writer whose topics an article falls under (an article that is not a
+     feature): the byline's parts in the byline's order, one step down. The
+     avatar is 24px (40px for the writer of a feature) and the row is as tall
+     as the source credit beside it, so naming the writer costs the first
+     screen no line. The label says what the name is; it is muted and the
+     name is not. */
+  .ed-desk {
+    display: flex; align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12.5px; line-height: 20px;
+    color: var(--muted);
+  }
+  .ed-desk-link {
+    order: 0;
+    position: relative;
+    display: inline-flex; align-items: center;
+    gap: 8px;
+    min-width: 0;
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The row is 24px tall; the link is a 44px target all the same. */
+  .ed-desk-link::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  .ed-desk-label { margin-inline-end: 4px; }
+  .ed-desk-link:hover .ed-writer-name,
+  .ed-desk-link:focus-visible .ed-writer-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ed-desk .ai-badge { order: 1; padding: 0 6px; line-height: 20px; }
   [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; line-height: 24px; }
   [data-article-format="feature"] .ed-tldr--lead .ed-tldr-list { gap: 8px; }
   /* 30px lines, one step above the 28px of a standard article (31.2px until
@@ -2868,11 +2971,18 @@ const jsonLd = buildArticleJsonLd({
       clip-path: inset(50%);
     }
     .hd-ahero-photo .hd-ahead { min-height: 0; padding-right: var(--hero-pad-x); }
+    /* Three labels beside the thumbnail are three lines (lane, importance
+       and authority, date): 14px lines and two 4px gaps are the thumbnail's
+       50px, so the date adds nothing to the panel's height. */
     .hd-ahero-photo .hd-kicker {
       min-height: 50px;
       align-content: center;
+      line-height: 14px;
       padding-right: calc(var(--hero-thumb-w) + 12px);
     }
+    /* The day alone on a phone: with "11h ago" after it the date no longer
+       fits beside a short lane name and takes a line of its own. */
+    .hd-published .ed-rel { display: none; }
     .hd-ahead .ed-title { line-height: 1.4; letter-spacing: -0.01em; }
     /* A faint corner texture behind the last lines of the title. */
     .hd-ahead .hd-init { font-size: 112px; }
@@ -2880,11 +2990,15 @@ const jsonLd = buildArticleJsonLd({
     .hd-ahead.hd-hi .hd-init { opacity: 0.07; }
     .entry-detail { --article-gutter: 18px; }
     /* The byline's parts join the writer's row: avatar, name and source on
-       one line, date and importance on the next (two rows less than a writer
-       line above a two-line byline). The colour and size still come from
-       .ed-byline. */
+       one line, importance and reading time on the next (two rows less than
+       a writer line above a two-line byline). The colour and size still come
+       from .ed-byline. */
     .ed-head { padding-top: 12px; gap: 4px 16px; }
     .ed-byline { display: contents; }
+    /* A 20px avatar in a 20px row of its own: with the source credit under
+       it, the two rows are as tall as the source and date rows they replace. */
+    .ed-desk { flex-basis: 100%; }
+    .ed-desk :global(.writer-avatar) { width: 20px; height: 20px; }
     .ed-tldr { padding: 14px 16px; }
     .ed-tldr.ed-tldr--lead { margin-top: 12px; }
     .entry-toc-inline { margin-top: 8px; }

@@ -59,8 +59,8 @@ async function measureHero(page: Page) {
     const panel = hero.querySelector<HTMLElement>(".hd-ahead")!;
     const title = hero.querySelector<HTMLElement>("h1.ed-title")!;
     const text = Array.from(title.querySelectorAll<HTMLElement>(".ed-title-text")).find(visible)!;
-    const facts = hero.querySelector<HTMLElement>(".hd-facts")!;
-    const factRows = Array.from(facts.querySelectorAll<HTMLElement>(":scope > div")).map((row) => row.getBoundingClientRect());
+    const figure = hero.querySelector<HTMLElement>(".hd-ahero-figure")?.getBoundingClientRect() ?? null;
+    const titleBox = title.getBoundingClientRect();
     const card = document.querySelector<HTMLElement>(".entry-detail")!.getBoundingClientRect();
     const panelBox = panel.getBoundingClientRect();
     const titleStyle = getComputedStyle(text);
@@ -76,8 +76,15 @@ async function measureHero(page: Page) {
       panelRight: panelBox.right,
       cardLeft: card.left,
       cardRight: card.right,
-      factColumns: new Set(factRows.map((row) => Math.round(row.left))).size,
-      factsInsidePanel: factRows.every((row) => row.left >= panelBox.left && row.right <= panelBox.right + 0.5),
+      // The facts row left the hero on 2027-01-02 (byline and "Article details" carry them).
+      factRows: hero.querySelectorAll(".hd-facts").length,
+      panelHeight: panelBox.height,
+      // The photo is a thumbnail on the panel: inside it, and never over the title.
+      thumbInsidePanel: !figure || (figure.left >= panelBox.left && figure.right <= panelBox.right + 0.5
+        && figure.top >= panelBox.top && figure.bottom <= panelBox.bottom + 0.5),
+      thumbOverTitle: Boolean(figure) && figure!.left < titleBox.right && figure!.right > titleBox.left
+        && figure!.top < titleBox.bottom && figure!.bottom > titleBox.top,
+      thumbHeight: figure?.height ?? 0,
       initialsOpacity: init ? parseFloat(getComputedStyle(init).opacity) : null,
       viewport: window.innerWidth,
     };
@@ -98,6 +105,13 @@ test("article page title is 28px on desktop and the page-title step on phones", 
       expect(desktop.titleSize, `${label}: desktop h1 size`).toBe(28);
       expect(desktop.titleLeading, `${label}: desktop h1 leading`).toBeGreaterThanOrEqual(1.25);
       expect(desktop.initialsOpacity, `${label}: initials stay a texture`).toBeLessThanOrEqual(0.16);
+      // Compact hero (2027-01-02): no facts row, and the photo is a thumbnail
+      // on the panel (126px), not a band above it (320px; the hero was 458px).
+      expect(desktop.factRows, `${label}: no facts row in the hero`).toBe(0);
+      expect(desktop.thumbInsidePanel, `${label}: thumbnail sits on the panel`).toBe(true);
+      expect(desktop.thumbOverTitle, `${label}: thumbnail does not cover the title`).toBe(false);
+      expect(desktop.thumbHeight, `${label}: thumbnail height`).toBeLessThanOrEqual(128);
+      expect(desktop.panelHeight, `${label}: hero height`).toBeLessThanOrEqual(260);
       await expectNoSidewaysScroll(page, `${label} 1440px`);
 
       for (const viewport of [PHONE, SMALL_PHONE]) {
@@ -108,19 +122,21 @@ test("article page title is 28px on desktop and the page-title step on phones", 
         // Same step as every other page heading on a phone (20px), not above it.
         expect(phone.titleSize, `${at}: h1 is the page-title step`).toBe(phone.pageTitleToken);
         expect(phone.titleLeading, `${at}: h1 leading`).toBeGreaterThanOrEqual(1.4);
-        // Room at the sides: the panel shares the article card's edges (the
-        // photo hero is inset by 8px), and the title column is at least 72%
-        // of the viewport (cover: 318 / 390 and 248 / 320). It was
+        // Room at the sides: the panel shares the article card's edges (photo
+        // and cover alike since 2027-01-02), and the title column is at least
+        // 72% of the viewport (326 / 390 and 256 / 320). It was
         // 270 / 390 = 69% and 200 / 320 = 63%.
-        const inset = phone.kind === "photo" ? 8 : 0;
-        expect(Math.abs(phone.panelLeft - (phone.cardLeft + inset)), `${at}: panel left edge`).toBeLessThanOrEqual(1);
-        expect(Math.abs(phone.panelRight - (phone.cardRight - inset)), `${at}: panel right edge`).toBeLessThanOrEqual(1);
+        expect(Math.abs(phone.panelLeft - phone.cardLeft), `${at}: panel left edge`).toBeLessThanOrEqual(1);
+        expect(Math.abs(phone.panelRight - phone.cardRight), `${at}: panel right edge`).toBeLessThanOrEqual(1);
         expect(phone.cardLeft, `${at}: gap to the screen edge`).toBeGreaterThanOrEqual(12);
         expect(phone.titleWidth / phone.viewport, `${at}: title column share`).toBeGreaterThanOrEqual(0.72);
-        // Facts in two even columns, inside the panel, over a fainter texture.
-        expect(phone.factColumns, `${at}: fact columns`).toBe(2);
-        expect(phone.factsInsidePanel, `${at}: facts stay inside the panel`).toBe(true);
-        expect(phone.initialsOpacity, `${at}: initials recede under the facts`).toBeLessThanOrEqual(0.1);
+        // No facts row; the thumbnail sits in the panel's corner, clear of
+        // the title, over a fainter texture.
+        expect(phone.factRows, `${at}: no facts row in the hero`).toBe(0);
+        expect(phone.thumbInsidePanel, `${at}: thumbnail sits on the panel`).toBe(true);
+        expect(phone.thumbOverTitle, `${at}: thumbnail does not cover the title`).toBe(false);
+        expect(phone.thumbHeight, `${at}: thumbnail height`).toBeLessThanOrEqual(52);
+        expect(phone.initialsOpacity, `${at}: initials recede behind the title`).toBeLessThanOrEqual(0.1);
         expect(phone.initialsOpacity).toBeGreaterThan(0);
         await expectNoSidewaysScroll(page, at);
       }

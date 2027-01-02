@@ -137,6 +137,99 @@ test("the article column is at most 40 full-width characters, on one edge with i
   }
 });
 
+// Owner feedback 2027-01-02: "the article information is at the top and the
+// way to the body is too long". The body starts on the first screen: on a
+// desktop with several lines to read, on a phone above the tab bar. The limits
+// leave room for a title one line longer than the fixture's (measured on
+// /e/4874b9e8eb2bc3ce/: 533px of 900, 713px of 844; they were 916 and 1231).
+test("the body starts on the first screen, under a compact title block", async ({ page }) => {
+  for (const [width, height, limit] of [[1440, 900, 620], [390, 844, 760]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`/e/${article.id}/`);
+    const measured = await page.evaluate(() => {
+      const shown = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)]
+        .find((node) => node.getClientRects().length > 0);
+      const bottom = (selector: string) => shown(selector)?.getBoundingClientRect().bottom ?? null;
+      const top = (selector: string) => shown(selector)?.getBoundingClientRect().top ?? null;
+      const tabbar = shown(".mobile-tabbar");
+      return {
+        title: bottom("h1.ed-title"),
+        source: top(".ed-src-name"),
+        published: top(".ed-published"),
+        summary: top(".ed-tldr"),
+        summaryPoints: document.querySelectorAll(".ed-tldr-body.i18n-ja li").length,
+        body: top(".ed-body-prose.i18n-ja > p, .ed-body-prose.i18n-ja > h2"),
+        actions: top(".ed-action-strip"),
+        bodyEnd: bottom(".ed-body"),
+        screenEnd: tabbar ? tabbar.getBoundingClientRect().top : innerHeight,
+      };
+    });
+    const at = `${width}px`;
+    // Nothing is dropped to get there: source, date and the summary still
+    // come before the body, in that order.
+    for (const key of ["title", "source", "published", "summary", "body"] as const) {
+      expect(measured[key], `${at}: ${key} is shown`).not.toBeNull();
+    }
+    expect(measured.source!, `${at}: the source follows the title`).toBeGreaterThanOrEqual(measured.title!);
+    expect(measured.summary!, `${at}: the summary follows the byline`).toBeGreaterThan(measured.published!);
+    expect(measured.body!, `${at}: the body follows the summary`).toBeGreaterThan(measured.summary!);
+    expect(measured.summaryPoints, `${at}: the summary keeps its points`).toBeGreaterThanOrEqual(2);
+    expect(measured.body!, `${at}: the body starts on the first screen`).toBeLessThanOrEqual(limit);
+    expect(measured.screenEnd - measured.body!, `${at}: at least one line of body above the fold`)
+      .toBeGreaterThanOrEqual(28);
+    // The link to the original follows the reading instead of preceding it.
+    expect(measured.actions!, `${at}: the source action follows the body`).toBeGreaterThanOrEqual(measured.bodyEnd! - 1);
+  }
+});
+
+test("the opening letter is a drop cap drawn by CSS, and sections carry their number", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/e/${article.id}/`);
+  const state = await page.evaluate(() => {
+    const prose = document.querySelector<HTMLElement>(".ed-body-prose.i18n-ja")!;
+    const paragraphs = [...prose.querySelectorAll<HTMLElement>(":scope > p")];
+    const first = paragraphs[0]!;
+    const letter = getComputedStyle(first, "::first-letter");
+    const line = parseFloat(getComputedStyle(first).lineHeight);
+    const headings = [...prose.querySelectorAll<HTMLElement>(".ed-sec-h")];
+    const next = first.nextElementSibling as HTMLElement;
+    return {
+      kind: first.getAttribute("data-dropcap"),
+      marked: prose.querySelectorAll("[data-dropcap]").length,
+      float: letter.float,
+      capLines: parseFloat(letter.lineHeight) / line,
+      capSize: parseFloat(letter.fontSize),
+      bodySize: parseFloat(getComputedStyle(first).fontSize),
+      // The text is whole in the markup: no copy of the letter for the eye,
+      // none hidden from a screen reader.
+      hiddenCopies: first.querySelectorAll("[aria-hidden], .visually-hidden").length,
+      // flow-root: what follows starts below the paragraph, never beside the letter.
+      nextBelow: next.getBoundingClientRect().top >= first.getBoundingClientRect().bottom,
+      numbers: headings.map((heading) => getComputedStyle(heading, "::before").content),
+      headingTexts: headings.map((heading) => heading.textContent ?? ""),
+      overflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  expect(state.marked, "at most the opening paragraph is marked").toBeLessThanOrEqual(1);
+  if (state.kind) {
+    expect(["cjk", "latin"]).toContain(state.kind);
+    expect(state.float).toBe("left");
+    expect(state.capLines, "the cap is two lines tall").toBeCloseTo(2, 1);
+    expect(state.capSize).toBeGreaterThan(state.bodySize * 2.5);
+  } else {
+    // A number, a lowercase name or a bracket keeps the plain opening.
+    expect(state.float).toBe("none");
+    expect(state.capSize).toBe(state.bodySize);
+  }
+  expect(state.hiddenCopies).toBe(0);
+  expect(state.nextBelow).toBe(true);
+  expect(state.numbers.length).toBeGreaterThanOrEqual(3);
+  for (const number of state.numbers) expect(number).toMatch(/^counter\(ed-section, decimal-leading-zero\)/);
+  // The number is drawn, not typed: the heading's own text has none.
+  for (const text of state.headingTexts) expect(text).not.toMatch(/^\s*\d{2}\s/);
+  expect(state.overflow).toBeLessThanOrEqual(0);
+});
+
 test("the summary is on the first desktop screen and a tag is linked once per article", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/e/${article.id}/`);

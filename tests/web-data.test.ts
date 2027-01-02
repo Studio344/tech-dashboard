@@ -80,6 +80,7 @@ vi.mock("../web/src/lib/bodies.ts", () => ({
 // モック後に import する (Vitest の hoisting により vi.mock は先行する)
 const {
   relativeTime,
+  relativeDay,
   latestListedActivityForSource,
   latestListedCollectedAtForEntry,
   effectiveTitleLanguage,
@@ -143,34 +144,38 @@ const e3 = ALL_ENTRIES[2]!; // entry-003 (claude)
 describe("relativeTime", () => {
   it("null を渡すと '日付不明' を返す", () => {
     expect(relativeTime(null)).toBe("日付不明");
+    expect(relativeTime(null, new Date(), "en")).toBe("date unknown");
   });
 
   it("不正な timestamp を '日付不明' として扱う", () => {
     expect(relativeTime("not-a-date")).toBe("日付不明");
   });
 
-  it("1 分未満は 'just now'", () => {
-    const now = new Date();
-    const iso = new Date(now.getTime() - 30_000).toISOString();
-    expect(relativeTime(iso, now)).toBe("just now");
+  const now = new Date("2027-01-02T12:00:00.000Z");
+  const MIN = 60_000;
+  const DAY = 86_400_000;
+  it.each([
+    [-MIN, "たった今", "just now"],
+    [30_000, "たった今", "just now"],
+    [30 * MIN, "30分前", "30m ago"],
+    [5 * 60 * MIN, "5時間前", "5h ago"],
+    [3 * DAY, "3日前", "3d ago"],
+    [14 * DAY, "2週間前", "2w ago"],
+    [60 * DAY, "2か月前", "2mo ago"],
+    [362 * DAY, "1年前", "1y ago"],
+    [800 * DAY, "2年前", "2y ago"],
+  ])("%i ms 前は日本語で「%s」、英語で「%s」", (age, ja, en) => {
+    const iso = new Date(now.getTime() - age).toISOString();
+    expect(relativeTime(iso, now)).toBe(ja);
+    expect(relativeTime(iso, now, "en")).toBe(en);
   });
 
-  it("30 分後は '30m ago'", () => {
-    const now = new Date();
-    const iso = new Date(now.getTime() - 30 * 60_000).toISOString();
-    expect(relativeTime(iso, now)).toBe("30m ago");
-  });
-
-  it("5 時間後は '5h ago'", () => {
-    const now = new Date();
-    const iso = new Date(now.getTime() - 5 * 3_600_000).toISOString();
-    expect(relativeTime(iso, now)).toBe("5h ago");
-  });
-
-  it("3 日後は '3d ago'", () => {
-    const now = new Date();
-    const iso = new Date(now.getTime() - 3 * 86_400_000).toISOString();
-    expect(relativeTime(iso, now)).toBe("3d ago");
+  it("日付だけのものは、今日から日数で数える", () => {
+    expect([relativeDay("2027-01-02", now), relativeDay("2027-01-02", now, "en")]).toEqual(["今日", "today"]);
+    expect([relativeDay("2027-01-01", now), relativeDay("2027-01-01", now, "en")]).toEqual(["1日前", "1d ago"]);
+    expect([relativeDay("2026-01-05", now), relativeDay("2026-01-05", now, "en")]).toEqual(["1年前", "1y ago"]);
+    expect([relativeDay("2026-10-01", now), relativeDay("2026-10-01", now, "en")]).toEqual(["3か月前", "3mo ago"]);
+    expect(relativeDay("", now)).toBe("");
   });
 });
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { parseAnthropicArticleHtml } from "../harness/collectors/anthropic.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { collectAnthropic, parseAnthropicArticleHtml } from "../harness/collectors/anthropic.ts";
 
 describe("parseAnthropicArticleHtml", () => {
   it("記事ページから title / publishedAt / hero summary を抽出する", () => {
@@ -19,5 +19,27 @@ describe("parseAnthropicArticleHtml", () => {
     expect(parsed.publishedAt).toBe("2026-04-23T00:00:00.000Z");
     expect(parsed.contentSnippet).toContain("Here's what happened.");
     expect(parsed.contentSnippet).not.toContain("Over the past month");
+  });
+});
+
+describe("collectAnthropic", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("ニュースの分類ページは記事として集めず、空いた枠を別の記事で埋めない", async () => {
+    const links = ["announcements", "claude-opus-5", "policy", "ipo-close", "features", "safeguards", "sixth-article-is-cut"];
+    const fetched: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      fetched.push(url.replace("https://www.anthropic.com", ""));
+      return new Response(url.endsWith("/news")
+        ? links.map((slug) => `<a href="/news/${slug}">x</a>`).join("")
+        : "<h1>Title</h1><div>Published Jan 1, 2027</div>");
+    });
+    const entries = await collectAnthropic({ section: "news" });
+    expect(entries.map(({ externalId }) => externalId)).toEqual([
+      "anthropic-news-claude-opus-5",
+      "anthropic-news-ipo-close",
+    ]);
+    expect(fetched).toEqual(["/news", "/news/claude-opus-5", "/news/ipo-close"]);
   });
 });

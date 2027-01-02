@@ -218,8 +218,11 @@ describe("Cloudflare Worker deploy config", () => {
       "github.event.workflow_run.conclusion == 'success'",
     );
     expect(healthWorkflow).toContain("npm run health:prod");
-    expect(healthWorkflow).toContain("PUBLIC_DEPLOY_WAIT_MS");
-    expect(healthWorkflow).toContain("900000");
+    // A manual run right after a release waits for the deploy like the
+    // post-Publisher run does; only the scheduled check reports at once.
+    expect(healthWorkflow).toContain(
+      "PUBLIC_DEPLOY_WAIT_MS: ${{ github.event_name == 'schedule' && '0' || '900000' }}",
+    );
     expect(packageJson).toContain('"health:prod": "node scripts/check-production-health.mjs"');
   });
 

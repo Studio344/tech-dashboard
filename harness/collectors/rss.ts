@@ -8,6 +8,7 @@ import { XMLParser } from "fast-xml-parser";
 import type { RawEntry, SourceDefinition } from "../types.ts";
 import { matchesKeywordFilter } from "../pipeline/source-filter.ts";
 import { normalizeMediaUrl } from "../pipeline/url.ts";
+import { FEED_TIMEOUT_MS } from "./request-timeout.ts";
 
 interface RssItem {
   title?: string | { "#text"?: string };
@@ -201,6 +202,7 @@ export async function collectRss(source: SourceDefinition): Promise<RawEntry[]> 
       Accept: "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
     },
     redirect: "follow",
+    signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
   });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} ${res.statusText} fetching ${source.feedUrl}`);

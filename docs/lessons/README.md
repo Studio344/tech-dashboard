@@ -148,7 +148,7 @@
 | LL-108 | 「s: キー 0 件」は wrangler の local vs remote の罠 (--remote 必須)。summarizer は最初から正常だった | git-agent-ops | 静的検査 | no test checks --remote; current scripts pass it (scripts/kv-migrate.mjs:72, scripts/backfill-article-chats.mts:106) |
 | LL-109 | Copilot device-flow の ghu_ は長命でトークン自動更新は不要だった（「8h 失効」は誤前提） | worker-queue | 対象消滅 | Copilot device-flow tooling was removed (LL-121 addendum); scripts/copilot-device-login.mjs is no longer tracked and generation uses ANTHROPIC_API_KEY |
 | LL-110 | 増分 stats の totals も clamp する（allTime が live 件数を下回り CI red） | data-schema | 既存テスト | tests/data-schema.test.ts:1038 |
-| LL-111 | GitHub API fetch に timeout が無く、publish 中の hang が "stuck pre-publish" を生む | worker-queue | 静的検査 | tests/worker-github-fetch.test.ts:79 covers only the helper. EXCLUDED because they violate today (real gap, not a legitimate exception): harness/collectors/rss.ts:198, harness/collectors/hn-algolia.ts:19, harness/collectors/vscode-updates.ts:117 fetch without a signal; remove the excludes once fixed |
+| LL-111 | GitHub API fetch に timeout が無く、publish 中の hang が "stuck pre-publish" を生む | worker-queue | 静的検査 | tests/worker-github-fetch.test.ts:79 covers only the helper. tests/collector-timeouts.test.ts covers the feed collectors |
 | LL-112 | CI サイズ超過と「AI 要約が出ない」体感は同じ filler body が根源 — summary-first で両方解消 | summary-content | 既存テスト | tests/data-schema.test.ts:481 and tests/web-data.test.ts:463 |
 | LL-113 | スクロールリビールは 1 要素に 1 機構だけ — IntersectionObserver と scroll-driven animation を二重がけしない | ui-interaction-a11y | 静的検査 | reveal is IntersectionObserver-only today (web/src/layouts/Portal.astro:2121); no test fails when a second mechanism or a negative margin is added |
 | LL-114 | ページ別の max-width ハードコードはレイアウト drift を生む — 基底から継承して単一情報源にする | ui-layout | 既存テスト | tests/e2e/smoke.spec.ts:1544 |
@@ -348,7 +348,7 @@
 | LL-308 | 構造化データの headline、description、inLanguage は同じ言語に揃える | search-seo-feeds | 既存テスト | tests/e2e/smoke.spec.ts:4763 |
 | LL-309 | broad feed は relevance hit があっても記事の主題が対象外なら除外する | sources-taxonomy | 既存テスト | tests/source-filter.test.ts:724 |
 | LL-310 | archive migration は内容不変の月の generatedAt を更新しない | data-schema | 既存テスト | tests/clean-source-noise.test.ts:454 |
-| LL-311 | 多言語で複製した navigation は全 instance と accessible name を同じ状態へ同期する | i18n | 静的検査 | tests/e2e/smoke.spec.ts:3333 covers only the article detail nav and TOC. web/src/pages/glossary.astro:155,160,166 already violate the lesson and are excluded until fixed |
+| LL-311 | 多言語で複製した navigation は全 instance と accessible name を同じ状態へ同期する | i18n | 静的検査 | tests/e2e/smoke.spec.ts:3333 covers only the article detail nav and TOC. The glossary names are covered by the EN copy test at the end of the same file |
 | LL-312 | remote ref の更新と参照を並列実行しない | git-agent-ops | 人が判断 | Ordering of agent git commands |
 | LL-313 | 狭い rail の状態内訳は `nowrap` の横並びへ固定しない | ui-layout | 既存テスト | tests/e2e/smoke.spec.ts:5553 |
 | LL-314 | 要約待ちの正直な状態はsocial metadataと構造化データにも伝播する | search-seo-feeds | 既存テスト | tests/web-social-metadata.test.ts:279, tests/e2e/publisher.spec.ts:433 |

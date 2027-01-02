@@ -708,6 +708,7 @@ const footerLastRunRelative = footerLastRunAt
               datetime={footerLastRunAt}
               data-relative-time
               data-relative-prefix="更新 "
+              data-relative-prefix-en="Updated "
               title={`Last update: ${footerLastRunAt}`}
             >
               更新 {footerLastRunRelative}
@@ -748,7 +749,7 @@ const footerLastRunRelative = footerLastRunAt
       import { CATEGORY_META } from "../lib/category-meta.ts";
       import { SOURCE_META, sourceLabel } from "../lib/source-meta.ts";
       import { deriveQueueDisplay, summaryQueueCardCopy } from "../lib/queue-health.ts";
-      import { initializeRelativeTimes } from "../lib/relative-time.ts";
+      import { initializeRelativeTimes, relativeDay } from "../lib/relative-time.ts";
       import { createDocumentScrollLock } from "../lib/document-scroll-lock.ts";
       import {
         deriveWorkerRunStatus,
@@ -1487,17 +1488,6 @@ const footerLastRunRelative = footerLastRunAt
           source: { ja: "出典", en: "Source" },
         };
 
-        const relativeAge = (day: string): string => {
-          const parsed = Date.parse(day);
-          if (Number.isNaN(parsed)) return "";
-          const days = Math.floor((Date.now() - parsed) / 86400000);
-          if (days <= 0) return "today";
-          if (days === 1) return "1d ago";
-          if (days < 30) return `${days}d ago`;
-          const months = Math.floor(days / 30);
-          if (months < 12) return `${months}mo ago`;
-          return `${Math.floor(days / 365)}y ago`;
-        };
         const displaySource = (value: string) => sourceLabels.get(value) ?? "";
         const displayCategory = (value: string) => categoryLabels.get(value) ?? "";
         const activeSearchLang = (): "ja" | "en" =>
@@ -1601,7 +1591,7 @@ const footerLastRunRelative = footerLastRunAt
                   : `${importance === 3 ? "High" : importance === 2 ? "Medium" : "Info"} importance`,
               );
             }
-            const age = day ? relativeAge(day) : "";
+            const age = day ? relativeDay(day, new Date(), activeSearchLang()) : "";
             if (age) parts.push(age);
             const archiveMonth = d.resultKind === "cold-archive"
               ? String(d.meta?.archiveMonth ?? "")

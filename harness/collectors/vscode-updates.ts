@@ -7,6 +7,7 @@
  */
 import { XMLParser } from "fast-xml-parser";
 import type { RawEntry, SourceDefinition } from "../types.ts";
+import { FEED_TIMEOUT_MS } from "./request-timeout.ts";
 
 const BASE = "https://code.visualstudio.com";
 const MAX_ENTRIES = 12;
@@ -120,6 +121,7 @@ export async function collectVscodeUpdates(source: SourceDefinition): Promise<Ra
       "User-Agent": "tech-dashboard-bot/0.1 (+https://github.com/Studio344/tech-dashboard)",
     },
     redirect: "follow",
+    signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${feedUrl}`);
   return parseVscodeUpdatesFeed(await res.text());

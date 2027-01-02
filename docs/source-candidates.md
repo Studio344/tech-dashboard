@@ -54,9 +54,8 @@ AI ラボ・研究機関の公式ブログ(tier 1 相当):
 
 | ソース | 問題 | 対応案 |
 |---|---|---|
-| `openai-news` | 登録以来エントリ 0 件(feed URL が無効の可能性) | `https://openai.com/news/rss.xml` を再検証し、無効なら公式の現行 RSS を調査して差し替え |
-| `arxiv-cs-cl` / `arxiv-cs-se` / `arxiv-cs-ai` | lastCollected が 2026-07 で停止(collector 側の staleness) | rss.arxiv.org のフィード仕様変更を確認 |
-| `hn-ai` | 全期間で 2 エントリのみ | Algolia クエリの見直し |
+| `anthropic-engineering` | 掲載中 0 件(2027-01-02 の `data/index.json`)。記事の置き場所が `/research/` へ移った | 収集先の見直し。復旧時に未収集の記事をまとめて要約するため、先に生成の費用を見積もる |
+| `hn-ai` | 掲載中 0 件(2027-01-02 の `data/index.json`) | Algolia クエリの見直し |
 
 ## 却下済み
 

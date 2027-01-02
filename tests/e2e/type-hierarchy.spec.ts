@@ -257,34 +257,35 @@ test("desktop lead shows a long title in four lines and the panel keeps its 400p
   expect(box.height, `${kind} lead height with the longest content`).toBeLessThanOrEqual(kind === "text" ? 340.5 : 400.5);
 });
 
-test("desktop Top 3 picture cards soften the picture behind the text and keep the top band sharp", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const items = page.locator(".top-rank-item");
-  await expect(items).toHaveCount(3);
-  const layers = await items.evaluateAll((nodes) => nodes.map((node) => {
-    const before = getComputedStyle(node, "::before");
-    const image = node.querySelector(".rank-bg img");
-    return {
-      kind: node.getAttribute("data-card-kind"),
-      content: before.content,
-      blur: before.backdropFilter || before.getPropertyValue("-webkit-backdrop-filter"),
-      mask: before.maskImage || before.getPropertyValue("-webkit-mask-image"),
-      pointer: before.pointerEvents,
-      // The picture itself stays unfiltered above the phone breakpoint.
-      imageFilter: image ? getComputedStyle(image).filter : null,
-    };
-  }));
-  const photos = layers.filter((layer) => layer.kind === "photo");
-  test.skip(photos.length === 0, "today's Top 3 has no picture card");
-  for (const layer of photos) {
-    expect(layer.content, "the softening layer exists").not.toBe("none");
-    expect(layer.blur, "the layer blurs what is behind it").toContain("blur(");
-    expect(layer.mask, "the top band of the picture stays sharp").toContain("linear-gradient");
-    expect(layer.pointer).toBe("none");
-    expect(layer.imageFilter, "the picture is not blurred as a whole on desktop").toBe("none");
-  }
-  for (const layer of layers.filter((entry) => entry.kind !== "photo")) {
-    expect(layer.content, "cover cards have no softening layer").toBe("none");
+test("desktop Top 3 cards show the whole drawing above the text", async ({ page }) => {
+  for (const width of [1440, 1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const items = page.locator(".top-rank-item");
+    await expect(items).toHaveCount(3);
+    const cards = await items.evaluateAll((nodes) => nodes.map((node) => {
+      const image = node.querySelector<HTMLImageElement>(".rank-bg img")!;
+      const top = node.getBoundingClientRect().top;
+      const plate = node.querySelector(".rank-num")!.getBoundingClientRect();
+      return {
+        filter: getComputedStyle(image).filter,
+        blurred: getComputedStyle(node, "::before").content,
+        band: image.getBoundingClientRect().height,
+        bandBottom: image.getBoundingClientRect().bottom - top,
+        groundTop: Number.parseFloat(getComputedStyle(node, "::after").top),
+        titleTop: node.querySelector(".rank-title")!.getBoundingClientRect().top - top,
+        numeralBottom: plate.bottom - top,
+      };
+    }));
+    for (const [index, card] of cards.entries()) {
+      const label = `${width}px card ${index + 1}`;
+      expect(card.filter, `${label}: the drawing is not blurred`).toBe("none");
+      expect(card.blurred, `${label}: nothing softens it`).toBe("none");
+      expect(card.band, `${label}: the drawing is large enough to make out`).toBeGreaterThanOrEqual(80);
+      expect(Math.abs(card.groundTop + 1 - card.bandBottom), `${label}: the plain ground starts where it ends`).toBeLessThanOrEqual(1.5);
+      expect(card.numeralBottom, `${label}: the numeral stays on the drawing`).toBeLessThan(card.bandBottom);
+      expect(card.titleTop - card.bandBottom, `${label}: the title starts below it`).toBeGreaterThanOrEqual(6);
+      expect(card.titleTop - card.bandBottom, `${label}: and close to it`).toBeLessThanOrEqual(14);
+    }
   }
 });

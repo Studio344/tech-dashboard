@@ -7,10 +7,12 @@
  * could pass for a figure from the source (no charts, no numbers). The page
  * labels it as an illustration.
  *
- * A category has four to nine motifs, more where more articles come in. The entry id picks the motif, the
- * colouring, the side it faces, its size and its place, so the articles of one
- * category do not look alike and an article looks the same on every visit and
- * every build. Changing the order or number of motifs reshuffles them.
+ * A category has four to nine motifs, more where more articles come in. The
+ * entry id picks the motif, the colouring, the side it faces, its size and its
+ * place, so the articles of one category do not look alike and an article looks
+ * the same on every visit. `spreadMotifs` then moves a motif on where the
+ * articles before it have it already. Changing the order or number of motifs
+ * reshuffles them.
  *
  * Imports no data artifact so unit tests can exercise it directly.
  */
@@ -323,8 +325,8 @@ const MORE: Readonly<Record<string, readonly Motif[]>> = {
     // A key on its way to the lock.
     [(k, r) => {
       const gap = r() * 50;
-      return C(800, 315, 190, k.mid) + C(800, 285, 56, k.bg) + F("M773 300 H827 L850 424 H750 Z", k.bg)
-        + C(300 - gap / 2, 315, 104, k.main) + C(300 - gap / 2, 315, 46, k.bg) + R(390 - gap / 2, 293, 300, 44, k.main, 8)
+      return C(790, 315, 180, k.mid) + C(790, 285, 56, k.bg) + F("M763 300 H817 L840 424 H740 Z", k.bg)
+        + C(335 - gap / 2, 315, 104, k.main) + C(335 - gap / 2, 315, 46, k.bg) + R(425 - gap / 2, 293, 265, 44, k.main, 8)
         + R(590 - gap / 2, 330, 36, 66, k.main, 6) + R(648 - gap / 2, 330, 36, 46, k.cream, 6);
     }, false],
   ],
@@ -617,36 +619,84 @@ export function heroArtMotifCount(category: string): number {
   return motifsOf(category).length;
 }
 
+/** The motif that an entry id picks by itself. */
+function ownMotif(category: string, r: Random): number {
+  r();
+  return Math.floor(r() * motifsOf(category).length);
+}
+
+/**
+ * The motif of each article of one category, in the order in which lists show
+ * them. Chance alone put three pencils into six neighbouring cards, so an
+ * article whose motif one of the articles just before it has takes the next
+ * free one. It looks back over half of the motifs, four at most: one article
+ * more or less then changes the motif of about three others, not of the whole list.
+ */
+export function spreadMotifs(category: string, entryIds: readonly string[]): number[] {
+  const count = heroArtMotifCount(category);
+  const back = Math.min(4, Math.floor(count / 2));
+  const motifs: number[] = [];
+  for (const id of entryIds) {
+    const before = motifs.slice(-back);
+    let motif = ownMotif(category, seeded(id));
+    while (before.includes(motif)) motif = (motif + 1) % count;
+    motifs.push(motif);
+  }
+  return motifs;
+}
+
+/** What to draw: `motif` only where `spreadMotifs` has placed the article in a list. */
+export interface ArtSubject {
+  category: string;
+  /** #rrggbb */
+  color: string;
+  entryId: string;
+  motif?: number | undefined;
+}
+
+/** What the drawings of one article have in common wherever they are shown. */
+interface Choice {
+  motif: number;
+  colouring: number;
+  turn: number;
+  mirrored: boolean;
+}
+
 interface Composition {
-  /** Motif, colouring and side: what the drawings of one article have in common. */
-  key: string;
   ground: string;
-  size: number;
-  x: number;
-  y: number;
   mirrored: boolean;
   shapes: string;
 }
 
-/** `shared` draws the small variations inside a motif from the key, so every article with that key gets one picture. */
-function compose(category: string, color: string, entryId: string, shared = false): Composition {
+function motifAt(category: string, at: number): { draw: Drawing; mirrors: boolean } {
+  const motif = motifsOf(category)[at];
+  if (!motif) throw new Error(`hero-art: "${category}" has no motif ${at}`);
+  return typeof motif === "function" ? { draw: motif, mirrors: true } : { draw: motif[0], mirrors: false };
+}
+
+function draw(category: string, color: string, { motif, colouring, turn, mirrored }: Choice, r: Random): Composition {
   if (!HEX_COLOR_RE.test(color)) throw new Error(`hero-art: expected a #rrggbb colour, got "${color}"`);
-  const r = seeded(entryId);
+  const k = COLOURINGS[colouring]!(color, turnHue(color, HUE_TURNS[turn]!));
+  return { ground: k.bg, mirrored, shapes: motifAt(category, motif).draw(k, r) };
+}
+
+function choose({ category, entryId, motif: placedMotif }: ArtSubject, r = seeded(entryId)): Choice {
   const index = (length: number): number => Math.floor(r() * length);
-  r();
-  const motifs = motifsOf(category);
-  const motifIndex = index(motifs.length);
-  const motif = motifs[motifIndex]!;
-  const draw = typeof motif === "function" ? motif : motif[0];
+  const own = ownMotif(category, r);
+  const motif = placedMotif ?? own;
   const colouring = index(COLOURINGS.length);
   const turn = index(HUE_TURNS.length);
-  const mirrored = typeof motif === "function" && r() < 0.5;
-  const size = [0.92, 1.04, 1.2][index(3)]!;
+  return { motif, colouring, turn, mirrored: motifAt(category, motif).mirrors && r() < 0.5 };
+}
+
+/** The drawing of one article, with the size and the place of its opening. */
+function compose(subject: ArtSubject): Composition & { size: number; x: number; y: number } {
+  const r = seeded(subject.entryId);
+  const choice = choose(subject, r);
+  const size = [0.92, 1.04, 1.2][Math.floor(r() * 3)]!;
   const x = n(640 + r() * 80);
   const y = n(270 + r() * 30);
-  const k = COLOURINGS[colouring]!(color, turnHue(color, HUE_TURNS[turn]!));
-  const key = `${artSet(category)}-${color.slice(1).toLowerCase()}-${motifIndex}${colouring}${turn}${mirrored ? "m" : ""}`;
-  return { key, ground: k.bg, size, x, y, mirrored, shapes: draw(k, shared ? seeded(key) : r) };
+  return { size, x, y, ...draw(subject.category, subject.color, choice, r) };
 }
 
 /** The shapes of a composition with their middle at (x, y). */
@@ -660,8 +710,8 @@ function placed({ shapes, mirrored }: Composition, x: number, y: number, size: n
  * the left third on a wide screen, so the middle of the drawing sits up and to
  * the right.
  */
-export function heroArt(category: string, color: string, entryId: string): string {
-  const art = compose(category, color, entryId);
+export function heroArt(subject: ArtSubject): string {
+  const art = compose(subject);
   return `<svg viewBox="0 0 1200 630" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">`
     + `<rect width="1200" height="630" fill="${art.ground}"/>${placed(art, art.x, art.y, art.size)}</svg>`;
 }
@@ -676,8 +726,8 @@ export function heroArt(category: string, color: string, entryId: string): strin
  * about 3 KB compressed and asks for no picture at all, and the site stays far
  * from the file limit of its host.
  */
-export function cardArt(category: string, color: string, entryId: string): string {
-  const art = compose(category, color, entryId);
+export function cardArt(subject: ArtSubject): string {
+  const art = compose(subject);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 10 800 610" style="background:${art.ground}">`
     + `${placed(art, 600, 315, 0.96)}</svg>`;
   return `data:image/svg+xml,${svg.replaceAll('"', "'").replace(/[%#<>]/g, encodeURIComponent)}`;
@@ -692,14 +742,38 @@ export interface ShareArt {
 /**
  * The picture of a shared link, 1200 x 630. Social sites take no SVG, so the
  * build turns these into PNG files (web/scripts/share-art.mjs). One file serves
- * every article with the same motif, colours and side: the number of files has
- * a ceiling (motifs x 12 grounds x 2 sides) however many articles there are.
+ * every article with the same motif, colours and side, and the small variations
+ * inside a motif come from the file name.
  */
-export function shareArt(category: string, color: string, entryId: string): ShareArt {
-  const art = compose(category, color, entryId, true);
+function drawShareArt(category: string, color: string, choice: Choice): ShareArt {
+  const { motif, colouring, turn, mirrored } = choice;
+  const key = `${artSet(category)}-${color.slice(1).toLowerCase()}-${motif}${colouring}${turn}${mirrored ? "m" : ""}`;
+  const art = draw(category, color, choice, seeded(key));
   return {
-    key: art.key,
+    key,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">`
       + `<rect width="1200" height="630" fill="${art.ground}"/>${placed(art, 600, 315, 1.08)}</svg>`,
   };
+}
+
+export const shareArt = (subject: ArtSubject): ShareArt =>
+  drawShareArt(subject.category, subject.color, choose(subject));
+
+/**
+ * Every picture that an article of this category and colour can have. The build
+ * publishes them all: an article can change its motif when one before it goes,
+ * and a link that was shared earlier must not lose its picture.
+ */
+export function shareArtSheet(category: string, color: string): ShareArt[] {
+  const sheet: ShareArt[] = [];
+  for (let motif = 0; motif < heroArtMotifCount(category); motif += 1) {
+    for (const mirrored of motifAt(category, motif).mirrors ? [false, true] : [false]) {
+      for (let colouring = 0; colouring < COLOURINGS.length; colouring += 1) {
+        for (let turn = 0; turn < HUE_TURNS.length; turn += 1) {
+          sheet.push(drawShareArt(category, color, { motif, colouring, turn, mirrored }));
+        }
+      }
+    }
+  }
+  return sheet;
 }

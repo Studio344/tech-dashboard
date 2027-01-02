@@ -2337,15 +2337,15 @@ test.describe("TECH Dashboard smoke", () => {
 
       if (width <= 1359 && width >= 1181) {
         expect(metrics.gridCols, `width ${width}: compact desktop should keep both supporting rails`).toBe(3);
-        // Picture cards (2026-12-15): the photo/cover fills each card and the
-        // title runs up to 4 large lines, so the bound moved from 180px to 220px.
-        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(220);
+        // Since 2027-01-02 an 84px drawing stands above the text (up to 4 title
+        // lines), so the bound moved from 220px to 252px.
+        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(252);
         expect(metrics.featuredBodyWidth, `width ${width}: featured body should remain readable`).toBeGreaterThan(300);
       }
 
       if (width <= 1180 && width >= 901) {
         expect(metrics.gridCols, `width ${width}: small desktop should keep only the category rail`).toBe(2);
-        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(220);
+        expect(metrics.maxRankHeight, `width ${width}: top-rank item height should stay compact`).toBeLessThanOrEqual(252);
         expect(metrics.featuredThumbWidth, `width ${width}: featured thumb should keep width`).toBeGreaterThan(120);
         expect(metrics.featuredThumbHeight, `width ${width}: featured thumb should keep height`).toBeGreaterThan(95);
         expect(metrics.featuredBodyWidth, `width ${width}: featured body should keep readable width`).toBeGreaterThan(350);

@@ -36,8 +36,6 @@ import {
 } from "../../web/src/lib/feed-catalog.ts";
 import { canonicalArchiveSearchKey } from "../../web/src/lib/cold-archive-search-core.ts";
 import { isArxivEntry } from "../../web/src/lib/research-lane.ts";
-import { entryShareArt } from "../../web/src/lib/entry-art.ts";
-import type { NormalizedEntry } from "../../web/src/lib/entry-types.ts";
 import { isRealBodyRecord } from "../../web/src/lib/body-quality.ts";
 import {
   DETAIL_INDEX_MODE,
@@ -63,7 +61,6 @@ import {
   SOCIAL_IMAGE_PATH,
   SOCIAL_IMAGE_URL,
   SOCIAL_IMAGE_WIDTH,
-  articleSocialImage,
 } from "../../web/src/lib/social-metadata.ts";
 
 const TIMELINE_ENTRY_LINK_SELECTOR =
@@ -103,6 +100,14 @@ function indexableInMode(
     case "bodied":
       return true;
   }
+}
+
+/** The address of the picture that the built page of an article gives to shared links: one of this site's drawings. */
+function builtSharePicture(id: string): string {
+  const html = readFileSync(path.join("web/dist/e", id, "index.html"), "utf8");
+  const url = html.match(/<meta property="og:image" content="([^"]*)"/)?.[1] ?? "";
+  expect(url).toMatch(/^https:\/\/techdb\.studio344\.net\/social\/art\/[a-z-]+-[0-9a-f]{6}-\d{3}m?\.png$/);
+  return url;
 }
 
 function collectRuntimeErrors(page: Page): string[] {
@@ -439,7 +444,6 @@ test.describe("Publisher generated artifact", () => {
           id: string;
           archiveTier?: string;
         }
-        & Pick<NormalizedEntry, "category" | "source" | "sourceType" | "url">
       >;
     };
     const article = index.entries.find(
@@ -479,7 +483,7 @@ test.describe("Publisher generated artifact", () => {
     expect(articleHtml).toContain(
       `<link rel="canonical" href="${SITE_URL}/en/e/${article!.id}/"`,
     );
-    expect(articleHtml).toContain(`content="${articleSocialImage(entryShareArt(article!).key, "", "").url}"`);
+    expect(articleHtml).toContain(`content="${builtSharePicture(article!.id)}"`);
   });
 
   test("keeps actual pending metadata source-grounded and ready metadata summary-backed", async ({
@@ -687,7 +691,6 @@ test.describe("Publisher generated artifact", () => {
           archiveTier?: string;
           image?: { src?: string };
         }
-        & Pick<NormalizedEntry, "category" | "source" | "sourceType" | "url">
       >;
     };
     const addressable = index.entries.filter(
@@ -695,7 +698,7 @@ test.describe("Publisher generated artifact", () => {
     );
     const article = addressable.find((entry) => isPublishableEntry(entry) && entry.image?.src);
     expect(article, "fixture includes an addressable article whose source shares a picture").toBeTruthy();
-    const { url: pictureUrl } = articleSocialImage(entryShareArt(article!).key, "JA", "EN");
+    const pictureUrl = builtSharePicture(article!.id);
 
     // The build drew it: a real PNG of the size that the metadata claims.
     const picture = await request.get(new URL(pictureUrl).pathname);

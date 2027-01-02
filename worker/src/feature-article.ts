@@ -19,7 +19,9 @@
  * and no experience of its own. The independent check of stage 2 runs on
  * every sentence of the article, and an article with one unsupported sentence
  * is not published: the job falls back to the standard format (the body and
- * summary every other article gets).
+ * summary every other article gets). A missing source number is not an
+ * unsupported sentence: when the check finds the fact in a source and names it,
+ * the number is added to the sentence (parseUncitedFacts, withSourceNumbers).
  *
  * The English text of the record stays the stage-2 English body and summary.
  *
@@ -191,6 +193,7 @@ export function buildFeaturePromptJa(
     "・何が起きたかの説明に、書き手の考察・感想・背景・展望を、本文の流れの中で織り込む。「考察」「感想」「視点」のような欄を作らず、観点ごとの項目や箇条書きに分けない。",
     "・事実を述べた文と、書き手の考えを述べた文を、読み手が見分けられるようにする。",
     "  - 事実を述べた文には、根拠の出典番号を文末の句点の直前に付ける。[1] は元記事 (記事情報)、[2] 以降は下の過去記事に付いている番号である。",
+    "  - 出典番号は段落ごとではなく、文ごとに付ける。1 つの段落に事実の文が続くときも、最後の文だけでなく全部の文に付ける (例:「A は B を公開した[1]。対象は C である[1]。」)。記事の書き出し、セクションの最初の文、「〜は 2 つある」のように数や内訳を示す文も、事実を述べていれば同じである。",
     `  - 書き手の考察・感想・展望の文には出典番号を付けず、「${writer.commentaryMarkers[0]}」「${writer.commentaryMarkers[1]}〜${writer.commentaryMarkers[2]}」「〜ではないか」「〜かもしれない」のように、考えであることが分かる言い回しで書く。`,
     "・考察は、出典番号つきで述べた事実に続けて書き、どの事実からそう考えるのかが分かるようにする。",
     "",
@@ -411,6 +414,117 @@ export function featureFocusItems(
   return items;
 }
 
+/** A fact the article states without a source number, and the source that states it. */
+export interface UncitedFact {
+  /** Sentence number, always one of the article (feature-ja). */
+  n: number;
+  /** Source number: 1 is the original article, 2 and up the past articles. */
+  source: number;
+}
+
+/**
+ * The facts without a source number that the verifier found in a source, or
+ * null when the list cannot be trusted: an item that names no such sentence or
+ * source, or two sources for one sentence. Null is not a pass, as with the rest
+ * of the answer (parseVerification). An answer without the list has none.
+ * `raw` must be an answer that parseVerification could read.
+ */
+export function parseUncitedFacts(
+  raw: string,
+  sentences: readonly Stage2Sentence[],
+  sourceCount: number,
+): UncitedFact[] | null {
+  const answer = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as {
+    uncited?: unknown;
+  };
+  if (answer.uncited === undefined) return [];
+  if (!Array.isArray(answer.uncited)) return null;
+  const sources = new Map<number, number>();
+  for (const item of answer.uncited as ({ n?: unknown; source?: unknown } | null)[]) {
+    const n = item?.n;
+    const source = item?.source;
+    const sentence = sentences.find((candidate) => candidate.n === n);
+    if (sentence?.section !== "feature-ja" || citedSourceNumbers(sentence.text).length > 0) return null;
+    if (typeof source !== "number" || !Number.isInteger(source)) return null;
+    if (source < FEATURE_SOURCE_NUMBER_ORIGINAL || source > sourceCount) return null;
+    if ((sources.get(sentence.n) ?? source) !== source) return null;
+    sources.set(sentence.n, source);
+  }
+  return [...sources].map(([n, source]) => ({ n, source }));
+}
+
+/**
+ * Sentence numbers of the facts whose name or number stands in the material but
+ * not in the source the verifier named: the number would point the reader to
+ * the wrong source. A token found nowhere is a focus item and ruled on there.
+ */
+export function misattributedFacts(
+  facts: readonly UncitedFact[],
+  sentences: readonly Stage2Sentence[],
+  e: BodyPromptEntry,
+  fullText: string,
+  related: readonly RelatedPastArticle[],
+): number[] {
+  const everything = stage2Evidence(e, fullText, related);
+  return facts
+    .filter(({ n, source }) => {
+      const text = sentences.find((sentence) => sentence.n === n)?.text ?? "";
+      const named =
+        source === FEATURE_SOURCE_NUMBER_ORIGINAL
+          ? stage2Evidence(e, fullText)
+          : numberedPastLines(related)[source - 2] ?? "";
+      const nowhere = findUnsupportedTokens(text, everything, "ja");
+      return findUnsupportedTokens(text, named, "ja").some((token) => !nowhere.includes(token));
+    })
+    .map(({ n }) => n);
+}
+
+function quoteDepth(text: string): number {
+  return (text.match(/[「『]/g) ?? []).length - (text.match(/[」』]/g) ?? []).length;
+}
+
+/**
+ * The article with the source number of every uncited fact added in front of
+ * the sentence's final punctuation, where the writer puts one. No other
+ * character changes. The body is walked as splitSentences walks it, so the
+ * sentences meet in the same order; a sentence cut inside a quotation
+ * (「A。」と述べた。) gets its number where the quotation's sentence ends.
+ */
+export function withSourceNumbers(
+  body: string,
+  sentences: readonly Stage2Sentence[],
+  facts: readonly UncitedFact[],
+): string {
+  if (facts.length === 0) return body;
+  const sourceOf = new Map(facts.map(({ n, source }) => [n, source]));
+  const queue = sentences.filter((sentence) => sentence.section === "feature-ja");
+  let next = 0;
+  const lines = body.replace(/\r\n?/g, "\n").split("\n").map((line) => {
+    if (!line.trim() || line.trim().startsWith("## ")) return line;
+    const parts = line.split(/(?<=[。！？])/);
+    const lastText = parts.length - 1 - [...parts].reverse().findIndex((part) => part.trim());
+    let pending: number | undefined;
+    let depth = 0;
+    return parts
+      .map((part, index) => {
+        if (!part.trim()) return part;
+        const sentence = queue[next++];
+        if (sentence?.text !== part.trim()) {
+          throw new Error("the checked sentences are not those of the article");
+        }
+        pending = sourceOf.get(sentence.n) ?? pending;
+        depth += quoteDepth(part);
+        if (pending === undefined || (depth > 0 && index < lastText)) return part;
+        const number = pending;
+        pending = undefined;
+        if (citedSourceNumbers(part).length > 0) return part;
+        return part.replace(/([。！？]?)(\s*)$/, (_match, end: string, space: string) => `[${number}]${end}${space}`);
+      })
+      .join("");
+  });
+  return lines.join("\n");
+}
+
 /** The verifier's short reason per sentence number; empty when it gave none. */
 function verifierNotes(raw: string): Map<number, string> {
   const answer = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as {
@@ -428,7 +542,9 @@ function verifierNotes(raw: string): Map<number, string> {
  * can be told from a false alarm. The code says which kind of sentence it was
  * (a point, a numbered fact, a view, the English text) and who objected:
  * `token` when the deterministic check had also missed a name or number in the
- * material, `verifier` when only the verifier's judgement stands behind it.
+ * material, `verifier` when only the verifier's judgement stands behind it,
+ * `source` when the source it named for an uncited fact is the wrong one
+ * (misattributedFacts).
  * The sentence and the verifier's reason go along for reading. A record only:
  * decideStage2 makes the verdict. `raw` must be an answer that
  * parseVerification could read.
@@ -438,11 +554,12 @@ export function featureRejectionDetails(
   focus: readonly FocusItem[],
   verification: Stage2Verification,
   raw: string,
+  misattributed: readonly number[] = [],
 ): FeatureOutcomeDetail[] {
   const byToken = new Set(
     focus.filter((item) => verification.focusUnsupported.includes(item.f)).map((item) => item.n),
   );
-  const flagged = new Set([...verification.unsupported, ...byToken]);
+  const flagged = new Set([...verification.unsupported, ...byToken, ...misattributed]);
   if (flagged.size === 0) return [];
   const notes = verifierNotes(raw);
   return sentences
@@ -454,8 +571,11 @@ export function featureRejectionDetails(
         kind = citedSourceNumbers(sentence.text).length > 0 ? "fact-ja" : "view-ja";
       }
       const note = notes.get(sentence.n);
+      const objector = byToken.has(sentence.n)
+        ? "token"
+        : verification.unsupported.includes(sentence.n) ? "verifier" : "source";
       return {
-        code: `${kind}:${byToken.has(sentence.n) ? "token" : "verifier"}`,
+        code: `${kind}:${objector}`,
         text: sentence.text,
         ...(note ? { note } : {}),
       };
@@ -490,17 +610,19 @@ export function buildFeatureVerificationPrompt(
     "- it generalizes about other companies, users or the industry without a basis in the SOURCE or the PAST ARTICLES;",
     "- it does not follow from the facts the article has stated, or contradicts them.",
     "Flag ANY sentence of feature-ja, whichever kind, when:",
-    "- it has no source number and is not worded as a view, yet asserts something about the world as fact (an unsourced fact);",
+    "- it has no source number, is not worded as a view, and asserts something about the world as fact that neither the SOURCE nor a PAST ARTICLE states (an unsourced fact);",
     "- it claims first-hand experience: that the writer used, tried, tested, saw, attended, interviewed or reported something;",
     "- it invents an opinion, reaction or quotation and attributes it to someone;",
     "- it names a real author, critic or publication that the SOURCE and the PAST ARTICLES do not mention.",
     "A statement that something is not known is supported when the material indeed does not say it. A sentence that only links two stated facts or announces what the next passage covers is supported.",
     "",
+    "UNCITED FACTS: a sentence of feature-ja that has no source number and is not worded as a view, but states a fact that the SOURCE or a PAST ARTICLE does state, only lacks its number. Hold it to the same standard as a FACT sentence. When it passes, do not flag it: list it in \"uncited\" with the number of the source that states it, and the number is added before publication. When no single source states all of it, or it breaks any other rule above, flag it as unsupported instead. Do not list commentary, sentences that already have a number, sentences that only link or announce, or sentences of the other sections.",
+    "",
     "FOCUS ITEMS are names and numbers that an automatic check did not find in the material. Rule on each: supported is true only when the material states it, possibly in another format (a date, a unit, a spelled-out number).",
     "",
     "Return one JSON object:",
-    '{"checked": <how many numbered sentences you examined>, "unsupported": [{"n": <sentence number>, "reason": "<short reason>"}], "focus": [{"f": <focus item number>, "supported": true|false}]}',
-    "Examine all of them: \"checked\" must equal the number of sentences. \"unsupported\" is empty when every sentence is supported. \"focus\" has one entry per focus item, and is empty when there are none.",
+    '{"checked": <how many numbered sentences you examined>, "unsupported": [{"n": <sentence number>, "reason": "<short reason>"}], "uncited": [{"n": <sentence number>, "source": <source number>}], "focus": [{"f": <focus item number>, "supported": true|false}]}',
+    "Examine all of them: \"checked\" must equal the number of sentences. \"unsupported\" is empty when every sentence is supported. \"uncited\" is empty when no fact lacks its number. \"focus\" has one entry per focus item, and is empty when there are none.",
     "",
     "SOURCE (source number [1]):",
     ...materialLines(e, fullText),

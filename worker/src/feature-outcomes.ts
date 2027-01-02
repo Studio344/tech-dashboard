@@ -55,6 +55,8 @@ export interface FeatureOutcome {
   reason?: string;
   /** What was wrong, when the reason alone does not say it. */
   details?: FeatureOutcomeDetail[];
+  /** "applied" only: facts whose missing source number was added (feature-article.ts). KV only. */
+  sourceNumbersAdded?: number;
   at: string;
 }
 
@@ -63,6 +65,7 @@ export interface FeatureStage2Report {
   status: string;
   reason?: string;
   details?: readonly FeatureOutcomeDetail[];
+  sourceNumbersAdded?: number;
 }
 
 /**
@@ -93,6 +96,12 @@ function outcomeDetails(value: unknown): { details?: FeatureOutcomeDetail[] } {
   return details.length > 0 ? { details } : {};
 }
 
+function numbersAdded(value: unknown): { sourceNumbersAdded?: number } {
+  return typeof value === "number" && Number.isInteger(value) && value > 0
+    ? { sourceNumbersAdded: value }
+    : {};
+}
+
 /**
  * The line to record for one delivery, or null when there is nothing to
  * record: the job did not ask for stage 2 (not an importance-3 entry).
@@ -102,7 +111,9 @@ export function featureOutcomeFrom(
   stage2: FeatureStage2Report,
   at: string,
 ): FeatureOutcome | null {
-  if (stage2.status === "applied") return { url, status: "applied", at };
+  if (stage2.status === "applied") {
+    return { url, status: "applied", ...numbersAdded(stage2.sourceNumbersAdded), at };
+  }
   if (stage2.status === "fallback") {
     return {
       url,
@@ -118,10 +129,10 @@ export function featureOutcomeFrom(
 
 function parseOutcome(value: unknown): FeatureOutcome | null {
   if (!value || typeof value !== "object") return null;
-  const { url, status, reason, details, at } = value as Record<string, unknown>;
+  const { url, status, reason, details, sourceNumbersAdded, at } = value as Record<string, unknown>;
   if (typeof url !== "string" || typeof at !== "string") return null;
   if (!Number.isFinite(Date.parse(at))) return null;
-  if (status === "applied") return { url, status, at };
+  if (status === "applied") return { url, status, ...numbersAdded(sourceNumbersAdded), at };
   if (status !== "fallback" && status !== "skipped") return null;
   return {
     url,

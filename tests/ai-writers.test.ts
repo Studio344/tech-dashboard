@@ -22,8 +22,11 @@ import {
   featureSummaryText,
   FEATURE_HARD_RULES,
   FEATURE_JA_HARD_MAX_CHARS,
+  misattributedFacts,
   parseFeature,
+  parseUncitedFacts,
   withoutCitations,
+  withSourceNumbers,
 } from "../worker/src/feature-article.ts";
 import {
   assignWriter,
@@ -442,6 +445,91 @@ describe("feature article: independent verification", () => {
     expect(prompt).toContain("|feature-ja] ");
     expect(prompt).toContain("[2] (2026-05-01) Workers AI に新しいモデルが追加");
     expect(prompt).toContain("FOCUS ITEMS (0):\n(none)");
+  });
+});
+
+// Most features of the first week were rejected for facts that were true and
+// only lacked their number (measured 2027-01-02: the writer numbered the last
+// sentence of a paragraph). The verifier names the source, the code adds it.
+describe("feature article: facts that only lack their source number", () => {
+  const PARAGRAPH = [
+    "## 無料枠",
+    "",
+    "GLM-5.2 は Workers AI で使えます。無料枠は 10000 ニューロンです。超過分は標準料金です[1]。編集部としては、試しやすい条件だと見ています。",
+    "",
+    "対応モデルは拡充されてきました。Cloudflare は「小さく試してほしい。」と勧めています。",
+  ].join("\n");
+  const sentences = featureSentences({
+    points: POINTS,
+    bodyJa: PARAGRAPH,
+    summaryEn: "A model is available.",
+    bodyEn: "It can be called from a Worker.",
+  });
+  const n = (start: string) => sentences.find((s) => s.section === "feature-ja" && s.text.startsWith(start))!.n;
+  const answer = (uncited?: unknown) =>
+    JSON.stringify({ checked: sentences.length, unsupported: [], ...(uncited === undefined ? {} : { uncited }), focus: [] });
+  const SOURCES = featureSourceCount(RELATED);
+
+  it("adds the number in front of the final punctuation and changes nothing else", () => {
+    const facts = parseUncitedFacts(
+      answer([
+        { n: n("GLM-5.2"), source: 1 },
+        { n: n("無料枠"), source: 1 },
+        { n: n("対応モデル"), source: 2 },
+      ]),
+      sentences,
+      SOURCES,
+    )!;
+    const numbered = withSourceNumbers(PARAGRAPH, sentences, facts);
+    expect(numbered).toContain(
+      "GLM-5.2 は Workers AI で使えます[1]。無料枠は 10000 ニューロンです[1]。超過分は標準料金です[1]。編集部としては、試しやすい条件だと見ています。",
+    );
+    expect(numbered).toContain("対応モデルは拡充されてきました[2]。");
+    expect(withoutCitations(numbered)).toBe(withoutCitations(PARAGRAPH));
+  });
+
+  it("puts the number after a quotation the sentence split cut in two", () => {
+    for (const start of ["Cloudflare は「", "」と勧めて"]) {
+      expect(withSourceNumbers(PARAGRAPH, sentences, [{ n: n(start), source: 1 }]))
+        .toContain("Cloudflare は「小さく試してほしい。」と勧めています[1]。");
+    }
+  });
+
+  it("leaves an article without such facts as it is, and refuses sentences of another text", () => {
+    expect(withSourceNumbers(PARAGRAPH, sentences, [])).toBe(PARAGRAPH);
+    expect(() => withSourceNumbers(BODY, sentences, [{ n: n("無料枠"), source: 1 }])).toThrow(/not those of the article/);
+  });
+
+  it("reads an answer without the list as having none", () => {
+    expect(parseUncitedFacts(answer(), sentences, SOURCES)).toEqual([]);
+    expect(parseUncitedFacts(answer([]), sentences, SOURCES)).toEqual([]);
+  });
+
+  it.each<[string, unknown]>([
+    ["is not a list", "none"],
+    ["names a source the article was not given", [{ n: n("無料枠"), source: 3 }]],
+    ["names no source", [{ n: n("無料枠") }]],
+    ["names a sentence that does not exist", [{ n: 999, source: 1 }]],
+    ["names a sentence that has a number already", [{ n: n("超過分"), source: 1 }]],
+    ["names a point", [{ n: 1, source: 1 }]],
+    ["names a sentence of the English text", [{ n: sentences.length, source: 1 }]],
+    ["names two sources for one sentence", [{ n: n("無料枠"), source: 1 }, { n: n("無料枠"), source: 2 }]],
+    ["holds something else", [null]],
+  ])("does not trust a list that %s", (_name, uncited) => {
+    expect(parseUncitedFacts(answer(uncited), sentences, SOURCES)).toBeNull();
+  });
+
+  it("finds a number that would point to a source without the fact's figures", () => {
+    const facts = [{ n: n("無料枠"), source: 2 }, { n: n("対応モデル"), source: 2 }];
+    expect(misattributedFacts(facts, sentences, entry, FULL_TEXT, RELATED)).toEqual([n("無料枠")]);
+    expect(misattributedFacts([{ n: n("無料枠"), source: 1 }], sentences, entry, FULL_TEXT, RELATED)).toEqual([]);
+  });
+
+  it("asks the writer for a number on every fact and the verifier for the source of a missing one", () => {
+    expect(buildFeaturePromptJa(entry, FULL_TEXT, RELATED, WRITERS.kairo)).toContain("段落ごとではなく、文ごとに付ける");
+    const prompt = buildFeatureVerificationPrompt(entry, FULL_TEXT, RELATED, WRITERS.kairo, sentences, []);
+    expect(prompt).toContain("Hold it to the same standard as a FACT sentence.");
+    expect(prompt).toContain('"uncited": [{"n": <sentence number>, "source": <source number>}]');
   });
 });
 

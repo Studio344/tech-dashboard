@@ -70,6 +70,8 @@ export interface Stage2Report {
   fullTextChars?: number;
   sentences?: number;
   flagged?: number;
+  /** Facts of a published article whose missing source number was added. */
+  sourceNumbersAdded?: number;
   /** Where the token check and the verifier disagreed (editorial-stage2.ts). */
   divergence?: { tokenOnly: number; verifierOnly: number };
 }

@@ -288,30 +288,3 @@ test("desktop Top 3 picture cards soften the picture behind the text and keep th
     expect(layer.content, "cover cards have no softening layer").toBe("none");
   }
 });
-
-test("article hero initials recede behind the title", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  const href = await page.locator('.top-rank-item a[href^="/e/"], article.card.hd-card h3 a[href^="/e/"]').first()
-    .getAttribute("href");
-  expect(href, "home links to an article page").toBeTruthy();
-  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    await page.setViewportSize(viewport);
-    await page.goto(href!, { waitUntil: "domcontentloaded" });
-    const head = page.locator(".hd-ahead");
-    await expect(head).toHaveCount(1);
-    const initials = await head.evaluate((node) => {
-      const init = node.querySelector<HTMLElement>(":scope > .hd-init")!;
-      const title = node.querySelector<HTMLElement>(".ed-title")!;
-      return {
-        opacity: parseFloat(getComputedStyle(init).opacity),
-        titleSize: parseFloat(getComputedStyle(title).fontSize),
-        behind: Number(getComputedStyle(init).zIndex) < 0,
-      };
-    });
-    expect(initials.opacity, `${viewport.width}px: initials are a texture`).toBeLessThanOrEqual(0.16);
-    expect(initials.opacity).toBeGreaterThan(0);
-    expect(initials.behind, `${viewport.width}px: initials sit behind the text`).toBe(true);
-    await expectNoSidewaysScroll(page, `${href} ${viewport.width}px`);
-  }
-});

@@ -159,17 +159,19 @@ describe("decoration stays behind the text", () => {
     expect(rule![1]).toMatch(/mask-image:\s*linear-gradient\(180deg, transparent/);
   });
 
-  it("article hero initials recede behind the title", () => {
+  // Site owner 2027-01-02: the picture is the opening and the title is set over
+  // it. The labels and the title stay readable whatever the picture is.
+  it("sets the article's labels in a light tint of the lane colour and the title in white", () => {
     const page = read("web/src/pages/e/[id].astro");
-    const rule = page.match(/\.hd-ahead:not\(\.hd-hi\) \.hd-init\s*\{\s*opacity:\s*([0-9.]+)/);
-    expect(rule).not.toBeNull();
-    expect(Number(rule![1])).toBeLessThanOrEqual(0.16);
+    expect(page).toMatch(/\.hd-ahead \.hd-kicker\s*\{[^}]*color:\s*color-mix\(in srgb, var\(--c\) 55%, #fff\)/);
+    expect(page).toMatch(/\n  \.hd-ahead \{[^}]*color:\s*#fff/);
+    expect(page).not.toContain("hd-init");
   });
 
   // Reader feedback 2027-01-02: "too little room in the header" (20px around
   // a 28px title, 16px under the breadcrumb). The panel's spacing is on the
   // 4px / 8px scale and the inset is not less than one line of the title.
-  it("article title panel has room around the title, on the spacing scale", () => {
+  it("article opening has room around the title, on the spacing scale", () => {
     const page = read("web/src/pages/e/[id].astro");
     const desktop = page.match(/\n  \.hd-ahero \{([^}]*)\}/);
     expect(desktop).not.toBeNull();
@@ -186,22 +188,22 @@ describe("decoration stays behind the text", () => {
     expect(above).toBeGreaterThanOrEqual(24);
     const panel = page.match(/\n  \.hd-ahead \{([^}]*)\}/);
     expect(panel).not.toBeNull();
-    expect(panel![1]).toMatch(/padding:\s*var\(--hero-pad-y\) var\(--hero-pad-x\)/);
+    expect(panel![1]).toMatch(/padding:\s*var\(--hero-pad-y\) 0 0 var\(--hero-pad-x\)/);
     const gap = px(panel![1], "gap");
     expect(gap).toBeGreaterThanOrEqual(16);
 
     const phone = page.match(/\n    \.hd-ahero \{([^}]*--hero-pad-y[^}]*)\}/);
     expect(phone).not.toBeNull();
     const phonePadY = px(phone![1], "--hero-pad-y");
-    const phoneAbove = px(phone![1], "margin-top");
-    expect(phonePadY).toBeGreaterThanOrEqual(20);
-    expect(phoneAbove).toBeGreaterThanOrEqual(16);
+    // On a phone the picture starts at the breadcrumb; the room is under the title.
+    expect(phone![1]).toMatch(/margin-top:\s*0;/);
+    expect(phonePadY).toBeGreaterThanOrEqual(16);
     const byline = page.match(/\n    \.ed-head \{([^}]*)\}/);
     expect(byline).not.toBeNull();
     const underPanel = px(byline![1], "padding-top");
     expect(underPanel).toBeGreaterThanOrEqual(12);
 
-    for (const value of [padX, padY, above, gap, phonePadY, phoneAbove, underPanel]) {
+    for (const value of [padX, padY, above, gap, phonePadY, underPanel]) {
       expect(value % 4, `${value}px is on the 4px scale`).toBe(0);
     }
   });

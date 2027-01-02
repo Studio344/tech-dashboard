@@ -42,7 +42,7 @@ function fnv1a(value: string): number {
 
 /**
  * Cover composition for an entry. Deterministic in the entry id so a card,
- * the home lead and the article hero of the same entry always share one look,
+ * and the home lead of the same entry always share one look,
  * and a rebuild never reshuffles covers.
  */
 export function coverPattern(entryId: string): CoverPattern {

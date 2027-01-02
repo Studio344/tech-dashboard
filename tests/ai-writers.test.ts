@@ -627,7 +627,6 @@ describe("feature article: display", () => {
     const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
     const order = [
       "data-article-writer=",
-      '<span class="ai-badge" data-ai-badge>AI</span>',
       "ed-tldr-list",
       "<ArticleIllustration",
       "<ArticleSources",
@@ -635,16 +634,18 @@ describe("feature article: display", () => {
     ].map((marker) => page.indexOf(marker));
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // The badge sits inside the byline, so a byline never shows without it.
-    expect(page).toMatch(/data-article-writer=\{feature\.writer\.id\}>\s*<span class="ai-badge" data-ai-badge>AI<\/span>/);
+    // No badge in the opening (site owner, 2027-01-02): the note at the end of
+    // the page says in words that the text is AI-generated and who the name is.
+    expect(page).not.toContain("data-ai-badge");
+    expect(page).toContain("この記事は AI が生成した読み物です。署名の「${feature.writer.nameJa}」は当サイトの AI 編集担当で、実在の人物ではありません。");
     expect(page).toContain("By the AI newsroom");
     // The disclosure says what the writer is and how to read the numbers.
     expect(page).toContain("実在の人物ではありません");
     // Analysis cards are for older records only: a feature shows none.
-    expect(page).toContain("showsBody && feature && !heroPhoto");
+    expect(page).toContain("showsBody && feature && !hasUsablePhoto(entry)");
   });
 
-  it("signs with avatar, name and AI badge, with no role beside the name", () => {
+  it("signs with avatar and name, with no role or badge beside the name", () => {
     const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
     const start = page.indexOf('<p class="ed-writer"');
     const byline = page.slice(start, page.indexOf("</p>", start));
@@ -653,17 +654,15 @@ describe("feature article: display", () => {
     expect(byline).toMatch(
       /<a class="ed-writer-link" href=\{aiWriterProfilePath\(feature\.writer\)\} data-article-writer-link>\s*<WriterAvatar writer=\{feature\.writer\} size=\{96\} display=\{40\} loading="eager" \/>\s*<span class="ed-writer-name i18n-ja">\{feature\.writer\.nameJa\}<\/span>/,
     );
-    expect(byline).toContain('<span class="ai-badge" data-ai-badge>AI</span>');
+    expect(byline).not.toContain("ai-badge");
     // Nothing else: no role, no "〜担当", no bracketed note after the name.
     expect(byline).not.toMatch(/role|担当|主筆|AI編集部|（/);
     expect(page).not.toMatch(/roleJa|roleEn|aiWriterBylineJa/);
     const lib = readFileSync("web/src/lib/ai-writers.ts", "utf8");
     expect(lib).not.toMatch(/roleJa|roleEn|AI編集部・|担当/);
-    // The badge is first in the markup and CSS shows it after the name.
     expect(page).toMatch(/\.ed-writer-link \{\s*order: 0;/);
     // The avatar is 40px; the profile link is a 44px touch target (2026-12-27 review).
     expect(page).toMatch(/\.ed-writer-link \{[^}]*min-height: 44px;/);
-    expect(page).toContain(".ed-writer .ai-badge { order: 1; }");
   });
 
   it("names the site, not the writer, as the author in structured data", () => {
@@ -783,12 +782,13 @@ describe("AI writers: the writer whose topics an article falls under", () => {
     );
   });
 
-  it("labels the name as the topic's writer, with avatar, AI badge and a link to the writers' page", () => {
+  it("labels the name as the topic's writer, with avatar and a link to the writers' page", () => {
     const start = page.indexOf('<p class="ed-desk"');
     const block = page.slice(start, page.indexOf("</p>", start));
     expect(start).toBeGreaterThan(page.indexOf('<p class="ed-writer"'));
-    // The badge is inside, so the name never shows without it.
-    expect(block).toMatch(/data-article-topic-writer=\{topicWriter\.id\}>\s*<span class="ai-badge" data-ai-badge>AI<\/span>/);
+    // No badge here; the tooltip and the note at the end of the page say it is an AI.
+    expect(block).not.toContain("ai-badge");
+    expect(page).toContain("は、記事の分野から決まる当サイトの AI ライター（${topicWriter.nameJa}）です。");
     expect(block).toContain("href={aiWriterProfilePath(topicWriter)}");
     expect(block).toContain('<WriterAvatar writer={topicWriter} size={96} display={24} loading="eager" />');
     expect(block).toContain('<span class="ed-desk-label">分野担当</span>');
@@ -815,7 +815,6 @@ describe("AI writers: the writer whose topics an article falls under", () => {
   it("keeps the row as tall as the source credit, with a 44px target", () => {
     expect(page).toMatch(/\.ed-desk \{[^}]*font-size: 12\.5px; line-height: 20px;/);
     expect(page).toMatch(/\.ed-desk-link::after \{[^}]*height: 44px;/);
-    expect(page).toContain(".ed-desk .ai-badge { order: 1; padding: 0 6px; line-height: 20px; }");
     expect(page).toContain(".ed-desk :global(.writer-avatar) { width: 20px; height: 20px; }");
   });
 });
@@ -839,9 +838,8 @@ describe("article page: the day of publication in the title panel", () => {
     expect(page).toMatch(/function fmtDay\(iso: string\): string \{[^}]*timeZone: "Asia\/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",\s*\}/);
   });
 
-  it("fits three lines of labels into the thumbnail's 50px on a phone, without the relative time", () => {
+  it("leaves the relative time out on a phone", () => {
     const phone = page.slice(page.indexOf("@media (max-width: 820px)"));
-    expect(phone).toMatch(/\.hd-ahero-photo \.hd-kicker \{\s*min-height: 50px;\s*align-content: center;\s*line-height: 14px;/);
     expect(phone).toContain(".hd-published .ed-rel { display: none; }");
   });
 });

@@ -107,7 +107,7 @@ test("reduced motion: nothing waits, runs or changes on hover", async ({ page })
   await page.goto(`/e/${article.id}/`);
   await page.locator(".ed-meta-details > summary").click();
   await expect(page.locator(".ed-meta-strip")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".ed-hero-img, .hd-ahead").first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".hd-drawing")).toHaveCSS("animation-name", "none");
 });
 
 test("switching reduced motion on releases what was still waiting", async ({ page }) => {
@@ -122,15 +122,17 @@ test("the article column is at most 40 full-width characters, on one edge with i
   for (const [width, minimum, maximum] of [[1440, 38, 40], [2000, 38, 40], [948, 38, 40], [390, 22, 23]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/e/${article.id}/`);
-    const measured = await page.evaluate(() => {
+    // On a wide screen the summary stands beside the picture, above the column.
+    const blocks = [...(width <= 820 ? [".ed-tldr"] : []), ".ed-topics", ".ed-meta-details"];
+    const measured = await page.evaluate((selectors) => {
       const paragraph = document.querySelector<HTMLElement>(".ed-body-prose.i18n-ja p")!;
       const box = paragraph.getBoundingClientRect();
-      const edges = [".ed-tldr", ".ed-topics", ".ed-meta-details"].map((selector) => {
+      const edges = selectors.map((selector) => {
         const rect = document.querySelector(selector)?.getBoundingClientRect();
         return rect ? [rect.left - box.left, rect.right - box.right] : [0, 0];
       }).flat();
       return { characters: box.width / parseFloat(getComputedStyle(paragraph).fontSize), edges };
-    });
+    }, blocks);
     expect(measured.characters, `${width}px`).toBeGreaterThanOrEqual(minimum);
     expect(measured.characters, `${width}px`).toBeLessThanOrEqual(maximum + 0.01);
     for (const edge of measured.edges) expect(Math.abs(edge), `${width}px: shared edges`).toBeLessThanOrEqual(1);

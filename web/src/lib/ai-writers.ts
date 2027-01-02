@@ -153,7 +153,7 @@ export interface AiWriterAvatar {
 /**
  * The avatar of a writer: an illustration, not a photograph and not a
  * likeness of anyone. The alt text says so, so the picture is never read as
- * a portrait of a person where the AI badge is out of sight.
+ * a portrait of a person. The note at the end of the article says the same.
  */
 export function aiWriterAvatar(writer: AiWriterDisplay, size: AiWriterAvatarSize): AiWriterAvatar {
   return {

@@ -89,7 +89,8 @@ import {
 } from "../../lib/article-metadata.ts";
 import SourceExcerpt from "../../components/SourceExcerpt.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
-import { SOURCE_TYPE_LABEL, coverPattern, hasUsablePhoto } from "../../lib/hybrid-design.ts";
+import { SOURCE_TYPE_LABEL, hasUsablePhoto } from "../../lib/hybrid-design.ts";
+import { heroArt } from "../../lib/hero-art.ts";
 
 export function getStaticPaths() {
   // DETAIL_PAGE_ENTRIES, not the listing set: a summary-pending entry is in no
@@ -209,7 +210,6 @@ const sourceRedirected = sourceUrl !== entry.url;
 const collectionDiffers = collectionSourceDisplay !== srcDisplay;
 const srcTier = srcMeta?.tier;
 const srcAuthority = sourceAuthority(entry.source, entry.sourceType);
-const srcAuthorityBadgeClass = ["badge", "authority", srcAuthority.kind].join(" ");
 const srcAuthorityTitle = `${srcAuthority.en} source (${srcAuthority.ja})${srcTier ? ` · registry tier ${srcTier}` : ""}`;
 const sourceImportance = sourceImportanceStats(entry, 30);
 const visibleTags = entry.tags.slice(0, 5);
@@ -527,16 +527,13 @@ function fmtDay(iso: string): string {
 }
 
 const halfLifeMeta = entry.halfLife ? halfLifeLabel[entry.halfLife] : null;
-// Hybrid hero: photo (B1 only) with a cover panel, or a full cover hero.
-const heroPhoto = hasUsablePhoto(entry);
-// The official image comes first: a generated illustration of an idea is shown
-// only in a feature article whose entry has no usable image of its own.
-const illustration = showsBody && feature && !heroPhoto
+// The opening is this site's own drawing for every article, never the source's
+// picture (site owner, 2027-01-02): hero-art.ts.
+const heroDrawing = heroArt(entryIsArxiv ? "research" : entry.category, catColor, entry.id);
+// A generated illustration of an idea is shown inside the text, only in a feature article whose entry has no usable image of its own.
+const illustration = showsBody && feature && !hasUsablePhoto(entry)
   ? illustrationForEntry(entry.id, illustrationManifest)
   : null;
-const heroPattern = coverPattern(entry.id);
-const heroInitial = entryIsArxiv ? "Ax" : (catMeta?.initial ?? entry.category.slice(0, 2));
-const heroHi = entryImportance === 3;
 const structuredHeadline = effectiveTitleLang === "ja"
   ? titleJaResult.text
   : titleEnResult.text;
@@ -614,63 +611,37 @@ const jsonLd = buildArticleJsonLd({
   </div>
 
   {/*
-    HERO (hybrid design): full width above the three-column layout. With a
-    B1-passing image it is a 21:9 photo with the cover panel overlapping its
-    lower edge; otherwise the cover itself is the hero. A photo that fails to
-    load swaps to the cover fill inside the same 21:9 box, so the hero keeps
-    its height.
+    HERO (site owner, 2027-01-02: "the top is weak and all text"): the picture
+    is the opening, with the lane, the date and the title set over it. It is
+    this site's own drawing on every article and never the source's picture: no
+    source has been found to allow its picture to be cropped and shown large.
+    Byline and summary follow: under the picture on a phone, beside its
+    fade on a wide screen, so the body starts where it did before. Importance,
+    the source's standing and the AI badge are not here: they are in "Article
+    details", and the note at the end of the page says what is AI.
   */}
   <section
-    class:list={["hd-ahero", "ed-hero", heroPhoto ? "hd-ahero-photo" : "hd-ahero-cover"]}
+    class="hd-ahero ed-hero"
     id="ed-hero"
-    data-hero={heroPhoto ? "photo" : "cover"}
     aria-labelledby="ed-title"
     style={`--c:${catColor};--cat-color:${catColor}`}
   >
-    {heroPhoto && (
-      <figure class="hd-ahero-figure">
-        <img
-          class="ed-hero-img"
-          src={entry.image!.src}
-          alt={entry.image!.alt || titleDisplay}
-          width={entry.image!.width || 1200}
-          height={entry.image!.height || 630}
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-          onerror="this.closest('.hd-ahero')?.classList.add('is-img-failed')"
-        />
-        <div class="hd-fallback hd-cover-art" data-p={heroPattern} aria-hidden="true">
-          <span class="hd-init">{heroInitial}</span>
-        </div>
-        <figcaption>
-          <span class="i18n-ja">画像: {srcDisplay}</span>
-          <span class="i18n-en" lang="en">Image: {srcDisplay}</span>
-        </figcaption>
-      </figure>
-    )}
-    <div class:list={["hd-ahead", "hd-cover-art", { "hd-hi": heroHi }]} data-p={heroPattern}>
-      <span class="hd-init" aria-hidden="true">{heroInitial}</span>
+    <figure class="hd-ahero-figure">
+      <div class="hd-drawing" aria-hidden="true" set:html={heroDrawing} />
+      <figcaption>
+        <span class="i18n-ja">イメージ図</span>
+        <span class="i18n-en" lang="en">Illustration</span>
+      </figcaption>
+    </figure>
+    <div class="hd-ahead">
       <div class="hd-kicker">
         <a class="ed-cat-pill" href={laneHref}>
           <span aria-hidden="true">{laneEmoji}</span>
           <span>{laneName}</span>
         </a>
-        <span>
-          <span data-importance-level={entryImportance}>
-            <span class="i18n-ja">重要度 {importanceMeta.ja.replace(/^重要度\s*/, "")}</span>
-            <span class="i18n-en" lang="en">Importance {importanceMeta.en}</span>
-          </span>
-          {/* Source authority stays in the first viewport: the byline badge
-              now sits below the full-width hero. */}
-          <span class="hd-authority" data-hero-source-authority={srcAuthority.kind} title={srcAuthorityTitle}>
-            · <span class="i18n-ja">{srcAuthority.ja}</span><span class="i18n-en" lang="en">{srcAuthority.en}</span>
-          </span>
-        </span>
         {/* The day of publication, labelled, where the page opens (reader
-            feedback 2027-01-02: "the date at least belongs at the top"). It
-            was in the byline under the panel, unlabelled and with the time;
-            the time of day is in "Article details" at the end of the page. */}
+            feedback 2027-01-02: "the date at least belongs at the top"). The
+            time of day is in "Article details" at the end of the page. */}
         <span class="hd-published" data-article-published>
           <span class="i18n-ja">公開</span>
           <span class="i18n-en" lang="en">Published</span>
@@ -681,7 +652,15 @@ const jsonLd = buildArticleJsonLd({
         </span>
       </div>
       {(titleJaResult.isFallback || titleEnResult.isFallback) && (
-        <div class="ed-title-provenance" id={titleProvenanceId}>
+        <div
+          class:list={[
+            "ed-title-provenance",
+            // No empty row in the language whose title is not a fallback.
+            !titleEnResult.isFallback && "i18n-ja",
+            !titleJaResult.isFallback && "i18n-en",
+          ]}
+          id={titleProvenanceId}
+        >
           {titleJaResult.isFallback && titleJaResult.fallbackLang && (
             <span class="i18n-ja">
               <LanguageFallbackBadge fallbackLang={titleJaResult.fallbackLang} variant="title" />
@@ -716,12 +695,159 @@ const jsonLd = buildArticleJsonLd({
           <span class="ed-title-text">{titleEnResult.text}</span>
         </span>
       </h1>
-      {/* No facts row here since 2027-01-02: the date is in the labels above
-          the title, the source is the byline directly below, reading time is
-          in the byline (and the rail), and
-          format and shelf life are in "Article details" at the end of the
-          article. The row repeated all five and pushed the body off the
-          first screen. */}
+    </div>
+    <div
+      class:list={["hd-aintro", showsBody && feature && "hd-aintro--feature"]}
+      data-pagefind-body={searchBodyMarker}
+    >
+      <header class="ed-head">
+        {/* Byline of a feature article: avatar and name, and nothing else
+            beside the name. The name is an AI writer of this site, not a
+            person, and the avatar is an illustration: the AI badge that said
+            so here left the opening on 2027-01-02 (site owner: "looks
+            cluttered"), and the note at the end of the page (.ed-disclaim)
+            and the writer's profile say it in words. Avatar and name link to
+            the writer on /writers/. The English view names the newsroom,
+            because the English text is not written in the writer's voice. */}
+        {showsBody && feature && (
+          <p class="ed-writer" data-article-writer={feature.writer.id}>
+            <a class="ed-writer-link" href={aiWriterProfilePath(feature.writer)} data-article-writer-link>
+              <WriterAvatar writer={feature.writer} size={96} display={40} loading="eager" />
+              <span class="ed-writer-name i18n-ja">{feature.writer.nameJa}</span>
+              <span class="ed-writer-name i18n-en" lang="en">By the AI newsroom</span>
+            </a>
+            <span class="ed-writer-note i18n-en" lang="en">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
+          </p>
+        )}
+        {/* An article that is not a feature: the writer whose topics it
+            falls under, in the byline's form (avatar, name, link to the
+            writers' page) and one size smaller, behind a label that says what
+            the name is. The writer did not write this article, so there is no
+            "by", and the note at the end of the page says that, and that the
+            writer is an AI. It stands apart from the source credit, which
+            follows with its favicon. */}
+        {topicWriter && (
+          <p class="ed-desk" data-article-topic-writer={topicWriter.id}>
+            <a class="ed-desk-link" href={aiWriterProfilePath(topicWriter)} data-article-topic-writer-link>
+              <WriterAvatar writer={topicWriter} size={96} display={24} loading="eager" />
+              <span class="i18n-ja" title={topicWriterTitleJa}>
+                <span class="ed-desk-label">分野担当</span><span class="visually-hidden">: </span>
+                <span class="ed-writer-name">{topicWriter.nameJa}</span>
+              </span>
+              <span class="i18n-en" lang="en" title={topicWriterTitleEn}>
+                <span class="ed-desk-label">Covers this topic</span><span class="visually-hidden">: </span>
+                <span class="ed-writer-name">{topicWriter.nameEn}</span>
+              </span>
+            </a>
+          </p>
+        )}
+        <div class="ed-byline">
+          <span class="ed-credit">
+            {entryFavicon && (
+              <img class="ed-favicon" src={entryFavicon} alt="" width="16" height="16" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+            )}
+            <span class="ed-src-name">{srcDisplay}</span>
+          </span>
+        </div>
+      </header>
+
+      {/* Summary. With a body on the page the body is the article and this
+          is its summary: a quiet standfirst above it ("lead"). Without one
+          the summary is all the page has and keeps its panel ("main"). */}
+      {!summaryAbsent && ((pointsJa.length > 0 || summaryJa) || (pointsEn.length > 0 || summaryEn.text)) && (
+        <section
+          class:list={["ed-tldr", showsBody && "ed-tldr--lead"]}
+          data-summary-role={showsBody ? "lead" : "main"}
+          data-en-summary-fallback={summaryEn.isFallback ? summaryEn.fallbackLang : undefined}
+        >
+          <div class="ed-tldr-label">
+            <span class="ed-tldr-title i18n-ja">{showsBody ? "この記事の要約" : "AI 要約"}</span>
+            <span class="ed-tldr-title i18n-en" lang="en">{showsBody ? "Summary of this article" : "AI summary"}</span>
+            {/* Where the right rail (and its "before reading" card) is hidden. */}
+            {readMinutes > 0 && (
+              <span class="ed-read">
+                <span class="i18n-ja">約 {readMinutes} 分</span>
+                <span class="i18n-en" lang="en">{readMinutes} min read</span>
+              </span>
+            )}
+          </div>
+          <div
+            class="ed-tldr-body i18n-ja"
+            lang={summaryJaResult.fallbackLang === "en" ? "en" : "ja"}
+          >
+            {summaryJaResult.isFallback && summaryJaResult.fallbackLang && (
+              <LanguageFallbackBadge fallbackLang={summaryJaResult.fallbackLang} variant="summary" />
+            )}
+            {pointsJa.length > 1 ? (
+              <ul class="ed-tldr-list">
+                {pointsJa.map((p) => <li>{p}</li>)}
+              </ul>
+            ) : (
+              <p class="ed-tldr-single">{tldrJa}</p>
+            )}
+          </div>
+          <div
+            class="ed-tldr-body i18n-en"
+            lang={summaryEn.fallbackLang === "ja" ? "ja" : "en"}
+          >
+            {summaryEn.isFallback && summaryEn.fallbackLang && (
+              <LanguageFallbackBadge fallbackLang={summaryEn.fallbackLang} variant="summary" />
+            )}
+            {pointsEn.length > 1 ? (
+              <ul class="ed-tldr-list">
+                {pointsEn.map((p) => <li>{p}</li>)}
+              </ul>
+            ) : (
+              <p class="ed-tldr-single">{tldrEn}</p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Contents, folded, for widths where the right rail (and its TOC)
+          is hidden (<=1180px; CSS shows it only there). Same items as the
+          rail TOC; no ids, so the rail lists keep #toc-list-ja/en. */}
+      {showsBody && hasToc && (
+        <details class="entry-toc-inline" style={`--cat-color:${catColor}`}>
+          <summary>
+            <span class="entry-toc-title">
+              <span class="i18n-ja">目次</span>
+              <span class="i18n-en" lang="en">Contents</span>
+            </span>
+            {tocItemsJa.length > 0 && (
+              <span class="entry-toc-count i18n-ja">{tocItemsJa.length} 項目</span>
+            )}
+            {tocItemsEn.length > 0 && (
+              <span class="entry-toc-count i18n-en" lang="en">{tocItemsEn.length} items</span>
+            )}
+            <span class="ed-meta-expand" aria-hidden="true">＋</span>
+          </summary>
+          {tocItemsJa.length > 0 && (
+            <ol class="entry-toc-list i18n-ja">
+              {tocItemsJa.map((t) => (
+                <li>
+                  <a href={t.href}>
+                    <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
+                    <span class="toc-label">{t.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+          {tocItemsEn.length > 0 && (
+            <ol class="entry-toc-list i18n-en" lang="en">
+              {tocItemsEn.map((t) => (
+                <li>
+                  <a href={t.href}>
+                    <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
+                    <span class="toc-label">{t.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </details>
+      )}
     </div>
   </section>
 
@@ -752,82 +878,6 @@ const jsonLd = buildArticleJsonLd({
         {entry.title && entry.title !== titleJa && entry.title !== titleEn && (
           <span hidden data-pagefind-meta="titleRaw">{entry.title}</span>
         )}
-        {/* TITLE: the h1 and category link live in the full-width hero above the layout. */}
-        <header class="ed-head">
-          {/* Byline of a feature article: avatar, name and the AI badge, and
-              nothing else beside the name. The badge is part of it and is
-              always shown: the name is an AI writer of this site, not a
-              person, and the avatar is an illustration. It comes first in the
-              markup, so it is read before the name, and CSS shows it after
-              the name. Avatar and name link to the writer on /writers/. The
-              English view names the newsroom, because the English text is
-              not written in the writer's voice. */}
-          {showsBody && feature && (
-            <p class="ed-writer" data-article-writer={feature.writer.id}>
-              <span class="ai-badge" data-ai-badge>AI</span>
-              <a class="ed-writer-link" href={aiWriterProfilePath(feature.writer)} data-article-writer-link>
-                <WriterAvatar writer={feature.writer} size={96} display={40} loading="eager" />
-                <span class="ed-writer-name i18n-ja">{feature.writer.nameJa}</span>
-                <span class="ed-writer-name i18n-en" lang="en">By the AI newsroom</span>
-              </a>
-              <span class="ed-writer-note i18n-en" lang="en">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
-            </p>
-          )}
-          {/* An article that is not a feature: the writer whose topics it
-              falls under, in the byline's form (avatar, name, AI badge, link
-              to the writers' page) and one size smaller, behind a label that
-              says what the name is. The writer did not write this article, so
-              there is no "by" and the note at the end of the page repeats it.
-              It stands apart from the source credit, which follows with its
-              favicon and authority badge. */}
-          {topicWriter && (
-            <p class="ed-desk" data-article-topic-writer={topicWriter.id}>
-              <span class="ai-badge" data-ai-badge>AI</span>
-              <a class="ed-desk-link" href={aiWriterProfilePath(topicWriter)} data-article-topic-writer-link>
-                <WriterAvatar writer={topicWriter} size={96} display={24} loading="eager" />
-                <span class="i18n-ja" title={topicWriterTitleJa}>
-                  <span class="ed-desk-label">分野担当</span><span class="visually-hidden">: </span>
-                  <span class="ed-writer-name">{topicWriter.nameJa}</span>
-                </span>
-                <span class="i18n-en" lang="en" title={topicWriterTitleEn}>
-                  <span class="ed-desk-label">Covers this topic</span><span class="visually-hidden">: </span>
-                  <span class="ed-writer-name">{topicWriter.nameEn}</span>
-                </span>
-              </a>
-            </p>
-          )}
-          <div class="ed-byline">
-            <span class="ed-credit">
-              {entryFavicon && (
-                <img class="ed-favicon" src={entryFavicon} alt="" width="16" height="16" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
-              )}
-              <span class="ed-src-name">{srcDisplay}</span>
-              <span
-                class={srcAuthorityBadgeClass}
-                data-source-authority={srcAuthority.kind}
-                data-source-type={entry.sourceType}
-                title={srcAuthorityTitle}
-              >
-                <span class="i18n-ja">{srcAuthority.ja}</span>
-                <span class="i18n-en" lang="en">{srcAuthority.en}</span>
-              </span>
-            </span>
-            {/* Stands in for the "before reading" card where the right rail is hidden. */}
-            <span class="ed-byline-signals">
-              <span class={`ed-priority imp-${entryImportance}`} data-importance-level={entryImportance}>
-                <span class="i18n-ja">重要度 {importanceMeta.ja.replace(/^重要度\s*/, "")}</span>
-                <span class="i18n-en" lang="en">Importance {importanceMeta.en}</span>
-              </span>
-              {readMinutes > 0 && (
-                <span class="ed-read">
-                  <span class="i18n-ja">約 {readMinutes} 分</span>
-                  <span class="i18n-en" lang="en">{readMinutes} min read</span>
-                </span>
-              )}
-            </span>
-          </div>
-        </header>
-
         {summaryAbsent && (
           <section class="ed-pending-summary" aria-labelledby="pending-summary-heading">
             <strong id="pending-summary-heading">
@@ -849,99 +899,8 @@ const jsonLd = buildArticleJsonLd({
           </section>
         )}
 
-        {/* Summary. With a body on the page the body is the article and this
-            is its summary: a quiet standfirst above it ("lead"). Without one
-            the summary is all the page has and keeps its panel ("main"). */}
-        {!summaryAbsent && ((pointsJa.length > 0 || summaryJa) || (pointsEn.length > 0 || summaryEn.text)) && (
-          <section
-            class:list={["ed-tldr", showsBody && "ed-tldr--lead"]}
-            data-summary-role={showsBody ? "lead" : "main"}
-            data-en-summary-fallback={summaryEn.isFallback ? summaryEn.fallbackLang : undefined}
-          >
-            <div class="ed-tldr-label">
-              <span class="ed-tldr-title i18n-ja">{showsBody ? "この記事の要約" : "AI 要約"}</span>
-              <span class="ed-tldr-title i18n-en" lang="en">{showsBody ? "Summary of this article" : "AI summary"}</span>
-            </div>
-            <div
-              class="ed-tldr-body i18n-ja"
-              lang={summaryJaResult.fallbackLang === "en" ? "en" : "ja"}
-            >
-              {summaryJaResult.isFallback && summaryJaResult.fallbackLang && (
-                <LanguageFallbackBadge fallbackLang={summaryJaResult.fallbackLang} variant="summary" />
-              )}
-              {pointsJa.length > 1 ? (
-                <ul class="ed-tldr-list">
-                  {pointsJa.map((p) => <li>{p}</li>)}
-                </ul>
-              ) : (
-                <p class="ed-tldr-single">{tldrJa}</p>
-              )}
-            </div>
-            <div
-              class="ed-tldr-body i18n-en"
-              lang={summaryEn.fallbackLang === "ja" ? "ja" : "en"}
-            >
-              {summaryEn.isFallback && summaryEn.fallbackLang && (
-                <LanguageFallbackBadge fallbackLang={summaryEn.fallbackLang} variant="summary" />
-              )}
-              {pointsEn.length > 1 ? (
-                <ul class="ed-tldr-list">
-                  {pointsEn.map((p) => <li>{p}</li>)}
-                </ul>
-              ) : (
-                <p class="ed-tldr-single">{tldrEn}</p>
-              )}
-            </div>
-          </section>
-        )}
-
         {illustration && feature && (
           <ArticleIllustration illustration={illustration} writer={feature.writer} />
-        )}
-
-        {/* Contents, folded, for widths where the right rail (and its TOC)
-            is hidden (<=1180px; CSS shows it only there). Same items as the
-            rail TOC; no ids, so the rail lists keep #toc-list-ja/en. */}
-        {showsBody && hasToc && (
-          <details class="entry-toc-inline" style={`--cat-color:${catColor}`}>
-            <summary>
-              <span class="entry-toc-title">
-                <span class="i18n-ja">目次</span>
-                <span class="i18n-en" lang="en">Contents</span>
-              </span>
-              {tocItemsJa.length > 0 && (
-                <span class="entry-toc-count i18n-ja">{tocItemsJa.length} 項目</span>
-              )}
-              {tocItemsEn.length > 0 && (
-                <span class="entry-toc-count i18n-en" lang="en">{tocItemsEn.length} items</span>
-              )}
-              <span class="ed-meta-expand" aria-hidden="true">＋</span>
-            </summary>
-            {tocItemsJa.length > 0 && (
-              <ol class="entry-toc-list i18n-ja">
-                {tocItemsJa.map((t) => (
-                  <li>
-                    <a href={t.href}>
-                      <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
-                      <span class="toc-label">{t.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {tocItemsEn.length > 0 && (
-              <ol class="entry-toc-list i18n-en" lang="en">
-                {tocItemsEn.map((t) => (
-                  <li>
-                    <a href={t.href}>
-                      <span class="toc-num">{String(t.num).padStart(2, "0")}</span>
-                      <span class="toc-label">{t.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </details>
         )}
 
         {/* BODY */}
@@ -1653,6 +1612,24 @@ const jsonLd = buildArticleJsonLd({
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
+    // The folded contents open over the text, like a menu: following a link,
+    // Escape (with the focus back on the switch) and a press elsewhere close it.
+    var toc = document.querySelector(".entry-toc-inline");
+    if (toc instanceof HTMLDetailsElement) {
+      toc.addEventListener("click", function (event) {
+        if (event.target instanceof Element && event.target.closest("a")) toc.open = false;
+      });
+      document.addEventListener("pointerdown", function (event) {
+        if (toc.open && event.target instanceof Node && !toc.contains(event.target)) toc.open = false;
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape" || !toc.open) return;
+        var hadFocus = toc.contains(document.activeElement);
+        toc.open = false;
+        if (hadFocus) toc.querySelector("summary").focus();
+      });
+    }
+
     // Right rail height (portal.css, ≥1181px): the full-width hero puts the
     // rail's start near the bottom of the first viewport, while its sticky
     // max-height assumed it starts at the sticky top. Publish the rail's live
@@ -1851,86 +1828,94 @@ const jsonLd = buildArticleJsonLd({
     overflow: hidden;
     box-shadow: 0 1px 0 rgba(255,255,255,0.02), 0 24px 48px -24px rgba(0,0,0,0.5);
   }
-  /* Hybrid hero, full width above .layout.entry-layout. The cover look
-     (.hd-cover-art, patterns, .hd-init, .hd-kicker) is shared from hybrid.css. */
-  /* The title panel is the hero; a photo is a thumbnail on it. Until
-     2027-01-02 the photo was a 21:9 band (320px tall at 1440px) with the
-     panel over its lower edge and a row of five facts under the title: the
-     body started at 916px of a 900px screen (1231px on a phone). The figure
-     and the panel share one grid cell, so the markup keeps its order and the
-     thumbnail sits on the panel's right (top right on a phone). */
-  /* Spacing of the panel (reader feedback 2027-01-02: "too little room in the
-     header"): the 28px title had 20px above and below it and the panel began
-     16px under the breadcrumb. The inset is now 32px on every side (24px was
-     less than one line of the title), the labels sit 16px above the title,
-     and the panel begins 24px under the breadcrumb. All on the 8px scale;
-     20px on a phone, where the first screen is short. */
+  /* The opening, full width above .layout.entry-layout: the picture, and over
+     it the lane, the date and the title. One grid, two arrangements. Up to
+     820px the picture runs from edge to edge with the title on its lower part
+     and the byline and summary under it. From 821px it fades into the panel
+     that carries all the text on its left, so the picture is 320px tall and
+     the body still starts on the first screen (a full-width picture with the
+     summary under it put the body 220px lower). */
   .hd-ahero {
-    --hero-thumb-w: 224px;
     --hero-pad-x: 32px;
     --hero-pad-y: 32px;
+    /* The text's share of the width, and where the shade over the picture ends. */
+    --hero-text: 50%;
+    --hero-shade-end: 72%;
+    /* Under everything that carries text: opaque panel, then .88 and more. */
+    --hero-ink: 12 11 10;
     max-width: var(--content-max);
     margin: 24px auto 0;
     padding: 0 var(--page-gutter);
     position: relative;
+    /* Over the article below: the folded contents open downwards. */
+    z-index: 2;
     display: grid;
+    grid-template: auto auto / minmax(0, 1fr);
   }
-  .hd-ahero > * { grid-area: 1 / 1; min-width: 0; }
-  .hd-ahero-figure {
-    position: relative;
+  .hd-ahero > * { min-width: 0; }
+  .hd-ahero::before,
+  .hd-ahero::after {
+    content: "";
+    grid-area: 1 / 1 / 3 / 2;
+    border-radius: 16px;
+    pointer-events: none;
+  }
+  .hd-ahero::before { background: rgb(var(--hero-ink)); }
+  .hd-ahero::after {
     z-index: 1;
+    background: linear-gradient(90deg,
+      rgb(var(--hero-ink)) calc(var(--hero-text) - 16%),
+      rgb(var(--hero-ink) / 0.88) var(--hero-text),
+      rgb(var(--hero-ink) / 0) var(--hero-shade-end));
+  }
+  .hd-ahero-figure {
+    grid-area: 1 / 1 / 3 / 2;
+    position: relative;
     justify-self: end;
-    align-self: center;
-    margin: 0 var(--hero-pad-x) 0 0;
-    width: var(--hero-thumb-w);
-    aspect-ratio: 16 / 9;
-    border-radius: 6px;
+    width: calc(116% - var(--hero-text));
+    min-height: 320px;
+    margin: 0;
+    border-radius: 0 16px 16px 0;
     overflow: hidden;
-    background: #0c0b0a;
-    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
     isolation: isolate;
   }
-  /* The picture is shown as it is: nothing is set over it any more, so the
-     darkening that kept lettering in a picture from competing with the title
-     panel is gone. */
-  .ed-hero-img {
+  .hd-drawing {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
-    object-fit: cover;
   }
+  .hd-drawing :global(svg) { display: block; width: 100%; height: 100%; }
   .hd-ahero-figure figcaption {
-    position: absolute; left: 0; bottom: 0; z-index: 2;
-    max-width: 100%;
+    position: absolute; right: 0; top: 0; z-index: 2;
+    max-width: 50%;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: 12px; line-height: 16px; color: #fff;
     background: rgba(0, 0, 0, 0.7);
-    padding: 2px 8px; border-radius: 0 4px 0 0;
+    padding: 2px 8px; border-radius: 0 0 0 4px;
   }
-  /* Load failure: the cover fill takes the thumbnail's box (same size). */
-  .hd-ahero-figure .hd-fallback { display: none; position: absolute; inset: 0; }
-  .hd-ahero-figure .hd-fallback .hd-init { font-size: 72px; }
-  .hd-ahero.is-img-failed .ed-hero-img,
-  .hd-ahero.is-img-failed figcaption { display: none; }
-  .hd-ahero.is-img-failed .hd-ahero-figure .hd-fallback { display: flex; }
   .hd-ahead {
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 2;
     display: grid;
-    align-content: center;
+    align-content: end;
     gap: 16px;
-    padding: var(--hero-pad-y) var(--hero-pad-x);
+    width: var(--hero-text);
+    padding: var(--hero-pad-y) 0 0 var(--hero-pad-x);
+    color: #fff;
   }
-  /* Room for the thumbnail: its 126px plus 16px above and below, and the
-     text column ends 32px before it. */
-  .hd-ahero-photo .hd-ahead {
-    min-height: 158px;
-    padding-right: calc(var(--hero-thumb-w) + var(--hero-pad-x) * 2);
+  .hd-aintro {
+    grid-area: 2 / 1;
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    width: var(--hero-text);
+    padding: 0 0 var(--hero-pad-y) var(--hero-pad-x);
   }
-  .hd-ahead .hd-init { font-size: 200px; }
-  /* The initials run behind the title here (on a card they sit in a corner of
-     the picture). At the shared 0.32 they read as a second line of lettering
-     under the title (reader feedback: lettering that shows through behind a
-     title is hard to read), so in this panel they recede to a texture. The
-     importance-3 panel already uses 0.12 (hybrid.css). */
-  .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.14; }
+  @media (max-width: 1180px) {
+    .hd-ahero { --hero-text: 60%; --hero-shade-end: 84%; }
+  }
   .ed-cat-pill {
     display: inline-flex; align-items: center; gap: 5px;
     color: inherit;
@@ -1956,10 +1941,17 @@ const jsonLd = buildArticleJsonLd({
     word-break: auto-phrase;
     text-wrap: balance;
   }
-  /* Lane + importance + authority can outgrow a phone-width panel, whose
-     cover art clips overflow: wrap instead of cutting the line off. */
-  .hd-ahead .hd-kicker { flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px; }
-  /* The day of publication: the third label of the row, in the labels' own
+  /* The lane and the day, in a light tint of the lane's colour (the title
+     stays white). On the shade the darkest lane colour has 7.9:1 even over a
+     white picture. */
+  .hd-ahead .hd-kicker {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 16px;
+    line-height: 16px;
+    color: color-mix(in srgb, var(--c) 55%, #fff);
+  }
+  /* The day of publication: the second label of the row, in the labels' own
      12px and colour. The label and the day stay together on one line. */
   .hd-published,
   .ed-published {
@@ -1976,11 +1968,11 @@ const jsonLd = buildArticleJsonLd({
   .ed-rel::before { content: "·"; margin-inline-end: 4px; }
   /* TITLE */
   /* Byline of the article: one row (writer, then source), no rule under it.
-     The summary follows 16px below. */
+     The summary follows 12px below. */
   .ed-head {
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 8px 24px;
-    padding: 16px var(--article-gutter) 0;
+    padding: 16px 0 0;
     border-bottom: 0;
     /* This is the article title block, not page chrome: neutralize the
      * site-wide `header` element styles (sticky translucent bar + blur)
@@ -2009,18 +2001,6 @@ const jsonLd = buildArticleJsonLd({
   }
   .ed-favicon { border-radius: 3px; }
   .ed-src-name { color: var(--text-2); font-weight: 600; }
-  .ed-byline-signals {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 16px;
-  }
-  .ed-priority { color: var(--text-2); font-weight: 700; }
-  .ed-priority.imp-3 { color: var(--important); }
-  /* From 1181px the right rail's card shows importance and reading time. */
-  @media (min-width: 1181px) {
-    .ed-byline-signals { display: none; }
-  }
   .ed-action-strip {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     margin: 24px var(--article-gutter) 0;
@@ -2110,7 +2090,8 @@ const jsonLd = buildArticleJsonLd({
 
   /* TL;DR */
   .ed-tldr {
-    margin: 16px var(--article-gutter) 0; padding: 18px 22px 16px;
+    grid-area: 2 / 1;
+    margin: 12px 0 0; padding: 18px 22px 16px;
     border-radius: 12px;
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--cat-color) 14%, transparent), color-mix(in srgb, var(--cat-color) 4%, transparent)),
@@ -2124,6 +2105,9 @@ const jsonLd = buildArticleJsonLd({
     font-weight: 700; font-size: 12px; letter-spacing: 0.08em;
   }
   .ed-tldr-title { font-size: 13px; color: var(--text); font-weight: 700; }
+  /* From 1181px the right rail's card shows the reading time. */
+  .ed-read { font-size: 12px; color: var(--muted); }
+  @media (min-width: 1181px) { .ed-read { display: none; } }
   .ed-tldr-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .ed-tldr-list li {
     position: relative; padding-left: 22px;
@@ -2457,7 +2441,7 @@ const jsonLd = buildArticleJsonLd({
     font-size: 13px; line-height: 1.5;
     color: var(--text-2);
   }
-  /* Avatar, name, badge: the badge is first in the markup and shown last. */
+  /* Avatar, then name. */
   .ed-writer-link {
     order: 0;
     display: inline-flex; align-items: center;
@@ -2469,7 +2453,6 @@ const jsonLd = buildArticleJsonLd({
     color: inherit;
     text-decoration: none;
   }
-  .ed-writer .ai-badge { order: 1; }
   .ed-writer-name { font-weight: 700; color: var(--text); }
   .ed-writer-link:hover .ed-writer-name,
   .ed-writer-link:focus-visible .ed-writer-name {
@@ -2518,9 +2501,8 @@ const jsonLd = buildArticleJsonLd({
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .ed-desk .ai-badge { order: 1; padding: 0 6px; line-height: 20px; }
-  [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; line-height: 24px; }
-  [data-article-format="feature"] .ed-tldr--lead .ed-tldr-list { gap: 8px; }
+  .hd-aintro--feature .ed-tldr-list li { font-size: 14px; line-height: 24px; }
+  .hd-aintro--feature .ed-tldr--lead .ed-tldr-list { gap: 8px; }
   /* 30px lines, one step above the 28px of a standard article (31.2px until
      2027-01-02): a long read keeps the wider leading. */
   [data-article-format="feature"] .ed-body-prose.i18n-ja { line-height: 1.875; }
@@ -2779,26 +2761,33 @@ const jsonLd = buildArticleJsonLd({
 
   /* Folded contents above the body. Only where the right rail is hidden
      (portal.css hides aside.right at <=1180px); above that the rail TOC is the
-     one contents list. Closed by default so the prose still starts right
-     after the summary; the summary row and every link are >=44px targets. */
+     one contents list. A switch at the end of the summary's label row, which
+     has the room, and a menu that opens over the text below: the switch stays
+     where it was pressed and the body keeps its place. The switch and every
+     link are >=44px targets; the switch's extra height is taken back by its
+     margins. */
   .entry-toc-inline { display: none; }
   @media (max-width: 1180px) {
     .entry-toc-inline {
       display: block;
-      margin: 12px var(--article-gutter) 0;
-      padding: 0 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: var(--bg-2);
+      position: relative;
+      z-index: 1;
+      grid-area: 2 / 1;
+      align-self: start;
+      justify-self: end;
+      margin-top: 1px;
     }
+    /* The list is as wide as the column, not as the switch. */
+    .hd-aintro { container-type: inline-size; }
   }
   .entry-toc-inline summary {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 46px;
+    gap: 8px;
+    min-height: 44px;
+    padding-left: 12px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     list-style: none;
@@ -2819,9 +2808,18 @@ const jsonLd = buildArticleJsonLd({
   .entry-toc-inline[open] .ed-meta-expand { transform: rotate(45deg); }
   .entry-toc-list {
     list-style: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: min(100cqw, 420px);
+    max-height: min(60dvh, 480px);
+    overflow-y: auto;
     margin: 0;
-    padding: 4px 0 10px;
-    border-top: 1px solid var(--border);
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-2);
+    box-shadow: 0 16px 32px rgb(0 0 0 / 0.5);
     display: flex;
     flex-direction: column;
   }
@@ -2922,70 +2920,60 @@ const jsonLd = buildArticleJsonLd({
     .ed-rel-grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 820px) {
-    /* Phone title panel (reader feedback 2026-12-26: "no room at the sides,
-       type too large"): both heroes share the article column's edges and one
-       16px inset. The thumbnail (88 x 50) sits in the top right corner, beside
-       the lane and importance labels, and the title has the full width. Its
-       credit is hidden from sight here (it would cover the picture): the
-       source name is in the byline under the panel. The sides stay at 16px
-       (the title keeps its line breaks); above and below it is 20px, the
-       panel begins 16px under the breadcrumb and the byline 12px under the
-       panel (16px, 12px and 8px until 2027-01-02). */
-    .hd-ahero { --hero-thumb-w: 88px; --hero-pad-x: 16px; --hero-pad-y: 20px; margin-top: 16px; }
-    .hd-ahero-figure { align-self: start; margin-top: var(--hero-pad-y); }
-    /* The labels' row is as tall as the thumbnail here (50px), so its text
-       is already 24px above the title. */
-    .hd-ahead { gap: 12px; }
-    .hd-ahero-figure .hd-fallback .hd-init { font-size: 32px; }
-    .hd-ahero-figure figcaption {
-      width: 1px; height: 1px; padding: 0;
-      clip-path: inset(50%);
+    /* The picture runs from edge to edge, straight under the breadcrumb. The
+       text keeps the article column's edges. The shade is tied to the text and
+       not to the picture: it starts 56px above the labels and is .86 at their
+       top edge, however many lines the title takes. */
+    .hd-ahero {
+      --hero-pad-x: calc(var(--page-gutter) + 19px);
+      --hero-pad-y: 16px;
+      --hero-text: 100%;
+      margin-top: 0;
+      padding-inline: 0;
     }
-    .hd-ahero-photo .hd-ahead { min-height: 0; padding-right: var(--hero-pad-x); }
-    /* Three labels beside the thumbnail are three lines (lane, importance
-       and authority, date): 14px lines and two 4px gaps are the thumbnail's
-       50px, so the date adds nothing to the panel's height. */
-    .hd-ahero-photo .hd-kicker {
-      min-height: 50px;
-      align-content: center;
-      line-height: 14px;
-      padding-right: calc(var(--hero-thumb-w) + 12px);
+    .hd-ahero::before, .hd-ahero::after { content: none; }
+    .hd-ahero-figure {
+      grid-area: 1 / 1;
+      width: 100%;
+      min-height: 264px;
+      border-radius: 0;
     }
+    .hd-ahead {
+      align-self: end;
+      gap: 8px;
+      padding: 56px var(--hero-pad-x) var(--hero-pad-y);
+      background: linear-gradient(180deg,
+        rgb(var(--hero-ink) / 0) 0,
+        rgb(var(--hero-ink) / 0.5) 28px,
+        rgb(var(--hero-ink) / 0.86) 56px,
+        rgb(var(--hero-ink) / 0.92) 100%);
+    }
+    .hd-aintro { padding: 0 var(--hero-pad-x); }
     /* The day alone on a phone: with "11h ago" after it the date no longer
-       fits beside a short lane name and takes a line of its own. */
+       fits beside a long lane name. */
     .hd-published .ed-rel { display: none; }
     .hd-ahead .ed-title { line-height: 1.4; letter-spacing: -0.01em; }
-    /* A faint corner texture behind the last lines of the title. */
-    .hd-ahead .hd-init { font-size: 112px; }
-    .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.08; }
-    .hd-ahead.hd-hi .hd-init { opacity: 0.07; }
     .entry-detail { --article-gutter: 18px; }
-    /* The byline's parts join the writer's row: avatar, name and source on
-       one line, importance and reading time on the next (two rows less than
-       a writer line above a two-line byline). The colour and size still come
-       from .ed-byline. */
+    /* Writer and source on one line where they fit, in 20px rows. */
     .ed-head { padding-top: 12px; gap: 4px 16px; }
-    .ed-byline { display: contents; }
-    /* A 20px avatar in a 20px row of its own: with the source credit under
-       it, the two rows are as tall as the source and date rows they replace. */
-    .ed-desk { flex-basis: 100%; }
     .ed-desk :global(.writer-avatar) { width: 20px; height: 20px; }
     .ed-tldr { padding: 14px 16px; }
-    .ed-tldr.ed-tldr--lead { margin-top: 12px; }
-    .entry-toc-inline { margin-top: 8px; }
     .ed-body { padding-block: 16px 4px; }
     /* 14px / 22px: three points take eight lines on a phone, so 2px a line
        is 16px of the first screen (24px until 2027-01-02). */
     .ed-tldr-list li, .ed-tldr-single,
-    [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; line-height: 22px; }
+    .hd-aintro--feature .ed-tldr-list li { font-size: 14px; line-height: 22px; }
     .ed-pullquote { padding: 18px 18px 14px; }
     .ed-rel-grid { grid-template-columns: 1fr; }
     .ed-pn { grid-template-columns: 1fr; }
   }
+  /* English names are longer: the reading time and the contents switch share
+     the summary's label row. */
+  @media (max-width: 430px) { .entry-toc-count.i18n-en { display: none; } }
+  @media (max-width: 350px) { .ed-read .i18n-en { display: none; } }
   @media (max-width: 720px) {
-    /* Same 16px gutter as the article card under it, so the two panels share
-       their left and right edges. */
-    .hd-ahero { padding-inline: 16px; }
+    /* The same 16px as the article under it, which has no card here. */
+    .hd-ahero { --hero-pad-x: 16px; }
     /* No card inside the page on a phone: its border and gutter cost 38px of a
        390px screen and left 20 characters a line (22 without them). */
     .entry-detail {

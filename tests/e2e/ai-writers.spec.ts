@@ -187,7 +187,7 @@ test.describe("article opening: date and writer", () => {
       await expect(desk).toHaveAttribute("data-article-topic-writer", expected.id);
       await expect(desk.locator(".i18n-ja .ed-desk-label")).toHaveText("分野担当");
       await expect(desk.locator(".i18n-ja .ed-writer-name")).toHaveText(expected.nameJa);
-      await expect(desk.locator("[data-ai-badge]")).toBeVisible();
+      await expect(page.locator("#ed-hero .ai-badge")).toHaveCount(0);
       await expect(desk.locator(".writer-avatar img.i18n-ja")).toHaveAttribute("alt", /AIライター/);
       await expect(page.locator(".ed-head .ed-writer")).toHaveCount(0);
       const link = desk.locator("[data-article-topic-writer-link]");
@@ -214,6 +214,8 @@ test.describe("article opening: date and writer", () => {
       expect(geometry.target).toBe(44);
       expect(geometry.overflow).toBeLessThanOrEqual(0);
 
+      // No badge by the name: the note at the end says what the name is.
+      await expect(page.locator(".ed-disclaim")).toContainText(`当サイトの AI ライター（${expected.nameJa}）`);
       await expect(page.locator(".ed-disclaim")).toContainText("この記事の書き手でも元記事の著者でもありません");
 
       // English: same parts, and still no "by".
@@ -221,7 +223,6 @@ test.describe("article opening: date and writer", () => {
       await expect(date.locator(".i18n-en")).toHaveText("Published");
       await expect(desk.locator(".i18n-en .ed-desk-label")).toHaveText("Covers this topic");
       await expect(desk.locator(".i18n-en .ed-writer-name")).toHaveText(expected.nameEn);
-      await expect(desk.locator("[data-ai-badge]")).toBeVisible();
 
       await link.click();
       await expect(page).toHaveURL(new RegExp(`/writers/#${expected.id}$`));
@@ -237,7 +238,8 @@ test.describe("article opening: date and writer", () => {
     await expect(page.locator("#ed-hero .hd-kicker .hd-published time .mono")).toHaveText(/^\d{4}\/\d{2}\/\d{2}$/);
     const byline = page.locator(".ed-head .ed-writer");
     await expect(byline).toHaveAttribute("data-article-writer", writer);
-    await expect(byline.locator("[data-ai-badge]")).toBeVisible();
+    await expect(page.locator("#ed-hero .ai-badge")).toHaveCount(0);
+    await expect(page.locator(".ed-disclaim .i18n-ja")).toContainText("実在の人物ではありません");
     await expect(byline.locator(".writer-avatar")).toBeVisible();
     await expect(byline.locator("[data-article-writer-link]")).toHaveAttribute("href", `/writers/#${writer}`);
     await expect(page.locator(".ed-desk")).toHaveCount(0);

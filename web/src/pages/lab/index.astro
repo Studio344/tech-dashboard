@@ -1,0 +1,74 @@
+---
+import PageHero from "../../components/PageHero.astro";
+import Portal from "../../layouts/Portal.astro";
+import { LAB_PRODUCTS, changedNames } from "../../lib/lab-data.ts";
+
+const SHOWN = 4;
+const day = (iso: string | undefined, locale: string) =>
+  iso
+    ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Tokyo", year: "numeric", month: "short", day: "numeric" }).format(new Date(iso))
+    : "";
+const products = LAB_PRODUCTS.map((product) => {
+  const names = changedNames(product);
+  return {
+    ...product,
+    latest: product.reports[0]!,
+    total: names.length,
+    names: names.slice(0, SHOWN),
+  };
+});
+---
+
+<Portal
+  pageKey="lab"
+  noindex
+  canonicalPath="/lab/"
+  title="AI の CLI で実際に変わったこと | TECH Dashboard"
+  titleEn="What actually changed in AI CLIs | TECH Dashboard"
+  description="Codex CLI、Gemini CLI、OpenCode、Cline CLI の配布物を前の版と突き合わせ、増えた・消えた起動オプション、環境変数、設定項目をまとめています。"
+  descriptionEn="Flags, environment variables and settings that appeared in or left each release of Codex CLI, Gemini CLI, OpenCode and Cline CLI, read from the published files."
+  breadcrumb={[{ label: "Home", href: "/" }, { label: "Release lab" }]}
+>
+  <PageHero
+    kicker="Release lab"
+    title="AI の CLI で実際に変わったこと"
+    titleEn="What actually changed in AI CLIs"
+    headingId="lab-heading"
+    description="公開されたファイルを前の版と突き合わせて見つけた変更です。公式の更新履歴にない名前も載せています。"
+    descriptionEn="Found by comparing published files with the previous version, including names missing from the official notes."
+  />
+  <ul class="lab-index">
+    {products.map((product) => (
+      <li>
+        <h2><a href={`/lab/${product.id}/`}>{product.name}</a></h2>
+        <p class="lab-meta">
+          <span class="i18n-ja">最新 {product.latest.to}（{day(product.latest.publishedAt, "ja-JP")}）</span>
+          <span class="i18n-en" lang="en">Latest {product.latest.to} ({day(product.latest.publishedAt, "en-US")})</span>
+        </p>
+        <div>
+          <p>
+            <span class="i18n-ja">{product.total > 0 ? `直近${product.reports.length}版で、オプションや環境変数などの増減が${product.total}件` : `直近${product.reports.length}版で、起動オプションと環境変数の増減は見つかりませんでした。`}</span>
+            <span class="i18n-en" lang="en">{product.total > 0 ? `${product.total} flags, variables or settings added or removed in the last ${product.reports.length} releases` : `No added or removed flag or environment variable was found in the last ${product.reports.length} releases.`}</span>
+          </p>
+          {product.names.length > 0 && <p class="lab-names">{product.names.map((name) => <code>{name}</code>)}</p>}
+        </div>
+      </li>
+    ))}
+  </ul>
+</Portal>
+
+<style>
+  .lab-index { max-width: 1080px; margin: 0 auto; padding: 8px var(--page-gutter) 64px; list-style: none; }
+  .lab-index li { position: relative; display: grid; grid-template-columns: 180px 220px minmax(0, 1fr); gap: 8px 32px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--border); }
+  .lab-index h2 { margin: 0; font-size: var(--type-section); }
+  .lab-index h2 a { color: var(--text); text-decoration: none; }
+  .lab-index h2 a::after { content: ""; position: absolute; inset: 0; }
+  .lab-index li:hover h2 a { text-decoration: underline; text-underline-offset: 4px; }
+  .lab-index p { margin: 0; font-size: 14px; line-height: var(--leading-body); text-wrap: pretty; }
+  .lab-index .lab-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lab-index .lab-names { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; color: var(--muted); }
+  .lab-names code { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+  @media (max-width: 860px) {
+    .lab-index li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  }
+</style>

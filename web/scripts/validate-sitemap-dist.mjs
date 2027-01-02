@@ -19,6 +19,11 @@ const REDIRECT_MARKERS = [
  */
 export const EXPECTED_NOINDEX_PATHS = [
   "/digest/",
+  "/lab/",
+  "/lab/cline-cli/",
+  "/lab/codex-cli/",
+  "/lab/gemini-cli/",
+  "/lab/opencode/",
   "/sample/article/",
   "/search/",
 ];

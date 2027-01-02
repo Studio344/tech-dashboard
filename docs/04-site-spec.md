@@ -71,18 +71,22 @@
 
 ### 1.2 URL 構造 🟡
 
-| パス               | 役割            | 実装          |
-| ------------------ | --------------- | ------------- |
-| `/`                | トップ (portal) | mockup-D 準拠 |
-| `/digest`          | 朝ダイジェスト  | [08](./08-morning-digest-design.md) 参照 |
-| `/category/:slug`  | カテゴリ別一覧  | §3.2 参照     |
-| `/entry/:id`       | エントリ詳細    | §3.3 参照     |
-| `/search`          | 検索 (Pagefind) | §3.4 参照     |
-| `/about`           | サイト概要      | 静的 MD       |
-| `/status`          | 運用ステータス  | mockup-E 準拠 |
-| `/feeds/all.rss`   | 全件 RSS        | 自動生成      |
-| `/feeds/:slug.rss` | カテゴリ別 RSS  | 自動生成      |
-| `/feeds/all.json`  | JSON Feed       | 自動生成      |
+| パス | 役割 | 実装 |
+| --- | --- | --- |
+| `/` | トップ (portal) | mockup-D 準拠 |
+| `/digest` | 朝ダイジェスト | [08](./08-morning-digest-design.md) 参照 |
+| `/categories` | カテゴリ一覧 | `web/src/pages/categories.astro` |
+| `/c/:slug` | カテゴリ別一覧 | §3.2 参照 |
+| `/t/:tag` | タグ別一覧 | §1.1.1 参照 |
+| `/e/:id` | 記事詳細 | `web/src/pages/e/[id].astro` |
+| `/arxiv` / `/knowledge` / `/glossary` | 論文、知見、用語集の専用レーン | `web/src/pages/` の同名ファイル |
+| `/archive` / `/archive/:month` | 月別アーカイブ | `web/src/pages/archive/` |
+| `/search` | 検索 (Pagefind) | §3.4 参照 |
+| `/about` | サイト概要 | 静的ページ |
+| `/status` | 運用ステータス | mockup-E 準拠 |
+| `/rss.xml` / `/rss/:slug.xml` | 全件 RSS とカテゴリ別 RSS | 自動生成 |
+| `/feed.json` / `/feeds.opml` | JSON Feed と OPML | 自動生成 |
+| `/en/...` | 上の各ページの英語版 | §7.3 参照 |
 
 ### 1.3 ナビゲーション構造 🟡
 
@@ -173,7 +177,7 @@ mockup-D に準拠。以下を補足:
 | NEW バッジ        | `collectedAt` から 6 時間以内                                                             |
 | Trending タグ     | 直近 7 日に取り上げたソース数の順 (2 ソース以上、arXiv と雑音タグを除外、同義タグを統合)。規則は `web/src/lib/topic-tags.ts` |
 
-### 3.2 カテゴリ別 (`/category/:slug`) 🟡
+### 3.2 カテゴリ別 (`/c/:slug`) 🟡
 
 **レイアウト**: トップの Banner / Stats / Featured / 右サイドバーを除去し、中央列のみの 1 カラムレイアウト。
 
@@ -422,9 +426,9 @@ SVG インライン (外部アイコンフォント不使用)。カテゴリア�
 
 ### 8.1 更新サイクル 🟡
 
-- **頻度**: 毎日 1 回、JST 06:00 (UTC 21:00) (docs/01 の「1 日 2-4 回」からダウングレード、コスト抑制)
+- **頻度**: 毎時の差分公開と、毎日 1 回 (02:17 UTC 以降の最初の回) の全体照合。Cloudflare Worker が 30 分ごとに見て、`publisher.yml` を起動する (`worker/wrangler.toml` の `[triggers]`)。GitHub Actions の schedule は予備
 - **手動トリガー**: `workflow_dispatch` で随時実行可能
-- **失敗時**: Actions が自動で 3 回リトライ (指数バックオフ)、それでも失敗なら Issue 自動起票
+- **失敗時**: 次の回がやり直す。公開後と 6 時間ごとに `worker-health.yml` が本番の状態を確かめる
 
 ### 8.2 コスト管理 🟡
 
@@ -503,7 +507,7 @@ SVG インライン (外部アイコンフォント不使用)。カテゴリア�
 - [x] **§4 重要度スコア算出式** (base + boost + recency、運用開始後に係数調整)
 - [x] **§6.3 レスポンシブ 3 段階** (PC ≥ 1024px / タブレット 768-1023 / スマホ <768、4K 対応)
 - [x] **§7.1 パフォーマンス目標** (LCP < 2.0s, Lighthouse >= 95)
-- [x] **§8.1 更新頻度 1 日 1 回** (GitHub Actions 無料枠: 2,000 分/月、1 回 5 分想定 → 150 分/月で安全圏内。将来余裕が出れば 2-4 回/日に引き上げ可能)
+- [x] **§8.1 更新頻度 1 日 1 回** (当初の合意。現在は §8.1 のとおり毎時。GitHub Actions 無料枠: 2,000 分/月、1 回 5 分想定 → 150 分/月で安全圏内。将来余裕が出れば 2-4 回/日に引き上げ可能)
 - [x] **§8.2 ランニングコスト $0** (Copilot Enterprise ライセンス内包)
 - [x] **§8.4 デプロイは Cloudflare Pages のみ、スケジューラは GitHub Actions + Copilot CLI**
 

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>記事の冒頭の案</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e7e3; color: #1c1a17; font: 600 18px/1.4 sans-serif; }
+  #board { display: grid; justify-content: center; gap: 16px 24px; padding: 14px; }
+  figure { margin: 0; }
+  figcaption { height: 28px; display: flex; gap: 14px; align-items: baseline; white-space: nowrap; }
+  figcaption b { font-size: 20px; }
+  .frame { position: relative; overflow: hidden; background: #1c1a17; border-radius: 8px; }
+  iframe { border: 0; display: block; transform-origin: 0 0; }
+  body.full #board { display: block; padding: 0; }
+  body.full figcaption { display: none; }
+  body.full .frame { border-radius: 0; }
+  #art { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 14px; }
+  #art svg { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div id="board"></div>
+<script src="/hero-try/art.js"></script>
+<script src="/hero-try/apply.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  const ids = (q.get("id") || "fe0cc6e0d6e15ccf").split(",").filter((s) => /^[0-9a-f]{16}$/.test(s));
+  const mode = q.get("mode") || "phone";
+  const NAMES = { now: "今", a: "案A", b: "案B", c: "案C" };
+  const vs = (q.get("v") || "now,a,b,c").split(",").filter((s) => s in NAMES);
+  const lang = q.get("lang") === "en" ? "/en" : "";
+  const board = document.getElementById("board");
+  const size = mode === "pc" ? [1440, 900, Number(q.get("scale")) || 0.5] : mode === "full" ? [innerWidth, innerHeight, 1] : [Number(q.get("w")) || 390, 844, 1];
+  if (mode === "full") document.body.classList.add("full");
+  if (mode === "art") {
+    const COLORS = { copilot: "#5eead4", vscode: "#63a2ff", claude: "#fbbf24", codex: "#93c5fd", gemini: "#60a5fa", cursor: "#cbd5e1", cline: "#c4b5fd", opencode: "#a5b4fc", "local-llm": "#f87171", "agent-fw": "#34d399", mcp: "#f472b6", research: "#fda4af", "tech-news": "#fb923c" };
+    board.id = "art";
+    Object.keys(COLORS).forEach((c, i) => board.insertAdjacentHTML("beforeend", heroArt(c, COLORS[c], "seed" + i, false)));
+    ["mcp", "codex"].forEach((c) => board.insertAdjacentHTML("beforeend", heroArt(c, COLORS[c], "x", true)));
+  } else {
+    const cells = ids.flatMap((id) => vs.map((v) => [id, v]));
+    board.style.gridTemplateColumns = mode === "full" ? "none" : `repeat(${Number(q.get("cols")) || (mode === "pc" ? 2 : cells.length)}, max-content)`;
+    for (const [id, v] of cells) {
+      const fig = document.createElement("figure");
+      fig.innerHTML = `<figcaption><b>${NAMES[v]}</b><span></span></figcaption><div class="frame"><iframe title="${NAMES[v]}"></iframe></div>`;
+      const frame = fig.querySelector(".frame"), f = fig.querySelector("iframe");
+      frame.style.cssText = `width:${size[0] * size[2]}px;height:${size[1] * size[2]}px`;
+      f.style.cssText = `width:${size[0]}px;height:${size[1]}px;transform:scale(${size[2]})`;
+      f.addEventListener("load", () => {
+        const doc = f.contentDocument;
+        const kind = applyHero(doc, v, id);
+        const measure = () => {
+          const n = [...doc.querySelectorAll(".ed-body-prose p, .ed-body-prose h2")].find((e) => e.getClientRects().length);
+          const over = doc.documentElement.scrollWidth - f.clientWidth;
+          fig.querySelector("span").textContent = `本文まで ${Math.round(n.getBoundingClientRect().top + f.contentWindow.scrollY)}px${over > 0 ? ` はみ出し${over}` : ""}${q.has("debug") ? " " + kind : ""}`;
+        };
+        setTimeout(measure, 1200); setTimeout(measure, 3000);
+      });
+      f.src = `${lang}/e/${id}/`;
+      board.append(fig);
+    }
+  }
+</script>
+</body>
+</html>

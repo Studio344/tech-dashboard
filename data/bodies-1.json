@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T14:31:05.363Z",
-  "count": 431,
+  "generatedAt": "2027-01-02T16:46:50.040Z",
+  "count": 439,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -16123,6 +16123,182 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T13:35:55.310Z"
+    },
+    "de890b9e08edc3c0": {
+      "bodyJa": "LLMが思考過程として出力する説明文は、実際の推論手順と一致する保証がありません。Mosa Prologに加わったMCPサーバー mosa-mcp は、この食い違いを証明木で検証可能にする仕組みです。\n\n## 翻訳者と監査役の分担\n\n以前の記事では、LLMを自然言語から規則への翻訳者、Prologを根拠を示して判定だけを返す監査役とする構成が取り上げられました。その末尾で今後の展望として触れられていたMCP（Model Context Protocol）サーバーが、自作のISO準拠Prolog処理系Mosa Prologに実装されました。\n\n## C++20標準ライブラリだけで動く\n\nmosa-mcp は新しい単体実行ファイルで、C++20標準ライブラリだけで動作します。PythonやNode.jsのランタイムも、外部のJSONライブラリも使いません。LLMエージェントから日本語のISO Prolog規則と問い合わせを受け取る役割を担います。\n\n## check_kbなど4つのツール\n\n提供されるツールは4つです。check_kb は静的検査、reason は証明木つきの決定論的推論、diagnose は不成立原因の診断、what_if は仮定を変えた前後の比較を受け持ちます。\n\n## 失敗枝を除いた厳密な証明木\n\nmosa-mcp を挟むと、どの事実とどの規則の何番目の節を使って結論に至ったかを取り出せます。これはバックトラックの失敗枝を除いた厳密な証明木として得られます。LLM自身の説明文とは異なり、実際の推論手順に基づく根拠を確認できる点が特徴です。\n\n## 公式SDKのラッパーにしなかった判断\n\n実装に先立ち、ADR（Architecture Decision Record）で3つの設計方針を決め、別案を捨てたと説明されています。配布形態については、PythonやTypeScriptの公式MCP SDKのラッパーは作らず、libmosa を直接リンクするC++20の単体バイナリとしました。\n\nMosa PrologはmacOS・Linux・Windowsの3環境に外部依存ゼロのアーカイブを配布しています。MCPサーバーのためだけに別言語の実行環境を求めると、バイナリを1つ置くだけで判定器として使える利点が消えるためです。",
+      "bodyEn": "Mosa Prolog, a self-built ISO-compliant Prolog engine, now has an MCP server called mosa-mcp. It is meant to give LLM conclusions a verifiable basis, because the explanation an LLM writes as its thought process is not guaranteed to match the reasoning that actually took place.\n\n## LLM as translator, Prolog as auditor\n\nThe author's earlier article divided the work in two. The LLM translates natural language into rules, and Prolog acts as the auditor that returns only a verdict along with its grounds. The MCP server was mentioned there as a future step, and this article reports that it has now been implemented as a new standalone executable, mosa-mcp.\n\n## Four tools exposed to LLM agents\n\nmosa-mcp receives Japanese-language ISO Prolog rules and queries from an LLM agent. It provides four tools: check_kb for static checking, reason for deterministic inference with a proof tree, diagnose for finding why a query fails, and what_if for comparing results before and after an assumption changes.\n\n## A proof tree without failed branches\n\nWith mosa-mcp in the loop, you can retrieve which facts, and which numbered clause of which rule, led to a conclusion. This comes back as a strict proof tree that leaves out the failed branches of backtracking. The result is a record of the derivation itself, not a narrative the model composed afterward.\n\n## Standard library only, no extra runtimes\n\nmosa-mcp runs on the C++20 standard library alone. It needs no Python or Node.js runtime and no external JSON library. The design choices were settled in an ADR (Architecture Decision Record) before implementation, and alternatives were explicitly discarded.\n\n## Standalone binary instead of an SDK wrapper\n\nThe first decision concerned distribution. The author chose not to wrap the official MCP SDKs for Python or TypeScript, and built a single C++20 binary that links libmosa directly. Mosa Prolog already ships zero-dependency archives for macOS, Linux and Windows. Requiring another language runtime just for the MCP server would undo the advantage of using it as a judge by dropping in one binary.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "PythonもNode.jsも使わず、C++20標準ライブラリだけで動くって書いてあったよ。これって大きいことなの？",
+          "en": "It says this runs on just the C++20 standard library, with no Python or Node.js. Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、外部のJSONライブラリも使わない点が強調されています。バイナリを1つ置くだけで判定器として使える、という利点を守るためなんですね。",
+          "en": "The article stresses there's no external JSON library either. The point is keeping the benefit of dropping in one binary and using it as a checker."
+        },
+        {
+          "s": "a",
+          "ja": "「証明木」って初めて聞いたよ。なんで、それがあると嬉しいの？",
+          "en": "I've never heard of a \"proof tree.\" Why is it helpful to have one?"
+        },
+        {
+          "s": "b",
+          "ja": "結論に至るまでの根拠を、木のように並べたものです。記事だと、使った事実や規則の何番目の節かを、失敗した枝を除いて取り出せるとあります。",
+          "en": "It's the chain of reasons behind a conclusion, laid out like a tree. The article says you can see which facts and rule clauses were used, minus the failed branches."
+        },
+        {
+          "s": "a",
+          "ja": "もしAIに判断させる場面で使うなら、あとで理由を見直せそうだね。",
+          "en": "If I had an AI make a decision, I could go back and check its reasons later, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうかもしれません。ただ、この記事では入力は日本語のISO Prolog規則と問い合わせとあるので、まず規則を書く必要があります。検査や失敗の診断、仮定の比較も使えます。",
+          "en": "Possibly. But the article says the input is ISO Prolog rules and queries, so you'd need to write rules first. Checking, failure diagnosis, and what-if comparison are also available."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T14:32:03.167Z"
+    },
+    "d0248a690856a918": {
+      "bodyJa": "夜間のRAG取り込みバッチが正常終了し、件数も一致していたのに、中身の一部が壊れていたという事例があります。systemone-pathfinder v0.11.0は、この種の静かな劣化を入口で止めるための修正です。\n\n## 有効チャンクの約45%が破損\n\nバッチの終了コードは0で、文書件数もチャンク件数も合っていました。しかし中身を調べると、有効チャンク1,197,481件のうち534,564件に置換文字U+FFFDが入っていました。件数の照合だけでは異常に気づけなかったことになります。\n\n## CP932のUTF-8読みが原因\n\n原因は、CP932の文書をUTF-8固定かつ errors=\"replace\" で読んでいたことです。CP932はWindowsでよく使われる、Shift_JISの拡張にあたる文字コードです。変換できない文字はエラーにならず、置換文字に差し替えられて処理が進みました。\n\n## MCPツールの読み取り修正\n\n同じ読み方は、systemone-pathfinderのMCPツールにも残っていました。v0.11.0では共通の文字コード判定を入れています。対象として挙げられている文字コードは、UTF-8、CP932、EUC-JP、ISO-2022-JP、UTF-16などです。\n\n読めないファイルは skipped_unreadable として、文字化けを含むファイルは quality_warnings として報告されます。\n\n## DEFERで保留する入力品質ゲート\n\n判定ゲートには、任意で使える入力品質チェックが加わりました。文字化けの割合やOCRの信頼度が基準を外れた場合は、自動で決めずに保留（DEFER）にし、確認待ちにします。\n\n## BOMと置換文字U+FFFD\n\nBOMはファイル先頭に付く「これはUTF-8です」といった目印のバイト列で、無いと自動判定が難しくなると説明されています。置換文字U+FFFDは、正しく変換できなかった文字の代わりに入る記号です。本文に混入すると、検索にも判定にも使えなくなります。",
+      "bodyEn": "A nightly RAG ingestion batch finished with exit code 0, and both document and chunk counts matched. Yet about 45% of the valid chunks (534,564 of 1,197,481) contained the replacement character U+FFFD. The write-up behind systemone-pathfinder v0.11.0 uses this case to show how encoding errors can pass every surface check.\n\n## CP932 read as fixed UTF-8\n\nThe cause was that CP932 documents were read with UTF-8 fixed and errors=\"replace\". Characters that could not be converted were silently swapped for U+FFFD instead of raising an error.\n\nAccording to the article, the same reading pattern was still present in the MCP tools of systemone-pathfinder.\n\n## Why U+FFFD ruins chunks\n\nU+FFFD is the symbol inserted in place of characters that could not be converted correctly. The article says that once it appears in body text, the text can no longer be used for search or for judgment.\n\nThat explains why a batch can look healthy by count while a large share of its content is unusable.\n\n## skipped_unreadable and quality_warnings\n\nv0.11.0 introduces a shared encoding detection step. Files that cannot be read are reported as skipped_unreadable, and files that contain garbled text are reported as quality_warnings.\n\nThe article lists encodings common in Japanese text: UTF-8, CP932 (a Windows-oriented extension of Shift_JIS), EUC-JP, ISO-2022-JP and UTF-16. It also notes that a BOM, the marker bytes at the start of a file, makes automatic detection easier, and that without one detection is harder.\n\n## DEFER on garble ratio or OCR confidence\n\nThe decision gate also gains an optional input-quality check. If the proportion of garbled characters or the OCR confidence falls outside the set criteria, the system does not decide automatically and puts the item on hold as DEFER, meaning it waits for confirmation.\n\nThe article presents this as a way to prevent silent data degradation, since questionable input is held back instead of being processed as if it were sound.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "終了コードも件数も正常なのに、チャンクの45%が文字化けしてたの？なんで気づけなかったの？",
+          "en": "Exit code fine, counts matching, and still 45% of the chunks were garbled? Why didn't anyone notice?"
+        },
+        {
+          "s": "b",
+          "ja": "CP932の文書をUTF-8固定で、しかもerrors=\"replace\"で読んでいたんです。読めない文字が置換文字U+FFFDに変わるだけで、エラーにならなかったんですね。",
+          "en": "CP932 files were read as fixed UTF-8 with errors=\"replace\". Unreadable characters just became U+FFFD instead of raising an error, so nothing looked wrong."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあv0.11.0では、読めないファイルと文字化けを、ちゃんと分けて教えてくれるってこと？",
+          "en": "So in v0.11.0, unreadable files and garbled ones get reported separately, right?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。読めないものはskipped_unreadable、文字化けを含むものはquality_warningsで報告します。文字化けの割合やOCR信頼度が基準を外れたら、DEFERで保留にもできます。",
+          "en": "Yes. Unreadable files show up as skipped_unreadable, garbled ones as quality_warnings. If garble rate or OCR confidence misses the bar, an optional gate can DEFER instead of deciding automatically."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、静かに壊れたデータをそのまま使わずに、止めて確認できるようになるんだね。",
+          "en": "So bad data doesn't slip through quietly anymore. It can be stopped and checked first, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。ただ入力品質チェックは任意の追加機能なので、基準を決めて使うことが前提です。この記事では、そこまでが語られています。",
+          "en": "Right. But the input-quality check is optional, so you'd need to set your own criteria and use it. That's as far as this article goes."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T14:32:41.145Z"
+    },
+    "148ef7d8094d9fa8": {
+      "bodyJa": "仕事で生成AIを使いたいものの、どこまで入力してよいか分からない会社員や管理職に向けた、Zennの有料解説本です。ChatGPT・Claude・Geminiの3サービスを対象に、業務利用で押さえたい点をまとめています。\n\n内容は、主要AIのプライバシー設定、入力しがちなNG情報の見極め方、そのまま使える社内ルールの雛形です。約30分で全体を読める構成とされています。\n\n第1章は無料で公開されています。公式ドキュメントを自力で調べて設計できる人には不要とされ、調べる時間や失敗のコストを減らしたい実務家向けと位置づけられています。",
+      "bodyEn": "This paid Zenn book is aimed at business people and managers who want to use generative AI at work but are unsure how much information they can safely enter. It focuses on ChatGPT, Claude, and Gemini.\n\nAccording to the description, it covers the privacy settings of these major AI services, how to recognize information that is easy to enter by mistake but should not be, and internal company rules that readers can copy and paste. The source says the whole book can be read in about 30 minutes.\n\nChapter 1 is free. The author says readers who can design this themselves from official documentation do not need to buy it, and presents the book as a way to save research time and the cost of mistakes.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T14:32:55.834Z"
+    },
+    "6c402865feb02e1e": {
+      "bodyJa": "連載第15回は、在庫管理や人口動態、タンパク質の代謝回転、金融取引履歴、社会的なバズ現象に適用してきたTAD（Traced Allocation Dynamics）理論を、Transformerに持ち込む提案である。軸になるのは、長い文脈で何を残し、何を手放すかという問いだ。\n\n## 全履歴Attentionで増える負担\n\nTransformerは文章をトークンに分割して処理し、中核のアテンション機構が現在の情報と過去の情報との関係を評価します。標準的な全履歴Attentionでは、注意の強さは過去のトークンごとに異なるものの、利用可能な過去のトークンは原則としてスコア計算の候補になります。\n\n長い文章や対話ではこのため計算量が増え、過去のキーとバリューの表現を保存するKVキャッシュも増大します。\n\n## 人の記憶を比喩にした発想\n\n着想の出発点は、人間が会話や文章のすべてを同じ精度では覚えていないという点です。細かな情報は次第に忘れる一方、重要な情報や繰り返し参照した情報は比較的長く残ることがあります。\n\nただしこれは着想を説明するための比喩であり、脳の記憶機構を再現する意図ではないと明記されています。\n\n## 生成時刻を追跡するTADの視点\n\nTADは、過去に生成されたものが現在までどのように残存し、現在の出力にどう寄与するかを、生成時刻を追跡しながら記述する理論です。\n\nこの見方に立つと、Attentionも「過去の情報を現在の出力へどう結びつけるか」を扱う仕組みであり、両者に共通の視点があると整理されています。\n\n## 記憶状態として管理する二つの問い\n\n提案は二つの問いとして示されます。一つは、過去の情報の重要度を、生成ステップの進行とともに変化する記憶状態として管理できないかという問いです。\n\nもう一つは、その仕組みによって計算効率と長期的な文脈保持能力を両立できないかという問いです。\n\n## 実証は今後の課題という位置づけ\n\n本記事は理論的な着想に基づく技術提案で、実際のLLMへの実装や性能評価は行われておらず、有効性の実証は今後の課題とされています。\n\n構成としては、第2〜5節が母艦論文『TAD理論とその応用』第11章に基づき、第6節でさらに発展的な構想が紹介されるとのことです。",
+      "bodyEn": "This installment of the TAD explainer series moves from earlier application areas to the Transformer behind large language models. It proposes using TAD (Traced Allocation Dynamics) theory to rethink how attention handles past information, with long-context cost as the motivation.\n\n## Where TAD has been applied so far\n\nThe series has applied TAD to inventory management, population dynamics, protein turnover, financial transaction history, and social buzz. This part asks whether the same theory can apply to the Transformer.\n\nThe author says sections 2 to 5 follow Chapter 11 of the parent paper, \"TAD理論とその応用\". Section 6 then introduces a more developed concept.\n\n## Full-history attention and KV cache growth\n\nA Transformer splits text into tokens, and attention weighs the relationship between the information being processed and earlier information. In standard full-history attention, the strength of attention varies by token, but every available past token is in principle a candidate for score computation.\n\nWith long texts or dialogues, this makes computation and the KV cache grow. The KV cache is the memory that stores past key and value representations.\n\n## Forgetting as a metaphor\n\nThe author points out that people do not remember everything with equal precision. Fine details fade, while important or repeatedly referenced information can last longer.\n\nThe article stresses that this is only a metaphor to explain the idea. It does not claim to reproduce how the brain's memory works.\n\n## Tracing generation time\n\nTAD describes how things generated in the past persist until now and contribute to the current output, tracking each one's generation time. The author sees a shared viewpoint with attention: how past information is tied to the present output.\n\nFrom that link come two questions. Can the importance of past information be managed as a memory state that changes as generation proceeds? Could such a mechanism reconcile computational efficiency with long-term context retention?\n\n## Status: a theoretical proposal\n\nThe article states that this is a technical proposal based on theoretical ideas. It has not been implemented in an actual LLM or evaluated for performance.\n\nDemonstrating its effectiveness is left as future work, so the idea is best read as a direction for researchers and developers exploring LLM efficiency.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "長い文章だとKVキャッシュが増えるって、そもそもKVキャッシュって何？",
+          "en": "Long texts make the KV cache grow, you say. What is a KV cache, exactly?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、過去のキーとバリューの表現を保存するメモリのことだよ。長い文章や対話ほど、計算量と一緒に負担が増えるんだ。",
+          "en": "The article describes it as memory that stores past key and value representations. With long texts or conversations, that load grows along with the compute."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ人間みたいに細かいことを忘れて、大事なことだけ残す発想ってこと？",
+          "en": "So the idea is to forget small details like people do and keep only what matters?"
+        },
+        {
+          "s": "b",
+          "ja": "方向性はそうだね。ただ、人の記憶は着想を説明する比喩で、脳の仕組みを再現するわけじゃないと書かれているよ。",
+          "en": "That's the direction. But the article says human memory is only a metaphor for the idea, not a recreation of how the brain works."
+        },
+        {
+          "s": "a",
+          "ja": "なるほど。過去の重要度を時間とともに管理して、効率と文脈の保持を両立したいんだね。",
+          "en": "I see. So it manages how important past info is over time, aiming for both efficiency and keeping context."
+        },
+        {
+          "s": "b",
+          "ja": "うん。ただし実装も性能評価もまだ行われていなくて、有効性の実証は今後の課題とされているよ。",
+          "en": "Right. But it hasn't been implemented or evaluated yet, and the article says proving it works is still future work."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T15:33:21.262Z"
+    },
+    "0e022e7a2acab87d": {
+      "bodyJa": "小さな道具はAIで1日に100個作れるものの、本当の課題はその先にある長い実務が途中で止まることだと筆者は述べています。止まる原因として切断、環境、モデルの3点が挙げられています。\n\n## 切断を検知して自動再開\n\nネットワークやモデルのセッションが落ちると、長いタスクは静かに止まります。筆者のCursorツールボックスは切断を検知して自動で再開し、寝ている間も作業が進みます。ただしトークン使用量だけは、事前に確認が必要だとされています。\n\n## 再導入はワンクリックに\n\n中国語の深いローカライズは、再起動やアップグレードで消えることがありました。そのたびに手順書を見ながら入れ直していたといいます。ワンクリックで再インストールできるようにしたことで、その時間はなくなったと説明されています。\n\n## Cursor++と国内モデル\n\nCursor++を使うと、DeepSeek、智譜、Kimi、ローカルモデルを自分のCursorで動かせます。Codexも国内モデルで動くよう改造し、動画制作とレビューに使っているそうです。\n\n運用は、作るのはAI、確認は筆者、問題なければ出す、という分担です。\n\n## A6000 1枚で約200GB\n\nPanelAIの財務・税務サブシステムは、約200GBのデータをA6000 48GB 1枚で処理しています。記録時点の進捗は69%で、完了まで約2日の見込みです。\n\nこの仕事はもともと5〜10人で1〜3か月と見積もられていたもので、データは社内に置く私有化デプロイで扱われます。\n\n## 4ステップ画面の守備範囲\n\n画面は4ステップですが、財務会社の既存業務を端から端まで覆う内容だと紹介されています。\n\nなお筆者はコメントで小さな道具の要望を受け付けています。目覚ましやカレンダー補助のような小さく単純なものならエージェントに渡して作り、次回共有するとのことです。複雑なものは対象外です。",
+      "bodyEn": "The author argues that building small AI-made tools is no longer the hard part, since a hundred a day is feasible. The real difficulty is that long, practical work stalls partway through. The post describes three causes of stalling and a 200GB finance-data job as its example of work that keeps going.\n\n## Auto-resume after dropped sessions\n\nThe first problem is disconnection. According to the author, when a network or model session drops, a long task simply stops without any signal.\n\nThe author's Cursor toolbox detects the disconnect and resumes automatically, so work continues even during sleep. One caveat is stated: token usage has to be checked beforehand.\n\n## One-click reinstall of Chinese localization\n\nThe second problem is the environment. The author's deep Chinese localization disappears after restarts or upgrades, and each time it meant following a manual to install it again.\n\nSince making reinstallation a one-click operation, the author says that time has vanished.\n\n## Cursor++ runs DeepSeek, Kimi, local models\n\nThe third problem is the model. With Cursor++, the author can run DeepSeek, Zhipu, Kimi and local models inside their own Cursor.\n\nCodex has also been modified to run on domestic models, and the author uses it for video production and review. The workflow is stated plainly: the AI builds, the author checks, and if nothing is wrong, it ships.\n\n## 200GB on one A6000 48GB\n\nPanelAI's finance and tax subsystem is processing about 200GB on a single A6000 48GB card. At the time of writing it was 69% done, with roughly two days left.\n\nThe author says the work was originally estimated at 5 to 10 people over 1 to 3 months. The screen has only four steps, yet it covers a finance company's existing operations from end to end.\n\nThe data stays in-house through a private deployment.\n\n## Small tool requests in the comments\n\nThe author invites readers to ask for small tools in the comments. Simple items such as an alarm or a calendar helper can be handed to an agent to build, with results shared next time.\n\nComplex requests are explicitly out of scope.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T15:33:52.477Z"
+    },
+    "092f710ceb465f62": {
+      "bodyJa": "個人開発者が、設計や文章を二つの AI に交互に読ませる手間を減らすため、プラグイン「Agent +1」を作った。返金処理の相談例では、二つ目の AI が一つ目の提案とは別の懸念を挙げている。\n\n## 二つの AI に交互に読ませる動機\n\n作者は設計を考えたり文章を書いたりするとき、Claude と ChatGPT に交互に読んでもらうことが多いという。片方が見落とした点にもう片方が気づくことがあるためだ。一方で、指摘が終わらなかったり、何度も直した末に元の案へ戻ったりすることもあると述べている。\n\n## コピーと説明し直しを省く狙い\n\n面倒なのは、回答をコピーしてもう片方に貼り、そこまでの経緯を説明し直す作業だった。そこで、今の会話の中で「この案、もう一人にも聞いてみて」と頼める形を目指し、Claude Code と Codex を連携させる Agent +1 を作った。\n\n## /plus-one と $plus-one の使い分け\n\nClaude Code から Codex を呼ぶときは /plus-one、Codex から Claude Code を呼ぶときは $plus-one を使う。会話の共有を許可すると、それまでのやり取りを踏まえた答えが、今いる画面に返ってくる。\n\n## 返金フローで Codex が出した案\n\n作者は、決済サービスで返金してから DB の返金済み額を更新する流れでよいかを Codex に相談した。Codex は、先に DB へ返金要求を「処理中」として記録することを提案した。決済サービスでの返金は成功したのに DB の更新に失敗した場合に備えるためである。\n\n## 同時 2 件の返金要求という指摘\n\nこの設計を Claude Code に見せると、最初に挙がったのは返金要求が2件同時に来る場合だった。「処理中」と記録するだけでは、どちらも残額のチェックを通り、合計が返金できる額を超えるかもしれないという指摘である。\n\n依頼文に「返金」という言葉すら入れておらず、「この設計」だけで Codex が提案した「処理中」の扱いまで伝わっていたという。なお作者は、作ったあとで調べると、AI から別の AI を呼ぶツールはすでにいろいろあったと書いている。",
+      "bodyEn": "Agent +1 is a plugin that links Claude Code and Codex, so one can ask the other for a second opinion without leaving the current conversation. The author built it to remove the chore of carrying answers between two AI tools.\n\n## Copy-paste and re-explaining was the pain\n\nThe author often has Claude and ChatGPT read a design or a piece of writing in turn, because one sometimes notices what the other missed. The downsides are that feedback can go on indefinitely, or that repeated revisions end up back at the original proposal. The most tedious part is copying an answer, pasting it into the other tool, and explaining the history again.\n\n## /plus-one and $plus-one commands\n\nFrom Claude Code, /plus-one calls Codex. From Codex, $plus-one calls Claude Code. If you allow conversation sharing, an answer that takes the earlier exchange into account comes back to the screen you are already on. The idea is to say \"ask the other one about this\" inside the current chat.\n\n## Codex's \"processing\" record proposal\n\nThe author asked Codex whether a refund flow was sound: refund at the payment service, then update the refunded amount in the database. Codex proposed first recording the refund request in the database as \"processing\". The purpose is to cover the case where the refund succeeds but the database update fails.\n\n## Claude Code's concurrent refund concern\n\nClaude Code's first point was two refund requests arriving at the same time. If only \"processing\" is recorded, both could pass the remaining-balance check, and together they might exceed the refundable amount. The author shows this exchange on an iPhone, with Codex on the left and Claude Code on the right. The right side is cut off partway, and a closing note about accounts is omitted.\n\n## A request without the word \"refund\"\n\nThe request to Claude Code did not contain even the word \"refund\". The phrase \"this design\" alone carried over Codex's handling of the \"processing\" state. The author adds that, after building the plugin, they found many tools already exist for calling one AI from another.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:31:38.648Z"
+    },
+    "a4255fea48ea2e20": {
+      "bodyJa": "Claude Code と Codex を同じリポジトリで使い、指示を AGENTS.md の1本にまとめたい場合に、2つの道具の読む範囲がどこでずれるかを整理している。置いてあるファイルごとに見比べることで、自分のフォルダ構成に当てはまるかを判断できる。\n\n## 2.1.277 の直接読み込み\n\nAGENTS.md の直接の読み込みは、Claude Code 2.1.277 で入った機能だ。既定では、作業フォルダとその上の階層に CLAUDE.md、.claude/CLAUDE.md、CLAUDE.local.md のどれも無いときに AGENTS.md を読む。\n\n「CLAUDE.md があると AGENTS.md は読まれない」という条件にはすでに解説がある。ここでは Codex と併用する人向けに、2つの道具の範囲がずれる場所を並べている。\n\n## 個人用ファイル1つで起きるずれ\n\n個人用の CLAUDE.local.md が1つあるだけで、Claude Code は既定の設定のまま AGENTS.md を直接は読まなくなる。\n\n一方の Codex は同じ AGENTS.md を読み続ける。そのため同じリポジトリでも、2つの道具が受け取る指示が食い違う可能性がある。\n\n## 判定に数えないファイル\n\n~/.claude/CLAUDE.md や .claude/rules/ は、AGENTS.md を読むかどうかの判定には数えない。判定の対象になるのは、作業フォルダとその上の階層にある CLAUDE.md、.claude/CLAUDE.md、CLAUDE.local.md だ。\n\n## Git ルートから下りる探索\n\nCodex はプロジェクトのルート（通常は Git のルート）から作業フォルダまで下りながら、各フォルダで AGENTS.override.md、AGENTS.md の順に探す。1フォルダにつき取り込むのは多くても1つだ。\n\nルートが見つからないときに見るのは、作業フォルダだけになる。\n\n## ~/.codex の全体用指示\n\nCodex はこれとは別に、~/.codex に置いた全体用の指示ファイルも読む。\n\n2つの道具を重ねた表は、Git のリポジトリの中で作業し、どちらも既定の設定という前提で作られている。読み込みの動きは両方の公式ドキュメントの記述にもとづき、2027-01-02 に下書きを手伝った Claude が確認用のスクリプトを説明用のフォルダで動かしたと説明されている。",
+      "bodyEn": "Teams that run Claude Code and Codex in the same repository often want to keep all instructions in a single AGENTS.md. According to the article, a default Claude Code setup can quietly break that plan, because one personal CLAUDE.local.md file is enough to make it stop reading AGENTS.md directly.\n\n## CLAUDE.local.md changes Claude Code's behavior\n\nIn its default configuration, Claude Code no longer loads AGENTS.md directly once a CLAUDE.local.md exists. Codex is not affected and keeps reading the same file.\n\nThe practical result is that the two tools can end up following different instructions in the same repository.\n\n## The condition for reading AGENTS.md in Claude Code\n\nClaude Code reads AGENTS.md only when none of three files exist in the working folder or the folders above it: CLAUDE.md, .claude/CLAUDE.md and CLAUDE.local.md. Files such as ~/.claude/CLAUDE.md and anything under .claude/rules/ are not counted in this check.\n\nThe article notes that the rule \"AGENTS.md is not read when CLAUDE.md exists\" has already been explained elsewhere.\n\n## How Codex walks from root to folder\n\nCodex starts at the project root, usually the Git root, and descends to the working folder. In each folder it looks for AGENTS.override.md first and then AGENTS.md, taking at most one file per folder.\n\nIf no root is found, it looks only at the working folder. It also reads a separate global instruction file placed in ~/.codex.\n\n## Checking your own folder layout\n\nThe article lines the two tools up side by side, file by file, for a Git repository where both use default settings. The aim is to let readers judge whether their own layout makes the tools read different things, and to choose a fix if it does.\n\nThe article says AGENTS.md direct loading arrived in Claude Code 2.1.277.\n\n## How the behavior was verified\n\nThe article states that on 2027-01-02, the Claude that helped draft it read the official documentation for both tools. It also ran a verification script in a folder set up for explanation.\n\nThe loading behavior described is based on the official documentation.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:32:27.861Z"
+    },
+    "7ec4ab61bfbf7990": {
+      "bodyJa": "Claude Code の PreToolUse フックは、ツール呼び出しの直前に自作コマンドを走らせ、その終了コードで呼び出しの扱いを決める仕組みだ。Skill や MCP ツールを対象に、止める・通すフックを書く手順が紹介されている。\n\n## 呼び出し直前にコマンドを実行する\n\nPreToolUse フックは、Claude がツールを呼ぶ直前に、ハーネスである Claude Code が自分で書いたコマンドを実行する仕組みだ。終了コードにより、その呼び出しを止めるか、普段どおりの許可の流れに任せるかを選べる。\n\n## CLAUDE.md の指示との違い\n\nCLAUDE.md に「メールは送らないで」と書いても、従うかどうかはモデル次第になる。一方、PreToolUse フックなら、指定したツールが呼ばれた時点で必ずスクリプトが走る。\n\n## 標準入力で渡される JSON\n\nフックには標準入力から JSON が渡される。session_id、cwd、hook_event_name といった共通の項目に加えて、PreToolUse では tool_name、tool_input、tool_use_id が含まれる。判定はこれらの値を見て書くことになる。\n\n## まずは記録だけのフックを置く\n\n最初は判定を書かず、実際に届く JSON を記録するだけのフックを置くのが確実だとされる。理由は、Skill ツールの tool_input の項目名が公式ドキュメントに載っていなかったためで、自分の環境で確かめてから判定を書く流れだ。\n\n紹介されているスクリプトは、受け取った JSON を jq -c で1行ずつ .claude/logs/pretooluse.jsonl に追記するだけで、exit 0 で終わる。\n\n## 環境変数と実行権限の設定\n\nスクリプト内の CLAUDE_PROJECT_DIR は、Claude Code がコマンドフックに渡す環境変数で、ログの保存先の指定に使われている。スクリプトには chmod +x .claude/hooks/dump-input.sh で実行権限を付けておく。\n\n動作確認は Claude Code 2.1.332 で行われたと記されている。仕様は公式ドキュメント（hooks と hooks-guide）で確認できた内容に限って書かれているという。",
+      "bodyEn": "A PreToolUse hook lets developers intervene before Claude Code carries out a tool call, including Skill and MCP tools. This hands-on guide shows how to use a command's exit code to block a call or leave it to the usual permission flow.\n\n## Why a hook beats a CLAUDE.md instruction\n\nA PreToolUse hook runs a command you wrote just before Claude calls a tool, and Claude Code itself (the harness) executes it. The exit code decides whether the call is stopped or passed on to the normal permission flow.\n\nThe article contrasts this with writing \"don't send email\" in CLAUDE.md, where compliance depends on the model. With a hook, the script runs whenever the specified tool is called.\n\n## What arrives on standard input\n\nThe hook receives JSON on standard input. It carries common fields such as session_id, cwd and hook_event_name.\n\nFor PreToolUse, it also includes tool_name, tool_input and tool_use_id. These are the values a decision script can inspect.\n\n## Start with a logging-only hook\n\nThe guide recommends placing a hook that only records the JSON it actually receives, with no decision logic. The reason is that the field names inside tool_input for the Skill tool were not listed in the official documentation.\n\nThe author therefore checks them in their own environment first and writes the blocking logic afterward.\n\n## The recording script\n\nThe script creates a .claude/logs directory under CLAUDE_PROJECT_DIR with mkdir -p. It then appends each input, compacted by jq -c, to pretooluse.jsonl, one line per call. It makes no decision and ends with exit 0.\n\nCLAUDE_PROJECT_DIR is an environment variable that Claude Code passes to command hooks. The script, dump-input.sh, needs execute permission, which the article grants with chmod +x .claude/hooks/dump-input.sh.\n\n## Tested version and documentation sources\n\nThe author verified the behavior on Claude Code 2.1.332, as reported by claude --version. The article says it includes only specifications confirmed in the official hooks documentation and the hooks guide at code.claude.com.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "CLAUDE.mdに「メールは送らないで」と書くだけじゃダメで、フックなら必ず止められるの？これって大きいこと？",
+          "en": "So writing \"don't send email\" in CLAUDE.md isn't enough, but a hook can always stop it? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "大きいと思います。この記事では、CLAUDE.mdに従うかはモデル次第ですが、フックは指定ツールが呼ばれた時点で必ずスクリプトが走ると説明しています。",
+          "en": "I think so. The article says whether the model follows CLAUDE.md is up to the model, but a hook's script always runs the moment the specified tool is called."
+        },
+        {
+          "s": "a",
+          "ja": "終了コードって、ここではどう使うの？止めるか、普段どおりに任せるかを決めるんだよね？",
+          "en": "How does the exit code work here? It decides whether to stop the call or leave it to the usual flow, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。終了コードは、コマンドが終わったときに返す結果の番号のようなものです。この記事では、それで呼び出しを止めるか、通常の許可の流れに任せるかを決めます。",
+          "en": "Right. An exit code is like a result number a command returns when it finishes. Here, it decides whether to block the call or defer to the normal permission flow."
+        },
+        {
+          "s": "a",
+          "ja": "私ならまず判定を書かずに、届いたJSONだけ記録してみようかな。それでいいのかな？",
+          "en": "I'd probably start by just logging the incoming JSON without any rules. Is that the right move?"
+        },
+        {
+          "s": "b",
+          "ja": "いい進め方です。Skillのtool_inputの項目名は公式ドキュメントになかったので、自分の環境で確かめてから判定を書く流れです。実行権限の設定も必要ですよ。",
+          "en": "Good approach. Skill's tool_input field names weren't in the official docs, so you check them in your own setup before writing rules. You'll also need to set execute permission."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T16:32:49.760Z"
     }
   }
 }

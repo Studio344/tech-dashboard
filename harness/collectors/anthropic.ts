@@ -160,6 +160,18 @@ async function fetchAnthropicArticle(url: string): Promise<AnthropicArticleMeta 
   }
 }
 
+/**
+ * Topic pages of Anthropic's newsroom. The listing links them beside the
+ * articles, but they are lists that change over time, not articles.
+ */
+const ANTHROPIC_TOPIC_PAGES = new Set([
+  "/news/announcements",
+  "/news/features",
+  "/news/policy",
+  "/news/safeguards",
+  "/news/security",
+]);
+
 export async function collectAnthropic(opts: AnthropicScrapeOpts): Promise<RawEntry[]> {
   // Default 6 (history: 12 -> 5 -> 2). Inline Worker summarize is now disabled
   // (SUMMARIZE_MAX_NEW=0; summaries run via the queue / local backfill), which
@@ -212,6 +224,9 @@ export async function collectAnthropic(opts: AnthropicScrapeOpts): Promise<RawEn
 
   const entries: RawEntry[] = [];
   for (const path of slugs) {
+    // Skipped here, not above, so that the number of new articles per run,
+    // and with it the cost of their summaries, does not go up.
+    if (ANTHROPIC_TOPIC_PAGES.has(path)) continue;
     const slug = path.slice(prefix.length);
     const titleFromSlug = slug
       .replace(/-/g, " ")

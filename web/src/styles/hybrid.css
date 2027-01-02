@@ -1,6 +1,7 @@
 /* ============ HYBRID DESIGN ============
- * D3 typographic covers as the base, real photos where the stored image
- * passes B1 (hybrid-design.ts). Loaded after portal.css (Portal.astro).
+ * This site's own drawing on every card (entry-art.ts), over D3 typographic
+ * covers that stay as the base layer and as the fill of a picture that fails.
+ * "photo" in the class names means the card's picture. Loaded after portal.css (Portal.astro).
  * Everything is scoped under .hd-* classes, plus .featured.hd-lead for the home
  * lead, so pages that do not use the hybrid markup are unaffected.
  *
@@ -105,9 +106,9 @@ article.featured.hd-lead {
   background: var(--surface);
   border-radius: 6px;
 }
-article.featured.hd-lead.hd-lead-text { grid-template-columns: minmax(0, 1fr); }
-article.featured.hd-lead .featured-thumb.has-image::before { display: none; }
-article.featured.hd-lead .featured-thumb img { object-fit: cover; }
+/* `fill` hands the whole box to the drawing, which fits itself inside it and
+   fills the rest with its ground (hero-art.ts cardArt): nothing is cut off. */
+article.featured.hd-lead .featured-thumb img { object-fit: fill; }
 /* The fallback is the cover fill; it replaces the photo in the same box. */
 article.featured.hd-lead .featured-thumb-fallback {
   min-height: 0;
@@ -169,11 +170,6 @@ article.featured.hd-lead .featured-meta .badge {
   color: inherit;
 }
 article.featured.hd-lead .featured-meta a { color: inherit; }
-article.featured.hd-lead-text .article-share[data-share-variant="featured"] {
-  inset-block-start: 10px;
-  inset-block-end: auto;
-  inset-inline-end: 10px;
-}
 article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
 /* Phones: the compact panel is only a few text rows tall, so the cover
    pattern's lines (data-p 0/3: rules every 14px or every third of the
@@ -203,8 +199,8 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     border-radius: 16px;
     box-shadow: var(--hd-lead-shadow);
   }
-  /* What shows in the sheet's corners when no picture is there: the backdrop
-     of the dimmed photo, or the cover fill once the photo failed to load. */
+  /* What shows in the sheet's corners when no picture is there: the page's dark
+     ground, or the cover fill once the drawing failed. */
   article.featured.hd-lead.hd-lead-photo { background: #15130f; }
   article.featured.hd-lead.hd-lead-photo:has(.featured-thumb.failed) {
     background: color-mix(in srgb, var(--c, #8a847e) 17%, #1c1a17);
@@ -216,8 +212,12 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     overflow: visible;
   }
   article.featured.hd-lead.hd-lead-photo .featured-thumb img {
+    box-sizing: border-box;
     width: calc(100% + var(--hd-lead-sheet-r));
     max-width: none;
+    /* The drawing stands in the part that the sheet leaves free; its ground
+       (the <img>'s background) runs on into the corners. */
+    padding-right: var(--hd-lead-sheet-r);
   }
   article.featured.hd-lead.hd-lead-photo .featured-body {
     border-radius: var(--hd-lead-sheet-r) 0 0 var(--hd-lead-sheet-r);
@@ -260,7 +260,6 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
        the Top-3 heading above the fixed footer (smoke.spec.ts desktop contracts). */
     margin-bottom: 8px;
   }
-  article.featured.hd-lead.hd-lead-text { grid-template-columns: minmax(0, 1fr); min-height: 340px; }
   article.featured.hd-lead .featured-thumb {
     aspect-ratio: auto;
     min-height: 0;
@@ -295,7 +294,6 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     letter-spacing: -0.01em;
     margin: 14px 0 auto;
   }
-  article.featured.hd-lead.hd-lead-text .featured-title { max-width: 30em; }
   article.featured.hd-lead .featured-sum {
     order: 2;
     margin: 14px 0 0;
@@ -314,7 +312,6 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
   }
   article.featured.hd-lead .featured-meta { order: 3; margin: 10px 0 0; opacity: 0.85; }
   article.featured.hd-lead .featured-body .hd-init { font-size: 260px; }
-  article.featured.hd-lead.hd-lead-text .featured-body .hd-init { font-size: 320px; }
 }
 
 /* ---------- Home timeline: day groups (D3) ---------- */
@@ -373,7 +370,7 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
  * foot each start on one y and card bottoms line up. */
 .hd-grid {
   --hd-cols: 3;
-  --hd-media-h: clamp(150px, 22cqi, 200px);
+  --hd-media-h: clamp(184px, 28cqi, 236px);
   display: grid;
   grid-template-columns: repeat(var(--hd-cols), minmax(0, 1fr));
   column-gap: 16px;
@@ -397,12 +394,10 @@ article.card.hd-card {
 }
 article.card.hd-card:hover { transform: none; border-color: transparent; }
 .hd-card.hd-w2 { grid-column: span 2; }
-/* Media: one stacking grid for photo and cover. Every layer (pattern, photo,
- * fallback, initials, overlay) sits in the single cell, so nothing in the
+/* Media: one stacking grid. Every layer (drawing, fallback, overlay) sits in the single cell, so nothing in the
  * media needs `position` -- the media is deliberately NOT a containing block
  * and the stretched title link (`.hd-t a::after`) covers the whole card. */
-.hd-card .hd-media,
-.hd-card .hd-media.hd-cover-art {
+.hd-card .hd-media {
   position: static;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -413,16 +408,18 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   isolation: isolate;
 }
 .hd-card .hd-media > *,
-.hd-card .hd-media::before,
 .hd-card .hd-media::after { grid-area: 1 / 1; min-width: 0; }
-.hd-card .hd-media.hd-cover-art::before { position: static; z-index: 0; }
 .hd-photo .hd-media { background: var(--surface); }
 .hd-photo .hd-media img {
   z-index: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  /* the photo never sizes the media (it only fills it) */
+  /* The drawing stands whole in the part above the title band: the padding is
+     the band's height, and `fill` lets the drawing fit itself in the rest. */
+  box-sizing: border-box;
+  padding-bottom: var(--hd-band-h);
+  object-fit: fill;
+  /* the drawing never sizes the media (it only fills it) */
   contain: size;
 }
 .hd-photo .hd-media::after {
@@ -436,13 +433,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 .hd-card .hd-fallback { display: none; z-index: 0; border-radius: 0; }
 .hd-card.is-img-failed .hd-media img { display: none; }
 .hd-card.is-img-failed .hd-fallback { display: flex; }
-.hd-card .hd-media > .hd-init {
-  position: static;
-  z-index: 0;
-  align-self: end;
-  justify-self: end;
-  margin: 0 -0.04em -0.2em 0;
-}
 .hd-card .hd-init { font-size: 120px; }
 .hd-card.hd-w2 .hd-init { font-size: 170px; }
 
@@ -480,13 +470,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   background: rgba(14, 12, 10, 0.66);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-}
-/* A publisher picture is often a white card that is itself a large headline
-   (Qiita, Zenn). Its lower part darkens into the title band, so the picture
-   recedes where the card title starts instead of ending on a hard edge.
-   Covers and the failed-photo fallback are already dark and stay as they are. */
-.hd-photo:not(.is-img-failed) .hd-over {
-  background: linear-gradient(180deg, rgba(14, 12, 10, 0) 0%, rgba(14, 12, 10, 0.08) 38%, rgba(14, 12, 10, 0.62) 100%);
 }
 .hd-card .hd-t {
   box-sizing: border-box;
@@ -682,8 +665,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
      start at 0 while the 72px picture (which spans both rows) is sized. The
      title row then took all 72px and the category line's 16px came on top:
      a one- or two-line title gave an 88px block instead of 72px. */
-  .hd-card .hd-media,
-  .hd-card .hd-media.hd-cover-art {
+  .hd-card .hd-media {
     grid-template: max-content 1fr / minmax(0, 1fr) 96px;
     column-gap: 16px;
     height: auto;
@@ -693,16 +675,14 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     background: none;
   }
   /* No cover pattern and no colour bar: the row has no decoration layer. */
-  .hd-card .hd-media.hd-cover-art::before,
   .hd-card .hd-fallback.hd-cover-art::before,
   .hd-photo .hd-media::after { content: none; }
   .hd-card .hd-over,
   .hd-photo:not(.is-img-failed) .hd-over { display: contents; }
-  /* The picture, its failed-load fill, or the category tile of a cover card:
-     one box, top right, beside the text. */
+  /* The picture or its failed-load fill: one box, top right, beside the text. */
+  .hd-card.hd-photo .hd-media img { padding: 0; }
   .hd-card.hd-photo .hd-media img,
-  .hd-card .hd-media > .hd-fallback,
-  .hd-card .hd-media > .hd-init {
+  .hd-card .hd-media > .hd-fallback {
     grid-area: 1 / 2 / -1 / 3;
     align-self: start;
     justify-self: end;
@@ -716,7 +696,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     justify-content: center;
     background: color-mix(in srgb, var(--c, #8a847e) 17%, #1c1a17);
   }
-  .hd-card .hd-media > .hd-init,
   .hd-card .hd-fallback .hd-init {
     position: static;
     display: grid;
@@ -828,17 +807,17 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
  * `.top-rank` so they outrank its `.top-rank-item …` rules at every width;
  * every grid placement portal.css sets per breakpoint is restated here).
  *
- * Each card is one picture panel: the stored photo (B1 rule) or, without
- * one, the category cover fills the whole card behind a scrim, and the text
- * sits on top of it:
- *   rank numeral (top-left corner of the picture)
- *   title (up to 4 lines, large)       } anchored to the bottom,
- *   summary (1 line)                   } full card width
- *   source (plain text) · time         }
+ * Each card is one panel: this site's drawing of the article in a band at the
+ * top, the text below it:
+ *   rank numeral (top-left corner of the drawing)
+ *   title (up to 4 lines, large)       } full card width
+ *   summary (1 line)                   }
+ *   source (plain text) · time         at the foot of the card
  * Phones (<=720px) stack the cards and move the numeral into a left track
- * beside the text, which keeps each card short.
- * The three cards share one grid row with one min-height, so width, height
- * and every part's offset inside the card are equal by construction. The
+ * beside the text, which keeps each card short; there the drawing is a soft
+ * ground behind the text.
+ * The three cards share one grid row, so width, height and the offset of the
+ * band and the title are equal by construction. The
  * title link is stretched over the card, so the whole panel opens the entry. */
 .top-rank {
   padding-bottom: 12px;
@@ -847,7 +826,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   gap: 8px;
 }
 .top-rank .top-rank-item {
-  --rk-scrim: rgba(12, 11, 9, 0.86);
+  --rk-band: 84px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -860,7 +839,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   align-items: end;
   column-gap: 8px;
   row-gap: 6px;
-  min-height: 196px;
   padding: 10px 12px 11px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--cat-color) 26%, var(--border));
@@ -868,42 +846,17 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   transition: border-color 0.15s ease;
 }
 .top-rank .top-rank-item.rank-1 { border-color: color-mix(in srgb, #f2c14e 42%, var(--border)); }
-/* Scrim between the picture and the text: light at the top so the picture
-   reads, dense behind the text block at the bottom. */
+/* The drawing stands in a band at the top and the text on a plain ground below
+   it, as on the cards of the list. A source's picture used to fill the card,
+   blurred and darkened so that its own lettering did not show through the
+   title; this site's drawings have no lettering and are there to be seen. */
 .top-rank .top-rank-item::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: var(--rk-band) 0 0;
   z-index: -1;
   pointer-events: none;
-  /* The title can be four lines and then starts ~25% down the card, so the
-     scrim is already dense there (was 0.3 -> 0.6 at 34% -> 0.86 at 62%,
-     which left a white picture at about 2.4:1 behind the first title line). */
-  background:
-    linear-gradient(180deg, rgba(12, 11, 9, 0.42) 0%, rgba(12, 11, 9, 0.8) 24%, var(--rk-scrim) 56%, rgba(12, 11, 9, 0.95) 100%);
-}
-.top-rank .top-rank-item[data-card-kind="cover"] {
-  --rk-scrim: rgba(12, 11, 9, 0.66);
-}
-/* Picture cards from 721px: the scrim alone keeps the contrast, but a
-   publisher picture that is itself a headline (white card, large lettering)
-   still showed its glyph shapes behind the title (same reader feedback as the
-   phone cards, 2026-12-25: lettering that shows through behind a title is
-   hard to read). The part of the picture behind the text block is softened;
-   the top band beside the numeral stays sharp, so the card still opens with
-   the picture. Phones blur the whole picture instead (rule below). */
-@media (min-width: 721px) {
-  .top-rank .top-rank-item[data-card-kind="photo"]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 6%, #000 28%);
-    mask-image: linear-gradient(180deg, transparent 6%, #000 28%);
-  }
+  background: #15130f;
 }
 .top-rank .top-rank-item:hover {
   border-color: color-mix(in srgb, var(--cat-color) 55%, var(--border));
@@ -922,8 +875,8 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: var(--rk-band);
+  object-fit: fill;
   transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .top-rank .top-rank-item:hover .rank-bg img {
@@ -953,7 +906,10 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   letter-spacing: 0.06em;
   text-align: left;
   filter: none;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  /* On the drawing, whatever its ground: the plate of the cards' labels. */
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: rgba(14, 12, 10, 0.72);
 }
 /* "重要度 高" chip, importance-3 cards only. It reuses the importance badge
    of the lead's meta row and sits beside the numeral. */
@@ -966,7 +922,10 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 .top-rank .top-rank-item .rank-content-link {
   grid-column: 1 / -1;
   grid-row: 2;
-  align-self: end;
+  align-self: start;
+  /* 10px below the band: the band less the card's padding, the numeral's row
+     and the gap under it, 10 + 20 + 6. */
+  margin-top: calc(var(--rk-band) - 26px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto;
@@ -1098,6 +1057,8 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     padding: 14px 12px 12px 8px;
   }
   .top-rank .top-rank-item .rank-num {
+    padding: 0;
+    background: none;
     grid-column: 1;
     grid-row: 1;
     align-self: start;
@@ -1128,7 +1089,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   .top-rank .top-rank-item:has(> .rank-chip) .rank-meta {
     grid-column: 3;
   }
-  .top-rank .top-rank-item .rank-content-link { row-gap: 6px; }
+  .top-rank .top-rank-item .rank-content-link { margin-top: 0; row-gap: 6px; }
   .top-rank .top-rank-item .rank-summary { line-height: 18px; }
   /* The article-title weight (600, portal.css) in the multi-weight family,
      as at every width since 2026-12-27 (700 here and W8 on desktop before).
@@ -1139,17 +1100,13 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     line-height: 1.5;
     -webkit-line-clamp: 3;
   }
-  /* The phone card is all text: the title starts 14px from the top, where
-     the desktop scrim is at its lightest. Here the scrim is dense over the
-     whole card and the picture is softened, so it stays as colour and shape
-     behind the text and its own lettering no longer reads through. */
+  /* The phone card is all text: the title starts 14px from the top. The scrim
+     is dense over the whole card and the drawing is softened, so it stays as
+     colour and shape behind the text. */
   .top-rank .top-rank-item::after {
+    inset: 0;
     background:
       linear-gradient(180deg, rgba(12, 11, 9, 0.72) 0%, rgba(12, 11, 9, 0.84) 55%, rgba(12, 11, 9, 0.94) 100%);
-  }
-  .top-rank .top-rank-item[data-card-kind="cover"]::after {
-    background:
-      linear-gradient(180deg, rgba(12, 11, 9, 0.5) 0%, rgba(12, 11, 9, 0.66) 55%, rgba(12, 11, 9, 0.9) 100%);
   }
   .top-rank .top-rank-item .rank-bg img {
     /* inset -8px hides the soft edge the blur leaves at the card border */
@@ -1158,14 +1115,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     height: calc(100% + 16px);
     filter: blur(3px) saturate(1.15);
   }
-  /* Lead thumbnail: a ~100px-wide crop of a headline picture shows a few
-     cut-off glyphs beside the real title. Dimmed and softened it reads as a
-     picture, not as a second title (dark, translucent header images). */
   article.featured.hd-lead .featured-thumb.has-image { background: #15130f; }
-  article.featured.hd-lead .featured-thumb.has-image:not(.failed) img {
-    opacity: 0.58;
-    filter: blur(2.5px) saturate(1.1);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .top-rank .top-rank-item .rank-bg img { transition: none; }

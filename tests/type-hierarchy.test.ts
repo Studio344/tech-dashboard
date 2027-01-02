@@ -105,7 +105,7 @@ describe("headings take their size from the scale", () => {
   });
 
   it("the home lead title uses the lead-title step at every width", () => {
-    const desktopLead = fontSizes(hybrid, /article\.featured\.hd-lead(\.hd-lead-text)? \.featured-title\s*$/m);
+    const desktopLead = fontSizes(hybrid, /article\.featured\.hd-lead \.featured-title\s*$/m);
     for (const rule of desktopLead) expect(rule, rule).toContain("var(--type-lead-title)");
     expect(desktopLead.some((rule) => rule.includes("var(--type-lead-title)"))).toBe(true);
     expect(hybrid, "no viewport-scaled lead title").not.toMatch(/featured-title[^}]*\{[^}]*font-size:\s*clamp/);
@@ -150,13 +150,11 @@ describe("decoration stays behind the text", () => {
     expect(digest).toMatch(/\.md-related a:focus-visible\s*\{[^}]*text-decoration: underline/);
   });
 
-  it("desktop Top 3 picture cards soften the picture behind the text block", () => {
-    const rule = hybrid.match(
-      /@media \(min-width: 721px\)\s*\{\s*\.top-rank \.top-rank-item\[data-card-kind="photo"\]::before\s*\{([^}]*)\}/,
-    );
-    expect(rule).not.toBeNull();
-    expect(rule![1]).toMatch(/backdrop-filter:\s*blur\(/);
-    expect(rule![1]).toMatch(/mask-image:\s*linear-gradient\(180deg, transparent/);
+  // The drawing used to be blurred behind the title and could not be made out.
+  it("desktop Top 3 cards set the text on a plain ground below the drawing", () => {
+    expect(hybrid).toMatch(/\n\.top-rank \.top-rank-item \.rank-bg img\s*\{[^}]*height:\s*var\(--rk-band\)/);
+    expect(hybrid).toMatch(/\n\.top-rank \.top-rank-item::after\s*\{[^}]*inset:\s*var\(--rk-band\) 0 0;[^}]*background:\s*#15130f/);
+    expect(hybrid).not.toMatch(/\.top-rank-item[^{]*::before/);
   });
 
   // Site owner 2027-01-02: the picture is the opening and the title is set over

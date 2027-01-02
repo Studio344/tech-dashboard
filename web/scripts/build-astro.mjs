@@ -7,6 +7,7 @@ import {
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeLegacyTagRedirects } from "./legacy-tag-redirects.mjs";
+import { sharpToPng, writeShareArt } from "./share-art.mjs";
 import { validateSitemapDist } from "./validate-sitemap-dist.mjs";
 import {
   resolveBuildMemoryConfig,
@@ -260,6 +261,15 @@ const astroOutput = collectOutputStats(dist);
 console.log(
   `BUILD: output=astro files=${astroOutput.files} html=${astroOutput.html} size=${formatBytes(astroOutput.bytes)} routes=${astroOutput.routeFamilies}`,
 );
+const shareArtStartedAt = Date.now();
+const shareArtCount = await writeShareArt({
+  directory: path.join(dist, "social", "art"),
+  toPng: sharpToPng,
+});
+console.log(
+  `BUILD: phase=share-art state=completed files=${shareArtCount} elapsed=${Math.round((Date.now() - shareArtStartedAt) / 1000)}s`,
+);
+
 const legacyTagRedirectCount = writeLegacyTagRedirects({
   distDirectory: dist,
   indexPath: path.resolve("../data/index.json"),

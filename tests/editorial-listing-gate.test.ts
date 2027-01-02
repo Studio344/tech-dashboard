@@ -223,9 +223,8 @@ describe("listings hold only entries with a summary and a body", () => {
     expect(ids(data.PUBLISHABLE_ENTRIES)).toEqual(ids(data.ALL_ENTRIES));
   });
 
-  it("never picks a held entry for the Spotlight or the lead, even at importance 3", () => {
+  it("never picks a held entry for the home lead, even at importance 3", () => {
     expect(data.featured()?.id).toBe(READY_A.id);
-    expect(data.leadEntry()?.id).toBe(READY_A.id);
   });
 
   it("never offers a held entry as related, same-source, same-tag or adjacent", () => {

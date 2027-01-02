@@ -227,19 +227,26 @@ describe("editorial readiness report", () => {
 });
 
 // The cover-card count stands on what the site draws for an entry without a
-// picture. If a page stopped drawing its cover, the count would name a card
-// that no reader sees: these keep the measurement and the display together.
+// picture. If a page stopped drawing it, the count would name a card that no
+// reader sees: these keep the measurement and the display together.
 describe("the cover card the count refers to", () => {
   const source = (path: string) => readFileSync(new URL(`../web/src/${path}`, import.meta.url), "utf8");
 
-  it("is drawn by the listing card for every entry without a usable photo", () => {
-    const card = source("components/HybridCard.astro");
-    expect(card).toContain("const photo = hasUsablePhoto(entry);");
-    expect(card).toContain('data-card-kind={photo ? "photo" : "cover"}');
-    expect(card).toContain('"hd-cover-art": !photo');
-    // The cover carries the category and the title, in the same overlay as a photo card.
-    expect(card).toContain("<span>{catLabel}</span>");
-    expect(card).toContain('<h3 class="title hd-t">');
+  // Site owner, 2027-01-02: own drawings on every surface. No card may go back
+  // to a picture that its source shares.
+  it("is this site's own drawing on every card, whatever picture its source shares", () => {
+    for (const path of ["components/HybridCard.astro", "components/EntryCard.astro", "components/KnowledgeCard.astro"]) {
+      expect(source(path), path).toMatch(/<img\s+src=\{entryCardArt\(entry\)\}\s+alt=""/);
+    }
+    const home = source("pages/index.astro");
+    expect(home).toMatch(/<img\s+src=\{entryCardArt\(feat\)\}\s+alt=""/);
+    expect(home).toMatch(/<img\s+src=\{entryCardArt\(e\)\}\s+alt=""/);
+    const article = source("pages/e/[id].astro");
+    expect(article).toMatch(/<img src=\{entryCardArt\(r\)\} alt=""/);
+    expect(article).toContain("articleSocialImage(entryShareArt(entry).key,");
+    for (const path of ["components/HybridCard.astro", "components/EntryCard.astro", "components/KnowledgeCard.astro", "pages/index.astro", "pages/e/[id].astro"]) {
+      expect(source(path), path).not.toMatch(/\bimage(?:\?|!)?\.src\b/);
+    }
   });
 
   it("gives way to a drawing in the article hero for every entry, whatever picture its source shares", () => {

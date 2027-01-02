@@ -1744,6 +1744,9 @@ test("the breadcrumb's parts stay apart and only the title is cut short", async 
           .toBeGreaterThanOrEqual(parts[index - 1]!.right);
       }
       expect(parts[4]!.width, `${at}: the title keeps a readable start`).toBeGreaterThanOrEqual(48);
+      // The crumb names the article as its heading does, in the language shown.
+      expect(await page.locator(".crumb-inner .current").innerText(), `${at}: the title's language`)
+        .toBe(await page.locator(".ed-title-text:visible").innerText());
       expect(parts[4]!.height, `${at}: one line`).toBeLessThanOrEqual(24);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), at)
         .toBeLessThanOrEqual(0);

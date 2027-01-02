@@ -40,7 +40,7 @@ import type {
   ReleaseReport,
 } from "./types.ts";
 
-export const LAB_VERSION = "1";
+export const LAB_VERSION = "2";
 
 /** Text files larger than this are not scanned for candidates (they are still counted). */
 const MAX_TEXT_SCAN_BYTES = 80 * 1024 * 1024;
@@ -128,11 +128,19 @@ interface Grouped {
   kind: ClaimKind;
   name: string;
   best: Candidate;
-  /** Distinct definition sites (file:line) per extractor. */
+  /** Distinct definition sites (file:line) per extractor that a user can reach. */
   definitionSites: Map<string, Set<string>>;
+  /** Why the other definition sites were left out. */
+  unreachable?: "hidden-by-vendor" | "helper-program-flag";
 }
 
-function group(candidates: readonly Candidate[]): Map<string, Grouped> {
+/** Why a user cannot type a declared flag, or `undefined` when they can. */
+function unreachableFlag(candidate: Candidate, flagSources: readonly RegExp[]): Grouped["unreachable"] {
+  if (flagSources.length > 0 && !flagSources.some((re) => re.test(candidate.file))) return "helper-program-flag";
+  return candidate.hidden === true ? "hidden-by-vendor" : undefined;
+}
+
+function group(candidates: readonly Candidate[], flagSources: readonly RegExp[]): Map<string, Grouped> {
   const out = new Map<string, Grouped>();
   for (const candidate of candidates) {
     const key = `${candidate.kind}\u0000${candidate.name}`;
@@ -144,6 +152,13 @@ function group(candidates: readonly Candidate[]): Map<string, Grouped> {
       entry.best = candidate;
     }
     if (candidate.basis === "definition" && candidate.extractor) {
+      const unreachable = unreachableFlag(candidate, flagSources);
+      if (unreachable !== undefined) {
+        entry.unreachable ??= unreachable;
+        continue;
+      }
+      // The evidence shown must be a declaration that counts.
+      if (entry.definitionSites.size === 0) entry.best = candidate;
       let sites = entry.definitionSites.get(candidate.extractor);
       if (!sites) {
         sites = new Set();
@@ -221,8 +236,9 @@ function tokenClaims(
   funnel: Funnel,
 ): Claim[] {
   const quote = product.license.quotePolicy === "quote-with-attribution";
-  const oldGroups = group(oldSide.candidates);
-  const newGroups = group(newSide.candidates);
+  const flagSources = compile(artifact.flagSources);
+  const oldGroups = group(oldSide.candidates, flagSources);
+  const newGroups = group(newSide.candidates, flagSources);
   const proposals: { change: "added" | "removed"; entry: Grouped }[] = [];
   for (const [key, entry] of newGroups) if (!oldGroups.has(key)) proposals.push({ change: "added", entry });
   for (const [key, entry] of oldGroups) if (!newGroups.has(key)) proposals.push({ change: "removed", entry });
@@ -251,6 +267,10 @@ function tokenClaims(
     let check: ClaimCheck;
     if (entry.kind === "flag") {
       if (basis === "definition") {
+        if (entry.definitionSites.size === 0) {
+          reject(funnel, entry.unreachable ?? "flag-without-declaration", detail);
+          continue;
+        }
         const extractor = entry.best.extractor ?? "definition";
         const sites = entry.definitionSites.get(extractor)?.size ?? 1;
         check = {
@@ -490,6 +510,9 @@ export async function runPair(
   );
   const firstParty: Corpus[] = [];
   const firstPartyClaims = new Set<string>();
+  // Flags the vendor's source declares as hidden or for a helper program. A
+  // minified bundle can lose that mark, so the source decides for it too.
+  const unreachableInSource = new Map<string, string>();
   const claimKey = (claim: Claim) => `${claim.kind}\u0000${claim.change}\u0000${claim.name}`;
   const perArtifact = new Map<string, Claim[]>();
   for (const artifact of ordered) {
@@ -501,6 +524,12 @@ export async function runPair(
     artifacts.push({ old: oldSide.info, new: newSide.info });
     let tokens = tokenClaims(product, artifact, to, oldSide, newSide, funnel);
     if (artifact.firstPartySource === true) {
+      const flagSources = compile(artifact.flagSources);
+      for (const side of [oldSide, newSide]) {
+        for (const entry of group(side.candidates, flagSources).values()) {
+          if (entry.unreachable && entry.definitionSites.size === 0) unreachableInSource.set(entry.name, entry.unreachable);
+        }
+      }
       firstParty.push(oldSide.corpus, newSide.corpus);
       for (const claim of tokens) firstPartyClaims.add(claimKey(claim));
     } else if (firstParty.length > 0 && tokens.length > 0) {
@@ -512,6 +541,11 @@ export async function runPair(
         firstParty.flatMap((corpus) => buffers(corpus)),
       );
       tokens = tokens.filter((claim) => {
+        const unreachable = claim.kind === "flag" ? unreachableInSource.get(claim.name) : undefined;
+        if (unreachable !== undefined && !firstPartyClaims.has(claimKey(claim))) {
+          reject(funnel, unreachable, { artifact: artifact.id, kind: claim.kind, name: claim.name });
+          return false;
+        }
         if (firstPartyClaims.has(claimKey(claim)) || (inSource.get(claim.name) ?? 0) > 0) return true;
         reject(funnel, "only-in-bundled-dependency", { artifact: artifact.id, kind: claim.kind, name: claim.name });
         return false;

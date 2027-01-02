@@ -123,21 +123,23 @@ export async function loadNotes(
       }
       continue;
     }
+    // A tagged changelog is read as it was at that release.
+    const url = source.url.replaceAll("{version}", version);
     try {
-      const document = await fetchText(source.url, options);
+      const document = await fetchText(url, options);
       const section = extractSection(document, version, source.heading, source.anyHeading);
-      if (section === null) throw new FetchError(`no section for ${version}`, source.url);
+      if (section === null) throw new FetchError(`no section for ${version}`, url);
       parts.push(section);
       if (coverage === "full") info.complete = true;
       info.sources.push({
         kind: source.kind,
-        url: source.url,
+        url,
         coverage,
         sha256: createHash("sha256").update(section).digest("hex"),
         chars: section.length,
       });
     } catch (error) {
-      info.sources.push({ kind: source.kind, url: source.url, coverage, error: error instanceof Error ? error.message : String(error) });
+      info.sources.push({ kind: source.kind, url, coverage, error: error instanceof Error ? error.message : String(error) });
     }
   }
   if (parts.length > 0) info.status = "read";
@@ -219,6 +221,18 @@ export function findVariant(text: string, variants: readonly string[]): string |
   return undefined;
 }
 
+/**
+ * A family written with a wildcard ("removed the `ACME_CAPTURE_*` variables")
+ * names every member of it. The prefix must end at a separator.
+ */
+export function findWildcard(text: string, variants: readonly string[]): string | undefined {
+  for (const m of text.matchAll(/(?<![\w.*-])(-{0,2}[A-Za-z][\w.-]*[_.-])\*(?![\w*])/g)) {
+    const prefix = (m[1] as string).toLowerCase();
+    if (variants.some((variant) => variant.length > prefix.length && variant.toLowerCase().startsWith(prefix))) return m[0];
+  }
+  return undefined;
+}
+
 export function notesStatusFor(
   claim: Pick<Claim, "kind" | "name">,
   notes: LoadedNotes,
@@ -234,6 +248,8 @@ export function notesStatusFor(
     variants.filter((variant) => variant !== plain),
   );
   if (exact !== undefined) return { status: "named", matched: exact };
+  const family = findWildcard(notes.text, variants);
+  if (family !== undefined) return { status: "named", matched: family };
   // An ordinary word is neither evidence that the notes name the item nor,
   // when it does occur, evidence that they do not.
   if (plain !== undefined && findVariant(notes.text, [plain]) !== undefined) return { status: "indeterminate" };

@@ -3,7 +3,7 @@ import { countOccurrences } from "../lab/aho.ts";
 import { ArchiveError, readArchive } from "../lab/archive.ts";
 import { extractFromPackedBinary, extractFromText, isCandidateFile } from "../lab/extract.ts";
 import { extractManifestFacts } from "../lab/manifests.ts";
-import { extractSection, findVariant, nameVariants, notesStatusFor, type LoadedNotes } from "../lab/notes.ts";
+import { extractSection, findVariant, findWildcard, nameVariants, notesStatusFor, type LoadedNotes } from "../lab/notes.ts";
 import { tarGz, zip } from "./lab-archives.ts";
 
 const TEXT = { layout: "text" as const, envPrefixes: ["ACME_"] };
@@ -92,6 +92,30 @@ describe("lab candidate extraction", () => {
     const found = extractFromText("a.ts", 'spawn("rg", ["--no-index"])', TEXT);
     expect(names("flag", found, "definition")).toEqual([]);
     expect(names("flag", found, "context")).toEqual(["--no-index"]);
+  });
+
+  it("marks flags whose own declaration hides them from the help text", () => {
+    const hiddenOf = (path: string, text: string) =>
+      extractFromText(path, text, TEXT)
+        .filter((c) => c.basis === "definition")
+        .map((c) => [c.name, c.hidden === true]);
+    expect(
+      hiddenOf("a.rs", "#[arg(long, hide = true, requires = \"x\")]\ninner_fd: Option<i32>,\n#[arg(long)]\nshown: bool,"),
+    ).toEqual([["--inner-fd", true], ["--shown", false]]);
+    expect(
+      hiddenOf("a.ts", 'p.addOption(\n// legacy\nnew Option("-a, --act", "Run (act)").default(false).hideHelp(),\n).addOption(new Option("--plan", "x"))'),
+    ).toEqual([["--act", true], ["--plan", false]]);
+    expect(hiddenOf("a.ts", '.option("old", { type: "boolean", hidden: true }).option("new", { type: "boolean" })')).toEqual([
+      ["--old", true],
+      ["--new", false],
+    ]);
+  });
+
+  it("reads Effect CLI flags only in files that import it", () => {
+    const text = 'Flag.Boolean("yolo").pipe(Flag.withDefault(false), Flag.withHidden), Flag.String("server").pipe(Flag.optional)';
+    expect(names("flag", extractFromText("a.ts", text, TEXT))).toEqual([]);
+    const found = extractFromText("a.ts", `import { Flag } from "effect/cli"\n${text}`, TEXT);
+    expect(found.map((c) => [c.name, c.hidden === true])).toEqual([["--yolo", true], ["--server", false]]);
   });
 
   it("finds environment variables by accessor and by product prefix", () => {
@@ -197,5 +221,16 @@ describe("lab official-notes comparison", () => {
     expect(notesStatusFor({ kind: "flag", name: "--read-memories" }, notes("Highlights: `--read-memories`.", false)).status).toBe("named");
     const unread: LoadedNotes = { text: "", info: { status: "unavailable", complete: false, sources: [] } };
     expect(notesStatusFor({ kind: "flag", name: "--read-memories" }, unread).status).toBe("unchecked");
+  });
+});
+
+describe("lab notes wildcards", () => {
+  it("counts a family written with a wildcard as naming its members", () => {
+    const text = "Removed the `ACME_CAPTURE_*` debug variables. Use **bold** and `--log-*` flags, 3 * 4, src/*.ts";
+    expect(findWildcard(text, ["ACME_CAPTURE_DIR"])).toBe("ACME_CAPTURE_*");
+    expect(findWildcard(text, ["--log-dir"])).toBe("--log-*");
+    expect(findWildcard(text, ["ACME_CAPTURED"])).toBeUndefined();
+    expect(findWildcard(text, ["ACME_CAPTURE_"])).toBeUndefined();
+    expect(findWildcard(text, ["ACME_HOME", "bold-thing", "src-main"])).toBeUndefined();
   });
 });

@@ -18,6 +18,11 @@ const product: ProductConfig = {
       source: { kind: "github-tag", repo: "openai/codex", tagTemplate: "rust-v{version}" },
       layout: "text",
       firstPartySource: true,
+      // The crates behind `codex` and its subcommands. The workspace also builds
+      // about twenty helpers (sandbox launcher, network proxy, test clients).
+      flagSources: [
+        "^codex-rs/(?:cli|exec|tui|utils/cli|app-server|execpolicy|exec-server-cli|tcp-tunnel|websocket-auth)/src/",
+      ],
       manifestPaths: ["codex-rs/Cargo.toml"],
       schemaFiles: ["^codex-rs/core/config\\.schema\\.json$"],
       trackFiles: false,

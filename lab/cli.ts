@@ -154,7 +154,11 @@ async function main(): Promise<void> {
   if (command === "run") {
     const [id, from, to] = args;
     if (!id || !from || !to) throw new Error("usage: run <product> <from> <to>");
-    if (!(await runAndWrite(productById(id), from, to, out, options))) process.exitCode = 1;
+    const product = productById(id);
+    // Same publication time as `latest` and `sweep` record, so a rerun does not lose it.
+    const publishedAt = (await stableVersions(product, options)).find((item) => item.version === to)?.publishedAt;
+    if (publishedAt) options.publishedAt = publishedAt;
+    if (!(await runAndWrite(product, from, to, out, options))) process.exitCode = 1;
     return;
   }
   if (command === "latest") {

@@ -33,6 +33,7 @@ const PRODUCT: ProductConfig = {
       source: { kind: "github-tag", repo: "acme/cli", tagTemplate: "v{version}" },
       layout: "text",
       firstPartySource: true,
+      flagSources: ["^src/"],
       schemaFiles: ["^schemas/settings\\.schema\\.json$"],
       trackFiles: false,
     },
@@ -61,10 +62,12 @@ const SOURCE: Record<string, Tree> = {
     "src/cli.ts": [
       ".option('model', { type: 'string' })",
       ".option('skip-trust', { type: 'boolean' })",
+      ".option('inner-fd', { type: 'number', hidden: true })",
       "const home = process.env.ACME_HOME;",
       "const trace = process.env.ACME_TRACE_FILE;",
       'run("git", ["--no-index", "--attr-source"]);',
     ].join("\n"),
+    "helper/main.ts": ".option('proxy-port', { type: 'number' })",
     "schemas/settings.schema.json": schema(["theme", "sandbox"]),
   },
 };
@@ -77,7 +80,7 @@ const PACKAGE: Record<string, Tree> = {
   },
   "1.1.0": {
     "package.json": '{"version":"1.1.0"}',
-    "bundle/chunk-ZZ99YY88.js": 'x.option("model",{});x.option("skip-trust",{});process.env.ACME_HOME;process.env.ACME_TRACE_FILE;',
+    "bundle/chunk-ZZ99YY88.js": 'x.option("model",{});x.option("skip-trust",{});x.option("inner-fd",{hidden:!0});x.option("proxy-port",{});process.env.ACME_HOME;process.env.ACME_TRACE_FILE;',
   },
 };
 
@@ -133,6 +136,15 @@ describe("lab gate", () => {
     const { report, rejections } = await run();
     expect(line(report)).not.toContain("flag added --attr-source");
     expect(rejections.some((r) => r.reason === "flag-without-declaration" && r.name === "--attr-source")).toBe(true);
+  });
+
+  it("reports neither hidden flags nor flags of a helper program, even when a bundle lost the mark", async () => {
+    const { report, rejections } = await run();
+    expect(line(report).filter((item) => /inner-fd|proxy-port/.test(item))).toEqual([]);
+    for (const artifact of ["source", "package"]) {
+      expect(rejections).toContainEqual({ reason: "hidden-by-vendor", artifact, kind: "flag", name: "--inner-fd" });
+      expect(rejections).toContainEqual({ reason: "helper-program-flag", artifact, kind: "flag", name: "--proxy-port" });
+    }
   });
 
   it("drops names that only a bundled library spells", async () => {

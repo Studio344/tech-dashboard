@@ -46,15 +46,17 @@ function definitionSites(
 ): number {
   const ignore = (artifact.ignore ?? []).map((source) => new RegExp(source));
   const only = (artifact.only ?? []).map((source) => new RegExp(source));
+  const flagSources = (artifact.flagSources ?? []).map((source) => new RegExp(source));
   const sites = new Set<string>();
   for (const file of corpus.files) {
     if (looksBinary(file.data) || !isCandidateFile(file.path, ignore, only)) continue;
+    if (flagSources.length > 0 && !flagSources.some((re) => re.test(file.path))) continue;
     const candidates = extractFromText(file.path, file.data.toString("utf8"), {
       layout: artifact.layout,
       envPrefixes: product.envPrefixes,
     });
     for (const candidate of candidates) {
-      if (candidate.basis === "definition" && candidate.extractor === extractor && candidate.name === name) {
+      if (candidate.basis === "definition" && candidate.extractor === extractor && candidate.name === name && !candidate.hidden) {
         sites.add(`${candidate.file}:${candidate.line ?? 0}`);
       }
     }

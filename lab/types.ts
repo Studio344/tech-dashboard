@@ -71,6 +71,12 @@ export interface ArtifactConfig {
    * third-party library and is not reported as a change of this product.
    */
   firstPartySource?: boolean;
+  /**
+   * Regexes of the files that declare the flags of the program a user starts.
+   * A source tree can hold many other programs (sandbox helpers, test
+   * clients); a flag declared only outside these files is not reported.
+   */
+  flagSources?: string[];
   /** Manifest files to read for dependencies. Defaults to the ones at the archive root. */
   manifestPaths?: string[];
   /** Regexes of JSON Schema files whose property paths are settings keys. Defaults to any `*schema*.json` outside test or vendored trees. */
@@ -90,6 +96,7 @@ export type NotesSource =
       /** A changelog file with one heading per version. */
       kind: "changelog";
       coverage?: NotesCoverage;
+      /** "{version}" is substituted, for a changelog read at the release's own tag. */
       url: string;
       /** Regex source matching the heading line of "{version}" (substituted, regex-escaped). */
       heading: string;

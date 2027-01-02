@@ -23,6 +23,8 @@ export interface Candidate {
   basis: "definition" | "context" | "string";
   /** Name of the definition extractor, for definition candidates. */
   extractor?: string;
+  /** The declaration itself says the flag is left out of the help text. */
+  hidden?: boolean;
   file: string;
   line?: number;
   offset?: number;
@@ -98,6 +100,23 @@ function snippetAt(text: string, index: LineIndex, line: number): string | undef
 /* Definition extractors                                               */
 /* ------------------------------------------------------------------ */
 
+/** The text between the bracket at `open` and its partner, skipping string literals. Empty when unbalanced. */
+function balanced(text: string, open: number, limit = 6000): string {
+  let depth = 0;
+  for (let i = open; i < text.length && i < open + limit; i += 1) {
+    const ch = text[i] as string;
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i += 1;
+      while (i < text.length && text[i] !== ch) i += text[i] === "\\" ? 2 : 1;
+    } else if (ch === "(" || ch === "{" || ch === "[") depth += 1;
+    else if (ch === ")" || ch === "}" || ch === "]") {
+      depth -= 1;
+      if (depth === 0) return text.slice(open, i + 1);
+    }
+  }
+  return "";
+}
+
 /** clap derive: `#[arg(long)] field: T` and `#[arg(long = "name")]`. */
 function rustClap(path: string, text: string, index: LineIndex, out: Candidate[]): void {
   const attr = /#\[\s*(?:arg|clap)\s*\(/g;
@@ -127,6 +146,7 @@ function rustClap(path: string, text: string, index: LineIndex, out: Candidate[]
     const body = text.slice(match.index, end + 1);
     const line = lineOf(index, match.index);
     const names: string[] = [];
+    const hidden = /\bhide\s*=\s*true\b/.test(body);
     const explicit = /\blong\s*=\s*"([^"]+)"/.exec(body);
     const bareLong = /\blong\b(?!\s*=)/.test(body);
     for (const alias of body.matchAll(/\b(?:visible_alias|alias)\s*=\s*"([^"]+)"/g)) {
@@ -154,6 +174,7 @@ function rustClap(path: string, text: string, index: LineIndex, out: Candidate[]
         name,
         basis: "definition",
         extractor: "rust-clap-long",
+        ...(hidden ? { hidden } : {}),
         file: path,
         line,
         snippet: snippetAt(text, index, line),
@@ -225,16 +246,21 @@ function pythonFlags(path: string, text: string, index: LineIndex, out: Candidat
 /** commander `.option("-x, --name <v>")` and yargs `.option("name", {...})`. */
 function jsFlags(path: string, text: string, index: LineIndex, out: Candidate[]): void {
   const commander =
-    /\.(?:option|requiredOption|addOption\(\s*new\s+\w*Option)\s*\(\s*["'`](?:-\w,?\s*)?(--[a-z][a-z0-9-]*)/g;
+    /(?:\.(?:option|requiredOption)|\bnew\s+\w*Option)\s*\(\s*["'`](?:-\w,?\s*)?(--[a-z][a-z0-9-]*)/g;
   for (const m of text.matchAll(commander)) {
     const name = m[1] as string;
     if (!FLAG_NAME.test(name)) continue;
+    const open = text.indexOf("(", m.index);
+    const after = open + balanced(text, open).length;
+    const hidden =
+      m[0].startsWith("new") && /^(?:\s*\.\w+\([^()]*\))*?\s*\.hideHelp\(\s*\)/.test(text.slice(after, after + 600));
     const line = lineOf(index, m.index);
     out.push({
       kind: "flag",
       name,
       basis: "definition",
       extractor: "js-cli-option",
+      ...(hidden ? { hidden } : {}),
       file: path,
       line,
       snippet: snippetAt(text, index, line),
@@ -246,12 +272,36 @@ function jsFlags(path: string, text: string, index: LineIndex, out: Candidate[])
     if (!FLAG_NAME.test(name)) continue;
     // `.positional` declares an argument, not a flag: only `.option` is a flag.
     if (/^\.positional/.test(m[0])) continue;
+    const hidden = /\bhidden\s*:\s*true\b/.test(balanced(text, m.index + m[0].length - 1));
     const line = lineOf(index, m.index);
     out.push({
       kind: "flag",
       name,
       basis: "definition",
       extractor: "js-cli-option",
+      ...(hidden ? { hidden } : {}),
+      file: path,
+      line,
+      snippet: snippetAt(text, index, line),
+    });
+  }
+  // Effect CLI: `Flag.Boolean("name").pipe(..., Flag.withHidden)`. The module
+  // import is required, because `Flag.X("y")` alone could be anything.
+  if (!/["'](?:@effect\/cli|effect\/(?:unstable\/)?cli)[^"']*["']/.test(text)) return;
+  for (const m of text.matchAll(/\b(?:Flag\.[A-Z]\w*|CliFlag\.[a-z]\w*)\(\s*["'`]([a-z][a-z0-9-]*)["'`]/g)) {
+    const name = `--${m[1]}`;
+    if (!FLAG_NAME.test(name)) continue;
+    const open = text.indexOf("(", m.index);
+    const after = open + balanced(text, open).length;
+    const pipe = /^\s*\.pipe\(/.exec(text.slice(after, after + 80));
+    const hidden = pipe !== null && /\bFlag\.withHidden\b/.test(balanced(text, after + pipe[0].length - 1));
+    const line = lineOf(index, m.index);
+    out.push({
+      kind: "flag",
+      name,
+      basis: "definition",
+      extractor: "effect-cli-flag",
+      ...(hidden ? { hidden } : {}),
       file: path,
       line,
       snippet: snippetAt(text, index, line),

@@ -229,11 +229,8 @@ test("article rails adapt to the CSS viewport with the prose, AI summary and dia
         readingCard: box(".layout.entry-layout > aside.right .reading-card"),
         prose: box(".ed-body-prose.i18n-ja"),
         summary: box(".ed-tldr"),
-        headContentLeft: (() => {
-          const head = document.querySelector<HTMLElement>(".ed-head");
-          if (!head) return null;
-          return head.getBoundingClientRect().left + Number.parseFloat(getComputedStyle(head).paddingLeft);
-        })(),
+        byline: box(".ed-head"),
+        title: box("h1.ed-title"),
         chat: box(".ed-chat"),
         tabbar: box(".mobile-tabbar"),
         footer: {
@@ -283,20 +280,28 @@ test("article rails adapt to the CSS viewport with the prose, AI summary and dia
       .toBeLessThanOrEqual(1);
     expect(Math.abs(chat.right - prose.right), `${scope}: dialogue ends at the JA prose edge`)
       .toBeLessThanOrEqual(1);
-    // The prose fills the panel, so the AI summary, the JA body and the dialogue
-    // share one left and one right edge (and therefore one width).
+    // The prose fills the panel, so the JA body and the dialogue share one left
+    // and one right edge (and therefore one width). The title, byline and
+    // summary are the opening above it: on a phone they stand on the same
+    // edges, on a wide screen they are one column beside the picture.
     expect(layout.summary, `${scope}: AI summary is rendered`).not.toBeNull();
     const summary = layout.summary!;
-    expect(Math.abs(summary.left - prose.left), `${scope}: AI summary starts at the JA prose edge`)
+    const title = layout.title!;
+    expect(Math.abs(summary.left - title.left), `${scope}: AI summary starts at the title's edge`)
       .toBeLessThanOrEqual(1);
-    expect(Math.abs(summary.right - prose.right), `${scope}: AI summary ends at the JA prose edge`)
+    expect(Math.abs(layout.byline!.left - title.left), `${scope}: byline starts at the title's edge`)
       .toBeLessThanOrEqual(1);
+    if (width <= 820) {
+      expect(Math.abs(summary.left - prose.left), `${scope}: AI summary starts at the JA prose edge`)
+        .toBeLessThanOrEqual(1);
+      expect(Math.abs(summary.right - prose.right), `${scope}: AI summary ends at the JA prose edge`)
+        .toBeLessThanOrEqual(1);
+    } else {
+      expect(summary.right, `${scope}: AI summary stays off the clear part of the picture`)
+        .toBeLessThanOrEqual(layout.hero!.left + layout.hero!.width * 0.6 + 1);
+    }
     expect(Math.abs(chat.width - prose.width), `${scope}: dialogue and JA prose share one width`)
       .toBeLessThanOrEqual(1);
-    // The title, AI summary and body also share the title block's left edge.
-    expect(layout.headContentLeft, `${scope}: title block geometry`).not.toBeNull();
-    expect(Math.abs(prose.left - layout.headContentLeft!),
-      `${scope}: prose starts on the title block edge`).toBeLessThanOrEqual(1);
     expect(layout.chatHead.position, `${scope}: dialogue header must not stick over prose`)
       .toBe("static");
     expect(layout.chatHead.background, scope).toBe("rgba(0, 0, 0, 0)");
@@ -411,8 +416,10 @@ test("article rails adapt to the CSS viewport with the prose, AI summary and dia
     expect(en.proseWidth, `${width}px EN prose is visible`).toBeGreaterThan(195);
     expect(Math.abs(en.proseWidth - en.bodyInnerWidth), `${width}px EN prose fills the .ed-body content box`)
       .toBeLessThanOrEqual(1);
-    expect(Math.abs(en.proseLeft - en.headContentLeft), `${width}px EN prose starts on the title edge`)
-      .toBeLessThanOrEqual(1);
+    if (width <= 820) {
+      expect(Math.abs(en.proseLeft - en.headContentLeft), `${width}px EN prose starts on the title edge`)
+        .toBeLessThanOrEqual(1);
+    }
     expect(Math.abs(en.chatLeft - en.proseLeft), `${width}px dialogue starts at the EN prose edge`)
       .toBeLessThanOrEqual(1);
     expect(Math.abs(en.chatRight - en.proseRight), `${width}px dialogue ends at the EN prose edge`)
@@ -579,7 +586,8 @@ test("the disclosure is the last block of the article page, after the reading an
           const notBefore: string[] = [];
           let compared = 0;
           for (const selector of selectors) {
-            for (const node of main.querySelectorAll(selector)) {
+            // The byline, summary and contents are in the opening above main.
+            for (const node of document.querySelectorAll(selector)) {
               compared += 1;
               const follows =
                 (node.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -1469,7 +1477,13 @@ test("at 1180px and below the hidden rails' contents and trending topics stay re
       const rect = document.getElementById(id)!.getBoundingClientRect();
       return rect.top >= 0 && rect.top < innerHeight;
     }, target), `${width}px jumps to the section`).toBe(true);
-    await summary.evaluate((node) => (node.parentElement as HTMLDetailsElement).open = false);
+    await expect(inlineToc, `${width}px closes once a link is followed`).not.toHaveAttribute("open", "");
+    // A menu over the text: Escape closes it and gives the focus back.
+    await summary.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Escape");
+    await expect(inlineToc, `${width}px Escape closes the contents`).not.toHaveAttribute("open", "");
+    await expect(summary, `${width}px the focus is back on the switch`).toBeFocused();
   }
 
   await page.goto("/");
@@ -1582,12 +1596,14 @@ test("article topics stay routable and detailed metadata remains accessible but 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/e/${target!.id}/`);
 
-  await expect(page.locator(".ed-byline [data-source-authority]")).toBeVisible();
+  // No badges or importance in the opening: "Article details" has them.
+  await expect(page.locator("#ed-hero").locator("[data-source-authority], [data-importance-level], .ai-badge"))
+    .toHaveCount(0);
+  await expect(page.locator("#ed-hero .ed-src-name")).toBeVisible();
   await expect(page.locator(".ed-published[datetime]")).toHaveAttribute(
     "datetime",
     target!.publishedAt,
   );
-  await expect(page.locator(".ed-priority")).toBeVisible();
   await expect(page.locator(".ed-disclaim")).toBeVisible();
 
   const topics = page.getByRole("navigation", { name: "関連トピック" });

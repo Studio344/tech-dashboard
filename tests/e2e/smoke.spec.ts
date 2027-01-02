@@ -23,7 +23,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
-import { isLowQualityImageSrc } from "../../web/src/lib/image-quality.ts";
+import { hasHeroPhoto } from "../../web/src/lib/hybrid-design.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import { hasMeaningfulSourceSnippet } from "../../web/src/lib/source-snippet.ts";
 import { DEFAULT_MUTED_CATEGORIES } from "../../web/src/lib/category-visibility.ts";
@@ -3497,7 +3497,7 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("#article-share-status")).toHaveText("Title and URL copied.");
   });
 
-  test("wide screens start the article reading column on the title and summary edge", async ({ page }) => {
+  test("wide screens fill the article reading column from its gutter", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: Array<{ id: string; title?: string; contentSnippet?: string }>;
     };
@@ -3530,8 +3530,7 @@ test.describe("TECH Dashboard smoke", () => {
       for (const label of tocLabels) expect(label.trim().length).toBeGreaterThan(0);
 
       // Full-panel prose: the reading column has no fixed measure; it fills the
-      // .ed-body content box and starts on the same left edge as the title block
-      // and the AI summary above it, so the article column has one left edge.
+      // .ed-body content box.
       const geometry = await page.evaluate(() => {
         const bodyEl = document.querySelector(".ed-body");
         const para = document.querySelector(".ed-body-prose.i18n-ja p");
@@ -3554,14 +3553,11 @@ test.describe("TECH Dashboard smoke", () => {
       });
       const g = requirePresent(geometry, `width ${width}: body geometry is unavailable`);
       expect(Math.abs(g.leftGap), `width ${width}: prose starts at the body gutter`).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(g.paraLeft - g.headContentLeft),
-        `width ${width}: prose shares the title block's left edge`,
-      ).toBeLessThanOrEqual(1);
+      // The byline and the summary are one column beside the picture.
       if (g.tldrLeft !== null) {
         expect(
-          Math.abs(g.paraLeft - g.tldrLeft),
-          `width ${width}: prose shares the AI summary's left edge`,
+          Math.abs(g.headContentLeft - g.tldrLeft),
+          `width ${width}: the summary shares the byline's left edge`,
         ).toBeLessThanOrEqual(1);
       }
       expect(g.paraWidth, `width ${width}: prose keeps a real measure`).toBeGreaterThan(400);
@@ -5033,8 +5029,7 @@ test.describe("TECH Dashboard smoke", () => {
     // load time (image-quality.ts), so their pages render no hero image.
     const imageEntry = index.entries.find(
       (entry) =>
-        entry.image?.src?.trim()
-        && !isLowQualityImageSrc(entry.image.src)
+        hasHeroPhoto(entry)
         && isBuiltDetailEntry(entry),
     );
     expect(imageEntry?.image?.src, "the generated corpus contains a detail hero image").toBeTruthy();
@@ -5051,10 +5046,8 @@ test.describe("TECH Dashboard smoke", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/e/${imageEntry!.id}/`);
 
-    // Hybrid design: the photo hero is a full-width .hd-ahero section whose
-    // 16:9 thumbnail (88 x 50 on a phone since 2027-01-02; it was a 358 x 201
-    // band) is the reserved media box; on failure the section gets
-    // .is-img-failed and the cover fill takes the same box.
+    // The photo opens the article from edge to edge, with the title over it; on
+    // failure the section gets .is-img-failed and the drawing takes the same box.
     const heroSection = page.locator(".ed-hero");
     await expect(heroSection).toHaveAttribute("data-hero", "photo");
     const hero = heroSection.locator(".hd-ahero-figure");
@@ -5070,8 +5063,10 @@ test.describe("TECH Dashboard smoke", () => {
         image: imageRect ? { width: imageRect.width, height: imageRect.height } : null,
       };
     });
-    expect(loadedGeometry.hero.width).toBeCloseTo(88, 0);
-    expect(loadedGeometry.hero.height).toBeCloseTo(49.5, 0);
+    expect(loadedGeometry.hero.width).toBeCloseTo(390, 0);
+    expect(loadedGeometry.hero.height).toBeGreaterThanOrEqual(264);
+    await expect(hero.locator(".hd-credit")).toBeVisible();
+    await expect(hero.locator(".hd-drawing-label")).toBeHidden();
     // The picture covers its box (it may still be settling from 1.02x: motion.css).
     expect(loadedGeometry.image?.height).toBeGreaterThanOrEqual(loadedGeometry.hero.height - 1);
     expect(loadedGeometry.image?.width).toBeGreaterThanOrEqual(loadedGeometry.hero.width - 1);
@@ -5081,7 +5076,7 @@ test.describe("TECH Dashboard smoke", () => {
     const failedGeometry = await hero.evaluate((element) => {
       const heroRect = element.getBoundingClientRect();
       const imageRect = element.querySelector("img")?.getBoundingClientRect();
-      const fallbackRect = element.querySelector(".hd-fallback")?.getBoundingClientRect();
+      const fallbackRect = element.querySelector(".hd-drawing")?.getBoundingClientRect();
       return {
         hero: { width: heroRect.width, height: heroRect.height },
         image: imageRect ? { width: imageRect.width, height: imageRect.height } : null,
@@ -5094,6 +5089,8 @@ test.describe("TECH Dashboard smoke", () => {
       failedGeometry.image,
       "failed hero image geometry is unavailable",
     );
+    await expect(hero.locator(".hd-credit")).toBeHidden();
+    await expect(hero.locator(".hd-drawing-label")).toBeVisible();
     expect(failedImage.width, "failed hero image leaves layout flow").toBe(0);
     expect(failedImage.height, "failed hero image leaves layout flow").toBe(0);
     expect(failedGeometry.fallback?.height).toBeCloseTo(loadedGeometry.hero.height, 0);
@@ -5275,8 +5272,9 @@ test.describe("TECH Dashboard smoke", () => {
       "content",
       /^(official|paper|community|news|aggregator|source)$/,
     );
-    const authorityPill = page.locator("[data-source-authority]").first();
-    await expect(authorityPill).toBeVisible();
+    // In "Article details", folded: no badge in the opening.
+    const authorityPill = page.locator(".ed-meta-strip [data-source-authority]");
+    await expect(authorityPill).toHaveCount(1);
     await expect(authorityPill).toContainText(/公式|論文|コミュニティ|報道|集約|出典/);
     const summaryMetadata = page.locator(
       'meta[data-pagefind-meta="summaryJa[content]"], meta[data-pagefind-meta="summaryEn[content]"]',
@@ -8401,7 +8399,7 @@ test.describe("TECH Dashboard smoke", () => {
         if (fixture.syntheticPending) {
           await page.evaluate(() => {
             const article = document.querySelector<HTMLElement>("article.entry-detail");
-            const head = article?.querySelector<HTMLElement>(".ed-head");
+            const head = document.querySelector<HTMLElement>(".ed-head");
             if (!article || !head) throw new Error("article detail fixture is unavailable");
             article.dataset.summaryState = "pending";
             const pending = document.createElement("section");
@@ -12324,33 +12322,12 @@ test.describe("TECH Dashboard smoke", () => {
     await metadataDetails.locator("summary").click();
     await expect(strip).toBeVisible();
 
-    const bylineAuthority = page.locator(".ed-byline [data-source-authority]");
-    await expect(bylineAuthority).toHaveCount(1);
-    await expect(bylineAuthority).toBeVisible();
-    await expect(bylineAuthority).toHaveAttribute(
-      "data-source-type",
-      /^(blog|release|changelog|paper|community)$/,
-    );
-    await expect(bylineAuthority).toContainText(
-      /公式|論文|コミュニティ|報道|集約|出典/,
-    );
-    const bylineAuthorityBox = await bylineAuthority.boundingBox();
-    expect(bylineAuthorityBox, "authority badge has visible geometry").not.toBeNull();
-    // The full-width hero now opens the page and the byline follows it, so
-    // the first-viewport authority lives in the hero kicker beside importance.
-    const heroAuthority = page.locator("#ed-hero .hd-kicker [data-hero-source-authority]");
-    await expect(heroAuthority).toHaveCount(1);
-    await expect(heroAuthority).toHaveAttribute(
-      "data-hero-source-authority",
-      (await bylineAuthority.getAttribute("data-source-authority"))!,
-    );
-    await expect(heroAuthority).toContainText(/公式|論文|コミュニティ|報道|集約|出典/);
-    const heroAuthorityBox = await heroAuthority.boundingBox();
-    expect(heroAuthorityBox, "hero authority has visible geometry").not.toBeNull();
-    expect(
-      heroAuthorityBox!.y + heroAuthorityBox!.height,
-      "authority is visible in the first viewport in the hero",
-    ).toBeLessThan(720);
+    // The opening names the source without a badge (site owner, 2027-01-02:
+    // "importance and the official and AI badges look cluttered").
+    const opening = page.locator("#ed-hero");
+    await expect(opening.locator(".ed-src-name")).toBeVisible();
+    await expect(opening.locator("[data-source-authority], [data-hero-source-authority], [data-importance-level], .ai-badge"))
+      .toHaveCount(0);
     const bylineFaviconBox = await page.locator(".ed-byline .ed-favicon").boundingBox();
     expect(bylineFaviconBox, "source favicon has visible geometry").not.toBeNull();
     expect(

@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { CATEGORY_META } from "../web/src/lib/category-meta.ts";
+import { HERO_ART_CATEGORIES, heroArt } from "../web/src/lib/hero-art.ts";
+
+const ID = "8b2915e88d690d05";
+
+describe("heroArt: the drawing that opens an article without a picture", () => {
+  it("has a drawing of its own for every category", () => {
+    expect(CATEGORY_META.map((category) => category.slug).filter((slug) => !HERO_ART_CATEGORIES.includes(slug)))
+      .toEqual([]);
+  });
+
+  it("is the same on every build, and differs between articles and categories", () => {
+    expect(heroArt("claude", "#fbbf24", ID)).toBe(heroArt("claude", "#fbbf24", ID));
+    expect(heroArt("claude", "#fbbf24", ID)).not.toBe(heroArt("claude", "#fbbf24", "fe0cc6e0d6e15ccf"));
+    expect(heroArt("claude", "#fbbf24", ID)).not.toBe(heroArt("mcp", "#fbbf24", ID));
+  });
+
+  it("draws only flat shapes: no text, link, script or outside picture, and no broken number", () => {
+    for (const category of CATEGORY_META) {
+      const svg = heroArt(category.slug, category.color, ID);
+      expect(svg, category.slug).toMatch(/^<svg [^>]*aria-hidden="true"[^>]*>(?:<(?:rect|circle|path) [^<>]*\/>)+<\/svg>$/);
+      expect(svg, category.slug).not.toMatch(/NaN|undefined|Infinity|href|url\(/);
+      expect(svg.length, `${category.slug}: page weight`).toBeLessThan(5000);
+    }
+  });
+
+  it("falls back to the neutral drawing for an unknown category and refuses a broken colour", () => {
+    expect(heroArt("no-such-lane", "#8a847e", ID)).toBe(heroArt("gemini", "#8a847e", ID));
+    expect(heroArt("constructor", "#8a847e", ID)).toBe(heroArt("gemini", "#8a847e", ID));
+    expect(() => heroArt("claude", "red", ID)).toThrow(/#rrggbb/);
+  });
+});
+
+// WCAG relative luminance.
+function luminance(rgb: readonly number[]): number {
+  const [r, g, b] = rgb.map((value) => {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+describe("labels over the picture", () => {
+  it("keep 4.5:1 in every lane colour, also over a white picture", () => {
+    // [id].astro: 55% lane colour on white lettering, over rgb(12 11 10 / .86) at the labels' top edge.
+    const shade = luminance([12, 11, 10].map((value) => value * 0.86 + 255 * 0.14));
+    for (const { slug, color } of CATEGORY_META) {
+      const label = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16) * 0.55 + 255 * 0.45);
+      expect((luminance(label) + 0.05) / (shade + 0.05), slug).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

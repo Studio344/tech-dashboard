@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATEGORY_META } from "../web/src/lib/category-meta.ts";
-import { HERO_ART_CATEGORIES, heroArt } from "../web/src/lib/hero-art.ts";
+import { HERO_ART_CATEGORIES, heroArt, heroArtMotifCount } from "../web/src/lib/hero-art.ts";
 
 const ID = "8b2915e88d690d05";
+const IDS = Array.from({ length: 240 }, (_, i) => `article-${i}`);
 
-describe("heroArt: the drawing that opens an article without a picture", () => {
+describe("heroArt: the drawing that opens every article", () => {
   it("has a drawing of its own for every category", () => {
     expect(CATEGORY_META.map((category) => category.slug).filter((slug) => !HERO_ART_CATEGORIES.includes(slug)))
       .toEqual([]);
@@ -18,11 +19,25 @@ describe("heroArt: the drawing that opens an article without a picture", () => {
   });
 
   it("draws only flat shapes: no text, link, script or outside picture, and no broken number", () => {
-    for (const category of CATEGORY_META) {
-      const svg = heroArt(category.slug, category.color, ID);
-      expect(svg, category.slug).toMatch(/^<svg [^>]*aria-hidden="true"[^>]*>(?:<(?:rect|circle|path) [^<>]*\/>)+<\/svg>$/);
+    for (const category of CATEGORY_META) for (const id of IDS) {
+      const svg = heroArt(category.slug, category.color, id);
+      expect(svg, category.slug).toMatch(/^<svg [^>]*aria-hidden="true"[^>]*>(?:<(?:rect|circle|ellipse|path) [^<>]*\/>|<g transform="[^"<>]*">|<\/g>)+<\/svg>$/);
       expect(svg, category.slug).not.toMatch(/NaN|undefined|Infinity|href|url\(/);
       expect(svg.length, `${category.slug}: page weight`).toBeLessThan(5000);
+    }
+  });
+
+  // Site owner, 2027-01-02: own drawings for every article, and more of them,
+  // so that the articles of one category do not all look the same.
+  it("varies the motif, the colouring and the composition within a category", () => {
+    for (const { slug, color } of CATEGORY_META) {
+      const svgs = IDS.map((id) => heroArt(slug, color, id));
+      expect(new Set(svgs).size, `${slug}: every article differs`).toBe(IDS.length);
+      expect(heroArtMotifCount(slug), `${slug}: motifs`).toBeGreaterThanOrEqual(4);
+      const grounds = new Set(svgs.map((svg) => svg.match(/fill="(#[0-9a-f]{6})"/)?.[1]));
+      expect(grounds.size, `${slug}: grounds`).toBeGreaterThanOrEqual(10);
+      const places = svgs.map((svg) => svg.match(/scale\((-?)([\d.]+)/)!);
+      expect(new Set(places.map((place) => place[2])).size, `${slug}: sizes`).toBe(3);
     }
   });
 

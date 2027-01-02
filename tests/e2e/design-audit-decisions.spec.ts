@@ -36,21 +36,14 @@ async function expectNoSidewaysScroll(page: Page, label: string): Promise<void> 
   expect(widths.body, `${label}: body fits the viewport`).toBeLessThanOrEqual(widths.viewport);
 }
 
-/** Internal article pages linked from the category list, one per hero kind when both exist. */
+/** Two article pages linked from the category list. */
 async function articlePaths(page: Page): Promise<string[]> {
   await page.setViewportSize(DESKTOP);
   await page.goto(CATEGORY, { waitUntil: "domcontentloaded" });
   const hrefs = await page.locator(`${LIST_CARD} h3.title a[href^="/e/"]`).evaluateAll((links) =>
-    Array.from(new Set(links.map((link) => link.getAttribute("href")!))).slice(0, 8));
+    Array.from(new Set(links.map((link) => link.getAttribute("href")!))).slice(0, 2));
   expect(hrefs.length, "the category list links to article pages").toBeGreaterThan(0);
-  const byKind = new Map<string, string>();
-  for (const href of hrefs) {
-    await page.goto(href, { waitUntil: "domcontentloaded" });
-    const kind = await page.locator(".hd-ahero").getAttribute("data-hero");
-    if (kind && !byKind.has(kind)) byKind.set(kind, href);
-    if (byKind.size === 2) break;
-  }
-  return [...byKind.values()];
+  return hrefs;
 }
 
 async function measureHero(page: Page) {
@@ -66,7 +59,6 @@ async function measureHero(page: Page) {
     const titleStyle = getComputedStyle(text);
     const root = getComputedStyle(document.documentElement);
     return {
-      kind: hero.getAttribute("data-hero"),
       titleSize: parseFloat(titleStyle.fontSize),
       titleLeading: parseFloat(titleStyle.lineHeight) / parseFloat(titleStyle.fontSize),
       titleWidth: title.getBoundingClientRect().width,
@@ -82,7 +74,7 @@ async function measureHero(page: Page) {
       heroWidth: hero.getBoundingClientRect().width,
       picture: { left: figure.left, right: figure.right, top: figure.top, bottom: figure.bottom, height: figure.height, width: figure.width },
       title: { left: titleBox.left, right: titleBox.right, top: titleBox.top, bottom: titleBox.bottom },
-      pictureShown: Array.from(hero.querySelectorAll(".ed-hero-img, .hd-drawing svg")).filter(visible).length,
+      pictureShown: Array.from(hero.querySelectorAll("img, .hd-drawing svg")).filter(visible).length,
       badges: hero.querySelectorAll("[data-source-authority], [data-importance-level], .ai-badge").length,
       viewport: window.innerWidth,
     };
@@ -98,7 +90,7 @@ test("article page title is 28px on desktop and the page-title step on phones", 
       await page.setViewportSize(DESKTOP);
       await page.goto(url, { waitUntil: "domcontentloaded" });
       const desktop = await measureHero(page);
-      const label = `${url} (${desktop.kind} hero)`;
+      const label = url;
       // 28px since 2027-01-02 (32px, and 40px until 2026-12-27): portal.css --type-article-title.
       expect(desktop.titleSize, `${label}: desktop h1 size`).toBe(28);
       expect(desktop.titleLeading, `${label}: desktop h1 leading`).toBeGreaterThanOrEqual(1.25);

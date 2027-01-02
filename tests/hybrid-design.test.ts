@@ -5,7 +5,6 @@ import {
   cardSpan,
   coverPattern,
   dayNumeral,
-  hasHeroPhoto,
   hasUsablePhoto,
   isLeadPhoto,
 } from "../web/src/lib/hybrid-design.ts";
@@ -51,36 +50,6 @@ describe("hasUsablePhoto (B1 only)", () => {
     expect(
       hasUsablePhoto({ image: { src: "https://qiita-user-contents.imgix.net/https%3A%2F%2Fcdn.qiita.com%2Fog.png?s=abc" } }),
     ).toBe(true);
-  });
-});
-
-describe("hasHeroPhoto (shown large, with the title over it)", () => {
-  it("rejects cards with the article's title in the picture", () => {
-    for (const src of [
-      "https://qiita-user-contents.imgix.net/https%3A%2F%2Fcdn.qiita.com%2Fog.png?s=abc",
-      "https://opengraph.githubassets.com/abc/owner/repo/releases/tag/v1",
-      "https://res.cloudinary.com/zenn/image/upload/s--a--/c_fit/og.png",
-      "https://static.zenn.studio/images/logo.png",
-    ]) expect(hasHeroPhoto({ image: { src } }), src).toBe(false);
-  });
-
-  it("rejects animations, diagrams and the 480px video still", () => {
-    for (const src of [
-      "https://github.blog/wp-content/uploads/demo.gif?w=600",
-      "https://blog.example.com/posts/stack.svg",
-      "https://i.ytimg.com/vi/abc/hqdefault.jpg",
-    ]) expect(hasHeroPhoto({ image: { src } }), src).toBe(false);
-  });
-
-  it("accepts other pictures, also from a host shared with such cards", () => {
-    expect(hasHeroPhoto({ image: { src: "https://example.com/hero.jpg" } })).toBe(true);
-    expect(hasHeroPhoto({ image: { src: "https://res.cloudinary.com/other/image/upload/a.jpg" } })).toBe(true);
-  });
-
-  it("rejects placeholders, missing images and broken addresses", () => {
-    expect(hasHeroPhoto({})).toBe(false);
-    expect(hasHeroPhoto({ image: { src: "not a url" } })).toBe(false);
-    expect(hasHeroPhoto({ image: { src: "https://avatars.githubusercontent.com/u/1?s=60" } })).toBe(false);
   });
 });
 

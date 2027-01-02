@@ -107,7 +107,7 @@ test("reduced motion: nothing waits, runs or changes on hover", async ({ page })
   await page.goto(`/e/${article.id}/`);
   await page.locator(".ed-meta-details > summary").click();
   await expect(page.locator(".ed-meta-strip")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".ed-hero-img, .hd-ahead").first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".hd-drawing")).toHaveCSS("animation-name", "none");
 });
 
 test("switching reduced motion on releases what was still waiting", async ({ page }) => {

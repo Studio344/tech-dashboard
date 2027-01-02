@@ -23,7 +23,7 @@ import {
   type DetailAddressableEntry,
 } from "../../web/src/lib/detail-addressability.ts";
 import { isBuiltDetailEntry, isListedEntry } from "./detail-route-fixture.ts";
-import { hasHeroPhoto } from "../../web/src/lib/hybrid-design.ts";
+import { isLeadPhoto } from "../../web/src/lib/hybrid-design.ts";
 import { CATEGORY_META } from "../../web/src/lib/category-meta.ts";
 import { hasMeaningfulSourceSnippet } from "../../web/src/lib/source-snippet.ts";
 import { DEFAULT_MUTED_CATEGORIES } from "../../web/src/lib/category-visibility.ts";
@@ -5018,91 +5018,39 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(disclaimer.locator(".i18n-ja")).toContainText("日本語要約は準備中");
   });
 
-  test("mobile detail hero media keeps its reserved height through image failure", async ({ page }) => {
+  test("an article opens with this site's own drawing, also when its source shares a picture", async ({ page }) => {
     const index = JSON.parse(readFileSync("data/index.json", "utf8")) as {
       entries: Array<DetailAddressableEntry & {
         image?: { src?: string };
       }>;
     };
     // Only addressable (summary-ready) entries have a /e/[id]/ detail route.
-    // Placeholder images (avatars, site logos, generic banners) are dropped at
-    // load time (image-quality.ts), so their pages render no hero image.
-    const imageEntry = index.entries.find(
-      (entry) =>
-        hasHeroPhoto(entry)
-        && isBuiltDetailEntry(entry),
-    );
-    expect(imageEntry?.image?.src, "the generated corpus contains a detail hero image").toBeTruthy();
-    await page.route(imageEntry!.image!.src!, async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "image/png",
-        body: Buffer.from(
-          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z4wAAAABJRU5ErkJggg==",
-          "base64",
-        ),
-      });
-    });
+    const imageEntry = index.entries.find((entry) => isLeadPhoto(entry) && isBuiltDetailEntry(entry));
+    expect(imageEntry?.image?.src, "the generated corpus contains an entry with a source picture").toBeTruthy();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/e/${imageEntry!.id}/`);
 
-    // The photo opens the article from edge to edge, with the title over it; on
-    // failure the section gets .is-img-failed and the drawing takes the same box.
-    const heroSection = page.locator(".ed-hero");
-    await expect(heroSection).toHaveAttribute("data-hero", "photo");
-    const hero = heroSection.locator(".hd-ahero-figure");
-    const heroImage = hero.locator(".ed-hero-img");
-    await expect
-      .poll(() => heroImage.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
-      .toBe(true);
-    const loadedGeometry = await hero.evaluate((element) => {
-      const heroRect = element.getBoundingClientRect();
-      const imageRect = element.querySelector("img")?.getBoundingClientRect();
-      return {
-        hero: { width: heroRect.width, height: heroRect.height },
-        image: imageRect ? { width: imageRect.width, height: imageRect.height } : null,
-      };
+    const opening = page.locator(".ed-hero");
+    await expect(opening.locator(".hd-ahero-figure img, .hd-ahero-figure picture, .hd-ahero-figure image")).toHaveCount(0);
+    await expect(opening.locator("figcaption")).toHaveText(/イメージ図/);
+    await expect(opening.locator("figcaption .i18n-ja")).toBeVisible();
+    const drawing = opening.locator(".hd-drawing svg");
+    await expect(drawing).toBeVisible();
+    const box = await opening.locator(".hd-ahero-figure").evaluate((figure) => {
+      const outer = figure.getBoundingClientRect();
+      const inner = figure.querySelector(".hd-drawing svg")!.getBoundingClientRect();
+      return { width: outer.width, height: outer.height, drawn: { width: inner.width, height: inner.height } };
     });
-    expect(loadedGeometry.hero.width).toBeCloseTo(390, 0);
-    expect(loadedGeometry.hero.height).toBeGreaterThanOrEqual(264);
-    await expect(hero.locator(".hd-credit")).toBeVisible();
-    await expect(hero.locator(".hd-drawing-label")).toBeHidden();
-    // The picture covers its box (it may still be settling from 1.02x: motion.css).
-    expect(loadedGeometry.image?.height).toBeGreaterThanOrEqual(loadedGeometry.hero.height - 1);
-    expect(loadedGeometry.image?.width).toBeGreaterThanOrEqual(loadedGeometry.hero.width - 1);
+    // From edge to edge, and the drawing covers it (it may still be settling
+    // from 1.02x: motion.css).
+    expect(box.width).toBeCloseTo(390, 0);
+    expect(box.height).toBeGreaterThanOrEqual(264);
+    expect(box.drawn.width).toBeGreaterThanOrEqual(box.width - 1);
+    expect(box.drawn.height).toBeGreaterThanOrEqual(box.height - 1);
 
-    await heroImage.dispatchEvent("error");
-    await expect(heroSection).toHaveClass(/is-img-failed/);
-    const failedGeometry = await hero.evaluate((element) => {
-      const heroRect = element.getBoundingClientRect();
-      const imageRect = element.querySelector("img")?.getBoundingClientRect();
-      const fallbackRect = element.querySelector(".hd-drawing")?.getBoundingClientRect();
-      return {
-        hero: { width: heroRect.width, height: heroRect.height },
-        image: imageRect ? { width: imageRect.width, height: imageRect.height } : null,
-        fallback: fallbackRect
-          ? { width: fallbackRect.width, height: fallbackRect.height }
-          : null,
-      };
-    });
-    const failedImage = requirePresent(
-      failedGeometry.image,
-      "failed hero image geometry is unavailable",
-    );
-    await expect(hero.locator(".hd-credit")).toBeHidden();
-    await expect(hero.locator(".hd-drawing-label")).toBeVisible();
-    expect(failedImage.width, "failed hero image leaves layout flow").toBe(0);
-    expect(failedImage.height, "failed hero image leaves layout flow").toBe(0);
-    expect(failedGeometry.fallback?.height).toBeCloseTo(loadedGeometry.hero.height, 0);
-    expect(failedGeometry.fallback?.width).toBeCloseTo(loadedGeometry.hero.width, 0);
-    expect(
-      Math.abs(failedGeometry.hero.height - loadedGeometry.hero.height),
-      "image failure preserves the reserved hero height",
-    ).toBeLessThanOrEqual(1);
-    expect(
-      Math.abs(failedGeometry.hero.width - loadedGeometry.hero.width),
-      "image failure preserves the reserved hero width",
-    ).toBeLessThanOrEqual(1);
+    const first = await drawing.evaluate((svg) => svg.outerHTML);
+    await page.reload();
+    expect(await drawing.evaluate((svg) => svg.outerHTML), "the same drawing on every visit").toBe(first);
   });
 
   test("arXiv detail returns to the paper lane instead of Research", async ({ page }) => {

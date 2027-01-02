@@ -242,11 +242,12 @@ describe("the cover card the count refers to", () => {
     expect(card).toContain('<h3 class="title hd-t">');
   });
 
-  it("gives way to a drawing in the article hero for every entry without a photo to show large", () => {
+  it("gives way to a drawing in the article hero for every entry, whatever picture its source shares", () => {
     const page = source("pages/e/[id].astro");
-    expect(page).toContain("const heroPhoto = hasHeroPhoto(entry);");
-    expect(page).toContain('<div class="hd-drawing" aria-hidden="true" set:html={heroDrawing} />');
-    expect(page).toContain('heroPhoto ? "hd-ahero-photo" : "hd-ahero-cover"');
-    expect(page).toContain('data-hero={heroPhoto ? "photo" : "cover"}');
+    const opening = page.slice(page.indexOf('id="ed-hero"'), page.indexOf('<article class="entry-detail"'));
+    expect(opening).toContain('<div class="hd-drawing" aria-hidden="true" set:html={heroDrawing} />');
+    expect(opening).toContain("イメージ図");
+    expect(opening).not.toMatch(/entry\.image|<picture|url\(/);
+    expect(page).not.toContain("hasHeroPhoto");
   });
 });

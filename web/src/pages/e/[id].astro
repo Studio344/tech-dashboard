@@ -89,7 +89,7 @@ import {
 } from "../../lib/article-metadata.ts";
 import SourceExcerpt from "../../components/SourceExcerpt.astro";
 import ArticleShare from "../../components/ArticleShare.astro";
-import { SOURCE_TYPE_LABEL, hasHeroPhoto, hasUsablePhoto } from "../../lib/hybrid-design.ts";
+import { SOURCE_TYPE_LABEL, hasUsablePhoto } from "../../lib/hybrid-design.ts";
 import { heroArt } from "../../lib/hero-art.ts";
 
 export function getStaticPaths() {
@@ -527,18 +527,10 @@ function fmtDay(iso: string): string {
 }
 
 const halfLifeMeta = entry.halfLife ? halfLifeLabel[entry.halfLife] : null;
-// The opening: the source's picture, or this site's own drawing when there is
-// none that can be shown large (hybrid-design.ts hasHeroPhoto).
-const heroPhoto = hasHeroPhoto(entry);
-// Most sources give the article's title as the alt text. The title follows as
-// the page's heading, so reading it twice says nothing about the picture.
-const heroPhotoAltText = entry.image?.alt?.trim() ?? "";
-const heroPhotoAlt = [entry.title, titleJa, titleEn, titleDisplay].includes(heroPhotoAltText)
-  ? ""
-  : heroPhotoAltText;
+// The opening is this site's own drawing for every article, never the source's
+// picture (site owner, 2027-01-02): hero-art.ts.
 const heroDrawing = heroArt(entryIsArxiv ? "research" : entry.category, catColor, entry.id);
-// The official image comes first: a generated illustration of an idea is shown
-// only in a feature article whose entry has no usable image of its own.
+// A generated illustration of an idea is shown inside the text, only in a feature article whose entry has no usable image of its own.
 const illustration = showsBody && feature && !hasUsablePhoto(entry)
   ? illustrationForEntry(entry.id, illustrationManifest)
   : null;
@@ -621,46 +613,24 @@ const jsonLd = buildArticleJsonLd({
   {/*
     HERO (site owner, 2027-01-02: "the top is weak and all text"): the picture
     is the opening, with the lane, the date and the title set over it. It is
-    the source's picture where there is one that can be shown large, and this
-    site's own drawing elsewhere or when the picture does not load, in the same
-    box. Byline and summary follow: under the picture on a phone, beside its
+    this site's own drawing on every article and never the source's picture: no
+    source has been found to allow its picture to be cropped and shown large.
+    Byline and summary follow: under the picture on a phone, beside its
     fade on a wide screen, so the body starts where it did before. Importance,
     the source's standing and the AI badge are not here: they are in "Article
     details", and the note at the end of the page says what is AI.
   */}
   <section
-    class:list={["hd-ahero", "ed-hero", heroPhoto ? "hd-ahero-photo" : "hd-ahero-cover"]}
+    class="hd-ahero ed-hero"
     id="ed-hero"
-    data-hero={heroPhoto ? "photo" : "cover"}
     aria-labelledby="ed-title"
     style={`--c:${catColor};--cat-color:${catColor}`}
   >
     <figure class="hd-ahero-figure">
-      {heroPhoto && (
-        <img
-          class="ed-hero-img"
-          src={entry.image!.src}
-          alt={heroPhotoAlt}
-          width={entry.image!.width || 1200}
-          height={entry.image!.height || 630}
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-          onerror="this.closest('.hd-ahero')?.classList.add('is-img-failed')"
-        />
-      )}
       <div class="hd-drawing" aria-hidden="true" set:html={heroDrawing} />
       <figcaption>
-        {heroPhoto && (
-          <span class="hd-credit">
-            <span class="i18n-ja">画像: {srcDisplay}</span>
-            <span class="i18n-en" lang="en">Image: {srcDisplay}</span>
-          </span>
-        )}
-        <span class="hd-drawing-label">
-          <span class="i18n-ja">イメージ図</span>
-          <span class="i18n-en" lang="en">Illustration</span>
-        </span>
+        <span class="i18n-ja">イメージ図</span>
+        <span class="i18n-en" lang="en">Illustration</span>
       </figcaption>
     </figure>
     <div class="hd-ahead">
@@ -1909,12 +1879,10 @@ const jsonLd = buildArticleJsonLd({
     overflow: hidden;
     isolation: isolate;
   }
-  .ed-hero-img,
   .hd-drawing {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
   }
-  .ed-hero-img { object-fit: cover; }
   .hd-drawing :global(svg) { display: block; width: 100%; height: 100%; }
   .hd-ahero-figure figcaption {
     position: absolute; right: 0; top: 0; z-index: 2;
@@ -1924,12 +1892,6 @@ const jsonLd = buildArticleJsonLd({
     background: rgba(0, 0, 0, 0.7);
     padding: 2px 8px; border-radius: 0 0 0 4px;
   }
-  /* The drawing takes the picture's box when there is no picture or it does
-     not load, and is labelled as a drawing. */
-  .hd-ahero-photo:not(.is-img-failed) .hd-drawing,
-  .hd-ahero-photo:not(.is-img-failed) .hd-drawing-label,
-  .hd-ahero.is-img-failed .ed-hero-img,
-  .hd-ahero.is-img-failed .hd-credit { display: none; }
   .hd-ahead {
     grid-area: 1 / 1;
     position: relative;

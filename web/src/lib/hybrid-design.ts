@@ -79,31 +79,6 @@ export function isLeadPhoto(entry: { image?: { src?: string } }): boolean {
   return !TITLE_BAKED_IMAGE_HOST_RE.test(host);
 }
 
-/** Same kind of card from the other hosts that serve one: GitHub, Zenn. */
-const TITLE_CARD_HOST_RE = /^(?:opengraph\.githubassets\.com|static\.zenn\.studio)$/i;
-
-/**
- * Pictures that do not stand being shown large and cropped: animations (they
- * would loop beside the title with no way to stop them), diagrams, and
- * YouTube's 480px still, which has black bars.
- */
-const NOT_LARGE_PATH_RE = /\.(?:gif|svg)$|\/hqdefault\.jpg$/i;
-
-/**
- * True when the entry's photo can be shown large at the top of its article,
- * with the title set over it: it passes B1, it is not a card with that same
- * title in it, and it is a still picture. The other articles open with a drawing (hero-art.ts).
- */
-export function hasHeroPhoto(entry: { image?: { src?: string } }): boolean {
-  const src = entry.image?.src;
-  if (typeof src !== "string" || !isLeadPhoto(entry)) return false;
-  // isLeadPhoto has parsed the address.
-  const { hostname, pathname } = new URL(src);
-  return !TITLE_CARD_HOST_RE.test(hostname)
-    && !NOT_LARGE_PATH_RE.test(pathname)
-    && !(hostname === "res.cloudinary.com" && pathname.startsWith("/zenn/"));
-}
-
 /**
  * Grid span for a listing card: high-importance entries take two columns,
  * matching the "filled cover / colour flag" emphasis of the design.

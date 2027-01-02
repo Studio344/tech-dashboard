@@ -180,7 +180,7 @@ describe("phone list row (EntryCard)", () => {
       expect(declarations(phone, selector), selector).toMatch(/grid-column:\s*1 \/ -1/);
     }
     // The picture box of the Home row is the same size.
-    expect(hybrid).toMatch(/\.hd-card \.hd-media > \.hd-init\s*\{[^}]*width:\s*96px;[^}]*height:\s*72px;[^}]*border-radius:\s*12px/);
+    expect(hybrid).toMatch(/\.hd-card \.hd-media > \.hd-fallback\s*\{[^}]*width:\s*96px;[^}]*height:\s*72px;[^}]*border-radius:\s*12px/);
     // Nothing is drawn over a picture.
     expect(portal).not.toMatch(/\.card-thumb\.has-image::(?:before|after)/);
     expect(phone).not.toMatch(/gradient\(/);
@@ -204,19 +204,18 @@ describe("phone list row (EntryCard)", () => {
     expect(phone.match(/font-size:\s*([0-9.]+)px/g)!.map((size) => parseFloat(size.split(":")[1]!)).every((size) => size >= 12)).toBe(true);
   });
 
-  it("shows a category tile of the picture's size for a card without a picture or with a failed one", () => {
+  it("shows a category tile of the picture's size for a card whose picture failed", () => {
     // The tile is the picture box itself (same 96x72, same tint as the Home
-    // tile) with the category initials from `data-initial`; the desktop cover
-    // drawing is not shown at this size.
+    // tile) with the category initials from `data-initial`, at every width.
+    // The card carries no second drawing for it: a month's archive has more
+    // than a thousand cards.
+    expect(card.slice(card.indexOf('class="card-thumb'))).not.toContain("<svg");
     expect(declarations(phone, ".card.has-thumb .card-thumb"))
       .toMatch(/background:\s*color-mix\(in srgb, var\(--cat-color, #8a847e\) 17%, #1c1a17\)/);
-    for (const state of [".card.has-thumb .card-thumb.fallback", ".card.has-thumb .card-thumb.has-image.failed"]) {
-      expect(declarations(phone, `${state} svg`), state).toMatch(/display:\s*none/);
-      const initials = declarations(phone, `${state}::after`);
-      expect(initials, state).toMatch(/content:\s*attr\(data-initial\)/);
-      expect(initials, state).toMatch(/place-self:\s*center/);
-      expect(initials, state).toMatch(/font:\s*900 40px\/1 /);
-    }
+    const initials = declarations(portal, ".card-thumb.has-image.failed::after");
+    expect(initials).toMatch(/content:\s*attr\(data-initial\)/);
+    expect(initials).toMatch(/place-self:\s*center/);
+    expect(initials).toMatch(/font:\s*900 40px\/1 /);
     // Nothing in the phone block resizes or hides the box of a failed picture.
     expect(phone).not.toMatch(/\.failed\s*\{/);
     expect(card).toContain("data-initial={catInitial}");
@@ -256,8 +255,6 @@ describe("phone list row (EntryCard)", () => {
       ".card.has-thumb .card-footer .tag-more",
       ".card.has-thumb .card-footer .url",
       ".card.has-thumb .card-insight",
-      ".card.has-thumb .card-thumb.fallback svg",
-      ".card.has-thumb .card-thumb.has-image.failed svg",
       // The category is named by the line above the title on the phone row.
       ".card.has-thumb .meta > .badge.cat",
       ".card.has-thumb .meta > .spacer",
@@ -322,9 +319,7 @@ describe("phone list row (EntryCard)", () => {
     expect(outside).not.toMatch(/\.card-insight\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.card \.url\s*\{[^}]*display:\s*none/);
     expect(outside).not.toMatch(/\.card-body\s*\{[^}]*display:\s*contents/);
-    // The picture box gets its initials in the phone block only (the sidebar
-    // brand tile is the one other user of `data-initial`).
-    expect(outside).not.toMatch(/\.card-thumb[^{}]*::after/);
-    expect(outside.match(/attr\(data-initial\)/g) ?? []).toHaveLength(1);
+    // `data-initial` is drawn on a failed picture and on the sidebar brand tile.
+    expect(outside.match(/attr\(data-initial\)/g) ?? []).toHaveLength(2);
   });
 });

@@ -106,7 +106,6 @@ article.featured.hd-lead {
   background: var(--surface);
   border-radius: 6px;
 }
-article.featured.hd-lead .featured-thumb.has-image::before { display: none; }
 /* `fill` hands the whole box to the drawing, which fits itself inside it and
    fills the rest with its ground (hero-art.ts cardArt): nothing is cut off. */
 article.featured.hd-lead .featured-thumb img { object-fit: fill; }
@@ -200,8 +199,8 @@ article.featured.hd-lead .featured-body .hd-init { font-size: 200px; }
     border-radius: 16px;
     box-shadow: var(--hd-lead-shadow);
   }
-  /* What shows in the sheet's corners when no picture is there: the backdrop
-     of the dimmed photo, or the cover fill once the photo failed to load. */
+  /* What shows in the sheet's corners when no picture is there: the page's dark
+     ground, or the cover fill once the drawing failed. */
   article.featured.hd-lead.hd-lead-photo { background: #15130f; }
   article.featured.hd-lead.hd-lead-photo:has(.featured-thumb.failed) {
     background: color-mix(in srgb, var(--c, #8a847e) 17%, #1c1a17);
@@ -395,12 +394,10 @@ article.card.hd-card {
 }
 article.card.hd-card:hover { transform: none; border-color: transparent; }
 .hd-card.hd-w2 { grid-column: span 2; }
-/* Media: one stacking grid for photo and cover. Every layer (pattern, photo,
- * fallback, initials, overlay) sits in the single cell, so nothing in the
+/* Media: one stacking grid. Every layer (drawing, fallback, overlay) sits in the single cell, so nothing in the
  * media needs `position` -- the media is deliberately NOT a containing block
  * and the stretched title link (`.hd-t a::after`) covers the whole card. */
-.hd-card .hd-media,
-.hd-card .hd-media.hd-cover-art {
+.hd-card .hd-media {
   position: static;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -411,9 +408,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
   isolation: isolate;
 }
 .hd-card .hd-media > *,
-.hd-card .hd-media::before,
 .hd-card .hd-media::after { grid-area: 1 / 1; min-width: 0; }
-.hd-card .hd-media.hd-cover-art::before { position: static; z-index: 0; }
 .hd-photo .hd-media { background: var(--surface); }
 .hd-photo .hd-media img {
   z-index: 0;
@@ -438,13 +433,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
 .hd-card .hd-fallback { display: none; z-index: 0; border-radius: 0; }
 .hd-card.is-img-failed .hd-media img { display: none; }
 .hd-card.is-img-failed .hd-fallback { display: flex; }
-.hd-card .hd-media > .hd-init {
-  position: static;
-  z-index: 0;
-  align-self: end;
-  justify-self: end;
-  margin: 0 -0.04em -0.2em 0;
-}
 .hd-card .hd-init { font-size: 120px; }
 .hd-card.hd-w2 .hd-init { font-size: 170px; }
 
@@ -677,8 +665,7 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
      start at 0 while the 72px picture (which spans both rows) is sized. The
      title row then took all 72px and the category line's 16px came on top:
      a one- or two-line title gave an 88px block instead of 72px. */
-  .hd-card .hd-media,
-  .hd-card .hd-media.hd-cover-art {
+  .hd-card .hd-media {
     grid-template: max-content 1fr / minmax(0, 1fr) 96px;
     column-gap: 16px;
     height: auto;
@@ -688,17 +675,14 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     background: none;
   }
   /* No cover pattern and no colour bar: the row has no decoration layer. */
-  .hd-card .hd-media.hd-cover-art::before,
   .hd-card .hd-fallback.hd-cover-art::before,
   .hd-photo .hd-media::after { content: none; }
   .hd-card .hd-over,
   .hd-photo:not(.is-img-failed) .hd-over { display: contents; }
-  /* The picture, its failed-load fill, or the category tile of a cover card:
-     one box, top right, beside the text. */
+  /* The picture or its failed-load fill: one box, top right, beside the text. */
   .hd-card.hd-photo .hd-media img { padding: 0; }
   .hd-card.hd-photo .hd-media img,
-  .hd-card .hd-media > .hd-fallback,
-  .hd-card .hd-media > .hd-init {
+  .hd-card .hd-media > .hd-fallback {
     grid-area: 1 / 2 / -1 / 3;
     align-self: start;
     justify-self: end;
@@ -712,7 +696,6 @@ article.card.hd-card:hover { transform: none; border-color: transparent; }
     justify-content: center;
     background: color-mix(in srgb, var(--c, #8a847e) 17%, #1c1a17);
   }
-  .hd-card .hd-media > .hd-init,
   .hd-card .hd-fallback .hd-init {
     position: static;
     display: grid;

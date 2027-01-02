@@ -1058,18 +1058,29 @@ html:not([data-lang="en"]) .i18n-en {
    mobile-card-balance.spec.ts); the levels above them moved up and the two
    titles that were out of line (phone card 17px, desktop lead 22-32px) moved
    to the article-title level. tests/type-hierarchy.test.ts and
-   tests/e2e/type-hierarchy.spec.ts keep the order. */
+   tests/e2e/type-hierarchy.spec.ts keep the order.
+
+   One step smaller, 2027-01-02 (site-owner feedback "the lettering is still
+   large"). Computed sizes of six Japanese news and tech sites at 1440px:
+   body 16px, list title 18px, metadata 12px, article h1 27px (medians). Body,
+   list titles and metadata were at or below those already, so the 16px and
+   12px floors stay and the steps above the article title move down:
+     banner 28 -> 24, page title 26 -> 24, section 21 -> 20, lead 19 -> 18,
+     article h1 32 -> 28; phones 21 -> 20 for the three page headings. */
 :root {
-  --type-banner: 28px;
-  --type-page-title: 26px;
-  --type-section: 21px;
-  --type-lead-title: 19px;
+  --type-banner: 24px;
+  --type-page-title: 24px;
+  --type-section: 20px;
+  --type-lead-title: 18px;
   /* Article page h1 (web/src/pages/e/[id].astro): the one heading that may
      exceed the page-title step, because it is the only page heading there.
-     32px (was 40px until 2026-12-27, 50-60px before): the headline-large step
-     of Material 3 (32/40), Carbon heading-05 (32/40) and Fluent 2 title-1
-     (32/40); on phones it is the page-title step itself. */
-  --type-article-title: 32px;
+     28px (32px until 2027-01-02, 40px until 2026-12-27, 50-60px before): the
+     headline-medium step of Material 3 and Carbon heading-04; on phones it
+     is the page-title step itself. */
+  --type-article-title: 28px;
+  /* Leading of running text: 16px x 1.75 = 28px, on the 4px scale (1.85 =
+     29.6px until 2027-01-02). */
+  --leading-body: 1.75;
   /* Weights, 2026-12-27 (site-owner feedback "the lettering is large / heavy
      everywhere"). Three steps and nothing above 700:
        400  body, summaries, metadata
@@ -1085,20 +1096,21 @@ html:not([data-lang="en"]) .i18n-en {
 }
 
 @media (max-width: 1100px) {
-  :root { --type-article-title: 28px; }
+  :root { --type-article-title: 26px; }
 }
 
 @media (max-width: 820px) {
-  :root { --type-article-title: 26px; }
+  :root { --type-article-title: 24px; }
 }
 
 @media (max-width: 720px) {
   :root {
-    --type-banner: 21px;
-    --type-page-title: 21px;
+    --type-banner: 20px;
+    --type-page-title: 20px;
+    /* 17px stays: one step above the 16px article titles. */
     --type-section: 17px;
     --type-lead-title: 16px;
-    --type-article-title: 21px;
+    --type-article-title: 20px;
   }
 }
 
@@ -1106,11 +1118,11 @@ html:not([data-lang="en"]) .i18n-en {
   font-size: var(--type-banner);
   font-weight: 700;
   letter-spacing: -0.02em;
-  /* 28px x 1.15 x 2 lines + 6px = 70.4px, against 25px x 1.2 x 2 + 10px = 70px
-     before: the larger heading costs no first-view height (smoke.spec.ts
-     desktop Top-3 heading contracts). */
-  line-height: 1.15;
-  margin-bottom: 6px;
+  /* 24px x 1.25 x 2 lines + 8px = 68px (28px x 1.15 x 2 + 6px = 70.4px until
+     2027-01-02): no extra first-view height (smoke.spec.ts desktop Top-3
+     heading contracts). */
+  line-height: 1.25;
+  margin-bottom: 8px;
   color: var(--text);
 }
 
@@ -1119,9 +1131,9 @@ html:not([data-lang="en"]) .i18n-en {
 }
 
 .banner .tagline {
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--muted);
-  line-height: 1.55;
+  line-height: 20px;
   max-width: 720px;
 }
 
@@ -1613,7 +1625,7 @@ html.motion-ready [data-reveal].is-visible {
   font-size: var(--type-page-title);
   font-weight: 700;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.25;
 }
 
 .page-hero .page-count {
@@ -2161,8 +2173,8 @@ main {
    (smoke.spec.ts Top-3 heading contracts): the 400px lead stays, so the
    spacing above it is what gives the Top-3 heading room above the footer. */
 @media (min-width: 721px) and (max-height: 900px) {
-  /* 6px / 4px (were 8px / 6px): the 21px heading line is 26.25px, 3.75px more
-     than the 14.5px one, and the spacing gives those pixels back. */
+  /* 6px / 4px (were 8px / 6px): the 20px heading line is taller than the
+     14.5px one it replaced, and the spacing gives those pixels back. */
   .priority-section .section-header.primary {
     margin: 0 0 6px;
     padding-bottom: 4px;
@@ -4409,7 +4421,7 @@ body {
 
 @media (min-width: 721px) and (max-width: 760px) {
   .banner h1 {
-    font-size: 24px;
+    font-size: 22px;
   }
 }
 
@@ -5027,10 +5039,10 @@ html, body {
   /* A section heading like the ones outside the panel: above the lead title
      and the titles it introduces (17px desktop, 16px phone). */
   font-size: var(--type-section);
-  /* 21px x 1.05 = 22.05px, the height of the 14px line it replaces (21.7px),
+  /* 20px x 1.1 = 22px, the height of the 14px line it once replaced (21.7px),
      so the heading still starts above the fixed footer on a 900px-high
      desktop. It is a one-line label, so the tight leading clips nothing. */
-  line-height: 1.05;
+  line-height: 1.1;
   letter-spacing: 0.02em;
 }
 .top-rank-sub {
@@ -6826,9 +6838,9 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   --poko-nose: #534d43;
   --poko-pouch: #dfa21d;
   --poko-pouch-shadow: #a87717;
-  /* Same 32px gutters as .ed-body-prose, which fills the panel, so the divider
-     and the bubbles span the same width as the text above them. */
-  --chat-gutter: 32px;
+  /* The gutter of the article panel (e/[id].astro), so the divider and the
+     bubbles span the same width as the text above them. */
+  --chat-gutter: var(--article-gutter, 32px);
   box-sizing: border-box;
   inline-size: calc(100% - 2 * var(--chat-gutter));
   /* No outer panel: a hairline alone separates the dialogue from the prose,
@@ -6998,10 +7010,6 @@ html:not([data-advertising-consent="allowed"]) .ad-slot {
   color: var(--text);
   line-break: strict;
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 820px) {
-  .ed-chat { --chat-gutter: 18px; }
 }
 
 /* On phones the avatar joins the name row and the bubbles span the prose. */

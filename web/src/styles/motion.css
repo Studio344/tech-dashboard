@@ -1,0 +1,112 @@
+/* ============ MOTION ============
+ * One set of durations and curves for the motion added on 2027-01-02, loaded
+ * after portal.css and hybrid.css (Portal.astro). The script side is
+ * web/src/lib/motion-client.ts.
+ *
+ * Rules every entry here follows:
+ *   - The resting state is the plain page. Without the script, in print, and
+ *     with reduced motion nothing waits for an animation to be readable.
+ *   - Only opacity and transform move, so no animation shifts layout.
+ *   - Nothing in the first viewport starts hidden, so LCP is not delayed.
+ *   - Each animation runs once, as the answer to a load, a scroll or an input.
+ */
+:root {
+  /* press and colour / hover, disclosure / entrance / large media */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --motion-media: 480ms;
+  /* moves between two resting states / arrives */
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --motion-rise: 12px;
+}
+
+/* The bar in front of a section heading (drawn in e/[id].astro) and the dashes
+   of the summary are decoration: they move, the text beside them does not. */
+@keyframes motion-rise-in {
+  from { opacity: 0.4; transform: translateY(var(--enter-y, var(--motion-rise))); }
+}
+@keyframes motion-bar-in {
+  from { transform: scaleY(0); }
+}
+@keyframes motion-dash-in {
+  from { transform: scaleX(0); }
+}
+@keyframes motion-fade-in {
+  from { opacity: 0; }
+}
+@keyframes motion-settle {
+  from { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* No cross-fade between pages (@view-transition): while it runs, the
+     transition layer takes every tap. A tap right after Back was lost in 25 of
+     56 tries, `::view-transition { pointer-events: none }` included, and in
+     none of 28 without it (Chromium, 2027-01-02). */
+
+  /* ---- Scroll entrance, once. "wait" is only ever set below the viewport. */
+  [data-enter="wait"] {
+    opacity: 0.4;
+    transform: translateY(var(--enter-y, var(--motion-rise)));
+  }
+  [data-enter="run"] {
+    animation: motion-rise-in var(--motion-slow) var(--motion-ease-enter) var(--enter-delay, 0ms) backwards;
+  }
+  .ed-sec-h[data-enter] { opacity: 1; transform: none; animation: none; }
+  .ed-sec-h[data-enter="wait"]::before { transform: scaleY(0); }
+  .ed-sec-h[data-enter="run"]::before {
+    animation: motion-bar-in var(--motion-slow) var(--motion-ease-enter);
+  }
+
+  /* ---- Pictures that finish loading below the first viewport ---- */
+  img[data-media-enter="wait"] { opacity: 0; }
+  img[data-media-enter="run"] {
+    animation: motion-fade-in var(--motion-base) var(--motion-ease-enter);
+  }
+
+  /* ---- Article opening ---- */
+  .ed-hero-img { animation: motion-settle var(--motion-media) var(--motion-ease-enter); }
+  .ed-tldr-list li::before {
+    transform-origin: left center;
+    animation: motion-dash-in var(--motion-slow) var(--motion-ease-enter) backwards;
+  }
+  .ed-tldr-list li:nth-child(2)::before { animation-delay: 60ms; }
+  .ed-tldr-list li:nth-child(3)::before { animation-delay: 120ms; }
+
+  /* ---- Disclosures: the content fades in where it stays, the cue turns.
+     No slide: the links in it are tap targets from the first frame. ---- */
+  :is(.entry-toc-inline, .ed-meta-details, .ed-topic-more)[open] > :not(summary) {
+    animation: motion-fade-invar(--motion-base) var(--motion-ease-enter);
+  }
+  .ed-meta-expand { transition: transform var(--motion-base) var(--motion-ease-standard); }
+
+  /* ---- Press: every pointer ---- */
+  :is(.ed-header-cta, .ed-pn-card, .entry-toc-list a) {
+    transition:
+      transform var(--motion-fast) var(--motion-ease-standard),
+      background-color var(--motion-fast) var(--motion-ease-standard),
+      border-color var(--motion-fast) var(--motion-ease-standard);
+  }
+  :is(.ed-header-cta, .ed-pn-card, .entry-toc-list a):active { transform: scale(0.98); }
+}
+
+/* ---- Home cards: lift and a slight zoom of the photo ----
+   The whole card moves, not .hd-media: a transform there would make the media
+   the containing block of the stretched title link (hybrid.css). */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (min-width: 721px) {
+  article.card.hd-card { transition: transform var(--motion-base) var(--motion-ease-standard); }
+  article.card.hd-card:hover { transform: translateY(-4px); }
+  .hd-card .hd-media img { transition: transform var(--motion-media) var(--motion-ease-standard); }
+  .hd-card:hover .hd-media img { transform: scale(1.04); }
+}
+
+/* Phone rows touch each other: a slide would put one over the next. */
+@media (max-width: 720px) {
+  .hd-card { --enter-y: 0px; }
+}
+
+@media print {
+  [data-enter], img[data-media-enter] { opacity: 1 !important; transform: none !important; }
+}

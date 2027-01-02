@@ -47,6 +47,7 @@ import {
   isFeatureHidden,
   isFeatureRecord,
   renderWithSourceLinks,
+  topicWriterForEntry,
   withoutSourceNumbers,
 } from "../web/src/lib/ai-writers.ts";
 import illustrationManifest from "../web/src/lib/ai-illustrations.json";
@@ -196,11 +197,11 @@ describe("AI writers: definitions", () => {
 describe("feature article: length plan and prompt", () => {
   it("scales the band with the material and tops out at 3,500-4,500", () => {
     expect(featureLengthPlan("x".repeat(8000), "en")).toMatchObject({
-      jaMinChars: 3500, jaMaxChars: 4500, minSections: 5, maxSections: 6,
+      jaMinChars: 3500, jaMaxChars: 4500, minSections: 7, maxSections: 9,
     });
     expect(featureLengthPlan("あ".repeat(3750), "ja")).toMatchObject({ jaMinChars: 3500, jaMaxChars: 4500 });
     expect(featureLengthPlan("x".repeat(4000), "en")).toMatchObject({
-      jaMaxChars: 3000, minSections: 4, maxSections: 5,
+      jaMaxChars: 3000, minSections: 5, maxSections: 7,
     });
     expect(featureLengthPlan("x".repeat(200), "en")).toMatchObject({
       jaMaxChars: 1200, minSections: 3, maxSections: 4,
@@ -229,15 +230,17 @@ describe("feature article: length plan and prompt", () => {
     expect(prompt).toContain("本文の分量 (守れなかった出力は破棄されます):");
     expect(prompt).toContain("本文は見出し行を含めて 4500 文字以内に収める。これは目安ではなく上限である。");
     expect(prompt).toContain(`${FEATURE_JA_HARD_MAX_CHARS} 文字を超えた本文は、内容が正しくても破棄されます。`);
-    expect(prompt).toContain("1 つのセクションは 750 文字前後までにする。");
+    expect(prompt).toContain("1 つのセクションは 500 文字前後までにする。");
+    expect(prompt).toContain("7〜9 個のセクションに分け");
+    expect(prompt).toContain("1 つのセクションは 2〜3 段落にし、1 段落は 2〜4 文、200 文字以内にする。");
     expect(prompt).toContain("文を足すのではなく、重複する説明と重要度の低い事実から削る");
     // The limit comes before the material, which is the long part of the prompt.
     expect(prompt.indexOf("本文の分量")).toBeLessThan(prompt.indexOf("記事情報 (出典番号 [1]):"));
   });
 
-  it("sizes a section from the band of the article, so a short source is not told 750", () => {
-    expect(featureSectionChars(featureLengthPlan("x".repeat(8000), "en"))).toBe(750);
-    expect(featureSectionChars(featureLengthPlan("x".repeat(4000), "en"))).toBe(600);
+  it("sizes a section from the band of the article, so a short source is not told 500", () => {
+    expect(featureSectionChars(featureLengthPlan("x".repeat(8000), "en"))).toBe(500);
+    expect(featureSectionChars(featureLengthPlan("x".repeat(4000), "en"))).toBe(430);
     expect(featureSectionChars(featureLengthPlan("x".repeat(200), "en"))).toBe(300);
     const short = buildFeaturePromptJa(entry, "x".repeat(200), [], WRITERS.kairo);
     expect(short).toContain("本文は見出し行を含めて 1200 文字以内に収める。");
@@ -650,6 +653,108 @@ describe("feature article: display kill switch", () => {
     expect(visibleBodyForEntryIn(legacySource, records, policy)).toBe(legacy);
     const other = aiWritersDisplayPolicy({ AI_WRITERS_HIDE_IDS: "someone-else" });
     expect(visibleBodyForEntryIn(source, records, other)).toBe(feature);
+  });
+});
+
+describe("AI writers: the writer whose topics an article falls under", () => {
+  const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
+  const CATEGORIES = [
+    "claude", "copilot", "codex", "cursor", "local-llm", "mcp", "agent-fw", "vscode",
+    "research", "news", "gemini", "openai", "unknown-lane",
+  ];
+  const SOURCE_TYPES = ["blog", "release", "changelog", "paper", "community"] as const;
+  const TAG_SETS: string[][] = [
+    [], ["llm"], ["funding"], ["benchmark"], ["security"], ["cybersecurity"], ["vulnerability"],
+    ["ai-safety"], ["legal"], ["privacy"], ["evaluation"], ["llm", "privacy"], ["Security"],
+  ];
+
+  it("names the writer the worker would sign the article with", () => {
+    for (const category of CATEGORIES) {
+      for (const sourceType of SOURCE_TYPES) {
+        for (const tags of TAG_SETS) {
+          const entry = { category, sourceType, tags };
+          expect(topicWriterForEntry(entry).id, JSON.stringify(entry)).toBe(assignWriter(entry).id);
+        }
+        expect(topicWriterForEntry({ category, sourceType }).id).toBe(assignWriter({ category, sourceType }).id);
+      }
+    }
+  });
+
+  it("follows the genres of the writers' page, the same way every time", () => {
+    const mcp = { category: "mcp", sourceType: "community", tags: ["mcp"] };
+    expect(topicWriterForEntry(mcp)).toBe(AI_WRITERS.kairo);
+    expect(topicWriterForEntry(mcp)).toBe(topicWriterForEntry({ ...mcp }));
+    expect(topicWriterForEntry({ category: "research", sourceType: "paper" })).toBe(AI_WRITERS.machida);
+    expect(topicWriterForEntry({ category: "mcp", sourceType: "community", tags: ["security"] })).toBe(AI_WRITERS.machida);
+    expect(topicWriterForEntry({ category: "news", sourceType: "blog", tags: ["funding"] })).toBe(AI_WRITERS.fukamachi);
+  });
+
+  it("shows it only on an article that is not a feature, and never with the switch off", () => {
+    expect(page).toContain(
+      "const topicWriter = showsBody && !feature && aiWritersDisplayPolicy().enabled\n  ? topicWriterForEntry(entry)",
+    );
+  });
+
+  it("labels the name as the topic's writer, with avatar, AI badge and a link to the writers' page", () => {
+    const start = page.indexOf('<p class="ed-desk"');
+    const block = page.slice(start, page.indexOf("</p>", start));
+    expect(start).toBeGreaterThan(page.indexOf('<p class="ed-writer"'));
+    // The badge is inside, so the name never shows without it.
+    expect(block).toMatch(/data-article-topic-writer=\{topicWriter\.id\}>\s*<span class="ai-badge" data-ai-badge>AI<\/span>/);
+    expect(block).toContain("href={aiWriterProfilePath(topicWriter)}");
+    expect(block).toContain('<WriterAvatar writer={topicWriter} size={96} display={24} loading="eager" />');
+    expect(block).toContain('<span class="ed-desk-label">分野担当</span>');
+    expect(block).toContain('<span class="ed-desk-label">Covers this topic</span>');
+    // Not a byline: nothing says the writer wrote the article.
+    expect(block).not.toMatch(/文[:：]|執筆|著者|\bBy\b|Written/);
+    // It comes before the source credit and is a separate element from it.
+    expect(page.indexOf('<div class="ed-byline">')).toBeGreaterThan(start);
+    expect(block).not.toContain("ed-credit");
+  });
+
+  it("says in the tooltip and in the note at the end that the writer did not write the article", () => {
+    expect(page).toContain("この記事の本文は${topicWriter.nameJa}が書いたものではありません。");
+    expect(page).toContain("${topicWriter.nameEn} did not write this article.");
+    expect(page).toContain("実在の人物ではなく、この記事の書き手でも元記事の著者でもありません。");
+    expect(page).toContain("not a real person, not the writer of this article, and not the author of the source.");
+    expect(page).toContain("${disclosureScopeJa}${topicWriterDisclosureJa}正確性は");
+    expect(page).toContain("${disclosureScopeEn}${topicWriterDisclosureEn} Verify accuracy");
+    const writers = readFileSync("web/src/pages/writers.astro", "utf8");
+    expect(writers).toContain("そのライターが書いた記事という意味ではありません。");
+    expect(writers).toContain("which does not mean that writer wrote it.");
+  });
+
+  it("keeps the row as tall as the source credit, with a 44px target", () => {
+    expect(page).toMatch(/\.ed-desk \{[^}]*font-size: 12\.5px; line-height: 20px;/);
+    expect(page).toMatch(/\.ed-desk-link::after \{[^}]*height: 44px;/);
+    expect(page).toContain(".ed-desk .ai-badge { order: 1; padding: 0 6px; line-height: 20px; }");
+    expect(page).toContain(".ed-desk :global(.writer-avatar) { width: 20px; height: 20px; }");
+  });
+});
+
+describe("article page: the day of publication in the title panel", () => {
+  const page = readFileSync("web/src/pages/e/[id].astro", "utf8");
+
+  it("shows the labelled day among the labels above the title, once", () => {
+    const kicker = page.slice(page.indexOf('<div class="hd-kicker">'), page.indexOf('<h1 class="ed-title'));
+    expect(kicker).toMatch(
+      /<span class="hd-published" data-article-published>\s*<span class="i18n-ja">公開<\/span>\s*<span class="i18n-en" lang="en">Published<\/span>\s*<time class="ed-published" datetime=\{entry\.publishedAt\}>\s*<span class="mono">\{fmtDay\(entry\.publishedAt\)\}<\/span>/,
+    );
+    expect(kicker).toContain("data-relative-time");
+    expect(page.match(/class="ed-published"/g)).toHaveLength(1);
+    expect(page).not.toContain("ed-byline-date");
+    // The time of day stays in "Article details".
+    expect(page).toContain('<dd class="v"><time datetime={entry.publishedAt}>{fmtDate(entry.publishedAt)}</time></dd>');
+  });
+
+  it("formats the day in Japan time", () => {
+    expect(page).toMatch(/function fmtDay\(iso: string\): string \{[^}]*timeZone: "Asia\/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",\s*\}/);
+  });
+
+  it("fits three lines of labels into the thumbnail's 50px on a phone, without the relative time", () => {
+    const phone = page.slice(page.indexOf("@media (max-width: 820px)"));
+    expect(phone).toMatch(/\.hd-ahero-photo \.hd-kicker \{\s*min-height: 50px;\s*align-content: center;\s*line-height: 14px;/);
+    expect(phone).toContain(".hd-published .ed-rel { display: none; }");
   });
 });
 

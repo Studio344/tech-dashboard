@@ -22,7 +22,9 @@ import { DEPLOYED_PUBLISHER_FINGERPRINT } from "../worker/src/publisher-contract
 import {
   buildBodyPromptJa,
   buildBodyPromptEn,
+  bodyLengthPlan,
   cleanBodyText,
+  SECTION_HEADINGS_MIN_JA_CHARS,
   type BodyPromptEntry,
 } from "../worker/src/body-generate.ts";
 import bodyWorker, {
@@ -688,15 +690,50 @@ describe("body consumer health issue scope", () => {
 
 describe("buildBodyPromptJa / buildBodyPromptEn (LL-115)", () => {
   // The fixture excerpt is 127 chars -> the plan floors apply:
-  // JA 180-300 chars / EN 80-130 words / 2 sections.
-  it("JA プロンプトは日本語本文・文字数・セクション見出し契約を含む", () => {
-    const p = buildBodyPromptJa(entry);
+  // JA 180-300 chars / EN 80-130 words / no headings (under 400 JA chars).
+  const richEntry = { ...entry, contentSnippet: "あ".repeat(600) };
+  it("JA プロンプトは日本語本文・文字数・小項目の契約を含む", () => {
+    const p = buildBodyPromptJa(richEntry);
     expect(p).toContain("日本語の解説本文");
-    expect(p).toContain("180〜300 文字");
+    expect(p).toContain("540〜900 文字");
     // セクション見出しは「## 」行のみ許可し、他の Markdown は禁止のまま。
-    expect(p).toContain("「## 」で始まる");
-    expect(p).toContain("2 個のセクション");
+    expect(p).toContain("4〜5 個の小項目");
+    expect(p).toContain("「## 」で始まる 16 文字以内の項目名の行");
+    expect(p).toContain("1 つの小項目は 1〜2 段落、120〜200 文字を目安にする");
+    expect(p).toContain("どの記事にも付けられる語だけの項目名を使わない");
+    expect(p).toContain("記事情報に無い事実を項目名で述べない");
     expect(p).toContain("リスト記号 (- , *) や他の Markdown 記法");
+  });
+
+  it("書き出しで要点 (要約 3 点) を繰り返させない", () => {
+    expect(buildBodyPromptJa(richEntry)).toContain(
+      "リード文で「要点」の文をそのまま、または語順を入れ替えただけで繰り返さない",
+    );
+    expect(buildBodyPromptEn(richEntry)).toContain("Do not open by repeating or rewording the Key points");
+  });
+
+  it("小項目の数は本文の長さで決まり、400 文字未満の本文には見出しを付けない", () => {
+    const sections = (chars: number) => {
+      const plan = bodyLengthPlan({ ...entry, contentSnippet: "あ".repeat(chars) });
+      return [plan.jaMaxChars, plan.minSections, plan.maxSections];
+    };
+    expect(sections(100)).toEqual([300, 0, 0]);
+    expect(sections(240)).toEqual([380, 0, 0]);
+    expect(sections(250)).toEqual([400, 2, 3]);
+    expect(sections(375)).toEqual([600, 3, 4]);
+    expect(sections(500)).toEqual([800, 4, 5]);
+    expect(sections(900)).toEqual([900, 4, 5]);
+    expect(SECTION_HEADINGS_MIN_JA_CHARS).toBe(400);
+  });
+
+  it("短い本文のプロンプトは見出しを求めない", () => {
+    const p = buildBodyPromptJa(entry);
+    expect(p).toContain("180〜300 文字");
+    expect(p).toContain("見出しは付けない。短い段落 2〜3 個で書き");
+    expect(p).not.toContain("個の小項目");
+    const en = buildBodyPromptEn(entry);
+    expect(en).toContain("Use no headings.");
+    expect(en).not.toContain("short sections");
     // context が入っている
     expect(p).toContain("local-llm");
     expect(p).toContain("GLM-5.2");
@@ -704,11 +741,12 @@ describe("buildBodyPromptJa / buildBodyPromptEn (LL-115)", () => {
   });
 
   it("EN プロンプトは英語本文・語数・セクション見出し契約を含む", () => {
-    const p = buildBodyPromptEn(entry);
+    const p = buildBodyPromptEn(richEntry);
     expect(p).toContain("English explainer body");
-    expect(p).toContain("80-130 words");
-    expect(p).toContain('beginning with "## "');
-    expect(p).toContain("2 sections");
+    expect(p).toContain("240-400 words");
+    expect(p).toContain('beginning with "## " (max 8 words)');
+    expect(p).toContain("4-5 short sections");
+    expect(p).toContain("about 50-90 words");
     expect(p).toContain("plain text only");
     expect(p).toContain("local-llm");
     expect(p).toContain("Article text");
@@ -741,7 +779,7 @@ describe("buildBodyPromptJa / buildBodyPromptEn (LL-115)", () => {
     const thick = buildBodyPromptJa({ ...entry, contentSnippet: thickSnippet });
     expect(thin).toContain("180〜300 文字");
     expect(thick).toContain("540〜900 文字");
-    expect(thick).toContain("3〜4 個のセクション");
+    expect(thick).toContain("4〜5 個の小項目");
     expect(buildBodyPromptEn({ ...entry, contentSnippet: thickSnippet }))
       .toContain("240-400 words");
   });

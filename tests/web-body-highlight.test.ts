@@ -128,6 +128,16 @@ describe("highlightTagsInText — escaping contract", () => {
     );
   });
 
+  it("linked を渡すと、記事を通して各 tag の初出だけを link にする", () => {
+    const linked = new Set<string>();
+    expect(highlightTagsInText("MCP and mcp", ["mcp"], tagPath, linked)).toBe(
+      '<a class="kw" href="/t/mcp">MCP</a> and mcp',
+    );
+    expect(highlightTagsInText("mcp & rust", ["mcp", "rust"], tagPath, linked)).toBe(
+      'mcp &amp; <a class="kw" href="/t/rust">rust</a>',
+    );
+  });
+
   it("1 文字 tag は linkify しない", () => {
     expect(highlightTagsInText("a b c", ["a"], tagPath)).toBe("a b c");
   });

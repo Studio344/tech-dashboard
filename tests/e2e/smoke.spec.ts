@@ -5052,8 +5052,9 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto(`/e/${imageEntry!.id}/`);
 
     // Hybrid design: the photo hero is a full-width .hd-ahero section whose
-    // 21:9 (16:9 on mobile) figure is the reserved media box; on failure the
-    // section gets .is-img-failed and the cover fill takes the same box.
+    // 16:9 thumbnail (88 x 50 on a phone since 2027-01-02; it was a 358 x 201
+    // band) is the reserved media box; on failure the section gets
+    // .is-img-failed and the cover fill takes the same box.
     const heroSection = page.locator(".ed-hero");
     await expect(heroSection).toHaveAttribute("data-hero", "photo");
     const hero = heroSection.locator(".hd-ahero-figure");
@@ -5069,10 +5070,11 @@ test.describe("TECH Dashboard smoke", () => {
         image: imageRect ? { width: imageRect.width, height: imageRect.height } : null,
       };
     });
-    expect(loadedGeometry.hero.width).toBeGreaterThan(300);
-    expect(loadedGeometry.hero.height).toBeGreaterThanOrEqual(188);
-    expect(loadedGeometry.image?.height).toBeGreaterThanOrEqual(188);
-    expect(loadedGeometry.image?.width).toBeGreaterThan(300);
+    expect(loadedGeometry.hero.width).toBeCloseTo(88, 0);
+    expect(loadedGeometry.hero.height).toBeCloseTo(49.5, 0);
+    // The picture covers its box (it may still be settling from 1.02x: motion.css).
+    expect(loadedGeometry.image?.height).toBeGreaterThanOrEqual(loadedGeometry.hero.height - 1);
+    expect(loadedGeometry.image?.width).toBeGreaterThanOrEqual(loadedGeometry.hero.width - 1);
 
     await heroImage.dispatchEvent("error");
     await expect(heroSection).toHaveClass(/is-img-failed/);
@@ -5094,8 +5096,8 @@ test.describe("TECH Dashboard smoke", () => {
     );
     expect(failedImage.width, "failed hero image leaves layout flow").toBe(0);
     expect(failedImage.height, "failed hero image leaves layout flow").toBe(0);
-    expect(failedGeometry.fallback?.height).toBeGreaterThanOrEqual(188);
-    expect(failedGeometry.fallback?.width).toBeGreaterThan(300);
+    expect(failedGeometry.fallback?.height).toBeCloseTo(loadedGeometry.hero.height, 0);
+    expect(failedGeometry.fallback?.width).toBeCloseTo(loadedGeometry.hero.width, 0);
     expect(
       Math.abs(failedGeometry.hero.height - loadedGeometry.hero.height),
       "image failure preserves the reserved hero height",
@@ -10173,7 +10175,8 @@ test.describe("TECH Dashboard smoke", () => {
     const detailHref = await page.locator('article.card h3.title a[href^="/e/"]').first().getAttribute("href");
     expect(detailHref).toBeTruthy();
     await page.goto(detailHref!);
-    const detailTime = page.locator(".ed-byline time.ed-published[datetime]");
+    // The day of publication is one of the labels above the title (2027-01-02).
+    const detailTime = page.locator("#ed-hero .hd-kicker time.ed-published[datetime]");
     await expect(detailTime).toBeVisible();
     await expect(detailTime.locator(".mono")).not.toHaveText("");
     await expect(detailTime.locator(".ed-rel")).not.toHaveText("");

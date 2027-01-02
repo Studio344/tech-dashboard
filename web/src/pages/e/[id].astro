@@ -37,9 +37,11 @@ import { TOPIC_TAG_WINDOW_DAYS } from "../../lib/topic-tags.ts";
 import { articleBodyState, bodyForEntry, isFeatureWithheld } from "../../lib/bodies.ts";
 import {
   aiWriterProfilePath,
+  aiWritersDisplayPolicy,
   featureForRecord,
   illustrationForEntry,
   renderWithSourceLinks,
+  topicWriterForEntry,
   withoutSourceNumbers,
 } from "../../lib/ai-writers.ts";
 import illustrationManifest from "../../lib/ai-illustrations.json";
@@ -54,6 +56,7 @@ import { summaryPoints } from "../../lib/summary-points.ts";
 import { sectionizeBody, type BodySection } from "../../lib/body-sections.ts";
 import { entryTocItems } from "../../lib/entry-toc.ts";
 import { highlightTagsInText } from "../../lib/body-highlight.ts";
+import { dropCapKind, type DropCapKind } from "../../lib/drop-cap.ts";
 import { ARCHIVE_WARM_ENTRIES } from "../../lib/archive.ts";
 import { collectAddressableDetailEntries } from "../../lib/detail-addressability.ts";
 import { detailRobotsContent } from "../../lib/detail-indexability.ts";
@@ -311,6 +314,8 @@ interface RenderedParagraph {
   secStart: boolean;
   /** Scroll-spy key: section key when the TOC lists sections, else own id. */
   tocKey: string;
+  /** Drop cap of the article's opening paragraph (lib/drop-cap.ts); null elsewhere. */
+  dropCap: DropCapKind;
 }
 interface RenderedSection {
   index: number;
@@ -325,6 +330,9 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
   const paras: RenderedParagraph[] = [];
   let headed = 0;
   let paraNo = 0;
+  // A tag is a link at its first mention in the article, not at every one:
+  // the median body had 5 underlines for 2 tags (2027-01-02, 1,687 bodies).
+  const linkedTags = new Set<string>();
   sections.forEach((section, si) => {
     if (section.heading) headed += 1;
     const sec: RenderedSection = {
@@ -339,7 +347,7 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
       paraNo += 1;
       // Only the Japanese text of a feature article carries source numbers.
       const cited = lang === "ja" ? feature : null;
-      const highlight = (text: string) => highlightTagsInText(text, entry.tags, tagHrefForEntry);
+      const highlight = (text: string) => highlightTagsInText(text, entry.tags, tagHrefForEntry, linkedTags);
       paras.push({
         id: `p-${lang}-${paraNo}`,
         label: lang === "ja" ? tocLabelJa(cited ? withoutSourceNumbers(p) : p) : tocLabelEn(p),
@@ -347,6 +355,7 @@ function buildRendered(sections: BodySection[], lang: "ja" | "en") {
         sec: si,
         secStart: pi === 0,
         tocKey: sec.tocKey,
+        dropCap: paraNo === 1 ? dropCapKind(cited ? withoutSourceNumbers(p) : p) : null,
       });
     });
   });
@@ -471,8 +480,28 @@ const featureDisclosureJa = showsBody && feature
 const featureDisclosureEn = showsBody && feature
   ? `${bodyBasisEn}, not a copy or translation of the full source article. The Japanese edition is a long-form article signed "${feature.writer.nameEn}", an AI writer of this site: not a real person, with no career and no first-hand testing or reporting behind it. In that edition a sentence with a source number states a fact from the original article or this site's earlier articles, and a sentence without one is the writer's commentary.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`
   : null;
-const generationDisclosureJa = featureDisclosureJa ?? `${showsBody ? bodyBasisJa : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
-const generationDisclosureEn = featureDisclosureEn ?? `${showsBody ? bodyBasisEn : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
+// An article that is not a feature names the writer whose topics it falls
+// under (ai-writers.ts: the rule that signs a feature). That writer did not
+// write it, so the label says "topics", never "by", and the note at the end
+// of the page says so in full. The display switch that hides the feature
+// articles hides this too, and a page without a body names no one.
+const topicWriter = showsBody && !feature && aiWritersDisplayPolicy().enabled
+  ? topicWriterForEntry(entry)
+  : null;
+const topicWriterTitleJa = topicWriter
+  ? `この記事の分野を担当する AI ライターです。この記事の本文は${topicWriter.nameJa}が書いたものではありません。`
+  : undefined;
+const topicWriterTitleEn = topicWriter
+  ? `The AI writer who covers this topic. ${topicWriter.nameEn} did not write this article.`
+  : undefined;
+const topicWriterDisclosureJa = topicWriter
+  ? `冒頭の「分野担当」は、記事の分野から決まる当サイトの AI ライター（${topicWriter.nameJa}）です。実在の人物ではなく、この記事の書き手でも元記事の著者でもありません。`
+  : "";
+const topicWriterDisclosureEn = topicWriter
+  ? ` "Covers this topic" names the AI writer of this site (${topicWriter.nameEn}) whose topics the article falls under: not a real person, not the writer of this article, and not the author of the source.`
+  : "";
+const generationDisclosureJa = featureDisclosureJa ?? `${showsBody ? bodyBasisJa : "AI 生成の要約"}で、元記事全文の転載・翻訳ではありません。${disclosureScopeJa}${topicWriterDisclosureJa}正確性は元記事 (${sourceHost(sourceUrl)}) でご確認ください。`;
+const generationDisclosureEn = featureDisclosureEn ?? `${showsBody ? bodyBasisEn : "AI-generated summary"}, not a copy or translation of the full source article.${disclosureScopeEn}${topicWriterDisclosureEn} Verify accuracy at the original source (${sourceHost(sourceUrl)}).`;
 // A summary-pending page has nothing AI-generated on it yet, so the usual
 // "AI-generated summary" note would be false there. It still gets the one
 // disclosure every detail page carries, worded for what is actually shown: the
@@ -488,6 +517,15 @@ function fmtDate(iso: string): string {
     return new Intl.DateTimeFormat("ja-JP", {
       timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit",
       day: "2-digit", hour: "2-digit", minute: "2-digit",
+    }).format(new Date(iso));
+  } catch { return iso; }
+}
+
+/** The day of publication in Japan, as 2027/01/02: the date of the title panel. */
+function fmtDay(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("ja-JP", {
+      timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(new Date(iso));
   } catch { return iso; }
 }
@@ -633,6 +671,18 @@ const jsonLd = buildArticleJsonLd({
             · <span class="i18n-ja">{srcAuthority.ja}</span><span class="i18n-en" lang="en">{srcAuthority.en}</span>
           </span>
         </span>
+        {/* The day of publication, labelled, where the page opens (reader
+            feedback 2027-01-02: "the date at least belongs at the top"). It
+            was in the byline under the panel, unlabelled and with the time;
+            the time of day is in "Article details" at the end of the page. */}
+        <span class="hd-published" data-article-published>
+          <span class="i18n-ja">公開</span>
+          <span class="i18n-en" lang="en">Published</span>
+          <time class="ed-published" datetime={entry.publishedAt}>
+            <span class="mono">{fmtDay(entry.publishedAt)}</span>
+            <span class="ed-rel" data-relative-time data-datetime={entry.publishedAt}>{rel}</span>
+          </time>
+        </span>
       </div>
       {(titleJaResult.isFallback || titleEnResult.isFallback) && (
         <div class="ed-title-provenance" id={titleProvenanceId}>
@@ -670,39 +720,12 @@ const jsonLd = buildArticleJsonLd({
           <span class="ed-title-text">{titleEnResult.text}</span>
         </span>
       </h1>
-      <dl class="hd-facts" aria-label="Article facts">
-        <div>
-          <dt><span class="i18n-ja">収集元</span><span class="i18n-en" lang="en">Source</span></dt>
-          <dd>{srcDisplay}</dd>
-        </div>
-        <div>
-          <dt><span class="i18n-ja">公開 (JST)</span><span class="i18n-en" lang="en">Published (JST)</span></dt>
-          <dd><time datetime={entry.publishedAt}>{fmtDate(entry.publishedAt)}</time></dd>
-        </div>
-        <div>
-          <dt><span class="i18n-ja">配信形式</span><span class="i18n-en" lang="en">Format</span></dt>
-          <dd>
-            <span class="i18n-ja">{sourceTypeLabel[entry.sourceType].ja}</span>
-            <span class="i18n-en" lang="en">{sourceTypeLabel[entry.sourceType].en}</span>
-          </dd>
-        </div>
-        <div>
-          <dt><span class="i18n-ja">情報の寿命</span><span class="i18n-en" lang="en">Shelf life</span></dt>
-          <dd>
-            <span class="i18n-ja">{halfLifeMeta?.ja ?? "記録なし"}</span>
-            <span class="i18n-en" lang="en">{halfLifeMeta?.en ?? "Not recorded"}</span>
-          </dd>
-        </div>
-        {readMinutes > 0 && (
-          <div>
-            <dt><span class="i18n-ja">読了目安</span><span class="i18n-en" lang="en">Read time</span></dt>
-            <dd>
-              <span class="i18n-ja">約 {readMinutes} 分</span>
-              <span class="i18n-en" lang="en">{readMinutes} min</span>
-            </dd>
-          </div>
-        )}
-      </dl>
+      {/* No facts row here since 2027-01-02: the date is in the labels above
+          the title, the source is the byline directly below, reading time is
+          in the byline (and the rail), and
+          format and shelf life are in "Article details" at the end of the
+          article. The row repeated all five and pushed the body off the
+          first screen. */}
     </div>
   </section>
 
@@ -754,6 +777,29 @@ const jsonLd = buildArticleJsonLd({
               <span class="ed-writer-note i18n-en" lang="en">The Japanese edition is a long-form article by {feature.writer.nameEn}, an AI writer.</span>
             </p>
           )}
+          {/* An article that is not a feature: the writer whose topics it
+              falls under, in the byline's form (avatar, name, AI badge, link
+              to the writers' page) and one size smaller, behind a label that
+              says what the name is. The writer did not write this article, so
+              there is no "by" and the note at the end of the page repeats it.
+              It stands apart from the source credit, which follows with its
+              favicon and authority badge. */}
+          {topicWriter && (
+            <p class="ed-desk" data-article-topic-writer={topicWriter.id}>
+              <span class="ai-badge" data-ai-badge>AI</span>
+              <a class="ed-desk-link" href={aiWriterProfilePath(topicWriter)} data-article-topic-writer-link>
+                <WriterAvatar writer={topicWriter} size={96} display={24} loading="eager" />
+                <span class="i18n-ja" title={topicWriterTitleJa}>
+                  <span class="ed-desk-label">分野担当</span><span class="visually-hidden">: </span>
+                  <span class="ed-writer-name">{topicWriter.nameJa}</span>
+                </span>
+                <span class="i18n-en" lang="en" title={topicWriterTitleEn}>
+                  <span class="ed-desk-label">Covers this topic</span><span class="visually-hidden">: </span>
+                  <span class="ed-writer-name">{topicWriter.nameEn}</span>
+                </span>
+              </a>
+            </p>
+          )}
           <div class="ed-byline">
             <span class="ed-credit">
               {entryFavicon && (
@@ -770,16 +816,6 @@ const jsonLd = buildArticleJsonLd({
                 <span class="i18n-en" lang="en">{srcAuthority.en}</span>
               </span>
             </span>
-            <span class="ed-byline-date">
-              <span class="visually-hidden">
-                <span class="i18n-ja">公開</span>
-                <span class="i18n-en" lang="en">Published</span>
-              </span>
-              <time class="ed-published" datetime={entry.publishedAt}>
-                <span class="mono">{fmtDate(entry.publishedAt)} JST</span>
-                <span class="ed-rel" data-relative-time data-datetime={entry.publishedAt}>{rel}</span>
-              </time>
-            </span>
             {/* Stands in for the "before reading" card where the right rail is hidden. */}
             <span class="ed-byline-signals">
               <span class={`ed-priority imp-${entryImportance}`} data-importance-level={entryImportance}>
@@ -793,18 +829,6 @@ const jsonLd = buildArticleJsonLd({
                 </span>
               )}
             </span>
-          </div>
-          <div class="ed-action-strip">
-            <a class="ed-header-cta" href={sourceUrl} target="_blank" rel={EXTERNAL_ENTRY_REL}>
-              <span class="ed-header-cta-copy">
-                <span class="i18n-ja">元記事を読む</span>
-                <span class="i18n-en" lang="en">Read original article</span>
-                <small>{sourceHost(sourceUrl)}</small>
-              </span>
-              <ExternalLinkHint lang="ja" />
-              <ExternalLinkHint lang="en" />
-            </a>
-            <ArticleShare entry={entry} href={canonicalUrl} external={false} variant="detail" />
           </div>
         </header>
 
@@ -945,7 +969,7 @@ const jsonLd = buildArticleJsonLd({
                       {p.secStart && sec?.heading && (
                         <h2 class="ed-sec-h" id={sec.anchorId}>{sec.heading}</h2>
                       )}
-                      <p id={p.id} data-toc-key={p.tocKey} set:html={p.html} />
+                      <p id={p.id} data-toc-key={p.tocKey} data-dropcap={p.dropCap ?? undefined} set:html={p.html} />
                       {showQuote && quote && (
                         <figure class="ed-pullquote">
                           <span class="ed-pullquote-mark" aria-hidden="true">“</span>
@@ -979,7 +1003,7 @@ const jsonLd = buildArticleJsonLd({
                       {p.secStart && sec?.heading && (
                         <h2 class="ed-sec-h" id={sec.anchorId}>{sec.heading}</h2>
                       )}
-                      <p id={p.id} data-toc-key={p.tocKey} set:html={p.html} />
+                      <p id={p.id} data-toc-key={p.tocKey} data-dropcap={p.dropCap ?? undefined} set:html={p.html} />
                       {showQuote && quote && (
                         <figure class="ed-pullquote">
                           <span class="ed-pullquote-mark" aria-hidden="true">“</span>
@@ -1043,11 +1067,29 @@ const jsonLd = buildArticleJsonLd({
               <span class="i18n-en" lang="en">Full article at source</span>
             </div>
             <p class="ed-summary-only-note">
-              <span class="i18n-ja">このページには AI 要約のみを収録しています。技術的な詳細・コード・図表は、ページ上部の「元記事を読む」から確認できます。</span>
-              <span class="i18n-en" lang="en">This page contains an AI summary only. Open the original article from the action above for full detail, code, and figures.</span>
+              <span class="i18n-ja">このページには AI 要約のみを収録しています。技術的な詳細・コード・図表は、この下の「元記事を読む」から確認できます。</span>
+              <span class="i18n-en" lang="en">This page contains an AI summary only. Open the original article from the action below for full detail, code, and figures.</span>
             </p>
           </aside>
         ) : null}
+
+        {/* The one link to the original article, and the share action. They
+            follow what the page has to read (body, or the summary and its
+            note) instead of standing between the title and the text: above
+            the summary they cost 114px of a phone's first screen. The source
+            name and the date stay in the byline at the top. */}
+        <div class="ed-action-strip">
+          <a class="ed-header-cta" href={sourceUrl} target="_blank" rel={EXTERNAL_ENTRY_REL}>
+            <span class="ed-header-cta-copy">
+              <span class="i18n-ja">元記事を読む</span>
+              <span class="i18n-en" lang="en">Read original article</span>
+              <small>{sourceHost(sourceUrl)}</small>
+            </span>
+            <ExternalLinkHint lang="ja" />
+            <ExternalLinkHint lang="en" />
+          </a>
+          <ArticleShare entry={entry} href={canonicalUrl} external={false} variant="detail" />
+        </div>
 
         {/* Commentary, kept apart from the body that states the facts. */}
         {showsBody && articleAnalysis && <ArticleAnalysis analysis={articleAnalysis} />}
@@ -1799,6 +1841,14 @@ const jsonLd = buildArticleJsonLd({
 
   /* HERO */
   .entry-detail {
+    /* One reading column for everything in the panel: 40em = 40 full-width
+       characters of 16px text, the upper limit WCAG 1.4.8 gives for CJK (it
+       was 47 at 1440px). The measure is the panel's gutter, not a max-width on
+       the prose, so the title block, summary, body, analysis and dialogue keep
+       one left and one right edge (the complaint of 2026-12-21 was a prose
+       column narrower than the blocks around it). */
+    --article-measure: 640px;
+    --article-gutter: max(32px, (100% - var(--article-measure)) / 2);
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 16px;
@@ -1807,87 +1857,84 @@ const jsonLd = buildArticleJsonLd({
   }
   /* Hybrid hero, full width above .layout.entry-layout. The cover look
      (.hd-cover-art, patterns, .hd-init, .hd-kicker) is shared from hybrid.css. */
+  /* The title panel is the hero; a photo is a thumbnail on it. Until
+     2027-01-02 the photo was a 21:9 band (320px tall at 1440px) with the
+     panel over its lower edge and a row of five facts under the title: the
+     body started at 916px of a 900px screen (1231px on a phone). The figure
+     and the panel share one grid cell, so the markup keeps its order and the
+     thumbnail sits on the panel's right (top right on a phone). */
+  /* Spacing of the panel (reader feedback 2027-01-02: "too little room in the
+     header"): the 28px title had 20px above and below it and the panel began
+     16px under the breadcrumb. The inset is now 32px on every side (24px was
+     less than one line of the title), the labels sit 16px above the title,
+     and the panel begins 24px under the breadcrumb. All on the 8px scale;
+     20px on a phone, where the first screen is short. */
   .hd-ahero {
+    --hero-thumb-w: 224px;
+    --hero-pad-x: 32px;
+    --hero-pad-y: 32px;
     max-width: var(--content-max);
-    margin: 16px auto 0;
+    margin: 24px auto 0;
     padding: 0 var(--page-gutter);
     position: relative;
+    display: grid;
   }
+  .hd-ahero > * { grid-area: 1 / 1; min-width: 0; }
   .hd-ahero-figure {
     position: relative;
-    margin: 0;
-    width: 100%;
-    aspect-ratio: 21 / 9;
-    max-height: 620px;
+    z-index: 1;
+    justify-self: end;
+    align-self: center;
+    margin: 0 var(--hero-pad-x) 0 0;
+    width: var(--hero-thumb-w);
+    aspect-ratio: 16 / 9;
     border-radius: 6px;
     overflow: hidden;
     background: #0c0b0a;
-    /* Keeps the scrim's z-index inside the figure, below the title panel
-       that overlaps the lower edge. */
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
     isolation: isolate;
   }
-  /* Dark, translucent photo so text baked into an image (white OGP cards
-     with large lettering) never competes with the title panel. contrast()
-     compresses the range toward mid-grey before brightness() lowers it:
-     white lands near 46% and black near 20%, so a white card sinks while an
-     already dark photo or logo keeps most of its value. saturate() keeps
-     the photo's colour, only muted. */
+  /* The picture is shown as it is: nothing is set over it any more, so the
+     darkening that kept lettering in a picture from competing with the title
+     panel is gone. */
   .ed-hero-img {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
     object-fit: cover;
-    filter: saturate(0.85) contrast(0.6) brightness(0.72);
-    opacity: 0.9;
   }
-  /* Scrim: light at the top so the photo still reads, deepening toward the
-     lower edge the title panel overlaps. Sits under the caption (z-index 2). */
-  .hd-ahero-figure::after {
-    content: "";
-    position: absolute; inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: linear-gradient(
-      180deg,
-      rgba(12, 11, 10, 0.15) 0%,
-      rgba(12, 11, 10, 0.35) 55%,
-      rgba(12, 11, 10, 0.8) 100%
-    );
-  }
-  .hd-ahero.is-img-failed .hd-ahero-figure::after { display: none; }
   .hd-ahero-figure figcaption {
-    position: absolute; right: 12px; top: 10px; z-index: 2;
-    font-size: 12px; color: #fff;
-    background: rgba(0, 0, 0, 0.55);
-    padding: 3px 8px; border-radius: 4px;
+    position: absolute; left: 0; bottom: 0; z-index: 2;
+    max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 12px; line-height: 16px; color: #fff;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 2px 8px; border-radius: 0 4px 0 0;
   }
-  /* Load failure: the cover fill takes the photo's 21:9 box (same height). */
+  /* Load failure: the cover fill takes the thumbnail's box (same size). */
   .hd-ahero-figure .hd-fallback { display: none; position: absolute; inset: 0; }
+  .hd-ahero-figure .hd-fallback .hd-init { font-size: 72px; }
   .hd-ahero.is-img-failed .ed-hero-img,
   .hd-ahero.is-img-failed figcaption { display: none; }
   .hd-ahero.is-img-failed .hd-ahero-figure .hd-fallback { display: flex; }
   .hd-ahead {
     display: grid;
-    gap: 20px;
-    padding: 26px 32px 28px;
+    align-content: center;
+    gap: 16px;
+    padding: var(--hero-pad-y) var(--hero-pad-x);
   }
+  /* Room for the thumbnail: its 126px plus 16px above and below, and the
+     text column ends 32px before it. */
   .hd-ahero-photo .hd-ahead {
-    margin: -150px 36px 0;
-    max-width: 1120px;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    min-height: 158px;
+    padding-right: calc(var(--hero-thumb-w) + var(--hero-pad-x) * 2);
   }
-  .hd-ahero-cover .hd-ahead {
-    min-height: 340px;
-    grid-template-rows: auto 1fr auto;
-    padding: 30px 36px 34px;
-  }
-  .hd-ahead .hd-init { font-size: 300px; }
-  /* The initials run behind the title and the facts row here (on a card they
-     sit in a corner of the picture). At the shared 0.32 they read as a second
-     line of lettering under the title (reader feedback: lettering that shows
-     through behind a title is hard to read), so in this panel they recede to
-     a texture. The importance-3 panel already uses 0.12 (hybrid.css). */
+  .hd-ahead .hd-init { font-size: 200px; }
+  /* The initials run behind the title here (on a card they sit in a corner of
+     the picture). At the shared 0.32 they read as a second line of lettering
+     under the title (reader feedback: lettering that shows through behind a
+     title is hard to read), so in this panel they recede to a texture. The
+     importance-3 panel already uses 0.12 (hybrid.css). */
   .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.14; }
-  .hd-ahero-cover .hd-ahead .hd-init { font-size: 360px; }
   .ed-cat-pill {
     display: inline-flex; align-items: center; gap: 5px;
     color: inherit;
@@ -1897,7 +1944,7 @@ const jsonLd = buildArticleJsonLd({
   .ed-cat-pill:hover { text-decoration: underline; }
   /* The article title is the page heading of this page: one size for photo
      and cover heroes, from the type scale (--type-article-title in
-     portal.css: 40px at most, the page-title step on phones). It was 50px /
+     portal.css: 28px at most, the page-title step on phones). It was 50px /
      60px (cover) on desktop and 26px in a 270px column on phones, which read
      as oversized and cramped (design audit and reader feedback 2026-12-26).
      Japanese titles break between phrases where the browser supports it. */
@@ -1913,24 +1960,32 @@ const jsonLd = buildArticleJsonLd({
     word-break: auto-phrase;
     text-wrap: balance;
   }
-  .hd-ahero-cover .hd-ahead .ed-title { align-self: center; }
-  .hd-facts {
-    display: flex; flex-wrap: wrap; gap: 10px 32px;
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.45;
-    border-top: 1px solid color-mix(in srgb, currentColor 42%, transparent);
-    padding-top: 16px;
-  }
-  .hd-facts dt { font-size: 12px; opacity: 0.7; font-weight: 700; margin-bottom: 2px; }
-  .hd-facts dd { margin: 0; overflow-wrap: anywhere; }
   /* Lane + importance + authority can outgrow a phone-width panel, whose
      cover art clips overflow: wrap instead of cutting the line off. */
-  .hd-ahead .hd-kicker { flex-wrap: wrap; }
+  .hd-ahead .hd-kicker { flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px; }
+  /* The day of publication: the third label of the row, in the labels' own
+     12px and colour. The label and the day stay together on one line. */
+  .hd-published,
+  .ed-published {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .ed-published { font-variant-numeric: tabular-nums; }
+  .ed-published .mono { font-family: inherit; }
+  /* How long ago, after the day: lighter than the labels, which are 700. */
+  .ed-rel { font-weight: 500; }
+  /* In CSS because the relative-time refresh replaces the element's text. */
+  .ed-rel::before { content: "·"; margin-inline-end: 4px; }
   /* TITLE */
+  /* Byline of the article: one row (writer, then source), no rule under it.
+     The summary follows 16px below. */
   .ed-head {
-    padding: 24px 32px 18px;
-    border-bottom: 1px dashed var(--border);
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 24px;
+    padding: 16px var(--article-gutter) 0;
+    border-bottom: 0;
     /* This is the article title block, not page chrome: neutralize the
      * site-wide `header` element styles (sticky translucent bar + blur)
      * that otherwise bleed in and render a dark misaligned plate. */
@@ -1949,9 +2004,7 @@ const jsonLd = buildArticleJsonLd({
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 8px 16px; font-size: 12.5px; color: var(--muted);
   }
-  .ed-credit,
-  .ed-byline-date,
-  .ed-published {
+  .ed-credit {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1960,11 +2013,6 @@ const jsonLd = buildArticleJsonLd({
   }
   .ed-favicon { border-radius: 3px; }
   .ed-src-name { color: var(--text-2); font-weight: 600; }
-  .ed-published { font-variant-numeric: tabular-nums; }
-  .ed-published .mono { font-family: inherit; }
-  .ed-rel { color: var(--muted-2); }
-  /* In CSS because the relative-time refresh replaces the element's text. */
-  .ed-rel::before { content: "·"; margin-inline-end: 7px; }
   .ed-byline-signals {
     display: inline-flex;
     flex-wrap: wrap;
@@ -1979,19 +2027,19 @@ const jsonLd = buildArticleJsonLd({
   }
   .ed-action-strip {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-    margin-top: 16px;
+    margin: 24px var(--article-gutter) 0;
   }
   .ed-reaction-panel {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin: 24px 32px 0;
+    margin: 24px var(--article-gutter) 0;
     padding-top: 18px;
     border-top: 1px solid var(--border);
   }
   .ed-collected-via {
-    margin: 22px 32px 0;
+    margin: 22px var(--article-gutter) 0;
     color: var(--muted);
     font-size: 12.5px;
     line-height: 1.6;
@@ -2045,7 +2093,7 @@ const jsonLd = buildArticleJsonLd({
     text-overflow: ellipsis;
   }
   .ed-pending-summary {
-    margin: 24px 32px 0;
+    margin: 24px var(--article-gutter) 0;
     padding: 16px 18px;
     border: 1px solid color-mix(in srgb, var(--important) 42%, var(--border));
     border-radius: 12px;
@@ -2066,7 +2114,7 @@ const jsonLd = buildArticleJsonLd({
 
   /* TL;DR */
   .ed-tldr {
-    margin: 24px 32px 0; padding: 18px 22px 16px;
+    margin: 16px var(--article-gutter) 0; padding: 18px 22px 16px;
     border-radius: 12px;
     background:
       linear-gradient(180deg, color-mix(in srgb, var(--cat-color) 14%, transparent), color-mix(in srgb, var(--cat-color) 4%, transparent)),
@@ -2083,13 +2131,15 @@ const jsonLd = buildArticleJsonLd({
   .ed-tldr-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .ed-tldr-list li {
     position: relative; padding-left: 22px;
-    font-size: 13.5px; line-height: 1.85; color: var(--text);
+    /* 13px / 20px, the summary step of the home page (13.5px / 25px until
+       2027-01-02); 14px / 24px on phones and in a feature article. */
+    font-size: 13px; line-height: 20px; color: var(--text);
   }
   .ed-tldr-list li::before {
-    content: ""; position: absolute; left: 0; top: 12px;
+    content: ""; position: absolute; left: 0; top: calc(0.5lh - 1px);
     width: 12px; height: 2px; background: var(--cat-color); border-radius: 1px;
   }
-  .ed-tldr-single { margin: 0; font-size: 14px; line-height: 1.85; color: var(--text); }
+  .ed-tldr-single { margin: 0; font-size: 13px; line-height: 20px; color: var(--text); }
   .ed-tldr-en {
     margin-top: 14px; padding-top: 12px;
     border-top: 1px dashed color-mix(in srgb, var(--cat-color) 25%, var(--border));
@@ -2114,23 +2164,34 @@ const jsonLd = buildArticleJsonLd({
   .ed-tldr--lead .ed-tldr-single { color: var(--text-2); }
 
   /* BODY */
-  .ed-body { padding: 28px 32px 8px; }
-  /* The prose fills the panel between the same 32px gutters as the title block,
-     the AI summary above and the dialogue below, so every block in the article
-     panel shares one left and one right edge (no fixed measure, 2026-12-21). */
+  .ed-body { padding: 24px var(--article-gutter) 8px; }
+  /* The prose fills the space between the gutters of .entry-detail, like the
+     title block, the AI summary above and the dialogue below, so every block
+     in the article panel shares one left and one right edge. */
   .ed-body-prose {
     margin-inline: 0;
+    /* 16px is the reading floor (tests/e2e/article-reading.spec.ts) and the
+       median of the sites measured on 2027-01-02, so the size stays; the
+       leading is a token (portal.css). */
     font-size: 16px;
-    line-height: 1.85;
+    line-height: var(--leading-body);
+    counter-reset: ed-section;
   }
-  .ed-body-prose.i18n-en {
-    line-height: 1.75;
-  }
+  /* A section heading carries its number in the category colour, the same
+     two digits the contents list shows for it ("01"). The number replaces the
+     bar that stood left of the heading; a rule across the column under every
+     heading cut a short article into boxes. The space above is five times the
+     space below, so a heading belongs to the text under it. 40px / 8px since
+     the body is written as short sections of one or two paragraphs (48px /
+     12px before): a heading every three or four lines needs less room above
+     it than one every eight, and sits closer to its own paragraph. */
   .ed-sec-h {
-    margin: 38px 0 16px;
-    padding-bottom: 9px;
-    border-bottom: 1px solid var(--border-strong);
-    font-size: 19px;
+    counter-increment: ed-section;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 40px 0 8px;
+    font-size: 18px;
     line-height: 1.45;
     font-weight: 700;
     color: var(--text);
@@ -2139,10 +2200,24 @@ const jsonLd = buildArticleJsonLd({
     overflow-wrap: anywhere;
     scroll-margin-top: 84px;
   }
+  /* Drawn by CSS and given an empty text alternative where the browser
+     supports one: the heading is announced as its text, without "01". */
+  .ed-sec-h::before {
+    flex: none;
+    content: counter(ed-section, decimal-leading-zero);
+    content: counter(ed-section, decimal-leading-zero) / "";
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--cat-color);
+  }
   .ed-body-prose .ed-sec-h:first-child { margin-top: 4px; }
+  /* One paragraph gap everywhere: 24px, a little under one 28px line (20px,
+     and 24px after the opening paragraph only, until 2027-01-02). */
   .ed-body-prose p {
     color: var(--text);
-    margin: 0 0 1.25em;
+    margin: 0 0 24px;
     text-align: start;
     word-break: normal;
     overflow-wrap: break-word;
@@ -2150,17 +2225,46 @@ const jsonLd = buildArticleJsonLd({
     scroll-margin-top: 84px;
     text-wrap: pretty;
   }
-  .ed-body-prose > p:first-of-type {
-    font-size: 1.05em;
-    font-weight: 500;
-    margin-bottom: 1.5em;
+  /* The opening paragraph is set apart by weight (it was also 5% larger,
+     16.8px, until 2027-01-02) and by its first letter. */
+  .ed-body-prose > p:first-of-type { font-weight: 500; }
+  /* Drop cap: the first letter of the article over two lines, in the category
+     colour. It is ::first-letter of the paragraph, so the text in the markup
+     is whole and a screen reader reads the letter once, inside its word.
+     lib/drop-cap.ts sets the attribute only for an opening that stands as a
+     large letter (kanji, kana, an uppercase Latin letter); a number, a
+     lowercase name or a bracket keeps the plain opening. The box is two lines
+     tall (2 x 28px); the size differs because a kanji fills its em box and a
+     Latin capital is about 0.72 of it. flow-root keeps a one-line opening
+     paragraph from letting the next one run beside the letter. */
+  .ed-body-prose p[data-dropcap] { display: flow-root; }
+  .ed-body-prose p[data-dropcap]::first-letter {
+    float: left;
+    margin: 0 8px 0 0;
+    font-size: 46px;
+    line-height: 56px;
+    font-weight: var(--weight-heading);
+    color: var(--cat-color);
+  }
+  .ed-body-prose p[data-dropcap="latin"]::first-letter { font-size: 54px; }
+  /* End mark: a small square in the category colour closes the last
+     paragraph, as the drop cap opens the first. */
+  .ed-body-prose > p:last-of-type::after {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 8px;
+    border-radius: 1px;
+    background: var(--cat-color);
   }
   /* set:html anchors do not receive Astro's scoped attribute. */
   .ed-body-prose :global(a.kw) {
     color: inherit;
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--cat-color) 55%, transparent);
-    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--cat-color) 70%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
   }
   .ed-body-prose :global(a.kw:hover) {
     color: var(--cat-color);
@@ -2171,6 +2275,9 @@ const jsonLd = buildArticleJsonLd({
     margin: 18px 0 28px;
     opacity: 0.55;
   }
+  /* The dots give an article without headings a pause; where the writer set
+     headings they would cut a section in two. */
+  .ed-body-prose:has(> .ed-sec-h) .ed-divider { display: none; }
   .ed-divider span {
     width: 4px; height: 4px; border-radius: 50%;
     background: var(--cat-color);
@@ -2227,7 +2334,7 @@ const jsonLd = buildArticleJsonLd({
   /* Entries without a long-form body keep the summary honest and refer back to
      the single source action above instead of duplicating the CTA. */
   .ed-summary-only {
-    margin: 4px 32px 4px; padding: 18px 20px;
+    margin: 4px var(--article-gutter) 4px; padding: 18px 20px;
     border: 1px solid var(--border); border-radius: 12px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--cat-color) 7%, var(--bg-2)), var(--bg-2));
     display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
@@ -2242,7 +2349,7 @@ const jsonLd = buildArticleJsonLd({
 
   /* RELATED TOPICS */
   .ed-topics {
-    margin: 24px 32px 0;
+    margin: 24px var(--article-gutter) 0;
     padding: 18px 0 0;
     border-top: 1px solid var(--border);
     color: var(--text-2);
@@ -2293,7 +2400,7 @@ const jsonLd = buildArticleJsonLd({
 
   /* Secondary signals are available on demand; the byline remains scannable. */
   .ed-meta-details {
-    margin: 22px 32px 24px;
+    margin: 22px var(--article-gutter) 24px;
     border-top: 1px solid var(--border);
   }
   .ed-meta-details summary {
@@ -2369,7 +2476,7 @@ const jsonLd = buildArticleJsonLd({
   .ed-writer {
     display: flex; flex-wrap: wrap; align-items: center;
     gap: 6px 10px;
-    margin: 0 0 14px;
+    margin: 0;
     font-size: 13px; line-height: 1.5;
     color: var(--text-2);
   }
@@ -2397,16 +2504,61 @@ const jsonLd = buildArticleJsonLd({
     flex-basis: 100%;
     font-size: 12.5px; color: var(--muted);
   }
-  [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; }
+  /* The writer whose topics an article falls under (an article that is not a
+     feature): the byline's parts in the byline's order, one step down. The
+     avatar is 24px (40px for the writer of a feature) and the row is as tall
+     as the source credit beside it, so naming the writer costs the first
+     screen no line. The label says what the name is; it is muted and the
+     name is not. */
+  .ed-desk {
+    display: flex; align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12.5px; line-height: 20px;
+    color: var(--muted);
+  }
+  .ed-desk-link {
+    order: 0;
+    position: relative;
+    display: inline-flex; align-items: center;
+    gap: 8px;
+    min-width: 0;
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The row is 24px tall; the link is a 44px target all the same. */
+  .ed-desk-link::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  .ed-desk-label { margin-inline-end: 4px; }
+  .ed-desk-link:hover .ed-writer-name,
+  .ed-desk-link:focus-visible .ed-writer-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ed-desk .ai-badge { order: 1; padding: 0 6px; line-height: 20px; }
+  [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; line-height: 24px; }
   [data-article-format="feature"] .ed-tldr--lead .ed-tldr-list { gap: 8px; }
-  [data-article-format="feature"] .ed-body-prose.i18n-ja { line-height: 1.95; }
-  [data-article-format="feature"] .ed-body-prose.i18n-ja p { margin-bottom: 1.45em; }
+  /* 30px lines, one step above the 28px of a standard article (31.2px until
+     2027-01-02): a long read keeps the wider leading. */
+  [data-article-format="feature"] .ed-body-prose.i18n-ja { line-height: 1.875; }
+  /* Two 30px lines for the drop cap of a long read. */
+  [data-article-format="feature"] .ed-body-prose.i18n-ja p[data-dropcap]::first-letter {
+    font-size: 48px;
+    line-height: 60px;
+  }
+  [data-article-format="feature"] .ed-body-prose.i18n-ja p[data-dropcap="latin"]::first-letter { font-size: 58px; }
   [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h {
-    margin: 52px 0 18px;
-    padding-bottom: 10px;
-    font-size: 22px;
+    margin: 48px 0 12px;
+    font-size: 20px;
     line-height: 1.4;
   }
+  [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h::before { font-size: 14px; }
   [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h:first-child { margin-top: 4px; }
   /* The three-dot ornament between paragraphs would cut a long read into
      pieces the writer did not make. */
@@ -2431,8 +2583,8 @@ const jsonLd = buildArticleJsonLd({
   }
   @media (max-width: 820px) {
     [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h {
-      margin: 40px 0 14px;
-      font-size: 19px;
+      margin: 40px 0 8px;
+      font-size: 18px;
     }
     [data-article-format="feature"] .ed-body-prose.i18n-ja .ed-sec-h:first-child { margin-top: 4px; }
   }
@@ -2662,7 +2814,7 @@ const jsonLd = buildArticleJsonLd({
   @media (max-width: 1180px) {
     .entry-toc-inline {
       display: block;
-      margin: 20px 32px 0;
+      margin: 12px var(--article-gutter) 0;
       padding: 0 14px;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -2799,37 +2951,62 @@ const jsonLd = buildArticleJsonLd({
     .ed-rel-grid { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 820px) {
-    .hd-ahero-figure { aspect-ratio: 16 / 9; }
     /* Phone title panel (reader feedback 2026-12-26: "no room at the sides,
-       type too large"). The cover hero kept its desktop 36px side padding
-       here, leaving a 270px text column at 390px (200px at 320px). Both
-       heroes now share one inset, so the column is wider, and the facts sit
-       in two even columns instead of a ragged wrap. */
-    .hd-ahead,
-    .hd-ahero-cover .hd-ahead { padding: 22px 20px 24px; gap: 16px; }
-    .hd-ahero-photo .hd-ahead { margin: -48px 8px 0; }
-    .hd-ahero-cover .hd-ahead { min-height: 260px; }
-    .hd-ahead .ed-title { line-height: 1.45; letter-spacing: -0.01em; }
-    .hd-facts {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 16px;
+       type too large"): both heroes share the article column's edges and one
+       16px inset. The thumbnail (88 x 50) sits in the top right corner, beside
+       the lane and importance labels, and the title has the full width. Its
+       credit is hidden from sight here (it would cover the picture): the
+       source name is in the byline under the panel. The sides stay at 16px
+       (the title keeps its line breaks); above and below it is 20px, the
+       panel begins 16px under the breadcrumb and the byline 12px under the
+       panel (16px, 12px and 8px until 2027-01-02). */
+    .hd-ahero { --hero-thumb-w: 88px; --hero-pad-x: 16px; --hero-pad-y: 20px; margin-top: 16px; }
+    .hd-ahero-figure { align-self: start; margin-top: var(--hero-pad-y); }
+    /* The labels' row is as tall as the thumbnail here (50px), so its text
+       is already 24px above the title. */
+    .hd-ahead { gap: 12px; }
+    .hd-ahero-figure .hd-fallback .hd-init { font-size: 32px; }
+    .hd-ahero-figure figcaption {
+      width: 1px; height: 1px; padding: 0;
+      clip-path: inset(50%);
     }
-    /* The initials end up under the facts at this width: keep them as a
-       faint corner texture so the facts stay the readable layer. */
-    .hd-ahead .hd-init, .hd-ahero-cover .hd-ahead .hd-init { font-size: 132px; }
+    .hd-ahero-photo .hd-ahead { min-height: 0; padding-right: var(--hero-pad-x); }
+    /* Three labels beside the thumbnail are three lines (lane, importance
+       and authority, date): 14px lines and two 4px gaps are the thumbnail's
+       50px, so the date adds nothing to the panel's height. */
+    .hd-ahero-photo .hd-kicker {
+      min-height: 50px;
+      align-content: center;
+      line-height: 14px;
+      padding-right: calc(var(--hero-thumb-w) + 12px);
+    }
+    /* The day alone on a phone: with "11h ago" after it the date no longer
+       fits beside a short lane name and takes a line of its own. */
+    .hd-published .ed-rel { display: none; }
+    .hd-ahead .ed-title { line-height: 1.4; letter-spacing: -0.01em; }
+    /* A faint corner texture behind the last lines of the title. */
+    .hd-ahead .hd-init { font-size: 112px; }
     .hd-ahead:not(.hd-hi) .hd-init { opacity: 0.08; }
     .hd-ahead.hd-hi .hd-init { opacity: 0.07; }
-    .ed-head, .ed-pending-summary, .ed-tldr, .ed-body, .ed-reaction-panel, .ed-topics, .ed-collected-via, .ed-meta-details {
-      margin-left: 18px; margin-right: 18px;
-    }
-    .ed-head { padding: 18px 0 14px; }
+    .entry-detail { --article-gutter: 18px; }
+    /* The byline's parts join the writer's row: avatar, name and source on
+       one line, importance and reading time on the next (two rows less than
+       a writer line above a two-line byline). The colour and size still come
+       from .ed-byline. */
+    .ed-head { padding-top: 12px; gap: 4px 16px; }
+    .ed-byline { display: contents; }
+    /* A 20px avatar in a 20px row of its own: with the source credit under
+       it, the two rows are as tall as the source and date rows they replace. */
+    .ed-desk { flex-basis: 100%; }
+    .ed-desk :global(.writer-avatar) { width: 20px; height: 20px; }
     .ed-tldr { padding: 14px 16px; }
-    .ed-body { padding: 22px 0 4px; }
-    .ed-summary-only { margin-left: 0; margin-right: 0; }
-    .ed-tldr-list li { font-size: 14px; line-height: 1.8; }
-    .ed-sec-h { font-size: 18px; margin-top: 32px; margin-bottom: 12px; }
-    .entry-toc-inline { margin-inline: 18px; }
+    .ed-tldr.ed-tldr--lead { margin-top: 12px; }
+    .entry-toc-inline { margin-top: 8px; }
+    .ed-body { padding-block: 16px 4px; }
+    /* 14px / 22px: three points take eight lines on a phone, so 2px a line
+       is 16px of the first screen (24px until 2027-01-02). */
+    .ed-tldr-list li, .ed-tldr-single,
+    [data-article-format="feature"] .ed-tldr-list li { font-size: 14px; line-height: 22px; }
     .ed-pullquote { padding: 18px 18px 14px; }
     .ed-rel-grid { grid-template-columns: 1fr; }
     .ed-pn { grid-template-columns: 1fr; }
@@ -2838,6 +3015,15 @@ const jsonLd = buildArticleJsonLd({
     /* Same 16px gutter as the article card under it, so the two panels share
        their left and right edges. */
     .hd-ahero { padding-inline: 16px; }
+    /* No card inside the page on a phone: its border and gutter cost 38px of a
+       390px screen and left 20 characters a line (22 without them). */
+    .entry-detail {
+      --article-gutter: 0px;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
     .ed-meta-strip { grid-template-columns: minmax(0, 1fr); }
     /* Both actions stay inset and rounded like the rest of the reading column. */
     .ed-action-strip {

@@ -97,13 +97,24 @@ export function collectTagHighlightRanges(
  * Escapes `text` and wraps each tag mention in `<a class="kw">`. `hrefForTag`
  * receives the tag (not the matched casing) and its result is escaped before
  * it reaches the attribute.
+ *
+ * With `linked`, a tag is linked at its first mention only: the set holds the
+ * tags (lower-cased) already linked and is shared by every paragraph of one
+ * article. Later mentions stay plain text.
  */
 export function highlightTagsInText(
   text: string,
   tags: readonly string[],
   hrefForTag: (tag: string) => string,
+  linked?: Set<string>,
 ): string {
-  const ranges = collectTagHighlightRanges(text, tags);
+  const ranges = collectTagHighlightRanges(text, tags).filter((range) => {
+    if (!linked) return true;
+    const key = range.tag.toLowerCase();
+    if (linked.has(key)) return false;
+    linked.add(key);
+    return true;
+  });
   if (ranges.length === 0) return escapeHtml(text);
 
   let html = "";

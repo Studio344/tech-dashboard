@@ -2,12 +2,14 @@
 import Portal from "../layouts/Portal.astro";
 import PageHero from "../components/PageHero.astro";
 import Sidebar from "../components/Sidebar.astro";
+import LanguageFallbackBadge from "../components/LanguageFallbackBadge.astro";
 import {
   ALL_ENTRIES,
   CATEGORY_META,
   GENERATED_AT,
   WORKER_HEALTH,
   relativeTime,
+  titleForLangWithFallback,
   type Category,
   type NormalizedEntry,
 } from "../lib/data.ts";
@@ -36,7 +38,7 @@ type SourceRow = {
   count: number;
   latestLabelJa: string;
   latestLabelEn: string;
-  latestTitle: string | null;
+  latestTitles: Array<{ lang: "ja" | "en" } & ReturnType<typeof titleForLangWithFallback>>;
   latestUrl: string | null;
   sourceType: NormalizedEntry["sourceType"];
   sourceTypeLabel: string;
@@ -131,7 +133,11 @@ const sources: SourceRow[] = SOURCE_META.map((def) => {
     count: fromSource.length,
     latestLabelJa,
     latestLabelEn,
-    latestTitle: latestEntry?.titleJa || latestEntry?.title || null,
+    latestTitles: latestEntry
+      ? (["ja", "en"] as const)
+          .map((lang) => ({ lang, ...titleForLangWithFallback(latestEntry, lang) }))
+          .filter((title) => title.text !== "")
+      : [],
     latestUrl: latestEntry?.url ?? null,
     sourceType,
     sourceTypeLabel: TYPE_LABEL[sourceType],
@@ -574,7 +580,7 @@ const workerSummary = wh
                 公開スナップショット: <time datetime={wh.lastRunAt} data-relative-time>{relativeTime(wh.lastRunAt, now)}</time>
               </span>
               <span class="i18n-en" lang="en">
-                Published snapshot: <time datetime={wh.lastRunAt} data-relative-time>{relativeTime(wh.lastRunAt, now)}</time>
+                Published snapshot: <time datetime={wh.lastRunAt} data-relative-time>{relativeTime(wh.lastRunAt, now, "en")}</time>
               </span>
             </small>
           </div>
@@ -801,8 +807,17 @@ const workerSummary = wh
                 <span class="source-latest-line">
                   <span class="i18n-ja">最新記事</span>
                   <span class="i18n-en" lang="en">Latest article</span>
-                  {s.latestUrl ? (
-                    <a href={s.latestUrl} target="_blank" rel="noopener noreferrer">{s.latestTitle}</a>
+                  {s.latestUrl && s.latestTitles.length > 0 ? (
+                    <a href={s.latestUrl} target="_blank" rel="noopener noreferrer">
+                      {s.latestTitles.map(({ lang, text, isFallback, fallbackLang }) => (
+                        <span class={`i18n-${lang}`} lang={isFallback && fallbackLang ? fallbackLang : lang}>
+                          {isFallback && fallbackLang && (
+                            <LanguageFallbackBadge fallbackLang={fallbackLang} variant="title" />
+                          )}
+                          {text}
+                        </span>
+                      ))}
+                    </a>
                   ) : (
                     <strong>
                       {s.count === 0 ? (
@@ -810,7 +825,7 @@ const workerSummary = wh
                           <span class="i18n-ja">収集済み記事なし</span>
                           <span class="i18n-en" lang="en">No collected entries</span>
                         </>
-                      ) : s.latestTitle ?? (
+                      ) : (
                         <>
                           <span class="i18n-ja">記事情報を確認できません</span>
                           <span class="i18n-en" lang="en">Article details unavailable</span>

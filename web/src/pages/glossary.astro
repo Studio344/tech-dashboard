@@ -46,6 +46,7 @@ const breadcrumb = [
     accent="#c4b5fd"
     kicker="AI Glossary"
     title="AI / LLM 用語集"
+    titleEn="AI / LLM glossary"
     count={`${GLOSSARY.length} 語`}
     countEn={`${GLOSSARY.length} terms`}
     headingId="glossary-heading"
@@ -116,7 +117,10 @@ const breadcrumb = [
           </g>
         </svg>
         <h2>Glossary</h2>
-        <p>AI/LLM の用語とトレンドをすばやく把握するための用語集です。</p>
+        <p>
+          <span class="i18n-ja">AI/LLM の用語とトレンドをすばやく把握するための用語集です。</span>
+          <span class="i18n-en" lang="en">A glossary for catching up on AI and LLM terms and trends.</span>
+        </p>
         <div class="lane-rail-stat">
           <strong>{GLOSSARY.length}</strong>
           <span>terms</span>
@@ -141,7 +145,14 @@ const breadcrumb = [
 
       <div class="side-card gl-tip-card">
         <div class="right-title">Tip</div>
-        <p>キーワード検索、カテゴリ別 / A-Z 目次で探せます。新着トレンドには <span class="gl-trend-dot" aria-hidden="true"></span> が付きます。</p>
+        <p>
+          <span class="i18n-ja">
+            キーワード検索、カテゴリ別 / A-Z 目次で探せます。新着トレンドには <span class="gl-trend-dot" aria-hidden="true"></span> が付きます。
+          </span>
+          <span class="i18n-en" lang="en">
+            Search by keyword, or browse by category or A-Z. New trends are marked with <span class="gl-trend-dot" aria-hidden="true"></span>.
+          </span>
+        </p>
       </div>
     </aside>
 
@@ -149,22 +160,41 @@ const breadcrumb = [
       <div id="glossary-terms" class="gl-toolbar">
         <div class="gl-search-bar">
           <span aria-hidden="true">🔎</span>
+          <label class="visually-hidden" for="glossary-search">
+            <span class="i18n-ja">用語を検索</span>
+            <span class="i18n-en" lang="en">Search terms</span>
+          </label>
           <input
             type="search"
             id="glossary-search"
             placeholder="用語を検索 (例: context, RAG, harness, エージェント)"
-            aria-label="用語を検索"
+            data-placeholder-ja="用語を検索 (例: context, RAG, harness, エージェント)"
+            data-placeholder-en="Search terms (e.g. context, RAG, harness)"
             autocomplete="off"
           />
           <span class="gl-search-count" data-gl-count></span>
         </div>
-        <div class="gl-viewtoggle" role="group" aria-label="一覧の並び順">
-          <button type="button" data-view-btn="category" aria-pressed="true">カテゴリ別</button>
-          <button type="button" data-view-btn="alpha" aria-pressed="false">A-Z 目次</button>
+        <div class="gl-viewtoggle" role="group" aria-labelledby="gl-viewtoggle-label">
+          <span id="gl-viewtoggle-label" class="visually-hidden">
+            <span class="i18n-ja">一覧の並び順</span>
+            <span class="i18n-en" lang="en">List order</span>
+          </span>
+          <button type="button" data-view-btn="category" aria-pressed="true">
+            <span class="i18n-ja">カテゴリ別</span>
+            <span class="i18n-en" lang="en">By category</span>
+          </button>
+          <button type="button" data-view-btn="alpha" aria-pressed="false">
+            <span class="i18n-ja">A-Z 目次</span>
+            <span class="i18n-en" lang="en">A-Z index</span>
+          </button>
         </div>
       </div>
 
-      <nav class="gl-az" aria-label="アルファベット索引">
+      <nav class="gl-az" aria-labelledby="gl-az-label">
+        <span id="gl-az-label" class="visually-hidden">
+          <span class="i18n-ja">アルファベット索引</span>
+          <span class="i18n-en" lang="en">Alphabetical index</span>
+        </span>
         <ul>
           {azLetters.map((L) =>
             presentLetters.has(L) ? (
@@ -177,9 +207,17 @@ const breadcrumb = [
       </nav>
 
       <div class="gl-empty" data-gl-empty hidden>
-        <strong>一致する用語が見つかりませんでした。</strong>
-        <p>別のキーワードでお試しください。</p>
+        <strong>
+          <span class="i18n-ja">一致する用語が見つかりませんでした。</span>
+          <span class="i18n-en" lang="en">No matching terms.</span>
+        </strong>
+        <p>
+          <span class="i18n-ja">別のキーワードでお試しください。</span>
+          <span class="i18n-en" lang="en">Try another keyword.</span>
+        </p>
       </div>
+
+      <p class="gl-lang-note i18n-en" lang="en">The definitions below are written in Japanese.</p>
 
       <div class="gl-stack" data-view-panel="category">
         {groups.map((group) => {
@@ -234,6 +272,16 @@ const breadcrumb = [
     const total = catPanel ? catPanel.querySelectorAll("[data-gl-term]").length : allCards.length;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let view: "category" | "alpha" = "category";
+
+    // A placeholder cannot hold two language variants, so it follows the switch.
+    const syncPlaceholder = () => {
+      const copy = document.documentElement.dataset.lang === "en"
+        ? input?.dataset.placeholderEn
+        : input?.dataset.placeholderJa;
+      if (input && copy) input.placeholder = copy;
+    };
+    syncPlaceholder();
+    document.addEventListener("techdb:languagechange", syncPlaceholder);
 
     const activePanel = () => (view === "alpha" ? alphaPanel : catPanel);
 
@@ -487,6 +535,11 @@ const breadcrumb = [
     .gl-grid {
       grid-template-columns: 1fr;
     }
+  }
+  .gl-lang-note {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 13px;
   }
   .gl-empty {
     padding: 1.2rem;

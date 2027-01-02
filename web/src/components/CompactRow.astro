@@ -7,12 +7,14 @@ import {
   isPublishableEntry,
   CATEGORY_META,
   categoryLabel,
+  titleForLangWithFallback,
   type NormalizedEntry,
 } from "../lib/data.ts";
 import { canonicalSourceUrl, sourceLabel } from "../lib/source-meta.ts";
 import { entryDestination } from "../lib/entry-destination.ts";
 import { effectiveImportance } from "../lib/release-signal.ts";
 import ExternalLinkHint from "./ExternalLinkHint.astro";
+import LanguageFallbackBadge from "./LanguageFallbackBadge.astro";
 
 export interface Props {
   entry: NormalizedEntry;
@@ -23,7 +25,10 @@ const rel = relativeTime(entry.publishedAt);
 const summaryReady = isPublishableEntry(entry);
 const recentlyCollected = summaryReady && isRecentlyCollected(entry);
 
-const title = entry.titleJa || entry.titleEn || entry.title;
+const titles = (["ja", "en"] as const).map((lang) => ({
+  lang,
+  ...titleForLangWithFallback(entry, lang),
+}));
 const catMeta = CATEGORY_META.find((c) => c.slug === entry.category);
 const categoryName = categoryLabel(entry.category);
 const catColor = catMeta?.color ?? "#8a847e";
@@ -69,13 +74,15 @@ function typeLabel(t: NormalizedEntry["sourceType"]): string {
     </span>
   )}
   <span class="title">
-    {title}
-    {destination.external && (
-      <>
-        <ExternalLinkHint lang="ja" />
-        <ExternalLinkHint lang="en" />
-      </>
-    )}
+    {titles.map(({ lang, text, isFallback, fallbackLang }) => (
+      <span class={`i18n-${lang}`} lang={isFallback && fallbackLang ? fallbackLang : lang}>
+        {isFallback && fallbackLang && (
+          <LanguageFallbackBadge fallbackLang={fallbackLang} variant="title" />
+        )}
+        {text}
+        {destination.external && <ExternalLinkHint lang={lang} />}
+      </span>
+    ))}
   </span>
   <span class="spacer"></span>
   <span class="src">{sourceLabel(entry.source, entry.url)}</span>

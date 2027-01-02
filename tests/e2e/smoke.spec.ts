@@ -1111,7 +1111,7 @@ test.describe("TECH Dashboard smoke", () => {
     }, sixHoursAgo);
     await expect(
       await refreshNode("[data-health-scope='collection-run'] strong[data-relative-time]"),
-    ).toHaveText("6h ago");
+    ).toHaveText("6時間前");
     const statusHero = page.locator("section.status-hero[data-live-run-health]");
     await expect(statusHero).toHaveAttribute("data-run-state", "late");
     await expect(page.locator("[data-metric-scope='run-status'] strong")).toHaveText("DELAYED");
@@ -1120,7 +1120,7 @@ test.describe("TECH Dashboard smoke", () => {
       "waiting-for-run",
     );
     await expect(page.locator("[data-summary-mode-label-ja]")).toHaveText("収集再開待ち");
-    await expect(await refreshNode("time.footer-run-time[data-relative-time]")).toHaveText("更新 6h ago");
+    await expect(await refreshNode("time.footer-run-time[data-relative-time]")).toHaveText("更新 6時間前");
     await expect(page.locator("[data-footer-run-label]")).toContainText("更新が遅れています");
 
     await page.goto("/");
@@ -1130,7 +1130,7 @@ test.describe("TECH Dashboard smoke", () => {
     }, sixHoursAgo);
     await expect(
       await refreshNode("article.featured .featured-meta time[data-relative-time]"),
-    ).toHaveText("6h ago");
+    ).toHaveText("6時間前");
     await expect(page.locator("[data-cadence-state]")).toHaveAttribute("data-cadence-state", "late");
     await expect(page.locator("[data-banner-run-state]")).toBeVisible();
     await expect(page.locator("[data-banner-run-label-ja]")).toHaveText("DELAYED");
@@ -1143,11 +1143,11 @@ test.describe("TECH Dashboard smoke", () => {
     await page.goto("/arxiv/");
     await expect(
       await refreshNode("[data-metric-scope='arxiv-snapshot'] [data-relative-time]"),
-    ).toHaveText("6h ago");
+    ).toHaveText("6時間前");
     const compactRowLabels = await page.locator("a.row[aria-label]").evaluateAll((rows) =>
       rows.map((row) => row.getAttribute("aria-label") ?? ""),
     );
-    expect(compactRowLabels.every((label) => !/\d+(?:m|h|d|w|mo|y) ago/.test(label))).toBe(true);
+    expect(compactRowLabels.every((label) => !/\d+(?:(?:m|h|d|w|mo|y) ago|(?:分|時間|日|週間|か月|年)前)/.test(label))).toBe(true);
 
     await page.goto("/about/");
     await page.locator("a.footer-run-link[data-live-run-health]").evaluate((footer, datetime) => {
@@ -1157,6 +1157,13 @@ test.describe("TECH Dashboard smoke", () => {
     await expect(page.locator("[data-about-run-state]")).toHaveAttribute("data-run-tone", "err");
     await expect(page.locator("[data-about-run-label-ja]")).toHaveText("更新が遅れています");
     await expect(page.locator("[data-about-run-state]")).toHaveAttribute("aria-label", "収集状況: 更新が遅れています");
+
+    // Labels follow the language switch at once, in both directions.
+    await page.locator('.lang-btn[data-lang="en"]').click();
+    await expect(page.locator("time.footer-run-time")).toHaveText(/^Updated (?:just now|\d+(?:m|h|d|w|mo|y) ago)$/);
+    await expect(page.locator("dd time[data-relative-time]").first()).toHaveText(/^(?:just now|\d+(?:m|h|d|w|mo|y) ago)$/);
+    await page.locator('.lang-btn[data-lang="ja"]').click();
+    await expect(page.locator("time.footer-run-time")).toHaveText(/^更新 (?:たった今|\d+(?:分|時間|日|週間|か月|年)前)$/);
   });
 
   test("home renders reader-facing category labels instead of internal slugs", async ({ page }) => {
@@ -5772,7 +5779,7 @@ test.describe("TECH Dashboard smoke", () => {
     const sourceActivityCopy = await visibleSourceRows.first().locator(
       ".source-reason-line, .source-latest-age",
     ).allInnerTexts();
-    expect(sourceActivityCopy.join(" ")).not.toMatch(/\d+(?:m|h|d|w|mo|y) ago/);
+    expect(sourceActivityCopy.join(" ")).not.toMatch(/\d+(?:(?:m|h|d|w|mo|y) ago|(?:分|時間|日|週間|か月|年)前)/);
     await expect(visibleSourceRows.first().locator(".source-status-badge")).toContainText(
       /最近掲載あり|低活動|長期非掲載|未収録/,
     );
@@ -15038,5 +15045,58 @@ test.describe("TECH Dashboard smoke", () => {
     } finally {
       await context.close();
     }
+  });
+
+  test("English pages keep every Japanese string translated or marked as Japanese", async ({ page }) => {
+    // R-030: in EN mode a Japanese string may only remain when it is marked
+    // lang="ja" (original titles, glossary definitions). Feed-supplied tags and
+    // source names are data, not interface copy.
+    const unmarkedJapanese = () =>
+      page.evaluate(() => {
+        const found: string[] = [];
+        for (const root of document.querySelectorAll(".page-hero, .layout, main")) {
+          const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = (node.textContent ?? "").trim();
+            const parent = node.parentElement;
+            if (!parent || !/[\u3041-\u3096\u30a1-\u30fa\u4e00-\u9fff]/.test(text)) continue;
+            // An English variant may quote a Japanese name; it is not leftover copy.
+            if (parent.closest("script, style, .tag, .src, .i18n-en")) continue;
+            if (parent.closest("[lang]")?.getAttribute("lang") === "ja") continue;
+            if (parent.getClientRects().length === 0) continue;
+            found.push(text.slice(0, 80));
+          }
+        }
+        return [...new Set(found)];
+      });
+
+    for (const path of ["/en/knowledge/", "/en/categories/", "/en/archive/", "/en/search/", "/en/status/"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("data-lang", "en");
+      expect(await unmarkedJapanese(), `${path} unmarked Japanese`).toEqual([]);
+    }
+
+    await page.goto("/en/arxiv/");
+    await expect(page.locator("#arxiv-timeline-heading > .i18n-en")).toHaveText("arXiv papers");
+    expect(await unmarkedJapanese(), "/en/arxiv/ cards unmarked Japanese").toEqual([]);
+    await page.locator('[data-paper-view="compact"]').click();
+    await expect(page.locator('[data-paper-view-panel="compact"] a.row .title > .i18n-en').first()).toBeVisible();
+    expect(await unmarkedJapanese(), "/en/arxiv/ compact unmarked Japanese").toEqual([]);
+
+    await page.goto("/en/glossary/");
+    const search = page.locator("#glossary-search");
+    await expect(page.locator("#glossary-heading > .i18n-en")).toHaveText("AI / LLM glossary");
+    await expect(search).toHaveAttribute("placeholder", /^Search terms/);
+    await expect(page.getByRole("searchbox", { name: "Search terms" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "List order" })).toBeVisible();
+    await expect(page.locator("[data-gl-term]:visible .gl-def").first()).toHaveAttribute("lang", "ja");
+    expect(await unmarkedJapanese(), "/en/glossary/ unmarked Japanese").toEqual([]);
+    await search.fill("zzzznotarealterm");
+    await expect(page.locator("[data-gl-empty] .i18n-en").first()).toBeVisible();
+    await expect(page.locator("[data-gl-empty] .i18n-ja").first()).toBeHidden();
+
+    await page.locator('.lang-btn[data-lang="ja"]').click();
+    await expect(search).toHaveAttribute("placeholder", /^用語を検索/);
+    await expect(page.getByRole("searchbox", { name: "用語を検索" })).toBeVisible();
   });
 });

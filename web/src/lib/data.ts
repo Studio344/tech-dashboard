@@ -65,7 +65,7 @@ export {
   summaryForLang,
   summaryForLangWithFallback,
 };
-export { relativeTime } from "./relative-time.ts";
+export { relativeDay, relativeTime } from "./relative-time.ts";
 export { isOffTopicForHero };
 export { TAG_PAGE_MIN_ENTRIES } from "./route-inventory.ts";
 export {

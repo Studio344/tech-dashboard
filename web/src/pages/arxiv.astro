@@ -156,7 +156,10 @@ const breadcrumb = [
       <div class="lane-rail-id">
         <div class="lane-rail-icon" aria-hidden="true">⌁</div>
         <h2>arXiv Papers</h2>
-        <p>更新数の多い研究論文を、日々の意思決定用タイムラインから分離した専用レーンです。</p>
+        <p>
+          <span class="i18n-ja">更新数の多い研究論文を、日々の意思決定用タイムラインから分離した専用レーンです。</span>
+          <span class="i18n-en" lang="en">Research papers arrive in large numbers, so they have their own lane apart from the daily Timeline.</span>
+        </p>
         <div class="lane-rail-stat">
           <strong>{ARXIV_ENTRIES.length}</strong>
           <span>papers</span>
@@ -167,9 +170,10 @@ const breadcrumb = [
         <div class="right-title">Code meaning</div>
         <div class="arxiv-code-list">
           {ARXIV_SOURCE_INFO.map((info) => (
-            <button type="button" class="arxiv-code-item" data-paper-filter={info.id} title={`${info.code}: ${info.shortJa}`}>
+            <button type="button" class="arxiv-code-item" data-paper-filter={info.id} title={`${info.code}: ${info.title}`}>
               <strong>{info.code}</strong>
-              <span>{info.shortJa}</span>
+              <span class="i18n-ja">{info.shortJa}</span>
+              <span class="i18n-en" lang="en">{info.title}</span>
             </button>
           ))}
         </div>
@@ -226,20 +230,28 @@ const breadcrumb = [
         <div class="section-header primary section-header-stacked">
           <p class="section-kicker">Latest papers</p>
           <h2 id="arxiv-timeline-heading">
-            arXiv 論文一覧
+            <span class="i18n-ja">arXiv 論文一覧</span>
+            <span class="i18n-en" lang="en">arXiv papers</span>
             <span class="count">
               <span data-paper-filter-label>All</span> · <span data-paper-result-count>{entries.length} papers</span>
             </span>
           </h2>
           <p class="section-note">
-            論文ソースだけを新着順に表示します。source filter で cs.AI / cs.CL / cs.SE / cs.LG を絞り込み、読み込み量に応じて Compact 表示へ切り替えられます。
+            <span class="i18n-ja">論文ソースだけを新着順に表示します。source filter で cs.AI / cs.CL / cs.SE / cs.LG を絞り込み、読み込み量に応じて Compact 表示へ切り替えられます。</span>
+            <span class="i18n-en" lang="en">Papers only, newest first. Filter by cs.AI, cs.CL, cs.SE, or cs.LG, and switch to Compact to scan more at once.</span>
           </p>
         </div>
 
         {entries.length === 0 ? (
           <div class="empty-state">
-            <strong>arXiv 論文はまだありません。</strong>
-            <p>次回の収集後に再度確認してください。</p>
+            <strong>
+              <span class="i18n-ja">arXiv 論文はまだありません。</span>
+              <span class="i18n-en" lang="en">No arXiv papers yet.</span>
+            </strong>
+            <p>
+              <span class="i18n-ja">次回の収集後に再度確認してください。</span>
+              <span class="i18n-en" lang="en">Check again after the next collection.</span>
+            </p>
             <a href="/status">Status</a>
           </div>
         ) : (
@@ -269,8 +281,14 @@ const breadcrumb = [
             </div>
 
             <div class="empty-state paper-filter-empty" data-paper-filter-empty hidden>
-              <strong>このフィルタに一致する論文はありません。</strong>
-              <p>別の arXiv カテゴリを選択してください。</p>
+              <strong>
+                <span class="i18n-ja">このフィルタに一致する論文はありません。</span>
+                <span class="i18n-en" lang="en">No papers match this filter.</span>
+              </strong>
+              <p>
+                <span class="i18n-ja">別の arXiv カテゴリを選択してください。</span>
+                <span class="i18n-en" lang="en">Choose another arXiv category.</span>
+              </p>
             </div>
           </>
         )}
@@ -367,7 +385,10 @@ const breadcrumb = [
         selectedFilter = button.dataset.paperFilter || "all";
         updateFilterHash(selectedFilter);
         applyPaperState();
-        document.querySelector("#arxiv-timeline")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.querySelector("#arxiv-timeline")?.scrollIntoView({
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start",
+        });
       });
     });
 

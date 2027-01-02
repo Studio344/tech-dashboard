@@ -74,7 +74,7 @@ async function measureHero(page: Page) {
       heroWidth: hero.getBoundingClientRect().width,
       picture: { left: figure.left, right: figure.right, top: figure.top, bottom: figure.bottom, height: figure.height, width: figure.width },
       title: { left: titleBox.left, right: titleBox.right, top: titleBox.top, bottom: titleBox.bottom },
-      pictureShown: Array.from(hero.querySelectorAll("img, .hd-drawing svg")).filter(visible).length,
+      pictureShown: Array.from(hero.querySelectorAll(".hd-ahero-figure img, .hd-drawing svg")).filter(visible).length,
       badges: hero.querySelectorAll("[data-source-authority], [data-importance-level], .ai-badge").length,
       viewport: window.innerWidth,
     };

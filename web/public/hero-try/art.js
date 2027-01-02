@@ -129,13 +129,14 @@
       pts.forEach((p, i) => { s += C(p[0], p[1], 15, i === 6 ? k.cream : k.main); });
       return s;
     },
-    // The front page and the seal on the ruling.
+    // The front page, and the world it reports on.
     "tech-news"(k, r) {
       let s = R(230, 50, 620, 620, k.mid, 10, 'transform="rotate(-4 540 360)"') + R(270, 70, 620, 620, k.main, 10);
       s += R(310, 112, 540, 62, k.bg, 4) + R(310, 202, 250, 220, k.bg, 4);
       for (let i = 0; i < 8; i++) s += R(590, 202 + i * 29, 180 + r() * 80, 15, k.bg, 4, 'fill-opacity=".55"');
       for (let i = 0; i < 6; i++) s += R(310, 452 + i * 29, 480 + r() * 60, 15, k.bg, 4, 'fill-opacity=".55"');
-      return s + C(435, 312, 72, k.main) + C(880, 470, 118, k.cream) + C(880, 470, 84, k.bg) + P("M842 472 l28 30 l52 -60", k.cream, 20);
+      return s + C(435, 312, 72, k.main) + C(880, 470, 130, k.bg) + C(880, 470, 112, k.cream)
+        + P("M772 470 H988 M792 414 H968 M792 526 H968", k.bg, 10) + P("M880 360 C806 420 806 520 880 580 C954 520 954 420 880 360 M880 360 V580", k.bg, 10);
     },
   };
   window.heroArt = function (category, color, id, filled) {

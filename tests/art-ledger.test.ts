@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+// @ts-expect-error plain .mjs script without type declarations
+import { lostDrawings } from "../scripts/check-art-ledger.mjs";
 import { prepareArtLedgerFile } from "../scripts/publisher-art-ledger.ts";
 import { fillArtLedger, parseArtLedger, serializeArtLedger, type ArtLedgerEntry } from "../web/src/lib/art-ledger.ts";
 import { BODY_SHARD_PATHS, bodyShardIndex } from "../web/src/lib/body-shards.ts";
@@ -79,9 +81,14 @@ describe("fillArtLedger: one drawing for good, and no neighbour with the same", 
   });
 
   it("counts arXiv papers apart from the research articles", () => {
-    const paper = article(1, { category: "research", source: "arxiv-cs-ai", sourceType: "paper", url: "https://arxiv.org/abs/1" });
-    const blog = article(2, { category: "research" });
-    expect(fillArtLedger({}, [paper, blog])[blog.id]).toBe(fillArtLedger({}, [blog])[blog.id]);
+    const all = articles(80, { category: "research" });
+    const blogs = all.filter((_, n) => n % 2 === 0);
+    const papers = all.filter((_, n) => n % 2 === 1);
+    const alone = fillArtLedger({}, blogs);
+    const inOneLane = fillArtLedger({}, all);
+    expect(blogs.some(({ id }) => inOneLane[id] !== alone[id])).toBe(true);
+    const arxiv = papers.map((paper) => ({ ...paper, source: "arxiv-cs-ai", sourceType: "paper" }));
+    expect(fillArtLedger({}, [...blogs, ...arxiv])).toMatchObject(alone);
   });
 
   it("reads back what it writes, one article to a line, and refuses anything else", () => {
@@ -95,6 +102,14 @@ describe("fillArtLedger: one drawing for good, and no neighbour with the same", 
 
   it("finds a valid file in the repository", () => {
     expect(() => parseArtLedger(JSON.parse(readFileSync("data/art-motifs.json", "utf8")))).not.toThrow();
+  });
+});
+
+describe("check-art-ledger.mjs: a release keeps the drawings that main has", () => {
+  it("names the rows that are gone or changed, and accepts new ones", () => {
+    expect(lostDrawings({ a: 1, b: 2, c: 3 }, { a: 1, b: 0, d: 4 })).toEqual(["b", "c"]);
+    expect(lostDrawings({ a: 1 }, { a: 1, b: 2 })).toEqual([]);
+    expect(readFileSync(".github/workflows/ci.yml", "utf8")).toContain("node scripts/check-art-ledger.mjs HEAD^1");
   });
 });
 
@@ -121,9 +136,9 @@ describe("prepareArtLedgerFile: the Publisher adds what a commit lists for the f
       bodies: Object.fromEntries(own.map((id) => [id, { bodyJa: body, bodyEn: "", model: "claude-sonnet-5", generatedAt: row(0).publishedAt }])),
     })] as const;
   });
-  const main = (ledger: unknown, ids: string[]) => new Map<string, string>([
+  const main = (ledger: unknown, ids: string[], rows = [row(1), row(2), row(3)]) => new Map<string, string>([
     ["data/art-motifs.json", json(ledger)],
-    ["data/index.json", json({ entries: [row(1), row(2), row(3)] })],
+    ["data/index.json", json({ entries: rows })],
     ...shards(ids),
   ]);
   const run = (files: Map<string, string>, changes: Array<{ path: string; content: string }> = []) =>
@@ -140,6 +155,22 @@ describe("prepareArtLedgerFile: the Publisher adds what a commit lists for the f
     const after = JSON.parse(next[0]!.content) as Record<string, number>;
     expect(after).toMatchObject(ledger);
     expect(Object.keys(after)).toEqual(["gone", "article-1", "article-2"]);
+  });
+
+  // The site is already built from main, with the gaps of the file filled the same way.
+  it("first keeps what the site shows now, then adds what the commit brings", () => {
+    const rows = Array.from({ length: 30 }, (_, n) => row(n));
+    const ids = rows.map(({ id }) => id);
+    const shown = fillArtLedger({}, rows);
+    const after = [{ ...row(3), id: "late", url: "https://example.com/late" }, ...rows.slice(1)];
+    expect(fillArtLedger({}, after)).not.toMatchObject(fillArtLedger({}, rows.slice(1)));
+    const [file] = run(main({}, ids, rows), [
+      { path: "data/index.json", content: json({ entries: after }) },
+      ...shards([...ids, "late"]).map(([path, content]) => ({ path, content })),
+    ]);
+    const ledger = JSON.parse(file!.content) as Record<string, number>;
+    expect(ledger).toMatchObject(shown);
+    expect(Object.keys(ledger)).toHaveLength(31);
   });
 
   it("writes no file when nothing is new, and stops on a missing or broken one", () => {

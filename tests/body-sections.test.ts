@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   sectionizeBody,
@@ -71,5 +72,24 @@ describe("sectionizeBody — derived (legacy plain-text) mode", () => {
     const enSections = sectionizeBody(en, "en");
     expect(enSections).toHaveLength(1);
     expect(enSections[0].heading).toBeNull();
+  });
+});
+
+describe("short sections (小項目): one heading per paragraph", () => {
+  it("keeps the unheaded lead and gives every heading its own paragraphs", () => {
+    const body = ["リード文。", "## 項目A", "中身A。", "## 項目B", "中身B。", "## 項目C", "中身C1。", "中身C2。"].join("\n\n");
+    const sections = sectionizeBody(body, "ja");
+    expect(sections.map((s) => [s.heading, s.paragraphs.length])).toEqual([
+      [null, 1], ["項目A", 1], ["項目B", 1], ["項目C", 2],
+    ]);
+  });
+
+  it("sets a heading closer to its own text than to the text above (40px / 8px)", () => {
+    const page = readFileSync(new URL("../web/src/pages/e/[id].astro", import.meta.url), "utf8");
+    const rule = page.match(/\n  \.ed-sec-h \{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toMatch(/margin:\s*40px 0 8px;/);
+    // A long read keeps one step more room; on a phone it takes the standard step.
+    expect(page).toMatch(/\[data-article-format="feature"\] \.ed-body-prose\.i18n-ja \.ed-sec-h \{\s*margin: 48px 0 12px;/);
+    expect(page).toMatch(/\[data-article-format="feature"\] \.ed-body-prose\.i18n-ja \.ed-sec-h \{\s*margin: 40px 0 8px;/);
   });
 });

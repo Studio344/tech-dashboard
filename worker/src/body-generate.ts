@@ -179,22 +179,78 @@ export function bodyLengthPlan(e: BodyPromptEntry): BodyLengthPlan {
       EN_CEILING_WORDS,
     ),
   );
-  const maxSections = jaMaxChars >= 600 ? 4 : jaMaxChars >= 400 ? 3 : 2;
+  const maxSections = standardMaxSections(jaMaxChars);
   return {
     sourceChars,
     jaMinChars: roundToTen(jaMaxChars * LENGTH_BAND_LOWER_RATIO),
     jaMaxChars,
     enMinWords: roundToTen(enMaxWords * LENGTH_BAND_LOWER_RATIO),
     enMaxWords,
-    minSections: Math.max(2, maxSections - 1),
+    minSections: maxSections === 0 ? 0 : maxSections - 1,
     maxSections,
   };
 }
 
-function sectionRange(plan: BodyLengthPlan, separator: string): string {
-  return plan.minSections === plan.maxSections
-    ? String(plan.minSections)
-    : `${plan.minSections}${separator}${plan.maxSections}`;
+/**
+ * A body below this band gets no headings: it is two or three short
+ * paragraphs, and a heading over each would be a label per sentence.
+ * Measured 2027-01-02 on the stored bodies: the headed bodies under 400 JA
+ * chars carried 2 headings over a median of 2-3 paragraphs.
+ */
+export const SECTION_HEADINGS_MIN_JA_CHARS = 400;
+
+/**
+ * Sections ("小項目") of a standard body: one heading per 1-2 short paragraphs.
+ * The lead stays unheaded, so a 900-char body with 5 sections has about 160
+ * chars under each heading (owner feedback 2027-01-02: the body read as one
+ * long run; it was 3-4 sections from 600 chars up, 2-3 from 400, 2 below).
+ */
+function standardMaxSections(jaMaxChars: number): number {
+  if (jaMaxChars < SECTION_HEADINGS_MIN_JA_CHARS) return 0;
+  return jaMaxChars >= 800 ? 5 : jaMaxChars >= 600 ? 4 : 3;
+}
+
+export interface SectionRuleOptions {
+  minSections: number;
+  maxSections: number;
+  /** Longest heading: JA characters or EN words. */
+  headingMax: number;
+  /** Size of one section as the prompt states it, e.g. "120〜200" or "50-90". */
+  sectionSize: string;
+}
+
+function sectionRange(o: SectionRuleOptions, separator: string): string {
+  return o.minSections === o.maxSections
+    ? String(o.minSections)
+    : `${o.minSections}${separator}${o.maxSections}`;
+}
+
+/**
+ * The section rules of an explainer body, shared with the stage-2 prompts
+ * (editorial-stage2.ts). A heading is a label made of the source's own words:
+ * the verifier skips heading lines (bodySentences there), so a heading must
+ * not be where a fact first appears.
+ */
+export function sectionRulesJa(o: SectionRuleOptions): string[] {
+  if (o.maxSections === 0) {
+    return ["・見出しは付けない。短い段落 2〜3 個で書き、1 段落は 3 文以内にする。"];
+  }
+  return [
+    `・リード文に続く本文を ${sectionRange(o, "〜")} 個の小項目 (セクション) に分け、各小項目の先頭に「## 」で始まる ${o.headingMax} 文字以内の項目名の行を置く (項目名の行の前後は空行)。リード文には項目名を付けない。`,
+    `・1 つの小項目は 1〜2 段落、${o.sectionSize} 文字を目安にする。1 段落は 3 文以内にし、小項目の最初の文でその小項目の要点を言い切る。`,
+    "・項目名は、その小項目を読むと何が分かるかを、記事情報に実際に出てくる具体的な言葉 (製品名・機能名・数値・条件など) で表す。「概要」「背景」「詳細」「特徴」「ポイント」「まとめ」「今後の展望」のような、どの記事にも付けられる語だけの項目名を使わない。同じ項目名を繰り返さず、タイトルをそのまま項目名にしない。記事情報に無い事実を項目名で述べない。",
+  ];
+}
+
+export function sectionRulesEn(o: SectionRuleOptions): string[] {
+  if (o.maxSections === 0) {
+    return ["- Use no headings. Write two or three short paragraphs of at most three sentences each."];
+  }
+  return [
+    `- After the opening, split the body into ${sectionRange(o, "-")} short sections. Start each section with one heading line beginning with "## " (max ${o.headingMax} words), with a blank line before and after it. The opening carries no heading.`,
+    `- One section is one or two paragraphs, about ${o.sectionSize} words. A paragraph has at most three sentences, and the first sentence of a section states its point.`,
+    "- A heading says what the section tells the reader, in specific wording that appears in the Article info block (a product, a feature, a figure, a condition). Do not use labels that fit any article, such as \"Overview\", \"Background\", \"Details\", \"Key points\", \"Summary\" or \"Outlook\". Do not repeat a heading, do not reuse the title as a heading, and state no fact in a heading that the block does not state.",
+  ];
 }
 
 /**
@@ -225,9 +281,9 @@ export const BODY_HARD_RULES_EN: readonly string[] = [
 /**
  * Japanese explainer prompt (plain text, no JSON). Length scales with the
  * source excerpt (bodyLengthPlan). Sections carry "## " heading lines (the ONLY
- * allowed markup) so the detail page can render 項目 + TOC; legacy bodies
- * without headings get structural sections derived at render time
- * (web/src/lib/body-sections.ts).
+ * allowed markup) so the detail page can render 項目 + TOC; a body without
+ * headings (a short one, or one stored before the contract) renders as plain
+ * paragraphs (web/src/lib/body-sections.ts).
  */
 export function buildBodyPromptJa(e: BodyPromptEntry): string {
   const plan = bodyLengthPlan(e);
@@ -239,8 +295,8 @@ export function buildBodyPromptJa(e: BodyPromptEntry): string {
     "",
     "書式:",
     `・${plan.jaMinChars}〜${plan.jaMaxChars} 文字。複数の段落に分け、段落の区切りは空行 (改行2つ) のみ。`,
-    `・本文を ${sectionRange(plan, "〜")} 個のセクションに分け、各セクションの先頭に「## 」で始まる 12 文字以内の内容見出し行を置く (見出し行の前後は空行)。見出しは「概要」のような汎用語ではなく、記事情報に実際に出てくる言葉を使う。`,
-    "・リード文で主題と重要性を 1〜2 文で提示し、残りは記事情報にある技術的内容の噛み砕きに充てる。",
+    ...sectionRulesJa({ ...plan, headingMax: 16, sectionSize: "120〜200" }),
+    "・リード文は 1〜2 文で主題と重要性を示し、残りは記事情報にある技術的内容の噛み砕きに充てる。リード文で「要点」の文をそのまま、または語順を入れ替えただけで繰り返さない。主題は短く示し、すぐに要点に出ていない記事情報の内容へ進む。",
     "・中立かつ事実ベース。記事情報が断定していない事柄は「と説明されている」「とされる」等で出典に帰属させ、自分の判断として断定しない。",
     "・「## 」見出し行以外はプレーンテキストのみ。リスト記号 (- , *) や他の Markdown 記法、コードフェンス、前置きは書かない。",
     "・本文のみを返す。タイトルや「以下が本文です」等のメタ説明は書かない。",
@@ -265,8 +321,8 @@ export function buildBodyPromptEn(e: BodyPromptEntry): string {
     "",
     "Format:",
     `- ${plan.enMinWords}-${plan.enMaxWords} words, multiple paragraphs separated by a blank line (two newlines).`,
-    `- Split the body into ${sectionRange(plan, "-")} sections. Start each section with one heading line beginning with "## " (max 6 words), with a blank line before and after it. Draw the headings from wording that appears in the Article info block, not from generic labels like "Overview".`,
-    "- Open with one or two sentences stating the topic and why it matters, then explain the technical detail the block actually provides.",
+    ...sectionRulesEn({ ...plan, headingMax: 8, sectionSize: "50-90" }),
+    "- Open with one or two sentences stating the topic and why it matters, then explain the technical detail the block actually provides. Do not open by repeating or rewording the Key points: name the topic briefly and move on to what they do not say.",
     "- Neutral and fact-based. Attribute anything the block does not assert outright (\"the announcement says\", \"according to the source\") instead of stating it as established.",
     "- Other than the \"## \" heading lines, plain text only: no list markers (-, *), no other Markdown, no code fences, no preamble.",
     "- Return ONLY the body text. Do not write a title or any meta commentary such as \"Here is the body\".",

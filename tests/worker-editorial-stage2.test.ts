@@ -182,7 +182,7 @@ describe("stage-2 length bands", () => {
       const plan = stage2LengthPlan("a".repeat(chars), "en");
       expect([plan.jaMinChars, plan.jaMaxChars]).toEqual([1200, 2000]);
       expect(plan.enMaxWords).toBeLessThanOrEqual(900);
-      expect([plan.minSections, plan.maxSections]).toEqual([4, 6]);
+      expect([plan.minSections, plan.maxSections]).toEqual([7, 9]);
     }
     expect(stage2LengthPlan("あ".repeat(2_500), "ja").jaMaxChars).toBe(2000);
   });
@@ -191,7 +191,15 @@ describe("stage-2 length bands", () => {
     const plan = stage2LengthPlan("a".repeat(1_600), "en");
     expect([plan.jaMinChars, plan.jaMaxChars]).toEqual([480, 800]);
     expect([plan.enMinWords, plan.enMaxWords]).toEqual([150, 250]);
-    expect(plan.maxSections).toBe(4);
+    expect([plan.minSections, plan.maxSections]).toEqual([3, 4]);
+    // About 150-250 JA chars under a heading at every band.
+    const sections = (chars: number) => {
+      const p = stage2LengthPlan("a".repeat(chars), "en");
+      return [p.jaMaxChars, p.minSections, p.maxSections];
+    };
+    expect(sections(2_000)).toEqual([1000, 4, 6]);
+    expect(sections(2_800)).toEqual([1400, 6, 8]);
+    expect(sections(3_600)).toEqual([1800, 7, 9]);
     expect(stage2LengthPlan("a".repeat(100), "en").jaMaxChars).toBe(600);
   });
 

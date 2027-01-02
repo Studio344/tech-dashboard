@@ -165,4 +165,44 @@ describe("decoration stays behind the text", () => {
     expect(rule).not.toBeNull();
     expect(Number(rule![1])).toBeLessThanOrEqual(0.16);
   });
+
+  // Reader feedback 2027-01-02: "too little room in the header" (20px around
+  // a 28px title, 16px under the breadcrumb). The panel's spacing is on the
+  // 4px / 8px scale and the inset is not less than one line of the title.
+  it("article title panel has room around the title, on the spacing scale", () => {
+    const page = read("web/src/pages/e/[id].astro");
+    const desktop = page.match(/\n  \.hd-ahero \{([^}]*)\}/);
+    expect(desktop).not.toBeNull();
+    const px = (rule: string, property: string) => {
+      const value = rule.match(new RegExp(`${property}:\\s*(\\d+)px`));
+      expect(value, property).not.toBeNull();
+      return Number(value![1]);
+    };
+    const padX = px(desktop![1], "--hero-pad-x");
+    const padY = px(desktop![1], "--hero-pad-y");
+    const above = px(desktop![1], "margin");
+    expect(padX).toBeGreaterThanOrEqual(32);
+    expect(padY).toBeGreaterThanOrEqual(32);
+    expect(above).toBeGreaterThanOrEqual(24);
+    const panel = page.match(/\n  \.hd-ahead \{([^}]*)\}/);
+    expect(panel).not.toBeNull();
+    expect(panel![1]).toMatch(/padding:\s*var\(--hero-pad-y\) var\(--hero-pad-x\)/);
+    const gap = px(panel![1], "gap");
+    expect(gap).toBeGreaterThanOrEqual(16);
+
+    const phone = page.match(/\n    \.hd-ahero \{([^}]*--hero-pad-y[^}]*)\}/);
+    expect(phone).not.toBeNull();
+    const phonePadY = px(phone![1], "--hero-pad-y");
+    const phoneAbove = px(phone![1], "margin-top");
+    expect(phonePadY).toBeGreaterThanOrEqual(20);
+    expect(phoneAbove).toBeGreaterThanOrEqual(16);
+    const byline = page.match(/\n    \.ed-head \{([^}]*)\}/);
+    expect(byline).not.toBeNull();
+    const underPanel = px(byline![1], "padding-top");
+    expect(underPanel).toBeGreaterThanOrEqual(12);
+
+    for (const value of [padX, padY, above, gap, phonePadY, phoneAbove, underPanel]) {
+      expect(value % 4, `${value}px is on the 4px scale`).toBe(0);
+    }
+  });
 });

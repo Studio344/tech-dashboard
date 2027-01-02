@@ -99,12 +99,15 @@ export function featureLengthPlan(fullText: string, lang: BodyPromptEntry["lang"
   const jaMaxChars = roundToTen(
     clamp(sourceChars * (lang === "ja" ? 1.2 : 0.75), FEATURE_JA_FLOOR_CHARS, FEATURE_JA_CEILING_CHARS),
   );
-  const maxSections = jaMaxChars >= 3_500 ? 6 : jaMaxChars >= 2_000 ? 5 : 4;
+  // About 500 JA chars under a heading from 2,000 chars up (750 at full length
+  // until 2027-01-02, with 5-6 and 4-5 sections; the two stored articles ran
+  // 671 and 1,003 chars per section, with paragraphs of up to 476).
+  const maxSections = jaMaxChars >= 3_500 ? 9 : jaMaxChars >= 2_000 ? 7 : 4;
   return {
     sourceChars,
     jaMinChars: roundToTen(jaMaxChars * FEATURE_BAND_LOWER_RATIO),
     jaMaxChars,
-    minSections: maxSections - 1,
+    minSections: maxSections >= 7 ? maxSections - 2 : maxSections - 1,
     maxSections,
   };
 }
@@ -207,7 +210,8 @@ export function buildFeaturePromptJa(
     "",
     "本文の書式:",
     "・複数の段落に分け、段落の区切りは空行 (改行2つ) のみ。",
-    `・${plan.minSections}〜${plan.maxSections} 個のセクションに分け、各セクションの先頭に「## 」で始まる 16 文字以内の見出し行を置く (見出し行の前後は空行)。見出しは「概要」「考察」「まとめ」のような汎用語ではなく、そのセクションの中身を表す言葉にする。`,
+    `・${plan.minSections}〜${plan.maxSections} 個のセクションに分け、各セクションの先頭に「## 」で始まる 16 文字以内の見出し行を置く (見出し行の前後は空行)。見出しは「概要」「背景」「考察」「まとめ」のような、どの記事にも付けられる語ではなく、そのセクションを読むと何が分かるかを具体的な言葉 (製品名・数値・条件など) で表す。同じ見出しを繰り返さず、タイトルをそのまま見出しにしない。`,
+    "・1 つのセクションは 2〜3 段落にし、1 段落は 2〜4 文、200 文字以内にする。セクションの最初の文で、そのセクションで言いたいことを先に示す。",
     "・最初のセクションの書き出しで、何が起きたかを 1〜2 文で示す。要点の文をそのまま繰り返さない。",
     "・最後のセクションは、まだ分かっていないことと、これから確かめるとよい点で締める。",
     "・「## 」見出し行以外はプレーンテキストのみ。リスト記号 (- , *, ・) や他の Markdown 記法、コードフェンス、前置き、署名、免責文は書かない。",

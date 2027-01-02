@@ -22,6 +22,7 @@ import {
   type CategoryVisibilityOverrides,
 } from "./category-visibility.ts";
 import { initFoldDisclosure } from "./fold-disclosure-client.ts";
+import { playEnter } from "./motion-client.ts";
 
 function readOverrides(): CategoryVisibilityOverrides {
   try {
@@ -202,6 +203,8 @@ export function initCategoryVisibility(
     if (!slug) return;
     overrides = toggleCategoryVisibility(slug, overrides);
     writeOverrides(overrides);
+    const wasMuted = timelineCards(scope).filter((card) => card.dataset.catvis === "muted");
     syncFilterUi(filterRoot, overrides, applyOverrides(scope, overrides));
+    playEnter(wasMuted.filter((card) => card.dataset.catvis === "visible"));
   });
 }

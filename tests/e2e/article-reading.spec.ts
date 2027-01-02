@@ -94,19 +94,22 @@ test("article prose retains natural Japanese spacing and fills the JA/EN article
           if (context) context.font = style.font;
           let node: Node | null;
           while (!phrase && (node = walker.nextNode())) {
-            const match = node.textContent?.match(/[一-龯ぁ-ゟ゠-ヿ]{4,}/u);
-            if (!match || !context) continue;
-            const offset = node.textContent!.indexOf(match[0]);
-            const range = document.createRange();
-            range.setStart(node, offset);
-            range.setEnd(node, offset + 4);
-            const rangeRect = range.getBoundingClientRect();
-            if (rangeRect.height < Number.parseFloat(style.lineHeight) * 1.2) {
-              const text = match[0].slice(0, 4);
-              phrase = {
-                text,
-                extraWidth: rangeRect.width - context.measureText(text).width,
-              };
+            if (!context) continue;
+            // Every phrase of the node is a candidate, not only the first: a
+            // phrase that happens to wrap at this width cannot be measured.
+            for (const match of node.textContent!.matchAll(/[一-龯ぁ-ゟ゠-ヿ]{4,}/gu)) {
+              const range = document.createRange();
+              range.setStart(node, match.index);
+              range.setEnd(node, match.index + 4);
+              const rangeRect = range.getBoundingClientRect();
+              if (rangeRect.height < Number.parseFloat(style.lineHeight) * 1.2) {
+                const text = match[0].slice(0, 4);
+                phrase = {
+                  text,
+                  extraWidth: rangeRect.width - context.measureText(text).width,
+                };
+                break;
+              }
             }
           }
         }
@@ -735,9 +738,13 @@ test("article supporting links, actions, and reactions follow one reading order"
   await expect(page.locator(".ed-tldr-title.i18n-ja")).toHaveText("この記事の要約");
   await expect(page.locator(".ed-tldr-label .ai-badge")).toHaveCount(0);
   await expect(page.locator(".ed-byline .ed-host, .rail-published")).toHaveCount(0);
+  // The labelled day of publication, above the title; the time of day is in
+  // "Article details".
+  await expect(page.locator(".hd-kicker .hd-published .i18n-ja")).toHaveText("公開");
   await expect(page.locator(".ed-published")).toHaveText(
-    /^\s*\d{4}\/\d{2}\/\d{2} \d{2}:\d{2} JST\s*\S.*$/,
+    /^\s*\d{4}\/\d{2}\/\d{2}\s*\S.*$/,
   );
+  await expect(page.locator(".ed-byline .ed-published, .ed-byline-date")).toHaveCount(0);
 
   for (const [width, minHeight] of [[1440, 46], [721, 46], [720, 52], [320, 52]] as const) {
     await page.setViewportSize({ width, height: 900 });

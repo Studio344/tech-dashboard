@@ -6,7 +6,9 @@
  * worker/src/writers.ts). A record without a known `writer` is not one, and
  * everything here answers null for it, so older records look as they did.
  *
- * Four things live here:
+ * Five things live here:
+ *   - the writer whose topics an article falls under (topicWriterForEntry),
+ *     shown on an article that is not a feature and labelled as that;
  *   - the bylines (a MIRROR of the display fields in worker/src/writers.ts;
  *     the web build must not import worker code, and tests/ai-writers.test.ts
  *     keeps the two in step);
@@ -58,6 +60,66 @@ export function aiWriterById(value: unknown): AiWriterDisplay | null {
   return typeof value === "string" && Object.hasOwn(AI_WRITERS, value)
     ? AI_WRITERS[value as AiWriterId]
     : null;
+}
+
+// ---------------------------------------------------------------------------
+// The writer whose topics an article falls under.
+// ---------------------------------------------------------------------------
+
+/** What decides the writer of an entry: the fields assignWriter reads. */
+export interface TopicWriterEntry {
+  category: string;
+  sourceType: string;
+  tags?: readonly string[];
+}
+
+/** Topics where the first question is "who measured this, and is it confirmed". */
+const VERIFICATION_TAGS: ReadonlySet<string> = new Set([
+  "benchmark",
+  "security",
+  "cybersecurity",
+  "vulnerability",
+  "ai-safety",
+  "legal",
+  "privacy",
+  "evaluation",
+]);
+
+/** Lanes whose articles are about using a tool. */
+const TECHNICAL_CATEGORIES: ReadonlySet<string> = new Set([
+  "claude",
+  "copilot",
+  "codex",
+  "cursor",
+  "local-llm",
+  "mcp",
+  "agent-fw",
+  "vscode",
+]);
+
+/**
+ * The writer whose topics the entry falls under: a MIRROR of assignWriter in
+ * worker/src/writers.ts (tests/ai-writers.test.ts runs the two side by side),
+ * so an article that becomes a feature is signed by the writer its page
+ * already named. Decided by the entry alone: the same article always names
+ * the same writer.
+ *
+ * This is not a byline. An article that is not a feature was not written in
+ * the writer's voice, and the page says which of the two it shows.
+ */
+export function topicWriterForEntry(entry: TopicWriterEntry): AiWriterDisplay {
+  const tags = entry.tags ?? [];
+  if (entry.category === "research" || tags.some((tag) => VERIFICATION_TAGS.has(tag))) {
+    return AI_WRITERS.machida;
+  }
+  if (
+    entry.sourceType === "release" ||
+    entry.sourceType === "changelog" ||
+    TECHNICAL_CATEGORIES.has(entry.category)
+  ) {
+    return AI_WRITERS.kairo;
+  }
+  return AI_WRITERS.fukamachi;
 }
 
 // ---------------------------------------------------------------------------

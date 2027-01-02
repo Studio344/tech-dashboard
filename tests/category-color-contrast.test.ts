@@ -54,6 +54,34 @@ describe("category colours as lettering", () => {
   }
 });
 
+// Article body accents of 2027-01-02 (e/[id].astro): the section number of a
+// heading (13px bold, small text: 4.5:1) and the drop cap (46px and more, large
+// text: 3:1) are set in the category colour. Above 720px the body sits on the
+// article card (--surface), which is lighter than the page background.
+describe("category colours as article body accents", () => {
+  const surface = portal.match(/:root\s*\{[^}]*--surface:\s*(#[0-9a-fA-F]{6});/)?.[1];
+  const page = readFileSync(new URL("../web/src/pages/e/[id].astro", import.meta.url), "utf8");
+
+  it("reads the article card background from the stylesheet", () => {
+    expect(surface).toBe("#2d2a26");
+  });
+
+  it("sets the section number and the drop cap in the category colour", () => {
+    expect(page).toMatch(/\.ed-sec-h::before\s*\{[^}]*color:\s*var\(--cat-color\)/);
+    expect(page).toMatch(/\.ed-body-prose p\[data-dropcap\]::first-letter\s*\{[^}]*color:\s*var\(--cat-color\)/);
+  });
+
+  for (const { slug, color } of CATEGORY_META) {
+    it(`${slug} ${color} is 4.5:1 or better on the article card`, () => {
+      expect(contrast(color, surface!)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it("keeps the fallback colour legible as a drop cap on the article card", () => {
+    expect(contrast(FALLBACK, surface!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // --muted-2 is the quietest text tone (dates, counts, source types, notes). At
 // #9f9993 it measured 4.51:1 on --surface-2, 0.01 above the WCAG 1.4.3 floor;
 // since 2026-12-29 it is #a8a29c (5.03:1 there). It must stay the darkest of

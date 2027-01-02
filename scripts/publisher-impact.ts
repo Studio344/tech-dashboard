@@ -29,9 +29,10 @@ import {
 } from "../web/src/lib/body-shards.ts";
 import { assertBodyShardDigests } from "../web/src/lib/body-shard-integrity.ts";
 import { hasRenderableBody, type BodyTextRecord } from "../web/src/lib/body-quality.ts";
+import { ART_LEDGER_PATH } from "../web/src/lib/art-ledger.ts";
 
 export const PUBLISHER_DATA_PATH_RE =
-  /^data\/(?:index\.json|bodies(?:-[0-3])?\.json|stats\.json|archive\/(?:_index|\d{4}-\d{2})\.json|updates\/(?:_index|\d{4}-\d{2})\.json)$/;
+  /^data\/(?:index\.json|bodies(?:-[0-3])?\.json|stats\.json|art-motifs\.json|archive\/(?:_index|\d{4}-\d{2})\.json|updates\/(?:_index|\d{4}-\d{2})\.json)$/;
 
 export const MAX_DETAIL_ROUTE_GROWTH_PER_RUN = 250;
 export const MAX_TAG_BASE_ROUTE_GROWTH_PER_RUN = 100;
@@ -329,6 +330,7 @@ function incrementalPlan(
   const changesEntryCollections = changedPaths.some(
     (path) =>
       path === "data/index.json"
+      || path === ART_LEDGER_PATH
       || path === "data/archive/_index.json"
       || /^data\/archive\/\d{4}-\d{2}\.json$/.test(path),
   ) || bodyStorageChanged;
@@ -459,6 +461,18 @@ export function buildPublisherImpactPlan(options: BuildImpactOptions): Publisher
       for (const family of ["home", "category-pages", "archive", "status", "metrics"]) {
         routeFamilies.add(family);
       }
+    } else if (path === ART_LEDGER_PATH) {
+      // The drawings on the cards and openings of the articles new to it.
+      for (const family of [
+        "home",
+        "timeline-pagination",
+        "category-pages",
+        "tag-pages-and-recovery",
+        "arxiv",
+        "knowledge",
+        "archive",
+        "detail-pages",
+      ]) routeFamilies.add(family);
     } else if (path === "data/archive/_index.json") {
       for (const family of ["archive", "sitemap", "search-index"]) routeFamilies.add(family);
       fullReasons.add("search-index-requires-a-global-rebuild");
@@ -555,6 +569,7 @@ function pathsAtRef(root: string, baseRef: string): string[] {
       LEGACY_BODY_PATH,
       ...BODY_SHARD_PATHS,
       "data/stats.json",
+      ART_LEDGER_PATH,
       "data/archive",
       "data/updates",
     ],

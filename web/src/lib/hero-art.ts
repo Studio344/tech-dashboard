@@ -10,9 +10,9 @@
  * A category has four to nine motifs, more where more articles come in. The
  * entry id picks the motif, the colouring, the side it faces, its size and its
  * place, so the articles of one category do not look alike and an article looks
- * the same on every visit. `spreadMotifs` then moves a motif on where the
- * articles before it have it already. Changing the order or number of motifs
- * reshuffles them.
+ * the same on every visit. art-ledger.ts takes another motif where a neighbour
+ * in the lists has it already, and keeps that choice by number: add a motif at
+ * the end of its category in MORE, and never reorder or remove one.
  *
  * Imports no data artifact so unit tests can exercise it directly.
  */
@@ -625,27 +625,10 @@ function ownMotif(category: string, r: Random): number {
   return Math.floor(r() * motifsOf(category).length);
 }
 
-/**
- * The motif of each article of one category, in the order in which lists show
- * them. Chance alone put three pencils into six neighbouring cards, so an
- * article whose motif one of the articles just before it has takes the next
- * free one. It looks back over half of the motifs, four at most: one article
- * more or less then changes the motif of about three others, not of the whole list.
- */
-export function spreadMotifs(category: string, entryIds: readonly string[]): number[] {
-  const count = heroArtMotifCount(category);
-  const back = Math.min(4, Math.floor(count / 2));
-  const motifs: number[] = [];
-  for (const id of entryIds) {
-    const before = motifs.slice(-back);
-    let motif = ownMotif(category, seeded(id));
-    while (before.includes(motif)) motif = (motif + 1) % count;
-    motifs.push(motif);
-  }
-  return motifs;
-}
+/** The same, for art-ledger.ts. */
+export const motifOfId = (category: string, entryId: string): number => ownMotif(category, seeded(entryId));
 
-/** What to draw: `motif` only where `spreadMotifs` has placed the article in a list. */
+/** What to draw: `motif` only where the article has a place in the list of drawings (art-ledger.ts). */
 export interface ArtSubject {
   category: string;
   /** #rrggbb */

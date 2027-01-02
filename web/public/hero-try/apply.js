@@ -24,7 +24,7 @@
     const art = v === "c" || kind !== "photo";
     if (!figure) { figure = doc.createElement("figure"); figure.className = "hd-ahero-figure"; hero.prepend(figure); }
     hero.dataset.picture = art ? "art" : "photo";
-    const drawArt = () => { hero.dataset.picture = "art"; figure.innerHTML = window.heroArt(category, color, id, hi); };
+    const drawArt = () => { hero.dataset.picture = "art"; figure.innerHTML = window.heroArt(category, color, id, hi) + `<figcaption>${doc.documentElement.lang === "en" ? "Illustration" : "イメージ図"}</figcaption>`; };
     if (art) drawArt();
     else {
       figure.querySelectorAll(".hd-fallback").forEach((n) => n.remove());
@@ -35,11 +35,11 @@
     const head = main.querySelector(".ed-head"), sum = main.querySelector(".ed-tldr");
     const toc = main.querySelector(".entry-toc-inline");
     if (v === "a") { const t = doc.createElement("div"); t.className = "try-intro"; t.append(head); if (sum) t.append(sum); panel.append(t); }
-    // Reading time joins the labels, so writer and source fit one line under the title.
+    // Importance stays with the labels; reading time and the folded contents share
+    // the summary's label row instead of taking a line and a box of their own.
     const read = head.querySelector(".ed-read");
-    if (read) hero.querySelector(".hd-kicker").append(read);
-    // Contents, folded, share the summary's label row instead of taking a box.
     const label = sum && sum.querySelector(".ed-tldr-label");
+    if (read && label) label.append(read);
     if (toc && label) label.append(toc);
     return kind;
   };

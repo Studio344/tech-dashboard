@@ -19,7 +19,7 @@
   const P = (d, s, w, o = "") => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
 
   const draw = {
-    // A model on your own machine: a die whose weights have been edited.
+    // A model on your own machine: a die with its grid of weights.
     "local-llm"(k, r) {
       let s = "";
       for (let i = 0; i < 9; i++) {
@@ -27,9 +27,9 @@
         s += R(a + 218, 20, 20, 590, k.mid, 6) + R(300, a - 43, 600, 20, k.mid, 6);
       }
       s += R(360, 75, 480, 480, k.main, 28) + R(392, 107, 416, 416, k.bg, 14);
+      const row = Math.floor(r() * 7);
       for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
-        const v = r(), cx = 432 + x * 56, cy = 147 + y * 56;
-        s += v > 0.88 ? C(cx, cy, 22, k.cream) : C(cx, cy, 5 + v * 18, k.main);
+        s += C(432 + x * 56, 147 + y * 56, 15, y === row ? k.cream : k.main);
       }
       return s;
     },
@@ -118,16 +118,13 @@
       ys.forEach((y, i) => { s += R(680, y - 70, 200, 140, i === on ? k.cream : k.main, 26) + R(714, y - 12, 90, 24, k.bg, 8); });
       return s + C(1080, 315, 40, k.main);
     },
-    // A plotted result on the page that reports it.
+    // Papers under a lens. No chart: a drawn result could pass for the paper's own.
     research(k, r) {
-      let s = R(330, 40, 560, 620, k.mid, 14, 'transform="rotate(5 600 315)"') + R(290, 60, 560, 620, k.main, 14);
-      s += R(340, 112, 300, 30, k.bg, 6) + R(340, 160, 440, 14, k.bg, 6, 'fill-opacity=".5"') + R(340, 186, 380, 14, k.bg, 6, 'fill-opacity=".5"');
-      s += R(340, 236, 460, 300, k.bg, 8);
-      const pts = [];
-      for (let i = 0; i < 7; i++) pts.push([376 + i * 62, 496 - i * i * 4.6 - r() * 34]);
-      s += P("M" + pts.map((p) => p[0] + " " + Math.round(p[1])).join(" L"), k.main, 10);
-      pts.forEach((p, i) => { s += C(p[0], p[1], 15, i === 6 ? k.cream : k.main); });
-      return s;
+      let s = R(350, 40, 480, 640, k.mid, 14, 'transform="rotate(6 590 360)"') + R(290, 60, 500, 640, k.main, 14);
+      s += R(340, 112, 260, 30, k.bg, 6);
+      for (let i = 0; i < 13; i++) s += R(340, 172 + i * 32, 290 + r() * 110, 14, k.bg, 6, 'fill-opacity=".5"');
+      return s + P("M868 470 L960 562", k.cream, 40) + C(770, 372, 142, k.cream) + C(770, 372, 112, k.bg)
+        + R(700, 330, 140, 18, k.main, 6) + R(700, 364, 110, 18, k.main, 6) + R(700, 398, 128, 18, k.main, 6);
     },
     // The front page, and the world it reports on.
     "tech-news"(k, r) {
@@ -144,7 +141,7 @@
     const k = filled
       ? { bg: color, main: ink, mid: mix(color, ink, 0.66), cream: "#fffaf0" }
       : { bg: mix(color, "#1c1a17", 0.26), main: color, mid: mix(color, "#1c1a17", 0.52), cream: "#fff6e6" };
-    const fn = draw[category] || draw["tech-news"];
+    const fn = draw[category] || draw.gemini;
     return `<svg viewBox="0 0 1200 630" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect x="-1200" y="-630" width="3600" height="1890" fill="${k.bg}"/>${fn(k, rng(id))}</svg>`;
   };
   window.heroArtCategories = Object.keys(draw);

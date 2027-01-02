@@ -1,0 +1,160 @@
+---
+import ExternalLinkHint from "../../components/ExternalLinkHint.astro";
+import PageHero from "../../components/PageHero.astro";
+import Portal from "../../layouts/Portal.astro";
+import { LAB_PRODUCTS, evidenceUrl, type LabClaim, type LabProduct } from "../../lib/lab-data.ts";
+
+export function getStaticPaths() {
+  return LAB_PRODUCTS.map((product) => ({ params: { product: product.id }, props: { product } }));
+}
+const { product } = Astro.props as { product: LabProduct };
+
+const KINDS = [
+  { kind: "flag", ja: "起動オプション", en: "Command-line flags" },
+  { kind: "env", ja: "環境変数", en: "Environment variables" },
+  { kind: "config-key", ja: "設定項目", en: "Settings" },
+  { kind: "model-id", ja: "モデル名", en: "Model names" },
+  { kind: "dependency", ja: "使っている部品の版", en: "Dependencies" },
+  { kind: "file", ja: "同梱ファイル", en: "Shipped files" },
+  { kind: "size", ja: "配布サイズ", en: "Download size" },
+];
+const CHANGE = {
+  added: { ja: "追加", en: "Added" },
+  removed: { ja: "削除", en: "Removed" },
+  changed: { ja: "変更", en: "Changed" },
+};
+const METRIC: Record<string, { ja: string; en: string }> = {
+  archiveBytes: { ja: "ダウンロード時", en: "Compressed" },
+  unpackedBytes: { ja: "展開後", en: "Unpacked" },
+  fileCount: { ja: "ファイル数", en: "File count" },
+};
+const day = (iso: string | undefined, locale: string) =>
+  iso
+    ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Tokyo", year: "numeric", month: "short", day: "numeric" }).format(new Date(iso))
+    : "";
+const shown = (claim: LabClaim, value: string | number | null) =>
+  claim.kind === "size" && claim.check.metric !== "fileCount" ? `${(Number(value) / 1e6).toFixed(1)} MB` : String(value);
+const range = (claim: LabClaim) =>
+  claim.change === "changed" ? `${shown(claim, claim.check.old)} → ${shown(claim, claim.check.new)}` : null;
+const total = product.reports.reduce((sum, report) => sum + report.claims.length, 0);
+---
+
+<Portal
+  pageKey="lab"
+  noindex
+  canonicalPath={`/lab/${product.id}/`}
+  title={`${product.name} で実際に変わったこと | TECH Dashboard`}
+  titleEn={`What actually changed in ${product.name} | TECH Dashboard`}
+  description={`${product.name} の配布物を前の版と突き合わせ、増えた・消えた起動オプション、環境変数、設定項目を版ごとにまとめています。`}
+  descriptionEn={`Flags, environment variables and settings that appeared in or left each ${product.name} release, read from the published files.`}
+  breadcrumb={[{ label: "Home", href: "/" }, { label: "Release lab", href: "/lab/" }, { label: product.name }]}
+>
+  <PageHero
+    kicker="Release lab"
+    title={`${product.name} で実際に変わったこと`}
+    titleEn={`What actually changed in ${product.name}`}
+    headingId="lab-heading"
+    description={`公開されたファイルを前の版と突き合わせて見つけた変更です。直近${product.reports.length}版で${total}件。動作だけが変わった場合は載りません。`}
+    descriptionEn={`${total} changes in ${product.reports.length} releases, found by comparing published files. Behavior-only changes are not listed.`}
+  />
+  <div class="lab">
+    <nav class="lab-products" aria-label="製品 / Products">
+      {LAB_PRODUCTS.map((item) => (
+        <a href={`/lab/${item.id}/`} aria-current={item.id === product.id ? "page" : undefined}>{item.name}</a>
+      ))}
+    </nav>
+    {product.reports.map((report) => (
+      <section class="lab-release" aria-labelledby={`v${report.to}`}>
+        <div class="lab-version">
+          <h2 id={`v${report.to}`}>{report.to}</h2>
+          <p>
+            <span class="i18n-ja">{day(report.publishedAt, "ja-JP")}</span>
+            <span class="i18n-en" lang="en">{day(report.publishedAt, "en-US")}</span>
+          </p>
+          <p>
+            <span class="i18n-ja">{report.from} と比較</span>
+            <span class="i18n-en" lang="en">compared with {report.from}</span>
+          </p>
+        </div>
+        <div class="lab-body">
+          {report.claims.length === 0 && (
+            <p class="lab-none">
+              <span class="i18n-ja">起動オプションと環境変数の増減は見つかりませんでした。</span>
+              <span class="i18n-en" lang="en">No added or removed flag or environment variable was found.</span>
+            </p>
+          )}
+          {KINDS.map((group) => {
+            const claims = report.claims.filter((claim) => claim.kind === group.kind);
+            return claims.length > 0 && (
+              <div class="lab-group">
+                <h3>
+                  <span class="i18n-ja">{group.ja}</span>
+                  <span class="i18n-en" lang="en">{group.en}</span>
+                </h3>
+                <ul>
+                  {claims.map((claim) => {
+                    const url = evidenceUrl(product, report, claim);
+                    const metric = claim.kind === "size" ? METRIC[claim.name] : undefined;
+                    return (
+                      <li>
+                        <span class:list={["lab-change", `is-${claim.change}`]}>
+                          <span class="i18n-ja">{CHANGE[claim.change].ja}</span>
+                          <span class="i18n-en" lang="en">{CHANGE[claim.change].en}</span>
+                        </span>
+                        <span class="lab-name">
+                          {metric ? (
+                            <><span class="i18n-ja">{metric.ja}</span><span class="i18n-en" lang="en">{metric.en}</span></>
+                          ) : url ? (
+                            <a href={url} target="_blank" rel="noopener noreferrer"><code>{claim.name}</code><ExternalLinkHint lang="ja" /><ExternalLinkHint lang="en" /></a>
+                          ) : <code>{claim.name}</code>}
+                          {range(claim) && <span class="lab-range">{range(claim)}</span>}
+                        </span>
+                        {claim.notes.status === "not-named" && claim.kind !== "dependency" && (
+                          <span class="lab-note">
+                            <span class="i18n-ja">公式の更新履歴に名前なし</span>
+                            <span class="i18n-en" lang="en">Not named in the official notes</span>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    ))}
+  </div>
+</Portal>
+
+<style>
+  .lab { max-width: 1080px; margin: 0 auto; padding: 8px var(--page-gutter) 64px; }
+  .lab-products { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--border); }
+  .lab-products a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; }
+  .lab-products a:hover { color: var(--text); }
+  .lab-products a[aria-current] { color: var(--text); font-weight: var(--weight-title); box-shadow: inset 0 -2px var(--accent); }
+  .lab-release { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 32px; padding: 32px 0; border-bottom: 1px solid var(--border); }
+  .lab-version { align-self: start; }
+  .lab-release h2 { margin: 0 0 4px; font-size: var(--type-section); font-variant-numeric: tabular-nums; }
+  .lab-none { text-wrap: pretty; }
+  .lab-version p, .lab-none { margin: 0; color: var(--muted); font-size: 14px; line-height: var(--leading-body); }
+  .lab-body { display: grid; gap: 24px; }
+  .lab-group h3 { margin: 0 0 4px; font-size: 14px; font-weight: var(--weight-title); color: var(--text-2); }
+  .lab-group ul { margin: 0; padding: 0; list-style: none; }
+  .lab-group li { display: grid; grid-template-columns: 64px minmax(0, 440px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 6px 0; }
+  .lab-change { font-size: 13px; color: var(--muted); }
+  .lab-change.is-added { color: var(--success); }
+  .lab-change.is-removed { color: var(--danger); }
+  .lab-name { overflow-wrap: anywhere; }
+  .lab-name code { font-family: var(--font-mono); font-size: 14px; }
+  .lab-name a { color: var(--text); text-underline-offset: 3px; }
+  .lab-range { margin-inline-start: 12px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .lab-note { color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) {
+    .lab-products { column-gap: 16px; font-size: 14px; }
+    .lab-release { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 24px 0; }
+    .lab-group li { grid-template-columns: 60px minmax(0, 1fr); }
+    .lab-note { grid-column: 2; }
+  }
+</style>

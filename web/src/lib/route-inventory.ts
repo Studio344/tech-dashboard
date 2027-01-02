@@ -3,7 +3,8 @@ export const TAG_PAGE_MIN_ENTRIES = 10;
 /**
  * Generated HTML routes that must never be indexed: parameterised shells and
  * design previews with no standalone content, and pages that only restate
- * article summaries (`/digest/`). They stay crawlable so the `noindex`
+ * article summaries (`/digest/`), and the release lab (`/lab/`) until its
+ * indexing is approved. They stay crawlable so the `noindex`
  * directive is readable, but they are kept out of the sitemap.
  * `web/scripts/validate-sitemap-dist.mjs` owns the build-time enforcement in
  * `EXPECTED_NOINDEX_PATHS` (a standalone .mjs cannot import this TypeScript
@@ -11,6 +12,11 @@ export const TAG_PAGE_MIN_ENTRIES = 10;
  */
 export const NOINDEX_PATHS = [
   "/digest/",
+  "/lab/",
+  "/lab/cline-cli/",
+  "/lab/codex-cli/",
+  "/lab/gemini-cli/",
+  "/lab/opencode/",
   "/sample/article/",
   "/search/",
 ] as const;

@@ -350,7 +350,7 @@ docs/01 の 3 段フォールバック (RSS media → OGP → カテゴリ SVG) 
 ### 6.2 タイポグラフィ 🟡
 
 - **Sans**: `ui-sans-serif, system-ui, "Hiragino Sans", "Noto Sans JP"`
-- **Mono**: `ui-monospace, "SF Mono", Menlo`
+- **Mono**: `ui-monospace, "SF Mono", Menlo, monospace, sans-serif`（等幅フォントに無い日本語が明朝にならないよう、必ず `sans-serif` で終える。`tests/font-fallback.test.ts`）
 - **Base size**: 14.5px / 1.55
 - **H1 (banner)**: 32px/1.2, weight 700
 - **H2 (section)**: 16px (primary) / 11px (subtle)

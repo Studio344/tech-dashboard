@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATEGORY_META } from "../web/src/lib/category-meta.ts";
-import { HERO_ART_CATEGORIES, cardArt, cardGround, heroArt, heroArtMotifCount, shareArt, shareArtSheet, spreadMotifs } from "../web/src/lib/hero-art.ts";
+import { HERO_ART_CATEGORIES, cardArt, cardGround, heroArt, heroArtMotifCount, shareArt, shareArtSheet } from "../web/src/lib/hero-art.ts";
 
 const ID = "8b2915e88d690d05";
 const IDS = Array.from({ length: 240 }, (_, i) => `article-${i}`);
@@ -48,32 +48,7 @@ describe("heroArt: the drawing that opens every article", () => {
   });
 });
 
-// Three of six neighbouring Claude cards showed the same pencil.
-describe("spreadMotifs: no two neighbours with the same motif", () => {
-  it("gives an article another motif than the articles just before it, and its drawing follows", () => {
-    for (const { slug, color } of CATEGORY_META) {
-      const count = heroArtMotifCount(slug);
-      const back = Math.min(4, Math.floor(count / 2));
-      const motifs = spreadMotifs(slug, IDS);
-      expect(motifs).toHaveLength(IDS.length);
-      expect(back).toBeGreaterThanOrEqual(2);
-      motifs.forEach((motif, i) => {
-        expect(motifs.slice(Math.max(0, i - back), i), `${slug} ${i}`).not.toContain(motif);
-        const { key } = shareArt({ category: slug, color, entryId: IDS[i]!, motif });
-        expect(key).toMatch(new RegExp(`-${motif}\\d{2}m?$`));
-      });
-      expect(new Set(motifs).size, `${slug}: all motifs are used`).toBe(count);
-    }
-  });
-
-  it("keeps an article's own motif where no neighbour has it, and changes few others when one goes", () => {
-    const own = (id: string) => spreadMotifs("claude", [id])[0];
-    const motifs = spreadMotifs("claude", IDS);
-    expect(motifs.filter((motif, i) => motif === own(IDS[i]!)).length).toBeGreaterThan(IDS.length / 3);
-    const without = spreadMotifs("claude", IDS.slice(1));
-    expect(without.filter((motif, i) => motif !== motifs[i + 1]).length).toBeLessThan(40);
-  });
-
+describe("the motif given from outside", () => {
   it("refuses a motif that the category does not have", () => {
     expect(() => heroArt({ category: "claude", color: "#fbbf24", entryId: ID, motif: 99 })).toThrow(/no motif 99/);
   });
@@ -107,9 +82,9 @@ describe("the same drawing on cards and shared links", () => {
         expect(svg).toMatch(/^<svg xmlns="[^"]+" width="1200" height="630" viewBox="0 0 1200 630">/);
         expect(svg).not.toMatch(/NaN|undefined|Infinity|href|url\(|<text/);
       }
-      const motifs = spreadMotifs(slug, IDS);
+      const count = heroArtMotifCount(slug);
       IDS.forEach((entryId, i) => {
-        for (const motif of [undefined, motifs[i]]) {
+        for (const motif of [undefined, i % count]) {
           const { key, svg } = shareArt({ category: slug, color, entryId, motif });
           expect(key).toMatch(/^[a-z-]+-[0-9a-f]{6}-\d{3}m?$/);
           expect(sheet.get(key), key).toBe(svg);

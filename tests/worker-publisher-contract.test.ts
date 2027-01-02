@@ -55,6 +55,7 @@ describe("publisher contract runtime guard", () => {
     expect(contract.criticalPaths).toContain("scripts/run-publisher.ts");
     expect(contract.criticalPaths).toContain("scripts/publisher-impact.ts");
     expect(contract.criticalPaths).toContain("scripts/publisher-updates.ts");
+    expect(contract.criticalPaths).toContain("scripts/publisher-art-ledger.ts");
     expect(contract.criticalPaths).toContain("web/src");
   });
 

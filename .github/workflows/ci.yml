@@ -36,6 +36,11 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-approval-authorship.mjs "$PR_BASE_SHA..HEAD"
 
+      # checkout は PR の merge commit なので、最初の親が現在の main。
+      - name: Keep the recorded drawings of main (release PR)
+        if: github.event.pull_request.base.ref == 'main'
+        run: node scripts/check-art-ledger.mjs HEAD^1
+
       # 記事IDの転送表は main の data と一緒に古くなるので、release PR でだけ確かめる。
       # 失敗したら npm run redirects:refresh -- --apply で更新し、表を develop への PR で入れる。
       - name: Setup Node (release PR)

@@ -32,6 +32,7 @@ import {
   planPublisherImpactFromRepository,
   type PublisherImpactPlan,
 } from "./publisher-impact.ts";
+import { prepareArtLedgerFile } from "./publisher-art-ledger.ts";
 import { prepareMajorUpdateFiles } from "./publisher-updates.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -668,21 +669,24 @@ export async function runPublisherCli(
   const commitFiles = createLocalCommitSink({
     root: ROOT,
     dryRun,
-    prepareUpdateFiles: (expectedParentSha, files) => prepareMajorUpdateFiles({
-      readAtRef: (path) => {
-        try {
-          return execFileSync("git", ["show", `${expectedParentSha}:${path}`], {
-            cwd: ROOT,
-            encoding: "utf8",
-            maxBuffer: 64 * 1024 * 1024,
-            stdio: ["ignore", "pipe", "ignore"],
-          });
-        } catch {
-          throw new Error(`publisher major updates: unable to read ${path} at captured main SHA`);
-        }
-      },
-      changes: files,
-    }),
+    prepareUpdateFiles: (expectedParentSha, files) => {
+      const input = {
+        readAtRef: (path: string) => {
+          try {
+            return execFileSync("git", ["show", `${expectedParentSha}:${path}`], {
+              cwd: ROOT,
+              encoding: "utf8",
+              maxBuffer: 64 * 1024 * 1024,
+              stdio: ["ignore", "pipe", "ignore"],
+            });
+          } catch {
+            throw new Error(`publisher: unable to read ${path} at captured main SHA`);
+          }
+        },
+        changes: files,
+      };
+      return [...prepareMajorUpdateFiles(input), ...prepareArtLedgerFile(input)];
+    },
     onPrepared: (output) => Object.assign(prepared, output),
   });
   const publisherEnv: PublisherEnv = {

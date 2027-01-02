@@ -8,9 +8,13 @@ test.describe("release lab", () => {
     await expect(page).toHaveURL(/\/lab\/?$/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
+    const row = await page.locator(".lab-index li").filter({ hasText: "Codex CLI" }).innerText();
+    const count = row.match(/(\d+)件/)?.[1];
+    expect(count).toBeTruthy();
     await page.locator(".lab-index").getByRole("link", { name: "Codex CLI" }).click();
     await expect(page).toHaveURL(/\/lab\/codex-cli\/?$/);
     await expect(page.locator(".lab-release").first()).toBeVisible();
+    await expect(page.locator("main")).toContainText(`${count}件`);
     await expect(page.locator('.lab-products a[aria-current="page"]')).toHaveText("Codex CLI");
   });
 

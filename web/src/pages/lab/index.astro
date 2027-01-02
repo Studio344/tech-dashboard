@@ -1,19 +1,15 @@
 ---
 import PageHero from "../../components/PageHero.astro";
 import Portal from "../../layouts/Portal.astro";
-import { LAB_PRODUCTS } from "../../lib/lab-data.ts";
+import { LAB_PRODUCTS, changedNames } from "../../lib/lab-data.ts";
 
 const SHOWN = 4;
 const day = (iso: string | undefined, locale: string) =>
   iso
     ? new Intl.DateTimeFormat(locale, { timeZone: "Asia/Tokyo", year: "numeric", month: "short", day: "numeric" }).format(new Date(iso))
     : "";
-// Every release changes its size and bumps dependencies, so only the names a user types or sets are counted here.
 const products = LAB_PRODUCTS.map((product) => {
-  const names = product.reports
-    .flatMap((report) => report.claims)
-    .filter((claim) => ["flag", "env", "config-key", "model-id"].includes(claim.kind))
-    .map((claim) => claim.name);
+  const names = changedNames(product);
   return {
     ...product,
     latest: product.reports[0]!,

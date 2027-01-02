@@ -2,7 +2,7 @@
 import ExternalLinkHint from "../../components/ExternalLinkHint.astro";
 import PageHero from "../../components/PageHero.astro";
 import Portal from "../../layouts/Portal.astro";
-import { LAB_PRODUCTS, evidenceUrl, type LabClaim, type LabProduct } from "../../lib/lab-data.ts";
+import { LAB_PRODUCTS, changedNames, evidenceUrl, type LabClaim, type LabProduct } from "../../lib/lab-data.ts";
 
 export function getStaticPaths() {
   return LAB_PRODUCTS.map((product) => ({ params: { product: product.id }, props: { product } }));
@@ -36,7 +36,7 @@ const shown = (claim: LabClaim, value: string | number | null) =>
   claim.kind === "size" && claim.check.metric !== "fileCount" ? `${(Number(value) / 1e6).toFixed(1)} MB` : String(value);
 const range = (claim: LabClaim) =>
   claim.change === "changed" ? `${shown(claim, claim.check.old)} → ${shown(claim, claim.check.new)}` : null;
-const total = product.reports.reduce((sum, report) => sum + report.claims.length, 0);
+const total = changedNames(product).length;
 ---
 
 <Portal
@@ -54,8 +54,8 @@ const total = product.reports.reduce((sum, report) => sum + report.claims.length
     title={`${product.name} で実際に変わったこと`}
     titleEn={`What actually changed in ${product.name}`}
     headingId="lab-heading"
-    description={`公開されたファイルを前の版と突き合わせて見つけた変更です。直近${product.reports.length}版で${total}件。動作だけが変わった場合は載りません。`}
-    descriptionEn={`${total} changes in ${product.reports.length} releases, found by comparing published files. Behavior-only changes are not listed.`}
+    description={`公開されたファイルの突き合わせで、オプションや環境変数などの増減は直近${product.reports.length}版で${total}件。動作だけの変更は載りません。`}
+    descriptionEn={`${total} flags, variables or settings in ${product.reports.length} releases, from the published files. Behavior changes are not listed.`}
   />
   <div class="lab">
     <nav class="lab-products" aria-label="製品 / Products">

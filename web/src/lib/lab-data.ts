@@ -42,6 +42,14 @@ export const LAB_PRODUCTS = indexJson.products
 
 export type LabProduct = (typeof LAB_PRODUCTS)[number];
 
+/** Every release changes its size and bumps dependencies, so only the names a user types or sets are counted. */
+export function changedNames(product: LabProduct): string[] {
+  return product.reports
+    .flatMap((report) => report.claims)
+    .filter((claim) => ["flag", "env", "config-key", "model-id"].includes(claim.kind))
+    .map((claim) => claim.name);
+}
+
 /** The file at the released tag, or `null` when the claim is not about a public source tree. */
 export function evidenceUrl(product: LabProduct, report: LabReport, claim: LabClaim): string | null {
   const place = claim.evidence[0];

@@ -89,7 +89,7 @@ describe("lab candidate extraction", () => {
   });
 
   it("treats a bare quoted flag as context only, never as a declaration", () => {
-    const found = extractFromText("a.ts", 'spawn("git", ["--no-index"])', TEXT);
+    const found = extractFromText("a.ts", 'spawn("rg", ["--no-index"])', TEXT);
     expect(names("flag", found, "definition")).toEqual([]);
     expect(names("flag", found, "context")).toEqual(["--no-index"]);
   });

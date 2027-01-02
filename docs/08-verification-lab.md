@@ -63,7 +63,6 @@ npx tsx lab/cli.ts index
 - `sweep` は掲載保留 (`hold`) の製品を飛ばし、最後に `data/lab/_index.json` (サイトが読む製品・版の一覧) を作り直します。
 
 - キャッシュは `LAB_CACHE_DIR` (既定 `.lab-cache/`、Git 管理外)。
-- `GITHUB_TOKEN` があれば GitHub Releases の本文も公式ノートとして読みます。
 
 ## 製品を足す
 

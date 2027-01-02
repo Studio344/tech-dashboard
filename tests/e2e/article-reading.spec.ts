@@ -15,6 +15,8 @@ interface ArticleFixture extends DetailAddressableEntry {
   id: string;
   url: string;
   source: string;
+  category: string;
+  title: string;
   tags: string[];
   publishedAt: string;
   collectedAt: string;
@@ -1707,6 +1709,46 @@ test("article topics stay routable and detailed metadata remains accessible but 
   expect(safeArea.summaryBottom).toBeLessThan(safeArea.tabbarTop - 8);
   expect(safeArea.hitSummary).toBe(true);
   expect(safeArea.overflow).toBeLessThanOrEqual(0);
+});
+
+// The lane name and a long title share one line on a phone. The links used to
+// shrink below their text, which ran over the separators (2027-01-02).
+test("the breadcrumb's parts stay apart and only the title is cut short", async ({ page }) => {
+  const longLane = entries
+    .filter((entry) => isAddressableDetailEntry(entry) && entry.category === "local-llm")
+    .sort((a, b) => b.title.length - a.title.length)[0];
+  expect(longLane, "an addressable article in a lane with a long name").toBeTruthy();
+  for (const prefix of ["", "/en"]) {
+    for (const width of [320, 360, 375, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${prefix}/e/${longLane!.id}/`);
+      const parts = await page.locator(".crumb-inner > *").evaluateAll((nodes) => nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        // The text itself, which can be wider than its box.
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const text = range.getBoundingClientRect();
+        const cut = node.classList.contains("current");
+        return {
+          left: cut ? box.left : Math.min(box.left, text.left),
+          right: cut ? box.right : Math.max(box.right, text.right),
+          width: box.width,
+          height: box.height,
+        };
+      }));
+      const at = `${prefix}/ ${width}px`;
+      expect(parts, `${at}: home, lane and page with two separators`).toHaveLength(5);
+      for (const [index, part] of parts.entries()) {
+        expect(part.width, `${at}: part ${index} is shown`).toBeGreaterThan(0);
+        if (index > 0) expect(part.left, `${at}: part ${index} starts after the one before it`)
+          .toBeGreaterThanOrEqual(parts[index - 1]!.right);
+      }
+      expect(parts[4]!.width, `${at}: the title keeps a readable start`).toBeGreaterThanOrEqual(48);
+      expect(parts[4]!.height, `${at}: one line`).toBeLessThanOrEqual(24);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), at)
+        .toBeLessThanOrEqual(0);
+    }
+  }
 });
 
 // Reader feedback 2026-12-26: "I want the whole article, not only a short

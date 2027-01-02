@@ -196,11 +196,11 @@ describe("AI writers: definitions", () => {
 describe("feature article: length plan and prompt", () => {
   it("scales the band with the material and tops out at 3,500-4,500", () => {
     expect(featureLengthPlan("x".repeat(8000), "en")).toMatchObject({
-      jaMinChars: 3500, jaMaxChars: 4500, minSections: 5, maxSections: 6,
+      jaMinChars: 3500, jaMaxChars: 4500, minSections: 7, maxSections: 9,
     });
     expect(featureLengthPlan("あ".repeat(3750), "ja")).toMatchObject({ jaMinChars: 3500, jaMaxChars: 4500 });
     expect(featureLengthPlan("x".repeat(4000), "en")).toMatchObject({
-      jaMaxChars: 3000, minSections: 4, maxSections: 5,
+      jaMaxChars: 3000, minSections: 5, maxSections: 7,
     });
     expect(featureLengthPlan("x".repeat(200), "en")).toMatchObject({
       jaMaxChars: 1200, minSections: 3, maxSections: 4,
@@ -229,15 +229,17 @@ describe("feature article: length plan and prompt", () => {
     expect(prompt).toContain("本文の分量 (守れなかった出力は破棄されます):");
     expect(prompt).toContain("本文は見出し行を含めて 4500 文字以内に収める。これは目安ではなく上限である。");
     expect(prompt).toContain(`${FEATURE_JA_HARD_MAX_CHARS} 文字を超えた本文は、内容が正しくても破棄されます。`);
-    expect(prompt).toContain("1 つのセクションは 750 文字前後までにする。");
+    expect(prompt).toContain("1 つのセクションは 500 文字前後までにする。");
+    expect(prompt).toContain("7〜9 個のセクションに分け");
+    expect(prompt).toContain("1 つのセクションは 2〜3 段落にし、1 段落は 2〜4 文、200 文字以内にする。");
     expect(prompt).toContain("文を足すのではなく、重複する説明と重要度の低い事実から削る");
     // The limit comes before the material, which is the long part of the prompt.
     expect(prompt.indexOf("本文の分量")).toBeLessThan(prompt.indexOf("記事情報 (出典番号 [1]):"));
   });
 
-  it("sizes a section from the band of the article, so a short source is not told 750", () => {
-    expect(featureSectionChars(featureLengthPlan("x".repeat(8000), "en"))).toBe(750);
-    expect(featureSectionChars(featureLengthPlan("x".repeat(4000), "en"))).toBe(600);
+  it("sizes a section from the band of the article, so a short source is not told 500", () => {
+    expect(featureSectionChars(featureLengthPlan("x".repeat(8000), "en"))).toBe(500);
+    expect(featureSectionChars(featureLengthPlan("x".repeat(4000), "en"))).toBe(430);
     expect(featureSectionChars(featureLengthPlan("x".repeat(200), "en"))).toBe(300);
     const short = buildFeaturePromptJa(entry, "x".repeat(200), [], WRITERS.kairo);
     expect(short).toContain("本文は見出し行を含めて 1200 文字以内に収める。");

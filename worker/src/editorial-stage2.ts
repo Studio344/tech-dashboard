@@ -34,6 +34,8 @@ import {
   BODY_HARD_RULES_EN,
   BODY_HARD_RULES_JA,
   compact,
+  sectionRulesEn,
+  sectionRulesJa,
   type BodyPromptEntry,
   type EditorialStage2Request,
   type RelatedPastArticle,
@@ -209,7 +211,9 @@ export function stage2LengthPlan(fullText: string, lang: BodyPromptEntry["lang"]
   const enMaxWords = roundToTen(
     clamp(sourceChars * (japaneseSource ? 0.35 : 0.14), STAGE2_EN_FLOOR_WORDS, STAGE2_EN_CEILING_WORDS),
   );
-  const maxSections = jaMaxChars >= 1_500 ? 6 : jaMaxChars >= 1_000 ? 5 : 4;
+  // One heading per 1-2 paragraphs, about 150-250 JA chars under each (4-6,
+  // 3-5 and 2-4 sections until 2027-01-02, up to 500 chars under a heading).
+  const maxSections = jaMaxChars >= 1_800 ? 9 : jaMaxChars >= 1_400 ? 8 : jaMaxChars >= 1_000 ? 6 : 4;
   return {
     sourceChars,
     summaryJaMinChars: 200,
@@ -220,7 +224,7 @@ export function stage2LengthPlan(fullText: string, lang: BodyPromptEntry["lang"]
     jaMaxChars,
     enMinWords: roundToTen(enMaxWords * STAGE2_BAND_LOWER_RATIO),
     enMaxWords,
-    minSections: maxSections - 2,
+    minSections: maxSections >= 6 ? maxSections - 2 : maxSections - 1,
     maxSections,
   };
 }
@@ -264,7 +268,7 @@ export function buildStage2BodyPromptJa(e: BodyPromptEntry, fullText: string): s
     "",
     "解説本文の書式:",
     "・複数の段落に分け、段落の区切りは空行 (改行2つ) のみ。",
-    `・${plan.minSections}〜${plan.maxSections} 個のセクションに分け、各セクションの先頭に「## 」で始まる 12 文字以内の内容見出し行を置く (見出し行の前後は空行)。見出しは「概要」のような汎用語ではなく、記事情報に実際に出てくる言葉を使う。`,
+    ...sectionRulesJa({ ...plan, headingMax: 16, sectionSize: "150〜250" }),
     "・リード文で主題と重要性を 1〜2 文で提示し、残りは記事情報にある内容の噛み砕きに充てる。要約の文をそのまま繰り返さない。",
     "・中立かつ事実ベース。記事情報が断定していない事柄は「と説明されている」「とされる」等で出典に帰属させ、自分の判断として断定しない。",
     "・「## 」見出し行以外はプレーンテキストのみ。リスト記号 (- , *) や他の Markdown 記法、コードフェンス、前置きは書かない。",
@@ -292,7 +296,7 @@ export function buildStage2BodyPromptEn(e: BodyPromptEntry, fullText: string): s
     "",
     "Format of the explainer body:",
     "- Multiple paragraphs separated by a blank line (two newlines).",
-    `- Split it into ${plan.minSections}-${plan.maxSections} sections. Start each section with one heading line beginning with "## " (max 6 words), with a blank line before and after it. Draw the headings from wording that appears in the Article info block, not from generic labels like "Overview".`,
+    ...sectionRulesEn({ ...plan, headingMax: 8, sectionSize: "60-110" }),
     "- Open with one or two sentences stating the topic and why it matters, then explain the detail the block actually provides. Do not repeat the summary's sentences.",
     "- Neutral and fact-based. Attribute anything the block does not assert outright (\"the announcement says\", \"according to the source\") instead of stating it as established.",
     "- Other than the \"## \" heading lines, plain text only: no list markers (-, *), no other Markdown, no code fences, no preamble.",

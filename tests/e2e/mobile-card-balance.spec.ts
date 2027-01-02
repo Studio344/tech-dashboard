@@ -215,7 +215,7 @@ for (const { width, height, path } of [
 // The roomier phone card must not reach the >=721px picture cards.
 // 2026-12-27: the title is the article-title weight (600) in the multi-weight
 // family at every width; it was 800 in the single-weight W8 face until then.
-test("Top 3 picture cards above the phone breakpoint keep their 17px title and 196px height", async ({ page }) => {
+test("Top 3 picture cards above the phone breakpoint keep their 17px title and share one height", async ({ page }) => {
   for (const viewport of [{ width: 721, height: 1024 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
@@ -232,7 +232,10 @@ test("Top 3 picture cards above the phone breakpoint keep their 17px title and 1
     expect(cards).toHaveLength(3);
     for (const [index, card] of cards.entries()) {
       const label = `${viewport.width}px card ${index + 1}`;
-      expect(Math.abs(card.height - 196), `${label} height`).toBeLessThanOrEqual(0.5);
+      // An 84px drawing above the text since 2027-01-02 (196px cards before);
+      // the card with the longest title sets the height of all three.
+      expect(Math.abs(card.height - cards[0]!.height), `${label} height`).toBeLessThanOrEqual(0.5);
+      expect(card.height, `${label} height with four title lines at most`).toBeLessThanOrEqual(252);
       expect(card.padding, `${label} block padding`).toBe("10px 11px");
       expect(card.title, `${label} title font`).toBe("600 17px/23.46px");
       expect(card.family, `${label} title is not set in the single-weight W8 face`)

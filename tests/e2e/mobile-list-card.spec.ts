@@ -91,7 +91,7 @@ async function measureCards(page: Page) {
         kind: thumb.classList.contains("has-image") ? (failed ? "failed" : "photo") : "none",
         card: box(node)!,
         thumb: box(thumb),
-        picture: box(failed ? thumb.querySelector("svg") : image),
+        picture: box(image),
         pictureFit: image ? getComputedStyle(image).objectFit : null,
         // The category tile's lettering (`::after`), "none" when no tile is drawn.
         tile: getComputedStyle(thumb, "::after").content,

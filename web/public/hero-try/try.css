@@ -29,11 +29,30 @@ html[data-try="a"] .try-intro .ed-tldr { margin: 16px 0 0; }
 html[data-try="a"] .entry-layout { margin-top: 0; }
 
 /* ---- b ---- */
-html[data-try="b"] .hd-ahero-figure { width: 100%; height: 380px; aspect-ratio: auto; margin: 0; border-radius: 16px; }
+/* Picture and title share one cell, also when the figure was made here. */
+html[data-try="b"] .hd-ahero { grid-template-columns: minmax(0, 1fr); --label: #fff; }
+html[data-try="b"] .hd-ahero > * { grid-area: 1 / 1 !important; }
+html[data-try="b"] .hd-ahero-figure { width: 100%; height: 100%; min-height: 380px; aspect-ratio: auto; margin: 0; border-radius: 16px; align-self: stretch; }
 html[data-try="b"] .hd-ahero-figure figcaption { top: 0 !important; bottom: auto !important; left: auto !important; right: 0 !important; border-radius: 0 0 0 6px; }
-html[data-try="b"] .hd-ahead { z-index: 2; background: linear-gradient(0deg, rgb(12 11 10 / .9) 0, rgb(12 11 10 / .82) 34%, rgb(12 11 10 / 0) 72%) !important; color: #fff !important; align-content: end; border-radius: 16px; min-height: 0 !important; padding: 32px !important; pointer-events: none; }
+/* The shade is tied to the text, not to the picture: it starts 72px above the labels and is .86 at
+   their top edge, where the darkest lane colour still has 5:1 on a pure white picture. */
+html[data-try="b"] .hd-ahead { --shade: 72px; z-index: 2; align-self: end; background: linear-gradient(180deg, rgb(12 11 10 / 0) 0, rgb(12 11 10 / .5) 36px, rgb(12 11 10 / .86) var(--shade), rgb(12 11 10 / .92) 100%) !important; color: #fff !important; align-content: end; border-radius: 0 0 16px 16px; min-height: 0 !important; padding: var(--shade) 32px 28px !important; pointer-events: none; }
 html[data-try="b"] .hd-ahead a { pointer-events: auto; }
-html[data-try="b"] .hd-kicker { color: #fff !important; }
+/* Labels' colour: 1 the lane's, 2 a light tint of it, 3 the site's green. The title stays white. */
+html[data-tone="1"] .hd-ahero { --label: var(--c) !important; }
+html[data-tone="2"] .hd-ahero { --label: color-mix(in srgb, var(--c) 55%, #fff) !important; }
+html[data-tone="3"] .hd-ahero { --label: #5eead4 !important; }
+html[data-try="b"] .hd-kicker { color: var(--label) !important; }
+html[data-try="b"] .hd-kicker [data-importance-level="3"] { background: var(--label); }
+/* Low: wide screens only. Byline and summary stand beside the picture's fade, so the body stays where it is today. */
+@media (min-width: 821px) {
+  html[data-low] .hd-ahero-figure { width: 66%; min-height: 320px; justify-self: end; border-radius: 0 16px 16px 0; }
+  html[data-low] .hd-ahead { align-self: stretch; align-content: center; border-radius: 16px; padding: 28px 50% 28px 32px !important; background: linear-gradient(90deg, #0c0b0a 34%, rgb(12 11 10 / .88) 50%, rgb(12 11 10 / 0) 72%) !important; }
+  html[data-low] .hd-ahead .ed-head { padding: 0; }
+  html[data-low] .hd-ahead .ed-tldr { margin: 12px 0 0; }
+  html[data-low] .hd-ahead .try-intro { color: var(--text); pointer-events: auto; }
+  html[data-low] .entry-layout { margin-top: 0; }
+}
 
 /* ---- c ---- */
 html[data-try="c"] .hd-ahero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -56,8 +75,8 @@ html[data-try="c"] .hd-ahead.hd-hi { background: var(--c) !important; }
   html[data-try="a"] .hd-ahead { min-height: 0; background: none !important; border-radius: 0; padding: 16px 16px 0 !important; gap: 8px; }
   html[data-try="a"] .try-intro .ed-tldr { margin-top: 12px; }
 
-  html[data-try="b"] .hd-ahero-figure { height: 264px; border-radius: 0; }
-  html[data-try="b"] .hd-ahead { border-radius: 0; padding: 16px !important; gap: 8px; }
+  html[data-try="b"] .hd-ahero-figure { min-height: 264px; border-radius: 0; }
+  html[data-try="b"] .hd-ahead { --shade: 56px; border-radius: 0; padding: var(--shade) 16px 16px !important; gap: 8px; }
 
   html[data-try="c"] .hd-ahero { grid-template-columns: minmax(0, 1fr); }
   html[data-try="c"] .hd-ahero-figure { order: 2; height: 136px; border-radius: 0; }

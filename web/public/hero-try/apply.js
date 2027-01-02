@@ -12,7 +12,13 @@
     const img = hero.querySelector(".ed-hero-img");
     const kind = !img ? "none" : isTitleCard(img.src) ? "titlecard" : "photo";
     if (v === "now") return kind;
+    // b1, b2, b3: the labels' colour. A trailing "s": the low version on a wide screen.
+    const tone = /^b([123])(s?)$/.exec(v);
+    if (tone) v = "b";
     doc.documentElement.dataset.try = v;
+    if (tone) doc.documentElement.dataset.tone = tone[1];
+    const low = tone && tone[2] && doc.defaultView.innerWidth > 820;
+    if (low) doc.documentElement.dataset.low = "";
     const css = doc.createElement("link");
     css.rel = "stylesheet"; css.href = "/hero-try/try.css";
     doc.head.append(css);
@@ -34,7 +40,7 @@
     const main = doc.querySelector(".entry-detail");
     const head = main.querySelector(".ed-head"), sum = main.querySelector(".ed-tldr");
     const toc = main.querySelector(".entry-toc-inline");
-    if (v === "a") { const t = doc.createElement("div"); t.className = "try-intro"; t.append(head); if (sum) t.append(sum); panel.append(t); }
+    if (v === "a" || low) { const t = doc.createElement("div"); t.className = "try-intro"; t.append(head); if (sum) t.append(sum); panel.append(t); }
     // Importance stays with the labels; reading time and the folded contents share
     // the summary's label row instead of taking a line and a box of their own.
     const read = head.querySelector(".ed-read");

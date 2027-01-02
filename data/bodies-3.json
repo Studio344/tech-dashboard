@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T07:00:57.646Z",
-  "count": 425,
+  "generatedAt": "2027-01-02T09:06:24.558Z",
+  "count": 423,
   "bodies": {
     "772f8f4127e8e309": {
       "bodyJa": "MetaがAI学習・推論を支える大規模ストレージ基盤の設計思想とアーキテクチャを、同社のエンジニアリングブログで公開した。数エクサバイト規模に達するデータを効率的に管理する仕組みは、生成AIの普及でストレージ需要が急増する業界全体にとって、有力な参考事例となり得る。\n\n大規模言語モデルや推薦システムの学習では、膨大なデータセットをGPUクラスタに途切れなく供給し続けることが求められる。ストレージの読み書き速度が追いつかなければ、高価なアクセラレータが待機状態に陥り、学習効率が大きく低下する。このため、単に容量を確保するだけでなく、スループットや遅延、耐障害性を同時に満たす設計が不可欠となる。\n\nMetaが直面する課題の一つは、学習途中の状態を保存するチェックポイントの扱いだと見られる。数千台規模のGPUで進む学習では、障害からの復旧に備えて定期的に巨大なモデル状態を書き出す必要があり、この書き込みが集中すると帯域を圧迫する。同社はデータの階層化やキャッシュ、分散ファイルシステムを組み合わせ、コストと性能のバランスを取っていると説明している。\n\n背景として、Metaはこれまで「Tectonic」と呼ばれる独自の分散ストレージ基盤などを公開してきた経緯がある。今回の設計図は、そうした従来の蓄積をAIワークロード向けに拡張・最適化したものと位置づけられる。\n\n同様の課題は各社に共通しており、GoogleやMicrosoft、Amazonといったクラウド事業者も、AI向けに高スループットなストレージやデータパイプラインの整備を進めている。データ量が指数関数的に増えるなか、ストレージ基盤の設計は学習コストや電力効率を左右する重要な要素となりつつある。\n\nMetaが自社の知見を比較的詳細に共有した背景には、業界標準の形成やエコシステムの活性化を促す狙いがある可能性がある。ただし、公開された内容がどこまで他社の環境に一般化できるかは、それぞれの規模や用途によって異なる点には留意が必要だろう。",
@@ -12510,44 +12510,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T12:05:00.147Z"
     },
-    "e035ac09351c566c": {
-      "bodyJa": "## 年月をコードで範囲に直す\n\n手元のローカル LLM に日本語で質問して SQL を書かせる試みで、読者から寄せられた案を試した。年を書かない問いが外れやすかった点に対し、問いの中の年月の言葉をコードで期間に直し、LLM への指示に添える方法を検証している。元の記事と同じデータ、同じ採点で、LLM も Surface Laptop Ultra で動かした Nemotron 3.5 Bolt のままだ。データは手元から出していない。\n\n## 「直近」で読み方を決める\n\n範囲は、見本の DB（Microsoft の Wide World Importers、架空の会社）にある最新の日付、2016 年 5 月 31 日から見た直近に決めた。2016 年の 7 月はまだ存在しないため「7 月」は 2015 年 7 月、「去年」は 2015 年、「先月」は 2016 年 4 月になる。\n\n元の記事では、年を書かない問いが 3 問中 1 問しか当たらなかった。今回はその 3 問に 6 問を足した自作の 9 問を、2 回ずつ流している。\n\n## 年が決まらない 4 問で差が出た\n\n範囲を添えない形では、全部の年の 7 月を足したり、「去年」を別の期間と読んだりした。「7 月」「5 月」「1〜3 月」のように年の決まらない 4 問の得点は、8 回のうち 1 回だった。範囲を添えると、これが 8 回になった。\n\n範囲を添えた形にも外れは 2 つ残ったが、どちらも期間は合っていた。1 つは月の書き方が採点と違っただけで、もう 1 つは売上を金額ではなく品目数で数えた間違いである。\n\n## 数字が測っていないこと\n\n「7 月の売上」が直近の 7 月を指すとは限らない。全部の年の 7 月を比べたい人もいる。今回は正解もコードが添える範囲も「直近」という同じ読み方で作っており、範囲を添えない形の LLM にはその読み方を伝えていない。\n\nそのため 16/18 という数字は、決めた読み方どおりに答えがそろったことを示すだけで、聞いた人の意図と合うかは測っていない。実際に使うなら、どの期間で集計したかを答えに必ず出すのがよさそうだと述べられている。",
-      "bodyEn": "Readers sent ideas and questions about three earlier articles on asking a local LLM, in Japanese, to write SQL and answer from past records. This piece tests those ideas and finds that having code resolve year-and-month wording into explicit ranges made the answers consistent.\n\n## Same Data and Scoring\n\nAll three ideas were tried with the same data and scoring as the original articles. The LLM was also the same: Nemotron 3.5 Bolt running on a Surface Laptop Ultra. According to the author, the data never left the local machine. The year-month and table trials were run on top of the form that attaches company-name candidates, which is what reduced misses in the article about work questions.\n\n## Ranges Added to the Instructions\n\nIn that earlier article, only one of three questions that omitted the year was answered correctly. So the code now converts year-month words in a question into a range and adds it to the instruction for the LLM. The range is anchored to the latest date in the sample database, Microsoft's Wide World Importers, a fictional company: May 31, 2016. July 2016 does not exist yet, so \"July\" becomes July 2015. \"Last year\" becomes 2015, and \"last month\" becomes April 2016.\n\nThe test used nine questions, the original three plus six new ones, each run twice. Without the range, the LLM summed July across all years or read \"last year\" as a different period. The gain came from four questions with no fixed year, such as \"July,\" \"May,\" and \"January to March,\" which went from 1 to 8 correct out of 8 runs.\n\nWith the range attached, there were two misses, and the period was right in both. One was only a difference in how the month was written compared with the scoring. The other counted the number of items instead of the sales amount.\n\n## The \"Most Recent\" Reading\n\nThe author notes that \"July sales\" does not necessarily mean the most recent July, since some people want to compare July across every year. Here, the correct answers and the code-supplied range were both built on the same \"most recent\" reading, and the form without the range was never told about it. The 16 of 18 figure therefore shows that answers matched the chosen reading, not that they matched what the asker intended, which was not measured.\n\nFor real use, the author suggests that answers should always state which period was used for the aggregation.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "年が決まらない4問が、8回中1回から8回正解になったんだね。これって大きい変化なの？",
-          "en": "Four questions with no year went from 1 right out of 8 runs to 8 out of 8. Is that a big change?"
-        },
-        {
-          "s": "b",
-          "ja": "かなり大きいと思う。「7月」「5月」「1〜3月」のような問いで、期間をコードで添えただけで、1回から8回になったんだ。",
-          "en": "It looks big. For questions like \"July\" or \"January to March,\" just adding a code-made range took them from 1 to 8 of 8 runs."
-        },
-        {
-          "s": "a",
-          "ja": "年月をコードで範囲に直すって、どういうこと？ LLMにやらせないの？",
-          "en": "What does turning dates into ranges in code mean? Don't we let the LLM do that part?"
-        },
-        {
-          "s": "b",
-          "ja": "最新日付が2016年5月31日なら、「去年」は2015年、「先月」は2016年4月と、コードが先に決めて指示に添える形だよ。",
-          "en": "With 2016-05-31 as the latest date, code decides first: \"last year\" is 2015, \"last month\" is April 2016. Then it attaches that to the prompt."
-        },
-        {
-          "s": "a",
-          "ja": "自分が使うなら、「7月の売上」と聞けば直近の7月で答えてくれるのかな？",
-          "en": "If I used this, would asking about \"July sales\" give me the most recent July?"
-        },
-        {
-          "s": "b",
-          "ja": "今回は「直近」と決めたからね。ただ、全部の年の7月を比べたい人もいるし、意図との一致は測っていない。集計期間を答えに出すのがよさそうだよ。",
-          "en": "Here, \"most recent\" was the chosen reading. Some people want every July compared, and intent wasn't measured. So showing the period used in the answer seems wise."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T18:05:12.390Z"
-    },
     "0d512a73fab3d8a8": {
       "bodyJa": "Hugging Faceが、政策立案者や研究者、コミュニティのメンバーに向けた「メモシリーズ」を始めました。簡潔な解説、オープンソースの視点からの知見、政策提言をまとめるもので、人気の高い政策トピックへの関心の高まりを受けた取り組みと説明されています。\n\n## メモシリーズの内容\n\nこのシリーズでは、政策をめぐる主要な話題について、短い解説とオープンソースの観点からの洞察、そして政策上の提言を示します。想定される読み手は、政策や意思決定に関わる人々、研究者、コミュニティのメンバーです。\n\nHugging Faceは、寄せられたフィードバックと社内の専門知識に基づいて、政策論議の中核となる領域でオープンソースの視点を共有するとしています。\n\n## 分散したコミュニティの声\n\nオープンソースコミュニティは歴史的に分散型で、多くの貢献者、意見、声によって成り立っているとされます。そのため、オープンソース側の視点が大規模な調整を経て共有される機会は少なく、高いレベルの意思決定者の間では表に出にくいと説明されています。\n\nこうした状況のもとで、同社はオープンソースの立場からの見方を政策議論の場に示すことにしました。\n\n## 初回はオープン対クローズド\n\nシリーズの最初のメモは、オープンとクローズドのセキュリティを扱います。Hugging FaceとOpenAIをめぐる出来事の後に起きたサイバー攻撃を受けたテーマです。\n\n初回メモの全文は、発表の投稿内に掲載されています。",
       "bodyEn": "Hugging Face has announced a memo series that offers concise explanations, open source insights, and policy recommendations. The announcement says the series responds to strong interest among policy and decisionmakers, researchers, and community members in popular policy topics.\n\n## Memo Series Launched\n\nAccording to the announcement, the memos are meant to give readers short, accessible explanations of core policy discussion areas, paired with recommendations. The company says it is building them from two sources: feedback it has received and its own internal expertise. The stated aim is to share an open source perspective on these discussion areas, so that the viewpoint is available to people working through policy questions.\n\n## A Decentralized Community\n\nThe announcement explains why the series exists. It describes the open source community as historically decentralized, with a plurality of contributors, opinions, and voices. In its account, this structure often means that perspectives from open source angles are not shared through large-scale coordination. As a result, they can be difficult to surface among high-level decisionmakers. The memo series is presented as a way to bring those perspectives forward in a consolidated form.\n\n## Open Versus Closed Security\n\nThe first memo will address open versus closed security. The announcement places the topic in the wake of cyberattacks that followed the Hugging Face-OpenAI incident. It says the text of the first memo is printed below the announcement, so readers can go directly to the full argument and recommendations.\n\nThe announcement does not describe the incident in more detail here, and it does not lay out a schedule or list of topics for later memos. What it does establish is the format and intent: short, policy-oriented documents that explain an issue, present open source insights, and offer recommendations, starting with the security debate between open and closed approaches.\n\nFor policymakers and researchers, the practical point is that the series is positioned as a recurring source of concise, open source-informed material on policy topics, rather than a one-off statement.",
@@ -12743,44 +12705,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T18:39:12.885Z"
-    },
-    "aba1b955aef97505": {
-      "bodyJa": "MCPサーバーは公式MCP Registryに登録でき、AIエージェントやディレクトリがそこから発見する。Apitoryの「com.apitory/skill-finder」は2026年12月27日に登録され、active状態であることが実測で確認された。登録に必要だった情報と、登録後に起きたことを記録した実例である。\n\n## 登録した内容\n\n登録名はcom.apitory/skill-finder（title: Apitory Skill Finder）。説明文は「Search 300 clean, read-only skills by pain, in English or Japanese. Plain Markdown, no scripts.」で、リポジトリはhttps://github.com/Apitory/agent-skills、接続先はhttps://apitory.com/mcp とされている。接続は認証なしのread-onlyである。\n\n公開するツールはsearch_skills、get_skill、list_bundlesの3つ。いずれも公開データだけを返し、書き込みはしない。\n\n## ディレクトリへの波及\n\n公式Registryに載ると、Registryを同期するディレクトリにも自動で載るという。実例として、Glamaのconnectorページにskill-finderが掲載され、2026年12月28日にHealthy表示が確認された。Serverdexなど第三者のミラーにも自動生成された。\n\nそのため、少なくともこの実例では、各ディレクトリへ個別に提出し直す必要は生じなかったと報告されている。\n\n## 載ったが使われたか\n\nただし、登録は「載った」ことを示すだけで、「使われた」ことまでは示さない。2026年12月28日にGlamaのAnalyticsで確認した基準点は、過去30日でプロフィール閲覧49、検索表示6、クリック0、ツール呼び出し0だった。\n\n発見の棚に載ることと、AIが実際に選んで呼ぶことは別であり、後者はまだ実証できていないと説明されている。\n\n## preview中の前提\n\nRegistryはpreview中で、リセットの可能性がある。これは公式側の前提として押さえておく必要があると書かれている。登録の成否を確認する際も、この前提のもとで読むべき実測結果といえる。",
-      "bodyEn": "## Registered and confirmed active\n\nAn MCP server can be listed in the official MCP Registry, where AI agents and directories can discover it. This write-up records a real case: Apitory's skill-finder (com.apitory/skill-finder), registered on December 27, 2026, with its active status confirmed by measurement. The author notes that the Registry is in preview and may be reset, a premise set by the official side.\n\n## What skill-finder exposes\n\nThe server is named com.apitory/skill-finder, with the title \"Apitory Skill Finder.\" Its description reads: \"Search 300 clean, read-only skills by pain, in English or Japanese. Plain Markdown, no scripts.\" The repository is https://github.com/Apitory/agent-skills, and the connection endpoint is https://apitory.com/mcp, which requires no authentication and is read-only.\n\nIt offers three tools: search_skills, get_skill, and list_bundles. According to the article, they return only public data and perform no writes.\n\n## Automatic directory listings\n\nThe article says that once a server is in the official Registry, it also appears automatically on directories that sync with it. In this case, Glama's connector page listed skill-finder, and a Healthy status was confirmed on December 28, 2026. Third-party mirrors such as Serverdex also generated pages automatically.\n\nAccording to the author, at least in this example there was no need to resubmit the server to each directory individually.\n\n## Listed is not the same as used\n\nThe author stresses that being listed only means the server was published, not that anyone used it. The baseline taken from Glama's Analytics on December 28, 2026 covered the past 30 days and showed 49 profile views, 6 search impressions, 0 clicks, and 0 tool calls.\n\nThe article states that appearing on a discovery shelf is different from an AI actually choosing and calling a server. It adds that the latter has not yet been demonstrated.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "MCPサーバーを作ったとき、公式Registryに登録すると何が楽になるの？",
-          "en": "If I build an MCP server, what gets easier once it's in the official Registry?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、公式に登録するとRegistryを同期するディレクトリにも自動で載った、とあります。Glamaやミラーに個別提出し直さずに済んだ実例です。",
-          "en": "In this piece, listing it officially meant directories that sync the Registry picked it up automatically, like Glama and mirrors. No separate submissions were needed in this case."
-        },
-        {
-          "s": "a",
-          "ja": "前は一つずつ各ディレクトリに提出してたの？それとも前から自動だったの？",
-          "en": "So before, did people submit to each directory one by one? Or was it always automatic?"
-        },
-        {
-          "s": "b",
-          "ja": "従来のやり方は、記事では説明されていないので違いまでは分かりません。ただ、この実例では個別に提出し直す必要が生じなかった、と書かれています。",
-          "en": "The article doesn't describe how it worked before, so I can't say what changed. It only says that, in this example, no per-directory resubmission was needed."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、一回登録すれば載るってこと。でも載っただけで、使われたかは別なんだね。",
-          "en": "So the takeaway is one registration gets you listed. But being listed isn't the same as being used, right?"
-        },
-        {
-          "s": "b",
-          "ja": "そのとおりです。Glamaの基準点ではクリックもツール呼び出しも0で、AIが実際に選んで呼ぶかはまだ実証できていません。Registryがpreview中という点も添えておきます。",
-          "en": "Right. The Glama baseline showed zero clicks and zero tool calls, so real AI usage isn't proven yet. Also worth noting: the Registry is still in preview."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T23:31:54.461Z"
     },
     "b665eeebda5d617f": {
       "bodyJa": "## 毎年12月の恒例行事\n\nOpenAIとNORADが、ChatGPT内で楽しめる3つのホリデー体験を新たに用意した。世界中の家族が親しむ「NORAD Tracks Santa」に、親子で一緒に創作できる要素が加わる形だ。\n\n毎年12月になると、世界中の何百万もの家族が、北米航空宇宙防衛司令部(NORAD)がサンタクロースの旅を地球規模で追跡する様子を見守る。この恒例行事は、世代をまたいで人々を結びつけるものだと説明されている。\n\n## 昨年に続く協力\n\n今回の取り組みは、昨年の協力を土台にしたものとされる。OpenAIは今年もNORADとの協力を続け、家族がこの季節をもう少し魔法のように過ごせるよう手助けしたいとしている。その成果として、ChatGPT内に新しい体験が用意された。\n\n## 3つのアクティビティ\n\n用意されたのは、エルフの衣装のデザイン、新しいおもちゃの発想、ホリデーの就寝前の物語づくりの3つだ。いずれも、親や家族がいっしょに創造力を働かせるための、シンプルで遊び心のある方法として位置づけられている。\n\n衣装、おもちゃ、物語と題材はそれぞれ異なるが、どれも親子で一緒に取り組むことが前提になっている。\n\n## 利用できる場所\n\nこの体験は「NORAD Holiday Workshop」を通じて利用できる。NORAD Holiday Workshopは、www.NORADSanta.orgで提供されているホリデー向けアクティビティの一つとして掲載されている。ChatGPT内の新しい体験へは、このワークショップから進む形になる。",
@@ -14085,44 +14009,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T21:49:49.284Z"
-    },
-    "819083070af780d4": {
-      "bodyJa": "## 縦長スクショは読む前に縮む\n\n縦に長いスクリーンショットをClaudeに渡すと、細かい文字を読み違えることがある。原因の一つは、画像が読み取られる前に縮小されることだ。どこまで縮むのかを、具体的な数値で計算した事例が紹介されている。\n\n## 28×28pxのマスと2つの上限\n\nAnthropicの公式資料には2つの上限が書かれているという。画像は28×28pxのマスに分けられ、1マスが1トークンになる。どちらかの上限を超えると、縦横比を保ったまま両方に収まる大きさまで縮小される。\n\n縦長の画像では、先に長い辺の上限に当たる。高さを合わせるために幅も縮むため、文字も一緒に小さくなる。\n\n1,280×6,831pxのAPIドキュメント(本文16px)で計算すると、1枚のまま渡した場合に標準のモデルへ届く画像は294×1,568pxになる。コードの記号を読み取るには厳しい大きさだとされる。\n\n## 分割で文字を守る4つの工夫\n\n対策は画像を分割して渡すことで、次の点が挙げられている。\n\nまず、行の途中で切らないこと。画素の横の列ごとに明るさの変化を調べ、1枚の終わり近くでいちばん変化の少ない列で切ると、行間に落ちやすくなる。\n\n次に、大きさを画素数で決めること。パソコンのページは1枚およそ160万画素を目安にし、幅1,280pxなら高さは約1,250pxになる。\n\nさらに、番号を添えること。画像の前に「Part 1:」のような文を置き、質問は最後に書く。\n\n最後に、枚数の上限を確認すること。claude.aiは1通20枚までで、APIでは1リクエストが20枚を超えると一辺3,000pxまでに制限される。\n\n## トークン増加と使い分け\n\n分割すると読める画素が増える分、トークンも増える。上の例では、標準のモデルで616から8,946になった。\n\nページの文章やHTMLを渡せるなら、そのほうが安く正確だと説明されている。スクショが向くのは、レイアウトを見せたい場合や、ログインが必要でツールから読めないページの場合だ。\n\nなお、この分割を自動で行うツールとして、Chrome拡張機能、Android、iPhoneで使えるものが作られている。",
-      "bodyEn": "## Why Long Screenshots Shrink\n\nLong vertical screenshots passed to Claude can lead to misread small text. According to the source, one cause is that the image is downscaled before it is read, and the author calculated how far it shrinks.\n\nThe source cites Anthropic's official documentation, which describes two limits. Images are divided into 28×28px cells, with each cell counting as one token. If either limit is exceeded, the image is scaled down to a size that fits both, keeping its aspect ratio. For tall images, the long-side limit is reached first. Because the width shrinks along with the height, the text shrinks too.\n\n## The 1,280×6,831px Example\n\nThe author worked through an API documentation page measuring 1,280×6,831px, with 16px body text. Sent as a single image, the picture that reaches the standard model is 294×1,568px. The source says this is too small to read code symbols reliably.\n\n## Splitting at Line Gaps\n\nThe author describes several practices for splitting the image. First, do not cut through the middle of a line. The method examines brightness changes along each horizontal row of pixels and cuts at the row with the least change near the end of a segment, which makes a cut between lines more likely.\n\nSecond, set the size by pixel count. For desktop pages, the author aimed for about 1.6 million pixels per image, which at a width of 1,280px works out to a height of roughly 1,250px.\n\nThird, label the parts. Place a line such as \"Part 1:\" before each image and put the question at the end.\n\nFourth, watch the image-count limit. claude.ai accepts up to 20 images per message. In the API, a request with more than 20 images is limited to 3,000px per side.\n\n## Token Cost and When to Use It\n\nMore readable pixels mean more tokens. In the example above, the count for the standard model rose from 616 to 8,946. The author notes that if you can pass the page text or HTML instead, that is cheaper and more accurate. Screenshots suit cases where you want to show layout, or pages that require login and cannot be read by tools.\n\nThe author also built a tool that performs this splitting automatically, available as a Chrome extension and for Android and iPhone.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "長いスクショをClaudeに渡すとき、普段の何に気をつければいいの？",
-          "en": "When I hand Claude a long screenshot, what should I watch out for in everyday use?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、縦長の画像は読まれる前に縮小されて、細かい文字を読み違えることがあるそうです。コードの記号などは特に厳しいみたい。",
-          "en": "The article says tall images get shrunk before Claude reads them, so small text can be misread. Code symbols are especially tough."
-        },
-        {
-          "s": "a",
-          "ja": "え、前は縮まなかったの？どのくらい小さくなるんだろう。",
-          "en": "Wait, did it not shrink before? How small does it actually get?"
-        },
-        {
-          "s": "b",
-          "ja": "従来との違いは書かれていません。例では1,280×6,831pxが294×1,568pxまで縮み、本文16pxの文字も読みにくくなります。",
-          "en": "The article doesn't compare with before. In its example, a 1,280×6,831px page shrinks to 294×1,568px, making 16px text hard to read."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ行間で切って、1枚ずつ渡せば読みやすくなるんだね。",
-          "en": "So if I split it at line gaps and send pieces, it stays readable. Got it."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ画素が増えるぶんトークンも増えます。例では616から8,946で、20枚の上限も気にしたいところです。",
-          "en": "Right. But more pixels means more tokens: 616 to 8,946 in the example. The 20-image limit is worth watching too."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T21:50:45.181Z"
     },
     "c7424c318f30108a": {
       "bodyJa": "Claude Code、Cursor、Codex CLI などのコーディングエージェントで、AGENTS.md や CLAUDE.md にルールを足し続けても守られなくなる。この記事は、その原因をモデルの性能より「ルールを全部ひとつの Markdown に詰め込む設計」に求めている。いわゆる「バイブコーディング疲れ」「AIレビュー疲れ」の正体も、多くの場合そこにあると説明されている。\n\n## ルールが無視される理由\n\n記事は、長大な AGENTS.md が機能しなくなる理由を3点挙げている。1点目は、数百行の細則を毎回プロンプトに流し込むと、本当に守ってほしい最重要ルールがノイズに埋もれることだ。その結果、エージェントは「世間でよくある一般的な実装」に引っ張られやすくなるとされる。\n\n2点目は、Markdown に「rm -rf を実行しないでください」「型エラーを残さないでください」と書いても、それは確率的なお願いにとどまり、防壁にならないことである。3点目は、フロントエンド、API層、インフラの規約がルートに混在していると、無関係な作業中にも余計な制約が読み込まれ、判断がブレることだ。\n\n## お願いと強制の分離\n\n解決策は、もっと丁寧に書くことではないという。役割ごとにレイヤーを分け、Markdown の責務を減らすことが提案されている。記事はこれを、「お願い(プロンプト)」と「強制(仕組み)」を分ける3層設計として整理している。運用が安定したプロジェクトでは、ルールをこの3層に切り分けるとうまく回るという。\n\n## 第3層に追い出すもの\n\n設計の要点は、「機械でチェックできることは1行も Markdown に書かない」ことである。インデント、import 順、未使用変数、禁止コマンドのブロックは、すべて第3層へ追い出すとされる。守らせたい内容を確率的なお願いに頼らず、仕組みの側で扱うという考え方だ。\n\n## ルート用の最小テンプレート\n\n記事は、そのままリポジトリに置けるコピペ用テンプレートも用意している。最初に紹介されるのは、肥大化を防ぐ型としてのルート用の最小 AGENTS.md だ。ルートの AGENTS.md は「新メンバーに最初の5分で渡す地図」に徹するものと位置づけられている。細則を並べる場所ではなく、全体を示す入口に役割を絞る設計である。",
@@ -15927,6 +15813,44 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T01:04:03.738Z"
+    },
+    "fcee72ce42c4b155": {
+      "bodyJa": "日本語のチャットの返信に、別の秘密のメモを潜ませる「LLMステガノグラフィ」の試みが公開された。例として示されたのは、鎌倉へ出かける相談という何気ない会話である。\n\n## 次の言葉の選び方に情報を載せる\n\nこの方式は、LLMが文章を作るときの次の言葉の選び方に情報を埋め込むものだ。生成した会話のうち「自分」の返信をすべて集めると、鎌倉旅行とは無関係の秘密のメッセージが取り出せる仕組みと説明されている。\n\n## 「小町通りかな！」の言い換え\n\n日本語のチャットでは、助詞や語尾の選び方によって、同じ内容をさまざまに表現できる。冒頭の「小町通りかな！」を「小町通りに行きたいな」と言い換えても、相手に伝わる内容はほとんど変わらない。この表現の幅を使えば、会話の自然さを保ったまま別のメッセージを埋め込めるのではないか、というのが出発点だ。\n\n## 生成にも復元にも推論が要る\n\n今回の方式では、文章を生成するときも、埋め込んだメッセージを取り出すときも、LLMによる推論を繰り返す。個人が気軽に試すには、手元のPCで一連の処理にどの程度の時間がかかるかが気になる点とされている。\n\n## VRAM 8GBのノートPCでの検証\n\n検証はVRAM 8GBのノートPCで行われた。短いメモを日本語のチャットに埋め込み、元の内容を正確に復元できるかを確かめている。あわせて、埋め込みに必要な文字数と処理時間を測定し、生成された返信が日本語として自然に読めるかも調べた。\n\n## 6文字に189字、所要は約3分15秒\n\n「ゴイゴイスー」の6文字を189字のチャットに隠し、一字違わず取り出せた。4案を作って比較し、モデルを再起動して復元を確認するまでにかかった時間は約3分15秒で、日本語チャットの生成から復元までがノートPC1台で完結したという。6文字に189字も必要なのかという点は、元の記事で後ほど触れられるとされている。",
+      "bodyEn": "This project hides a short secret inside an ordinary Japanese chat by loading information into the words an LLM chooses next. The author calls it LLM steganography, and the code is published at github.com/kinn00kinn/llm-steganography. The interesting part is that the whole process, from generating the chat to recovering the note, is reported to run on a single laptop.\n\n## Kamakura chat with a hidden message\n\nThe sample conversation is about planning a trip to Kamakura, and one line jokes that snacks matter as much as comfortable shoes. According to the author, this is part of a conversation actually generated by the program.\n\nIf you collect all of the \"self\" replies, a separate secret message comes out instead of anything about the trip.\n\n## Six characters in 189 characters\n\nThe hidden note was \"ゴイゴイスー\", six characters. It was embedded in a 189-character Japanese chat and recovered without a single character wrong.\n\nThe author says the question of why 189 characters were needed for only six comes up later in the write-up, so that trade-off is not settled here.\n\n## Particles and endings carry the payload\n\nThe method relies on the fact that Japanese can say the same thing in many ways. The opening reply \"小町通りかな！\" could be reworded as \"小町通りに行きたいな\" with almost no change in meaning, because particles and sentence endings vary.\n\nThe author's idea is that this range of phrasing lets a message be embedded while the conversation stays natural.\n\n## Inference runs on both sides\n\nBoth writing the chat and extracting the note require repeated LLM inference. That raises a practical question about how long the process takes on a personal PC.\n\nTo test it, the author used a laptop with 8GB of VRAM. The checks covered exact recovery of the note, the number of characters needed for embedding, processing time, and whether the generated replies read as natural Japanese.\n\n## About 3 minutes 15 seconds end to end\n\nThe measured run generated four candidate chats and compared them. It then restarted the model and confirmed the note could be restored, and all of this took about 3 minutes 15 seconds.\n\nBecause everything finished on one 8GB VRAM laptop, the author presents the approach as something an individual can try locally.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "6文字を189字のチャットに隠して、一字も違わず取り出せたんだって。これって大きいこと？",
+          "en": "A 6-character secret hidden in 189 characters of chat, and it came back exactly? Is that a big deal?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、生成から復元までVRAM 8GBのノートPC1台で完結しています。個人が手元で試せる規模、という点が大きいかもね。",
+          "en": "The post says everything, from generation to recovery, ran on one 8GB VRAM laptop. So it's notable that an individual could try this at home."
+        },
+        {
+          "s": "a",
+          "ja": "「次トークン選択に情報を載せる」って、どういうこと？",
+          "en": "What does \"putting information in next-token choices\" actually mean?"
+        },
+        {
+          "s": "b",
+          "ja": "LLMは次の言葉を選びながら文を作ります。その選び方に秘密を忍ばせる、という意味です。記事だと助詞や語尾の言い換えの幅を使っています。",
+          "en": "An LLM builds a sentence by picking the next word each time. The trick is tucking the secret into those picks, using wording variations like particles and sentence endings."
+        },
+        {
+          "s": "a",
+          "ja": "私なら友だちとの旅行相談に使ってみたいな。実際に試せるのかな？",
+          "en": "I'd love to try it in a trip-planning chat with a friend. Could I actually run it?"
+        },
+        {
+          "s": "b",
+          "ja": "記事では個人が手元のPCで試せるとされています。ただ、生成にも復元にもLLMの推論を繰り返すので、処理時間は気になる点だと書かれていました。",
+          "en": "The post says individuals can try it on their own PC. But both generating and recovering need repeated LLM inference, and it notes processing time is something to watch."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T08:13:57.348Z"
     }
   }
 }

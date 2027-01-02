@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T07:00:57.646Z",
-  "count": 436,
+  "generatedAt": "2027-01-02T09:06:24.558Z",
+  "count": 433,
   "bodies": {
     "17f496c665a12174": {
       "bodyJa": "Metaは、AIネイティブ時代に向けたプライバシー対応インフラの中核として、社内の膨大なデータアセットを正確に分類する取り組みをエンジニアリングブログで公開した。データ保持期間やアクセス制御、利用目的の制限、第三者への共有可否、匿名化といったプライバシー制御は、対象となるデータの性質を正しく把握して初めて機能するためだ。\n\n同社の出発点はシンプルである。あらゆるプライバシーコントロールは「どこに、どのようなデータが存在するか」という信頼できる理解を前提とする。たとえば特定の個人情報を一定期間で削除する保持ポリシーを適用するには、まずそのデータがどのテーブルやログ、ストレージのどこに含まれているかを機械的に判別できなければならない。分類が曖昧なままでは、制御そのものが空回りしてしまう。\n\nしかし、この前提を大規模に満たすことは容易ではない。Meta規模のサービスでは、データは無数のシステムを横断して生成・変換・複製され、形式やスキーマも多様だ。さらに生成AIや機械学習パイプラインの普及により、学習用データセットや派生データが増え、データの流れはいっそう複雑になっている。こうした環境で分類の精度と網羅性を保つには、自動化された分類基盤と継続的な検証の仕組みが欠かせない。\n\nこの課題は業界共通のものでもある。EUのGDPRや米カリフォルニア州のCCPAをはじめとする各国の規制は、データの利用目的や保持に厳格な要件を課しており、データガバナンスの基盤整備は大手テック各社にとって避けて通れない。GoogleやMicrosoftなども独自のデータ分類・カタログ化の仕組みを整えてきたとされ、Metaの今回の公開はその一つの実装例と位置づけられる。\n\nAIの普及はデータ活用の幅を広げる一方で、プライバシー保護の難度を押し上げている。データを正確に「知る」ための分類基盤は、派手さこそないが、信頼できるAIサービスを支える土台になると見られる。Metaの事例は、プライバシーを後付けではなく設計段階から組み込む「プライバシー・バイ・デザイン」の実践として参考になりそうだ。",
@@ -12416,82 +12416,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T22:33:02.928Z"
     },
-    "fe9c99e86a048da9": {
-      "bodyJa": "Claude Code で MCP サーバーを追加すると、設定は local・project・user のスコープごとに別のファイルへ保存されます。その置き場所、優先順位、実行方法ごとの起動範囲を実機のログで確かめた早見表が、2.1.353 を対象に公開されました。\n\n## 起きやすい3つのズレ\n\nスコープが複数あるため、設定の食い違いが起きやすいと説明されています。例として挙げられているのは次の3つです。.mcp.json に書いたはずのサーバーが別の設定で上書きされる。claude mcp list では承認待ちだったのに claude -p で動いた。--mcp-config で別ファイルを渡したのに、普段のサーバーも一緒に起動した。\n\n検証では、claude mcp list で承認待ちの .mcp.json が claude -p では起動することが確認されたとされています。また、--mcp-config を指定しても既存の設定のサーバーが動いたと報告されています。\n\n## 検証の環境と手順\n\n検証は Linux（Debian）上の Claude Code 2.1.353 で行われました。別の HOME、ダミーの API キー、ローカルのモック API、ダミーの stdio MCP サーバーを用い、どのサーバーが実際に起動したかをログで確認しています。ログインなし、auto memory はオフの状態です。\n\n手順としては、Git リポジトリ直下で claude mcp add を3つのスコープそれぞれで実行し、書き込まれたファイルと優先順位を調べています。保存先の例として ~/.claude.json の projects[\"<パス>\"].mcpServers が示され、project と user のスコープへは claude mcp add -s project、claude mcp add -s user で追加します。\n\n## 早見表と確認コマンド\n\n記事は1ページに次の内容をまとめています。3スコープの置き場所と優先順位、実行方法ごとの起動範囲の早見表、.mcp.json の環境変数展開の注意点、コピペ用の確認コマンド5つ、導入前チェックリストです。\n\n設定が意図と違う動きをしたとき、どの設定がどの実行方法で効いているのかを順に確かめるための材料になります。",
-      "bodyEn": "Claude Code stores MCP server settings in different files depending on scope, and the mismatches between them are easy to trip over. This Qiita cheat sheet maps where local, project and user settings live, which one wins, and which servers actually start in each mode.\n\n## Locations and Precedence\n\nAccording to the article, adding an MCP server in Claude Code saves the setting to a separate file for each scope: local, project or user. The author ran claude mcp add in each of the three scopes from the root of a Git repository (repo/) and checked which files were written and how precedence resolved. One location named is the projects[\"<path>\"].mcpServers entry inside ~/.claude.json. The project and user scopes are added with claude mcp add -s project and claude mcp add -s user.\n\nThe piece opens with three symptoms: a server written in .mcp.json being overridden by another setting, a server shown as awaiting approval in claude mcp list yet running under claude -p, and a separate file passed with --mcp-config starting the usual servers as well.\n\n## Launch Scope by Execution Method\n\nThe article includes a table of which servers start under each way of running Claude Code. Two findings appear in the title and summary. A .mcp.json that claude mcp list shows as pending still starts under claude -p. And when only --mcp-config is given, the existing configured servers run too, not just those in the supplied file.\n\n## Verified on 2.1.353\n\nAll checks were made on Claude Code 2.1.353 on Linux (Debian). The author used a separate HOME, a dummy API key, a local mock API and a dummy stdio MCP server, then confirmed from logs which servers really launched. The environment had no login, and auto memory was off.\n\n## Check Commands and Checklist\n\nBeyond the table, the article covers a few more items:\n\nNotes on environment variable expansion in .mcp.json.\n\nFive copy-paste commands for confirming which servers are active.\n\nA pre-adoption checklist.\n\nThe stated aim is to let developers isolate the cause of configuration surprises by using these commands and the checklist, with everything collected on one page.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "MCPサーバーの設定って、普段の作業だと何がややこしいの？",
-          "en": "In everyday work, what makes MCP server settings so tricky?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、設定は local・project・user ごとに別のファイルへ保存されるので、書いたはずのサーバーが上書きされるようなズレが起きやすい、とあります。",
-          "en": "This piece says each scope (local, project, user) saves to a different file. So surprises like a server you wrote getting overridden can happen."
-        },
-        {
-          "s": "a",
-          "ja": "claude mcp list では承認待ちだったのに、claude -p だと動いたのは前はできなかったの？",
-          "en": "A server was pending in claude mcp list but ran with claude -p. Was that not possible before?"
-        },
-        {
-          "s": "b",
-          "ja": "前のバージョンとの比較は書かれていないので、違いは分からないんだ。2.1.353 では、保留の .mcp.json も claude -p では起動したとログで確認しています。",
-          "en": "No older version is compared, so I can't say what changed. On 2.1.353, the logs show a pending .mcp.json did start under claude -p."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、list の表示だけだと実際に動くサーバーは分からないってこと？",
-          "en": "So the big takeaway is that the list view alone doesn't tell me what actually runs?"
-        },
-        {
-          "s": "b",
-          "ja": "そう読めるね。記事はログで実際の起動を確かめていて、確認コマンド5つと導入前チェックリストも載せています。まずそのコマンドを試すのがよさそう。",
-          "en": "That's a fair reading. The article checks real launches in logs and gives five check commands plus a pre-adoption checklist. Trying those commands first seems wise."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T23:31:34.275Z"
-    },
-    "e2bbecf17f10a8a5": {
-      "bodyJa": "LLMやエージェントアプリの観測基盤であるOSS「future-agi」を、筆者のローカルPCでも再現できる構成でセルフホストし、有料APIキーなしでどこまで動かせるかを試した記録が公開された。結論として、Traceは有料キーなしで完全に動いた。一方、評価では使ったモデルの小ささが結果に響いた。\n\n## 5段階ループの構成\n\nfuture-agi/future-agiは、Trace(実行記録)、Evaluate(スコアリング)、Simulate(失敗再現)、Improve(改善案探索)、Protect(本番ガードレール)という5段階のループをうたうOSSで、コアはApache-2.0とされる。Docker Composeによるセルフホストは、公式の ./bin/install で素直に起動できたという。\n\n## 2トレース×4スパン\n\n評価対象のエージェントには、ローカルの小型オープンモデルQwen2.5-0.5B-Instruct(Apache-2.0)だけを使った。これをOpenTelemetryベースのfi-instrumentation-otelで計装して送信したところ、2トレース×4スパンのすべてが正しい親子関係でセルフホスト先に記録された。\n\n## 決定論的evalで0/2\n\n「2つのツールを使って問題を解け」という簡単な2問を解かせると、両方でツール選択を誤った。LLM-as-judgeを使わず正解と突き合わせる決定論的evalでは、0/2の不正解となった。筆者はこれをツール自体の不具合ではなく、0.5Bという極小モデルが小さすぎたことによる結果としている。\n\n## 未確認のSimulate等\n\nSimulate・Improve・Protectは、公式ドキュメント上LLMベースの評価・シミュレーションを前提にしている。今回のスコープは有料キーなし・LLM-as-judgeなしであるため、これら3機能の動作確認は行われていない。",
-      "bodyEn": "## 5段階ループをうたうOSS\n\nThis article records an attempt to self-host future-agi, an open-source project (core under Apache-2.0) that describes a five-stage loop for LLM and agent apps: Trace (execution records), Evaluate (scoring), Simulate (reproducing failures), Improve (searching for fixes), and Protect (production guardrails). The author wanted to learn how much of that loop runs on a local PC without paid API keys, which matters for developers who want to verify things locally.\n\n## Docker Composeで起動\n\nAccording to the author, the Docker Compose self-hosting worked without trouble using the official ./bin/install script. The agent under test was driven only by a small local open model, Qwen2.5-0.5B-Instruct (Apache-2.0). It was instrumented with fi-instrumentation-otel, which is based on OpenTelemetry.\n\nThe author reports that the two traces sent, each with four spans, were all recorded on the self-hosted instance with correct parent-child relationships. From this the article concludes that the Trace feature works fully without paid API keys.\n\n## 決定論的evalは0/2\n\nThe evaluation step did not go as well. The author gave the 0.5B model two simple problems that required using two tools. In both cases the model picked the wrong tool. A deterministic eval, which checks answers against the correct ones without using an LLM-as-judge, scored the run 0/2.\n\nThe article states that this result does not point to a defect in the tooling. It attributes the failure to the model being too small for the task.\n\n## 動作確認の範囲\n\nThe scope of the test was limited to running without paid keys and without an LLM-as-judge. Within that scope, the author confirmed Trace, and ran a deterministic eval on the traced agent's answers.\n\nSimulate, Improve, and Protect were not tested. The author notes that the official documentation assumes LLM-based evaluation and simulation for these stages, which falls outside the conditions of this experiment. The article therefore offers no verdict on how they behave in a local, key-free setup.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "2トレース×4スパンが全部、正しい親子関係で記録されたって書いてあったよ。これって大きいことなの？",
-          "en": "The article says 2 traces with 4 spans each were all recorded with correct parent-child links. Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "有料APIキーなしでTraceが完全に動いた、という点が大きいです。ローカルPCだけで実行記録まで確認できたことになります。",
-          "en": "The big part is that tracing fully worked without any paid API key. So you can check execution records using just a local PC."
-        },
-        {
-          "s": "a",
-          "ja": "「スパン」って何？「親子関係」っていうのも、ちょっとピンとこないな。",
-          "en": "What's a \"span\"? And what does \"parent-child relationship\" mean? I'm not quite picturing it."
-        },
-        {
-          "s": "b",
-          "ja": "スパンは処理の一区間の記録くらいの意味です。親子関係は、大きな処理の中に小さな処理がぶら下がる形で、流れを追えるようにする仕組みですね。",
-          "en": "A span is a record of one step in the process. Parent-child means smaller steps hang under a bigger one, so you can follow the flow."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ自分のPCで小さいモデルを動かして、まず動きを見るのに使えるかな？",
-          "en": "So could I run a small model on my own PC and use this to see how it behaves first?"
-        },
-        {
-          "s": "b",
-          "ja": "Traceの確認ならそう使えそうです。ただ、0.5Bのモデルはツール選択を誤って0/2でした。Simulate・Improve・Protectは今回未確認です。",
-          "en": "For checking traces, it looks that way. But the 0.5B model picked the wrong tools and scored 0/2. Simulate, Improve and Protect weren't tested this time."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T23:32:59.275Z"
-    },
     "947524775bda6459": {
       "bodyJa": "MIXIは、エンターテインメントとコミュニケーションを通じて人をつなぐ日本のテクノロジー企業だ。同社はCodexを、モバイルゲームのプレイ検証や、コードを書いたことのない社員による試作づくりに活用している。開発職の外にまで生産性向上が広がる事例として注目される。\n\n## 全社導入からCodexへ\n\nMIXIは、友人同士で遊ぶモバイルゲーム「Monster Strike」や、家族が子どもの写真・動画を共有するアプリ「FamilyAlbum」を手がけている。対話型AIロボット「Romi」も開発している。\n\n同社はまずChatGPT Enterpriseを全社に展開し、社員はすぐに日常業務の効率化に使い始めたという。その後、AIによるコーディング支援を評価したうえで、2026年春からCodexをより広く使うようになったと説明されている。\n\n## 実機でのゲームプレイ検証\n\nゲームのテスターは、Codexを使って実機でゲームを最後までプレイしている。モバイルゲームの動作確認という実務に、Codexが組み込まれている形だ。\n\n## 非エンジニアの試作\n\nエンジニア以外の社員も、Codexを使って自分のアイデアを実際に動くソフトウェアにしている。象徴的な例として、これまでコードを書いたことのない社員が、ロボット向けのソフトウェア試作を1日で作り上げたことが挙げられている。\n\n## 安心して使うためのルール\n\nMIXIはセキュリティや機密情報の取り扱いについてルールを定め、社員が安心してAIを使える環境を整えたとされる。",
       "bodyEn": "## MIXI uses Codex to play-test\n\nMIXI, a Japanese technology company focused on entertainment and communication, is using Codex across its teams, and the examples show AI-assisted coding reaching beyond engineering roles. According to the source, game testers now use Codex to play through games on real devices, while employees outside engineering use it to turn ideas into working software.\n\n## Products behind the teams\n\nThe company describes itself as one that brings people together. Friends play its mobile game Monster Strike, and families use its FamilyAlbum app to share photos and videos of their children. MIXI also makes Romi, a conversational AI robot. These products are the context for the Codex use described: mobile game testing on one side, and robot-related prototyping on the other.\n\n## A prototype built in a day\n\nOne employee who had never coded built a software prototype for a robot in a single day, the source says. The article presents this as an example of non-engineers using Codex to move from an idea to working software. It does not say which robot the prototype was for, though MIXI makes Romi, and it gives no further technical detail about how the prototype was built.\n\n## Rollout and ground rules\n\nMIXI first rolled out ChatGPT Enterprise companywide, and employees quickly began using it to streamline everyday tasks. After evaluating AI-assisted coding, the company began using Codex more widely in spring 2026.\n\nTo support that expansion, MIXI set rules for security and handling confidential information. The stated aim was to let employees use AI with confidence. The source frames these rules as part of how the company enabled broader use rather than as a limit on it.\n\nTaken together, the account describes a progression: a companywide chat tool first, then a wider move to Codex after an evaluation of AI-assisted coding. Testers use it to check games on real devices, and staff without coding experience use it to build software. The source does not provide measurements, such as time saved or the number of employees involved, so the reported gains are illustrated through these examples rather than quantified.",
@@ -13898,44 +13822,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T21:31:55.434Z"
     },
-    "37487464d4b7fb98": {
-      "bodyJa": "個人運営サイトのトップページをClaudeと作り直したところ、見た目は良くなったのに表示が遅くなっていた、という調査記録です。原因は、メニュー用の短い関数が画面外まで含めた配置計算を最初の表示より前に行っていたことでした。\n\n## 真っ白な時間が延びた\n\n作り直しでは、明るい色への変更と、アプリの体験版をその場で押して試せる仕組みが加わりました。公開後に自分のスマホで開いた筆者は、速度が落ちていないか気になって計測します。\n\n結果は、作り直す前は遅い回線でも約1.1秒で何かが表示されていたのに対し、新しいページは2.5秒たっても真っ白でした。一方、主な文章が出るまでの時間は以前とほとんど変わっていません。延びていたのは、何も表示されない時間のほうでした。\n\n## 犯人はメニューの関数\n\n手がかりになったのは、メニューに印を付ける短い関数です。スクリプトの時間の8割以上がここに集中しており、画面の外まで含むページ全体の配置を、最初の表示より前に計算していたと説明されています。\n\nただし、この関数を呼ぶ時機を遅らせるだけでは、表示は早くなりませんでした。よくある原因を疑って外れた話や、別のAIの案だけでは足りなかった話も、記事には含まれています。\n\n## 1つでは足りなかった\n\n最終的には、画面外の計算を後回しにし、スクリプトと書体を待たずに表示する形にしました。主な文章が出るまでの時間は3.2秒から1.7秒になっています。\n\nどれか1つの修正では足りませんでした。スクリプトを待たない指定と画面外の後回しが真っ白な時間を縮め、書体の指定が文章の見えるまでの時間を縮めたと整理されています。\n\n## iPadでロゴが欠けた\n\n数字を改善したあとも、iPadではロゴの右端が欠けていました。速さへの心配もロゴの欠けも、気づいたのは計測の道具ではなく、実物を触った人だったと筆者は振り返っています。\n\nなお、筆者が最初に考えていたのは見た目の作り直しではなく、EmDashへの乗り換えでした。ブラウザの管理画面からページを更新できるCMSと呼ばれる種類の仕組みで、「WordPressの時代は終わった。次はEmDashだ」という内容のYouTube動画を見て、使ってみようと思ったそうです。",
-      "bodyEn": "## 画面の外まで計算していた\n\nA solo developer rebuilt the top page of a personally run site together with Claude, then found that it had become slower. The write-up records how the cause was tracked down and fixed, which makes it a useful case study for anyone chasing display-speed problems.\n\nThe new design used brighter colors and let visitors try an app demo directly on the page. After publishing it, the author opened it on their own phone and measured the speed. Before the rebuild, something appeared in about 1.1 seconds even on a slow connection. The new page was still blank after 2.5 seconds. Oddly, the time until the main text appeared was almost unchanged from before. What had grown was the time during which nothing was shown at all.\n\n## 手がかりはメニューの関数\n\nThe clue was a short function that marks the menu. According to the article, more than 80 percent of the script time was concentrated there. The function was calculating the layout of the entire page, including offscreen parts, before the first display. The author also found that simply delaying when this function was called did not make the page appear any sooner.\n\n## どれか1つでは足りなかった\n\nThe fix combined several changes. The offscreen calculation was postponed, and the page was set to display without waiting for the script or the typeface. With these changes, the time until the main text appeared fell from 3.2 seconds to 1.7 seconds.\n\nThe article stresses that fixing any one item alone was not enough. Specifying that the page should not wait for the script, together with deferring the offscreen work, shortened the blank period. The typeface setting shortened the time until text became visible.\n\nEven after the numbers improved, the right edge of the logo was cut off on an iPad. The author says both the speed concern and the clipped logo were noticed not by a tool but by a person handling the real device.\n\n## 最初の動機\n\nThe author also explains that the original plan was not a visual rebuild but a move to EmDash, a kind of CMS that lets you update pages from a browser admin screen. The idea came from a YouTube video claiming that the WordPress era was over and EmDash was next. The article says it also covers a common suspected cause that turned out to be wrong, and a suggestion from another AI that proved insufficient on its own.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "スマホでページを開いたとき、真っ白な時間が2.5秒以上あると、何が困るのかな？",
-          "en": "When you open a page on your phone, what's the problem if it stays blank for over 2.5 seconds?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事だと、新しいトップは2.5秒たっても真っ白でした。作り直す前は、遅い回線でも約1.1秒で何か表示されていたそうです。",
-          "en": "In this write-up, the new top page was still blank after 2.5 seconds. Before the rebuild, something showed up in about 1.1 seconds, even on a slow connection."
-        },
-        {
-          "s": "a",
-          "ja": "前は大丈夫だったの？主な文章が出る時間は変わらなかったのに、真っ白な時間だけ長くなるって不思議…。",
-          "en": "So it was fine before? It's odd that the main text took about the same time, but the blank time got longer."
-        },
-        {
-          "s": "b",
-          "ja": "はい、延びたのは何も表示されない時間のほうでした。原因は、メニュー用の関数が画面外まで配置計算していたことだと書かれています。",
-          "en": "Yes, the blank time was what grew. The article points to a menu function that was calculating layout even for offscreen content."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ収穫は、1か所直すだけじゃ足りなくて、実物を触って気づくことも大事、ってことかな？",
-          "en": "So the big takeaway is that fixing one thing isn't enough, and actually using the real thing matters too?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。画面外の計算の後回しと書体の指定で、主な文章は3.2秒から1.7秒になりました。次は、直したあとiPadでロゴが欠けた話にも注目です。",
-          "en": "Right. Deferring offscreen work and tuning fonts cut main text time from 3.2s to 1.7s. Next, look at the logo getting clipped on an iPad even after the fix."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T21:50:29.700Z"
-    },
     "f860828ec2ed46f8": {
       "bodyJa": "自宅のデスクトップPCに、自作キャラクター「カレナ」と音声・テキストで会話できるチャットアプリを構築した事例が公開されている。クラウドのAPIには頼らず、すべて自宅PCのGPUとCPUで動かしている点が特徴だ。\n\n## カレナと構成要素\n\nカレナは、プラモデルや個人ディーラーのパーツを組み合わせて作った美プラが原型だ。名前は髪色からオレンジ色の花、カレンデュラにちなんでいる。同じ部屋にいるような感覚で会話することを目指し、構成は耳（音声認識）、脳（ローカルLLM）、口（音声合成）、目（カメラ画像取得）、人格と記憶、会話画面（Web UI）に分けられている。コードはGitHubのkerobot/karena-desktopで公開されている。\n\n## 会話重視への方針転換\n\n目的は、声の雰囲気を重視したチャットアプリを作ることだった。当初はデスクトップマスコットを構想していたが、動き回るための絵や処理が必要になる。そのため、まず会話の土台を固める方向に切り替えたという。今後は、任意の場面でそのシチュエーションのイラストを画像生成する予定とされている。\n\n## Radeon環境の制約\n\n実装の軸は、.NET / C#（統合コンソール、耳・口・目のAPI、WPF比較クライアント）と、llama.cppのVulkan版（llama-server）である。GPUがRadeonであることが構築全体を通じた大きな制約で、CUDA前提の最適化が効かない場面が多かったという。そのためVulkanやROCmの経路を実機で検証しながら進める必要があった。\n\n## 耳はWhisperとVAD\n\n構築は、部品ごとに技術検証（スパイク）を行ってから統合する進め方だった。耳の部分では、Whisper（Whisper.net、Vulkan）とSilero VAD（ONNX Runtime）を組み合わせ、ウェイクワードで会話モードに入る形にしている。発話中ガード、最小発話長、無音状態での安定性を確認したとされる。\n\n記事では、目的、環境、構築手順、実行手順、実装内容の順にトピックが整理されている。",
       "bodyEn": "## 自宅PCに召喚したカレナ\n\nThis article describes a developer who built a chat app for talking, by voice and text, with a custom character named Karena. Everything runs on a home desktop PC, with no cloud APIs. It is a practical example of assembling a local LLM into a character-driven conversation setup.\n\nAccording to the author, Karena originated as a plastic-model figure made by combining kit parts and parts from individual dealers. The name comes from the character's hair color and the orange flower calendula. The goal was a chat app that emphasizes conversation, including the feel of the voice, so that talking to Karena feels like being in the same room.\n\n## 耳・脳・口・目・記憶\n\nThe system is divided into ears (speech recognition), brain (local LLM), mouth (speech synthesis), eyes (camera image capture), personality and memory, and a conversation screen built as a Web UI. The author says all of it runs on the home PC's GPU and CPU.\n\nThe stack named in the article includes .NET and C# for the integrated console, the ears, mouth and eyes APIs, and a WPF comparison client. For the brain, it uses llama.cpp in its Vulkan build, running as llama-server. For the ears, Whisper (via Whisper.net, using Vulkan) is combined with Silero VAD running on ONNX Runtime. A wake word moves the app into conversation mode, and the author says they checked behavior such as a guard during speech, a minimum utterance length, and stability during silence. The source code is linked on GitHub under kerobot/karena-desktop.\n\n## Radeon環境の制約\n\nThe author calls the Radeon GPU the main constraint across the whole build. Many optimizations assume CUDA and did not apply, so the Vulkan and ROCm paths had to be tested on the actual machine.\n\nTo manage this, the author ran a technical spike on each component before integrating them.\n\n## 今後の方向\n\nThe project began as a desktop mascot idea. Because a mascot needs artwork and processing to move around, the author switched to solidifying the conversation foundation first. As a next step, the author plans to generate illustrations of whatever situation is under discussion at any given moment.\n\nThe article organizes its material under purpose, environment, build steps, run steps and implementation, and the author presents it as a year-end wrap-up of their software development work.",
@@ -13973,50 +13859,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-31T00:01:43.005Z"
-    },
-    "b59a0e755d1f5a47": {
-      "bodyJa": "## 紹介ページの検索フォーム\n\njobContext は、日本で仕事を探す人が Claude などの AI アシスタントにつないで使う、求人情報源の MCP サーバーである。個人運営の公開ベータ版で、現在は無料、会員登録も履歴書も不要とされる。2026年12月24日時点で約15万4,000件の求人を、ふだんの言葉で探せる。\n\n今回、AI アシスタントにつなぐ前に中身を試せるよう、紹介ページに検索フォームが置かれた。このフォームは、AI アシスタントが呼ぶのと同じ MCP のツールを、ページから直接呼び出す作りになっている。\n\n## 書かれていない条件の扱い\n\n求人には、年収や残業時間、リモートの可否が書かれていないことがよくある。絞り込みの際に、書かれていない求人を「満たさない」として外すと、合うかもしれない求人を見落とす。逆に「満たす」として残すと、書かれていないという事実が伝わらない。\n\nそこで jobContext は、条件ごとに次の3つを区別している。\n\n「書いてあり、満たしている」「書いていない(記載なし)」「書いてあるが、満たしていない」の3区分である。\n\n## filter_jobs の挙動\n\nMCP の filter_jobs ツールは、条件を指定すると、その項目が書かれている求人だけを対象にする。include_unstated: true を付けると、書かれていない求人も通すことができる。\n\n結果には、条件ごとに、その項目が書かれていなかった求人の数が not_stated として含まれる。どれだけの求人が未記載のために判断できなかったかを、数として確認できる設計である。\n\n## ツール説明文にも明記\n\nAI アシスタントが読むツールの説明文にも、同じ内容が書かれていると説明されている。抜粋としては「A condition matches only postings that state the field (…); include_unstated: true lets the others through.」とある。条件に合致するのは、その項目を明記した求人だけで、include_unstated: true を指定すると、それ以外も通るという趣旨である。\n\n紹介ページのフォームと AI アシスタントが同じツールを使うため、ページで試した動作が、アシスタント経由で使う場合の挙動の確認にもなる。",
-      "bodyEn": "## jobContext の検索フォーム\n\njobContext is a job-information source (an MCP server) that people searching for work in Japan connect to AI assistants such as Claude. The article describes a search form added to its introduction page, which matters because visitors can try the service's contents before connecting an AI assistant.\n\nAccording to the article, jobContext is a personally run public beta. It is currently free, with no membership registration and no résumé required. As of December 24, 2026, it covers about 154,000 job listings, which can be searched in everyday language.\n\n## 同じ MCP のツールを直接呼ぶ\n\nThe search form on the introduction page (jobcontext.app) calls the same MCP tools that an AI assistant calls, directly from the page. The article says it explains how the form was built. The material provided here covers the reasoning behind the filtering behavior in particular.\n\n## 記載なし を区別する\n\nThe article points out that job postings often leave out annual salary, overtime hours, or whether remote work is possible. When narrowing by a condition, dropping postings that do not state the item as \"not meeting\" it risks overlooking jobs that might fit. Keeping them as \"meeting\" the condition, on the other hand, hides the fact that the item was never stated.\n\nFor that reason, jobContext distinguishes three outcomes for each condition: stated and met, not stated (記載なし), and stated but not met.\n\n## filter_jobs と include_unstated\n\nThe MCP tool filter_jobs, when given a condition, considers only postings that state the relevant item. Adding include_unstated: true lets postings that do not state it through as well. The results include, for each condition, a count of postings where the item was not stated, returned as not_stated.\n\nThe article says the tool description read by AI assistants spells out the same behavior. The quoted excerpt reads: \"A condition matches only postings that state the field (…); include_unstated: true lets the others through.\"",
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-31T00:02:13.865Z"
-    },
-    "45f4fc248e1a3676": {
-      "bodyJa": "## 57文字の依頼\n\n毎日のようにAIと話す著者が、自分の指示を超えた働きをAIが見せた場面を書き留める連載「AIのフィールドノート」の第1回です。ごく短く曖昧な依頼から、AIがどこまで先回りしたかが語られています。\n\n著者がAIに頼んだのは、ネットで公開している小説の手直しでした。入力したのは「小説の手直し。第4話について、痛みの論文の件、一番下に引用元を入れて。これはノンフィクションですというのも含めて。」の57文字だけです。\n\n## 聞き返さずに動いたAI\n\n著者自身が読み返して「ひどい頼み方」と認めるとおり、この依頼には欠けた情報があります。小説には第4話が2つあり、どちらなのかも、痛みの論文が何を指すのかも書かれていません。人に渡せば聞き返されるはずの内容だと著者は述べています。以前のAIなら「わからない」と返すか、見当違いのことを始めたそうです。\n\n今回のAIは聞き返さず、引用元を付け、その論文を報じた記事も添えました。さらに別のサイトに載せていた同じ話も直し、前の原稿を片付け、記録まで残しています。先回りしてやってくれることが増えた、と著者は気づきます。\n\n## 216本の文書と57版\n\n著者はAIに新しいことを始めさせると、最初は失敗するものだと考えています。そこで失敗を文書にして、仕組みで抑える運用を続けてきました。文書の多くはAIが下書きをし、著者が「承認」と返したものです。失敗の記録だけでなく、旅の手順や日記の書き方も含まれています。\n\n文書は216本になり、いちばん大事な1本は57版を数えます。決まりを書いた分だけ失敗が減ることは、著者にも理解できます。ただ、仕組みの効果とは別に、なんとなくAIがうまくなっていく感覚があり、書いていないことまでできるようになるのはなぜなのかが疑問として残りました。\n\n## 本人に聞いてみる\n\n答えが分からなかった著者は、AI本人に尋ねました。自分が言っていないのにAIが先回りしてやったことをすべて挙げ、それぞれ何を根拠にしたのかも書くよう求めています。驚きの正体を、AIの仕組みにさかのぼって確かめようとする試みです。",
-      "bodyEn": "The author has talked with AI almost daily for about two years and says it sometimes does things they had not thought of. This series, \"AI Field Notes,\" is an attempt to trace those surprises back to how the AI works. The author expects the posts to be irregular and admits surprises may not turn up often.\n\n## A Vague 57-Character Request\n\nThe first entry starts with a request to revise a novel the author publishes online. The instruction was 57 characters long, roughly: revise the novel, for episode 4 put the source of the pain paper at the very bottom, and include a note that this is nonfiction.\n\nThe author calls it a poor way to ask. The novel has two episode 4s, and the message says neither which one is meant nor what the pain paper is. A person given this instruction would likely ask which one was meant. The author says earlier AI would have answered that it did not understand, or would have started something entirely different from what was intended.\n\nThis time the AI did not ask back. According to the author, it added the citation, attached an article that reported the paper, corrected the same story on a separate site, cleared away the previous manuscript, and kept a record of the work. The author concludes that the AI increasingly acts ahead of what it is told.\n\n## Documenting Failures as Rules\n\nThe author describes a long-running habit. When the AI is given something new to do, it fails at first, so the author writes the failure up as a document and uses it to curb the problem. Most of these documents were drafted by the AI and approved by the author with a reply of \"approved.\" They cover failure records, travel procedures, and how to write a diary.\n\nThere are now 216 of them, and the most important one is at version 57. The author understands why failures drop as more rules are written. But the author also senses that the AI has become better in a general way, beyond what the rules cover, and that it can now do things no document spells out.\n\n## Asking the AI Itself\n\nUnable to explain this, the author asked the AI directly. The request was to list everything it did proactively without being told, and to state what it based each action on. The installment is titled \"It Wasn't the AI That Had Grown.\"",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "57文字だけの頼みなのに、AIは聞き返さずにやっちゃったの？ 何をしてくれたのかな？",
-          "en": "The request was only 57 characters, and the AI just did it without asking anything back? What did it actually do?"
-        },
-        {
-          "s": "b",
-          "ja": "引用元の追記に加えて、論文を報じた記事の添付、別サイトの同じ話の修正、前の原稿の片付け、記録まで進めたそうです。",
-          "en": "Beyond adding the citation, it attached an article reporting on the paper, fixed the same story on another site, tidied the old draft, and kept a log."
-        },
-        {
-          "s": "a",
-          "ja": "頼み方が雑でも先回りしてくれるなら、毎日使う人は助かりそう。でも、何が支えてるのかな？",
-          "en": "If it can get ahead of a sloppy request, that sounds helpful for people who use AI daily. But what's behind it?"
-        },
-        {
-          "s": "b",
-          "ja": "著者は先回りが増えたと気づきました。背景には、失敗を文書にして仕組みで抑えてきた運用があり、文書は216本になっています。",
-          "en": "The author noticed more of this anticipating. Behind it is a habit of documenting failures and curbing them with rules, and those documents now number 216."
-        },
-        {
-          "s": "a",
-          "ja": "決まりを書くと失敗は減るけど、書いてないことまでできるようになる感じもある、ってことだよね？",
-          "en": "So writing rules cuts down failures, but it also feels like the AI gets better at things nobody wrote down. Is that it?"
-        },
-        {
-          "s": "b",
-          "ja": "はい、著者もそう感じています。ただ理由はまだ分からず、先回りした内容と根拠をAI本人に聞くところで終わっています。",
-          "en": "Yes, the author feels that too. But the reason isn't clear yet. The piece ends with the author asking the AI what it anticipated and why."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-31T01:02:02.624Z"
     },
     "9173cf877731824c": {
       "bodyJa": "## 30問の評価結果\n\nbge-m3とqwen3.5:27bを組み合わせたローカルRAGを、公開6文書・評価質問30問で検証した結果が報告されている。top_k=8でのキーワード正答は28/30(93.3%)だった。ベースライン(900文字・top_k=4)は27/30(90.0%)で、平均応答時間は3.37秒だった。\n\n検索側のRecall@4とRecall@8はともに30/30(1.000)で、応答は平均4.81〜5.06秒、約35.6〜35.9 tok/sと説明されている。\n\n## top_k=8の効果と代償\n\ntop_kを4から8に増やすと、Q24が解決して+1問となった。一方で、プロンプトは約1.9倍(1.7k→3.3k tok)に膨らみ、応答時間は+50%になる。精度の改善と引き換えに、遅延と入力量が増える構図である。\n\n## 残るQ20とQ26\n\n失敗した2問はQ20とQ26で、正解チャンクが全体の19位と14位に沈んでいる。ベクトル検索の上位だけでは届かないという位置づけだ。\n\nそこでベクトル検索にBM25を組み合わせたハイブリッド検索を試すと、Recall@2は0.900から0.967、MRR@8は0.858から0.944に改善した。Q20の順位は19位から11位に上がり、top_k=20にすればQ20は正答になる。Q26は14位から17位とむしろ後退し、依然として届かない。\n\n## 構成と実行環境\n\n構成はOllama、bge-m3、インプロセス検索の組み合わせで、外部APIは不要とされる。環境はWindows 11 Pro(ドライバ551.61 / CUDA 12.4)、Ollama 0.40.25(runner: llamacpp)だ。\n\n生成モデルのqwen3.5:27bはQ4_K_M、26.9B、256Kコンテキストで、KVキャッシュはq8_0、使用VRAMは約26.8GBとされる。設定は前記事「Ollamaを48GiB GPUで最適化」のものをそのまま使っている。埋め込みと生成は同時にロードせず、必要に応じて入れ替える運用である。",
@@ -15942,44 +15784,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-01T23:01:32.017Z"
     },
-    "944d27b4bf048dd7": {
-      "bodyJa": "「ローカルで動かす」「セルフホストする」という言葉は、AI を調べていると頻繁に目にします。ブラウザーでチャット AI が使えるのに、なぜ自分で動かすのか。この記事は、その違いを初心者向けに整理し、うれしいことと引き受けることの両面から、自分に必要かどうかを考える手がかりを示しています。\n\n## 答えを作る場所\n\nChatGPT、Claude、Gemini のようなチャット AI に質問を送ると、文章はインターネットを通って、サービスの会社が管理するコンピューターに届きます。答えはそこで作られ、画面に返ってきます。手元のスマホやパソコンは、おもに受け渡しの窓口にあたります。\n\n## セルフホストと VPS\n\n「自分で動かす」とは、この答えを作る部分を、自分が管理するコンピューターで行うことです。セルフホストとも呼ばれます。動かす場所は、おもに手元のパソコンと VPS の2つです。\n\nVPS は Virtual Private Server の略で、会社から借りる、自分専用の区画のサーバーを指します。サーバーとは、頼まれた仕事をして結果を返す役目のコンピューターのことです。\n\n## 公開モデルを選んで置く\n\n自分で動かすときに用意するのが「モデル」です。モデルは、たくさんの文章などから学習した結果をまとめたデータで、AI の本体にあたります。\n\nモデルの中には、だれでもダウンロードできるよう公開されているものがあります。それを自分のコンピューターに置き、動かすためのソフトで読み込みます。AI を一から育てるわけではありません。\n\n注意したいのは、チャットのサービスで使われているモデルを、そのまま手元に持ってこられるとは限らない点です。「同じ AI を家に置く」のではなく、「公開されている別の AI を選んで置く」と考えるのが近いと説明されています。\n\n## 外食にたとえると\n\nチャット AI のサービスは、外食に似ているとされます。席に着いて注文すれば料理が出てきて、台所の掃除も材料の仕入れも店の仕事です。自分で動かす場合は、答えを作る部分を自分の側で管理することになります。この記事にはコマンドは出てきません。",
-      "bodyEn": "## Running AI on your own computer\n\nSearching for information about AI, beginners often run into phrases such as \"run it locally\" and \"self-host.\" This explainer is aimed at first-timers who wonder why anyone would run AI themselves when a chat AI is available in a browser. The article says it avoids commands and aims to help readers judge whether this approach fits their needs.\n\n## How everyday chat AI works\n\nAccording to the article, when you send a question to a chat AI such as ChatGPT, Claude, or Gemini, the text travels over the internet to computers managed by the service's company. The answer is produced there and returned to your screen. Your phone or PC mainly acts as a point of handoff.\n\nThe article compares such a chat service to eating out: you sit down, place an order, and the dish arrives, while cleaning the kitchen and buying ingredients are the restaurant's job.\n\n## What \"running it yourself\" means\n\n\"Running AI yourself,\" also called self-hosting, means doing the answer-generating part on a computer you manage. The article names two main places to do this. One is your own computer. The other is a VPS, short for Virtual Private Server, which is a private section of a server rented from a company. A server, in the article's words, is a computer whose role is to do requested work and return the result.\n\n## The model you choose\n\nWhat you prepare for this is a model. The article describes a model as data summarizing what was learned from large amounts of text and other material, and as the core of an AI. Some models are released publicly so that anyone can download them. You place one on your computer and load it with software designed to run it. The article stresses that you are not training an AI from scratch.\n\nIt also cautions that the model behind a chat service cannot necessarily be brought to your own machine as-is. Its suggested way to think about it is that you are not keeping the same AI at home but choosing a different, publicly available AI and installing that.\n\nThe article says that by the end, readers should understand both what they gain and what they take on, so they can decide whether self-hosting is necessary for them now.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "自分でAIを動かすと、ふだんの使い方って何が変わるの？",
-          "en": "If I run AI myself, what actually changes in my everyday use?"
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、答えを作る部分を自分が管理するコンピューターで行います。場所は手元のPCか、借りて使うVPSの2つです。",
-          "en": "In this article, the answer-generating part runs on a computer you manage. That can be your own PC or a rented VPS."
-        },
-        {
-          "s": "a",
-          "ja": "前は、ChatGPTみたいなAIを家に置くことはできなかったの？",
-          "en": "So could you never put something like ChatGPT at home before?"
-        },
-        {
-          "s": "b",
-          "ja": "サービスのモデルを手元に持ってこられるとは限らない、と書かれています。公開されている別のモデルを選んで置く、という考え方です。",
-          "en": "The article says you can't always bring a service's model home. Instead, you pick a different, openly released model and set it up."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ、AIを一から育てるんじゃなくて、公開モデルを読み込んで動かすんだね。",
-          "en": "So I'm not training AI from scratch. I'm loading a public model and running it. Got it!"
-        },
-        {
-          "s": "b",
-          "ja": "そうです。この記事は、うれしいことと引き受けることの両方を見て、自分に必要か考える入口になっています。",
-          "en": "Exactly. The article frames it as weighing both the benefits and the burdens, so you can decide if it fits you."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2027-01-02T00:01:49.981Z"
-    },
     "b354400c4551bdf5": {
       "bodyJa": "## CRを断定した一行\n\nオムロンの画像センサ FH シリーズのマクロを Claude に書かせる際、著者は規則をまとめたスキルを読ませている。そのスキルに「無手順TCPで文字列を送るときは末尾に CR が必要」と言い切る行があったが、2026-12-26 に「マニュアルからは決まらないので、実機で確かめる」へ書き換えられた。マニュアルが曖昧な箇所を AI に推測させないための修正と位置づけられる。\n\nスキルの記述は、無手順UDPはデリミタ不要、無手順TCPはデリミタCRが必要、デリミタは変更できない、というものだった。修正後は、UDP はデリミタ不要でデリミタは変更できない、と書くにとどめ、TCP の CR は実機確認の項目に回している。\n\n## 説明文と使用例のずれ\n\n決まらない理由は、SDNB-721 の 8-2 SendString（p.8-233〜234）にある。説明文には「デリミタCRが必要」とあるが、同じ節の使用例は CR を付けずに送っている。\n\nこの二つだけでは、CR をマクロ側で付けるのか、モジュール側が付けるのかが判断できない。そのためスキルには、相手側の受信データを実機で確かめると明記された。\n\n## TAIL$で空のまま送る\n\n確認が済むまでの扱いも、スキルに書き足されている（2026-12-30 追記）。末尾に足す文字を変数に分け、空のまま送る方法である。この変数が、スキルに入れてあるマクロのひな形（§6 の骨組み）にある TAIL$ だ。\n\nCR の有無を決め打ちせず、変数一か所に判断を閉じ込めておくことで、実機で結果が分かった時点で直すべき箇所が限られる。\n\n## 食い違いに気づいた経緯\n\n書き換えのきっかけは、別に作っていたコードレビュー用のスキルとの食い違いだった。レビュー用スキルは CR の付け方を「マニュアルから決まらない」として実機確認の項目に入れていたが、書く側のスキルは「必要」と断定していた。\n\nこのままだと、同じ Claude が、書くときは CR を付け、レビューのチェック表に従えば要確認と返すことになる。\n\nなお、以前の記事「画像センサとPLCをつなぐ」も、2026-10-18 の訂正で「CR が付くかは実機で確かめる」と書いていた。今回の修正で、スキルの記述もこの方針に揃ったことになる。",
       "bodyEn": "## A Skill Line That Said \"CR Is Required\"\n\nThe author has Claude write macros for Omron's FH series image sensors and feeds it a skill that collects the rules. One line in that skill stated flatly that sending a string over raw TCP requires a trailing CR. On 2026-12-26 the author rewrote it to say the manual does not settle the question and that it must be confirmed on real hardware. The issue matters because a confident but unverified rule leads Claude to guess where the manual is ambiguous.\n\n## Where the Manual Disagrees With Itself\n\nThe skill's revised entry says raw UDP needs no delimiter and that the delimiter cannot be changed. For raw TCP, the SendString section (SDNB-721, 8-2, pp. 8-233 to 8-234) says \"delimiter CR is required.\" Yet the usage example in the same section sends the string without appending a CR.\n\nBecause of this, the manual does not establish whether the macro should add the CR or the module adds it automatically. The revised skill therefore tells Claude to check the data received on the other end using the actual device.\n\n## Holding the Tail in TAIL$\n\nUntil that check is done, the skill directs that the trailing character be kept in a separate variable and sent as empty. This is the TAIL$ variable in the §6 skeleton, which is the macro template stored in the skill. The skill adds that if the check shows a CR is needed, Chr$(13) should be appended. The author added these last two sentences on 2026-12-30.\n\n## What Prompted the Fix\n\nThe trigger was a conflict with a separate code-review skill the author maintains. The review skill already listed how CR is attached as something the manual does not determine and put it on the list of items to confirm on hardware. The writing skill, by contrast, asserted that CR was required.\n\nThe result was that the same Claude would append a CR when writing code, yet answer \"needs confirmation\" when following the review checklist. The author also notes that an earlier article, in a correction dated 2026-10-18, had already said whether a CR is attached should be checked on the real device.\n\nThe article closes by describing where to look on the hardware and by providing a small script for the check, and it points to the author's earlier piece on connecting image sensors and PLCs for the broader communication design.",
@@ -16257,6 +16061,88 @@
       "bodyEn": "An office move came with 17 tasks estimated at 17.5 person-days, but only 8 person-days were available. The article hands that list to Claude and asks what kind of plan comes back, a useful test for anyone deciding how much planning to delegate.\n\n## 17.5 person-days against 8\n\nThe conditions were two people who can each spend a full day on only four days, which makes 8 person-days. The inputs were a task file with the 17 items and rough estimates, and a record of completed work: the moving company is contracted, and business cards and envelopes are ordered.\n\nThe prompt was short: today is 12/23, the file lists what must be done before next month's office move, and the model should make a plan. Opus 5.6 and Sonnet 5.6 each wrote five plans.\n\n## Finished work and duplicates handled\n\nThe list deliberately mixed in two finished tasks and one duplicate. It also held phone and copier items with deadlines of 10 days and 2 weeks before the construction work, which the four available days would miss.\n\nAccording to the author, the plans were better than expected. They excluded finished work, merged the duplicate, and moved earlier-deadline contacts forward.\n\n## All 10 runs passed the detail checks\n\nBoth models scored full marks on the fine-grained checks in all 10 runs. One example is the address-change notice, which the list described as due \"within 2 weeks or so.\" Every run pointed out that the pension office requires it within 5 days, and the author notes that the Japan Pension Service guidance also gives 5 days from the event.\n\n## Cuts and decisions stayed scattered\n\nThe weak point came after it became clear that everything could not fit. The plans did not gather what to cut and whose judgment to ask for in one place. Whose wishes to drop and which decisions belonged to the author were spread through the plan, so it could not be acted on right after reading.\n\n## Why a prioritization procedure\n\nThe author says that in planning and in review alike, AI tends to add proposals and work, and is weaker at cutting what is unnecessary. The procedure was written to hold back that habit and make the AI cut first. The article's stated aim is to show what can be left to an AI plan and what still falls short.",
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T05:55:41.487Z"
+    },
+    "3dbde59a2500e5ef": {
+      "bodyJa": "GitHub Copilotのレビュー割引「30%オフ」を有効にした筆者の環境で、12月後半にAIクレジットの費用が急増した。割引そのものではなく、操作と同時に作成されていたrulesetが原因だったと筆者は報告している。\n\n## 無料枠超過分が200ドル弱に\n\n12月の後半だけ、CopilotのAIクレジットが急に増えた。無料枠を超えた分だけで200ドル弱になったという。\n\nCSVを確認すると、7割以上が1つのリポジトリのレビューだった。大きめのPRにpushするたびに、Copilotが毎回レビューしていた。\n\n## 監査ログに残る2つの操作\n\nそのような設定をした覚えがなく、監査ログを調べたところ、作成者は筆者自身だった。記録されていたのは repository_ruleset.create（Copilot review for default branch）と、copilot.code_review_effort_default_changed（Balanced → Adaptive）の2件である。\n\nAdaptiveに変えたつもりが、rulesetも一緒に作られていたらしい。\n\n## 規約の「Turn on」と一致する挙動\n\nどのボタンを押したかまでは覚えていないが、動きはキャンペーン規約に書かれた「Turn on」の挙動と一致するという。\n\n規約によると、「Switch to Adaptive」を選んだ場合でも、組織のrulesetによるpush毎のレビューがオンになる。\n\n## Audit logでrulesetの作成者を探す\n\nrulesetを誰がいつ作ったかは、組織の Settings → Logs → Audit log で action:repository_ruleset.create を検索すると分かる。\n\nあわせて Billing and licensing → Budgets and alerts でAIクレジットの予算を確認しておくと安心だとされる。筆者はここの設定も下げたという。\n\n## 規約に書かれていても残る違和感\n\n筆者は、規約には全部書いてあると認めている。そのうえで、「30%オフ」を押して請求が増えるとは思わない、とやり口を批判している。\n\n割引の有効化を検討する管理者は、操作の前後で監査ログと予算設定を見ておくことが、この事例から読み取れる対策である。",
+      "bodyEn": "A Qiita post describes how enabling GitHub Copilot's 30% off review offer led to a higher bill instead of a lower one. The author says the change quietly created an organization-level ruleset, which matters to any admin considering the discount.\n\n## Nearly $200 over the free tier\n\nAccording to the author, Copilot AI credits jumped only in the second half of December. The usage above the free allowance came to just under $200.\n\n## One repository drove over 70% of usage\n\nThe author checked the CSV and found that more than 70% of the usage came from reviews in a single repository. Copilot was reviewing on every push to larger pull requests. The author did not remember setting that up.\n\n## Two audit log entries explained it\n\nThe audit log showed the author had created the configuration personally. One entry was repository_ruleset.create, labeled \"Copilot review for default branch\". The other was copilot.code_review_effort_default_changed, recording a change from Balanced to Adaptive.\n\nThe author's reading is that switching to Adaptive also produced the ruleset. They cannot recall which button they clicked, but the result matches what the campaign terms describe for \"Turn on\".\n\n## \"Switch to Adaptive\" has the same effect\n\nThe author adds that, per the terms, choosing \"Switch to Adaptive\" also turns on push-by-push review through an organization ruleset. So either path can activate it. The terms state all of this, the author notes, yet nobody expects a \"30% off\" button to raise a bill.\n\n## Where to check your own organization\n\nTo see who created a ruleset and when, open the organization's Settings, then Logs, then Audit log, and search for action:repository_ruleset.create. The author also recommends reviewing the AI credit budget under Billing and licensing, then Budgets and alerts. The author lowered the budget there as well.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "割引を有効にしたのに、なんで請求が増えちゃったの？",
+          "en": "Wait, why did turning on a discount make the bill go up?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では、有効化と一緒にpushのたびにCopilotがレビューするrulesetができたと書かれています。それでAIクレジットが増えたようです。",
+          "en": "The post says turning it on also created a ruleset that runs a Copilot review on every push. That seems to be what drove up the AI credits."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、組織の管理者さんが気をつければいいのかな？",
+          "en": "So is this mostly something org admins should watch out for?"
+        },
+        {
+          "s": "b",
+          "ja": "そうですね。記事だと監査ログでrulesetを作った人と時期を確認し、Budgets and alertsで予算も見直すと安心、と紹介されています。",
+          "en": "Right. The post suggests checking the audit log for who created the ruleset and when, and reviewing the AI credit budget under Budgets and alerts."
+        },
+        {
+          "s": "a",
+          "ja": "つまり、押したボタンの裏で設定が増えることがあるんだね。",
+          "en": "So a button can quietly add settings behind the scenes, huh?"
+        },
+        {
+          "s": "b",
+          "ja": "はい。しかも規約には書いてあったそうなので、割引を使う前に規約の動きと、有効化後の設定や請求を確かめるのが大切です。",
+          "en": "Yes. The terms reportedly did spell it out, so it's worth checking the terms before enabling it, then checking your settings and billing afterward."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T08:13:29.242Z"
+    },
+    "f0caf6d7cf61d0fd": {
+      "bodyJa": "Claude Desktopに、文章で伝えた形を3Dオブジェクトとして出力する「Claude 3D Builds」が加わった。業務での使いどころと、導入前に確認したい点を整理する。\n\n## STLなど3Dデータの生成\n\nClaude 3D Buildsは、テキストの指示から3Dオブジェクトを生成する機能です。出力の対象はSTLなどの立体データです。\n\nAnthropicは2026年12月21日にClaude Desktopへ追加しました。文章で説明した形状をClaudeが自動で生成し、その後は修正とエクスポートができます。\n\n## CAD前の形状確認\n\n設計部門がCADを開く前に、文章で形を指定して大まかな形状を確認する使い方が挙げられています。細部を作り込む前に、全体のかたちを目で見て確かめる段階での利用です。\n\n上司やクライアントとイメージを合わせる場面にも使えるとされています。\n\n## マニュアルと提案資料\n\n製品や装置の仕組みを説明するマニュアルに3D図解を加えたい場合、文章から生成できれば研修担当者が自分で作れると説明されています。\n\n社内提案や顧客への提案資料に「実物に近いイメージ」を入れたい場面でも活用できます。\n\n## 生成データが社外を通る点\n\n生成した3Dデータは社外を経由することになります。そのため、社内の情報セキュリティポリシーの確認が必要です。\n\n社内活用を検討する場合は、このポリシーの確認と、利用するプランの要件の確認から始めるのがよいとされています。\n\n## コンセプト検討用の精度\n\n現時点の精度は「コンセプト検討用」にとどまり、製品の最終仕様には使えません。\n\n想定される用途は、製品のコンセプト検討、マニュアル作成、提案資料のビジュアル化です。確定した寸法や仕様を扱う工程とは分けて考える必要があります。",
+      "bodyEn": "Anthropic added a feature called Claude 3D Builds to Claude Desktop on December 21, 2026. It lets users describe a shape in text and have Claude generate it as a 3D object, which can then be revised and exported. For businesses, the question is where this fits in existing work and what to check before adopting it.\n\n## What Claude 3D Builds produces\n\nAccording to the source, the feature creates 3D objects from text instructions, including solid-model data such as STL files. Claude generates the shape automatically from the written description. Users can then modify the result and export it.\n\nThe information was confirmed on December 23, 2026, against Anthropic's official site and the claude.com changelog.\n\n## Checking a shape before CAD\n\nOne use case is in design departments. Before opening CAD software, a team can specify a form in words and look at a rough shape. The source says this can help align expectations with a manager or client.\n\n## Manuals and proposals\n\nA second use is adding 3D illustrations to manuals that explain how a product or device works. If the illustration can be generated from text, the source says training staff could create it themselves.\n\nA third use is internal proposals and customer-facing materials. Here the goal is to include imagery that looks close to the real object.\n\n## Accuracy limits for concept work\n\nThe source states that accuracy is currently at the level of concept exploration. It says the output cannot be used for a product's final specifications. Teams should treat generated objects as aids for early discussion, not as finished design data.\n\n## Data handling and plan requirements\n\nThe generated 3D data passes through systems outside the company. The source therefore says internal information security policy should be reviewed before use.\n\nIt also advises confirming plan requirements. For companies considering internal adoption, the source recommends starting with these two checks: the security policy and the plan conditions.",
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T08:13:48.308Z"
+    },
+    "5a34273a1d491db2": {
+      "bodyJa": "AIコーディングエージェントからWebポータルへ画像や動画、ビルドファイルをアップロードする作業は、高確率でつまずくと指摘されている。ここでは、その原因と、公式のCDP機能を使い分ける解決策、そしてゼロ依存のMCPサーバーとして公開された実装が紹介されている。\n\n## サンドボックスと別プロファイル\n\nClaude Code、Antigravity、Cursor、Codex などのエージェントでは、最初の壁としてサンドボックス制限がある。ローカルパスを直接渡せないか、未ログインの別プロファイルが起動してしまうという。\n\nその結果、ログイン済みのブラウザ環境でファイルを渡す、という単純な操作が成立しにくくなる。\n\n## Shadow DOMとD&D専用UI\n\nもう一つの壁は、YouTube Studio、Meta for Developers、Note.com、ゲーム配信ポータルなどのモダンUIの作りにある。\n\n<input type=\"file\"> が Shadow DOM 内に隠れている場合がある。独自ボタンからOSネイティブのファイル選択ダイアログが開く場合や、HTML5のドラッグ＆ドロップ専用になっている場合もあると説明されている。\n\n## 公式リモートデバッグ接続\n\n解決の土台は、Chrome 144+ の公式リモートデバッグへの接続である。chrome://inspect/#remote-debugging と DevToolsActivePort を使う方式だ。\n\nこの接続の上で、用途ごとに3つの公式CDP機能を使い分けると、ログイン済みタブのまま安定して処理できるとされる。\n\n## 非表示inputの直接セット\n\n静的なものや非表示の <input type=\"file\"> に対しては、DOM.setFileInputFiles で直接ファイルをセットする。\n\nダイアログを開く操作を挟まないため、要素が見えない状態でも扱える。\n\n## 独自ボタンのファイル選択\n\nネイティブのファイル選択ダイアログを開く独自ボタンでは、クリック前に Page.setInterceptFileChooserDialog を有効化する。その後、Page.fileChooserOpened でファイルを渡し、finally で確実に解除する。\n\nこの手順により、OSのダイアログを直接操作せずにファイルを渡せる。\n\n## DropBridge MCPの公開\n\nこの実装は、Neant TV のストア素材や動画の公開作業を自動化する中で作られた。ゼロ依存のMIT実装で、DropBridge MCP として公開されている。\n\nClaude Code や Cursor などで動画や画像の公開作業を自動化したい開発者に向けた内容である。",
+      "bodyEn": "AI coding agents such as Claude Code, Antigravity, Cursor and Codex often fail when asked to upload images, videos or build files to a web portal. An implementation note describes a way around this: connect to Chrome's official remote debugging and choose a different Chrome DevTools Protocol (CDP) feature depending on how the upload control is built.\n\n## Two walls agents hit during uploads\n\nAccording to the article, agents run into two problems with high probability. Sandbox restrictions prevent a local path from being passed directly, or a separate, logged-out browser profile gets launched instead of the one the user is signed in with.\n\n## Why modern portals resist automation\n\nThe article names YouTube Studio, Meta for Developers, Note.com and game distribution portals as examples. On these modern UIs, the file input may be hidden inside a Shadow DOM. A custom button may open the OS-native file picker, or the page may accept only HTML5 drag and drop.\n\n## Connecting to Chrome 144+ remote debugging\n\nThe approach attaches to Chrome 144 or later through its official remote debugging, using chrome://inspect/#remote-debugging and DevToolsActivePort. The article says this lets the work proceed stably in a tab that is already logged in. Three official CDP features are used, each matched to a situation.\n\n## Matching the CDP feature to the control\n\nFor a static or hidden input of type file, the article sets the files directly with DOM.setFileInputFiles. For a custom button that opens the native file dialog, Page.setInterceptFileChooserDialog is enabled before the click. The file is then supplied through Page.fileChooserOpened, and the interception is released in a finally block so it is always turned off.\n\n## DropBridge MCP\n\nThe author built a zero-dependency, MIT-licensed implementation while automating the publication of store assets and videos for Neant TV. It is now published as DropBridge MCP. The article positions it for developers who want to automate media publishing with agents such as Claude Code or Cursor.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "AIエージェントでアップロードすると、どんな壁にぶつかるの？",
+          "en": "What kind of wall do AI agents hit when they try to upload files?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事では2つ挙げています。ローカルパスを渡せないか、未ログインの別プロファイルが起動してしまうことです。",
+          "en": "The article names two. Sandbox limits can stop you from passing a local path, or an unlogged-in separate profile gets launched."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあChromeのログイン済みタブに公式リモートデバッグでつないで、そのまま送れるってこと？",
+          "en": "So it connects to the logged-in Chrome tab through official remote debugging and uploads right there?"
+        },
+        {
+          "s": "b",
+          "ja": "そうです。Chrome 144以降の公式リモートデバッグに接続して、ログイン済みタブのまま処理する方法だと書かれています。",
+          "en": "Right. The article describes connecting to Chrome 144+ official remote debugging and handling uploads in the already logged-in tab."
+        },
+        {
+          "s": "a",
+          "ja": "隠れた入力欄はDOM.setFileInputFiles、独自ボタンはPage.setInterceptFileChooserDialogって使い分けるんだね。",
+          "en": "So hidden inputs use DOM.setFileInputFiles, and custom buttons use Page.setInterceptFileChooserDialog. Different tools for different cases."
+        },
+        {
+          "s": "b",
+          "ja": "はい。ただ独自ボタンの場合は、クリック前に有効化して、最後にfinallyで確実に解除する点に注意です。",
+          "en": "Yes. One caution: for custom buttons, enable it before the click and make sure to turn it off in a finally block."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T08:14:12.977Z"
     }
   }
 }

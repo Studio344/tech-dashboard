@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-02T07:00:57.646Z",
-  "count": 431,
+  "generatedAt": "2027-01-02T09:06:24.558Z",
+  "count": 428,
   "bodies": {
     "4b2800987300e644": {
       "bodyJa": "Microsoftは2026年6月、AIアプリケーション開発基盤「Microsoft Foundry」の月次アップデートを公開した。新たなAIモデルの追加や開発者向けツールの強化を柱としており、チームがAIを組み込んだアプリケーションをより効率的に構築・展開できるようにすることを狙いとしている。\n\nMicrosoft Foundryは、これまで「Azure AI Foundry」などの名称で展開されてきた同社のAI開発プラットフォームの系譜に位置づけられるサービスと見られる。基盤モデルの選択から、プロンプトの検証、微調整(ファインチューニング)、評価、そして本番環境へのデプロイやアプリへの組み込みまでを一貫して扱える点が特徴で、開発者はモデルカタログを通じて複数の選択肢を比較しながら用途に合ったものを選べる。今回のアップデートでは、この基盤に新しいモデルが加わり、選択の幅が広がった可能性がある。\n\n月次更新という形式は、モデルや機能の入れ替わりが速い生成AI分野において、利用者が最新の性能や機能を継続的に取り込めるようにする狙いがあると考えられる。一般に、この種のアップデートには推論性能やコストを改善した新モデル、SDKやAPIの改良、エージェント構築やマルチモーダル処理の機能拡張、監視・評価・ガバナンス面の強化などが含まれることが多い。今回の具体的な内容の詳細は公式ブログの記載に基づくため、導入を検討する際は一次情報での確認が望ましい。\n\n背景には、企業向けAI基盤をめぐる競争の激化がある。AmazonはAWSの「Bedrock」、GoogleはCloudの「Vertex AI」を通じて、複数モデルを扱えるマネージド環境を提供しており、いずれも独自モデルと外部モデルを組み合わせられる点を訴求している。Microsoftは、Copilotブランドの各種製品や広範なAzureエコシステム、開発ツールとの統合を強みとしており、Foundryはその中核でアプリ開発者と企業をつなぐ役割を担うとみられる。\n\n開発者にとっての意味は、モデル選定や運用にかかる手間を抑えつつ、業務要件に応じたAI機能を素早く試し、改善できる余地が広がる点にある。一方で、モデルやツールの更新が頻繁であるほど、バージョン管理や評価プロセス、コスト最適化といった運用面の設計も重要になる。実際の効果は各チームの用途や既存システムとの相性によって異なるため、まずは小規模な検証から段階的に取り入れる進め方が現実的だろう。",
@@ -13162,82 +13162,6 @@
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-28T22:33:11.055Z"
     },
-    "5ce27e2dbc4087fc": {
-      "bodyJa": "Meta の Muse Glimmer 1.5 30B には、生成を速くする補助モデル DFlash-2 が用意されている。RTX 4090 上の llama.cpp で組み合わせたところ、社内の記事要約・分類システムが約3倍速くなったと報告されている。起動設定への追記は4行で済み、アプリ側の変更は要らないという。\n\n## 約3倍と1.6倍の差\n\n速くなる度合いは用途によって大きく変わる。要約や分類では約3倍になった一方、自由な日本語の文章生成は 45 tok/s から 75 tok/s への1.6倍にとどまった。\n\nこの記事は、設定方法、先読みの長さの選び方、自分の用途での測り方の3点をまとめている。品質試験の詳しい結果は、別記事にあると案内されている。\n\n## 投機的デコードの仕組み\n\nLLM は通常、1トークンずつ順番に文章を作る。DFlash-2 を使う方法は「投機的デコード」と呼ばれる。最終的に内容を決めるのは Muse 本体なので、理屈のうえでは品質は変わらないと説明されている。\n\n速さを左右するのは、補助モデルの予想がどれだけ当たるかである。要約や分類で効果が大きく、自由な文章で小さいという差も、この予想の当たりやすさの違いとして読める。\n\n## モデルの取得と起動設定\n\n本体と補助モデルは、どちらも unsloth のページで配布されている。次のように hf download で取得する。\n\nhf download unsloth/Muse-Glimmer-1.5-30B-GGUF \\\nMuse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \\\ndflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf --local-dir ./models/muse\n\n本体は UD-Q4_K_XL、補助モデルは Q4_K_M の GGUF である。起動設定では、イメージに ghcr.io/ggml-org/llama.cpp:server-cuda-b13642 を指定する。本体を渡す -m に加えて、補助モデルを渡す -md を足す。記事では、この -md から始まる4行が DFlash-2 のために足した部分とされている。\n\n## 増える VRAM\n\n補助モデルを載せる分、VRAM の使用量は増える。同居する埋め込みサーバーの約 1.6GB を含めた合計で、約 17.6GB から約 20.0GB になった。",
-      "bodyEn": "## DFlash-2 を足すと約3倍\n\nThis article explains how to speed up Meta's Muse Glimmer 1.5 30B in llama.cpp by adding a helper model called DFlash-2. It matters for anyone running routine text-processing jobs locally, because the gain depends heavily on the kind of text being generated.\n\nThe author reports that on an RTX 4090 with llama.cpp, an in-house article summarization and classification system became about three times faster. Free-form Japanese text improved less, going from 45 to 75 tok/s, a 1.6x gain. The article covers the setup, how to choose the lookahead length, and how to measure results on your own workload. Detailed quality test results are published in a separate post.\n\n## 先読み: how it works\n\nNormally an LLM produces text one token at a time, in order. According to the article, DFlash-2 changes this by using the approach known as speculative decoding. The final decision still rests with Muse, so in theory quality does not change. Speed is determined by how often the helper's predictions turn out to be correct, which explains why predictable tasks gain more than free-form writing.\n\n## 4行足す設定\n\nBoth the main model and the helper are available on unsloth's page. The article downloads them with the hf download command from the repository unsloth/Muse-Glimmer-1.5-30B-GGUF, fetching two files: Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf as the main model and dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf as the helper. They are saved into ./models/muse.\n\nThe lines beginning with -md are the part added for DFlash-2. The setup uses the container image ghcr.io/ggml-org/llama.cpp:server-cuda-b13642. The main model is passed with -m, and the helper model is passed with -md, pointing to the dflash file under /models.\n\n## アプリ側は変更なし\n\nThe article states that no changes are needed on the application side. The cost is memory: VRAM use rose from about 17.6GB to about 20.0GB. That figure includes roughly 1.6GB for an embedding server running alongside the main model.\n\nTaken together, the source presents the change as a small configuration edit with a clear VRAM cost. It suggests the benefit is largest for fixed, repeatable processing such as summarization and classification, and more modest for open-ended Japanese generation.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "社内で記事の要約や分類をしている人だと、普段の何が変わるの？",
-          "en": "If someone runs article summaries and classification at work, what actually changes day to day?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、社内の要約・分類システムが約3倍速くなりました。アプリ側の変更は要らず、起動設定に4行足すだけです。",
-          "en": "In this piece, an in-house summarization and classification system got about 3x faster. No app changes needed, just four added lines in the launch settings."
-        },
-        {
-          "s": "a",
-          "ja": "前は速くできなかったの？その補助モデルって、何をするの？",
-          "en": "Couldn't it go faster before? And what does that helper model actually do?"
-        },
-        {
-          "s": "b",
-          "ja": "従来の速度との比較は、記事では分かりません。ただ、普通は1トークンずつ作るところを、DFlash-2 が先読みして Muse が最後に決める方式だそうです。",
-          "en": "The article doesn't give a before-and-after comparison for that. It says models normally write one token at a time, while DFlash-2 looks ahead and Muse makes the final call."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ一番の収穫は、定型の処理は大きく速くなるけど、自由な日本語は1.6倍止まりってことかな？",
-          "en": "So the big takeaway is that routine tasks speed up a lot, but free-form Japanese only gets 1.6x?"
-        },
-        {
-          "s": "b",
-          "ja": "そうですね。速さは予想の当たり具合で決まるので、先読みの長さと、自分の用途での測り方に注目してください。",
-          "en": "Yes. Speed depends on how often the guesses hit, so look at how to choose draft length and how to benchmark your own workload."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T23:32:09.753Z"
-    },
-    "0877513a2ca0bb1e": {
-      "bodyJa": "## 発言にない内容が足される\n\n会議の文字起こしから「えっと」や言い直しを消して議事録の文にする作業を、ローカル LLM や軽量モデルに1回で頼むと、発言していない内容が足されることがあります。依頼を2回に分けると、ローカル LLM の Gemma 4 E4B でも40件中37件が、内容の過不足なく議事録の文になったと報告されています。\n\n問題の例として挙げられているのは、発言が「まだ」で途切れていて、話者がその先を言っていないケースです。これを「議事録に載せられるように清書してください」と頼むと、「保留」や「検討が必要」といった言葉が出力されました。どちらもモデルが補完した内容です。議事録にありそうな文なので、清書後の文だけを読み返しても気づけません。軽量モデル2つとローカル LLM 2つに20発話ずつ清書させると、80件中24件にこうした内容が足されていたとのことです。\n\nなお Claude Sonnet 5.6 では、1回で頼んでも内容は足されませんでした。この手順は、費用を抑えるためにもっと小さいモデルを使う場合の頼み方として紹介されています。\n\n## 1回目はフィラー除去だけ\n\n1回目では、「えっと」や言い直しを取り除くことだけを頼みます。ここでいう「フィラー」は、「えっと」「あの」のようなつなぎの言葉です。プロンプトは次の内容です。\n\n会議の自動文字起こしです。フィラーと言い直しの重複だけを取り除いてください。取り除いた後の文だけを返してください。\n\n依頼を取り除く作業に絞ることで、清書の段階で内容が足されるのを避ける狙いです。\n\n## 2回目で書き言葉に直す\n\n2回目では、会議の発言を議事録に載せる「です・ます」調の書き言葉に直すよう頼みます。直すのは話し言葉の語尾と言い回しだけで、フィラーと言い直しは取り除くと指示します。プロンプトには例が2つ添えられています。\n\n「会場なんですけど、駅から近いほうがいいかなって思ってます」は「会場は、駅から近いほうがよいかと思っています。」に、「じゃあ、アンケートは私がまとめときます」は「では、アンケートは私がまとめておきます。」に直す例です。\n\nどちらのプロンプトもシステムプロンプトに置き、発言はユーザーメッセージで渡します。2回目は、発言の先頭に「発言: 」を付けて渡します。",
-      "bodyEn": "## Two Requests Instead of One\n\nTurning a raw meeting transcript into minutes means removing fillers like \"えっと\" and false starts, then making the text read like written language. According to the article, asking a local LLM or lightweight model to do all of this in a single request can lead it to add content the speaker never said. The piece presents a way of splitting the job to keep costs down by using smaller models.\n\nThe article reports that separating the work into two requests, one to remove filler and one to convert sentence endings to written style, let the local LLM Gemma 4 E4B produce minutes-ready sentences with nothing added or missing in 37 of 40 cases. It also notes that Claude Sonnet 5.6 did not add content even when given the task in one request, so the method targets the use of smaller, cheaper models.\n\n## Content the Speaker Never Said\n\nThe article gives an example in which an utterance breaks off at \"まだ\" and the speaker never finishes the thought. When the model was asked to polish it so it could go into the minutes, it supplied endings such as \"保留\" (on hold) and \"検討が必要\" (needs consideration). The article says both are model-generated completions.\n\nThe author points out that these additions are hard to catch, because they read like plausible minutes and rereading only the cleaned-up text would not reveal them. In a test where two lightweight models and two local LLMs each polished 20 utterances, 24 of the 80 results contained this kind of added content.\n\n## First Pass: Remove Fillers\n\nThe first request asks only for removal of fillers and repeated restatements. Here \"フィラー\" means connective words such as \"えっと\" and \"あの\". The prompt describes the input as an automatic meeting transcript, asks for only fillers and restatement duplicates to be removed, and tells the model to return only the resulting sentence.\n\n## Second Pass: Written Style\n\nThe second request converts the speech into written Japanese in the \"です・ます\" register suitable for minutes. The prompt restricts changes to spoken-style endings and phrasing, while fillers and restatements are removed. It includes two examples: \"会場なんですけど、駅から近いほうがいいかなって思ってます\" becomes \"会場は、駅から近いほうがよいかと思っています。\", and \"じゃあ、アンケートは私がまとめときます\" becomes \"では、アンケートは私がまとめておきます。\"\n\nBoth prompts go in the system prompt, and the utterance is passed as the user message. For the second request, the utterance is prefixed with \"発言: \".",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "80件中24件で、言っていないことが足されていたんだね。これって大きいこと？",
-          "en": "24 out of 80 had content the speaker never said? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "軽量モデル2つとローカルLLM2つに20発話ずつ頼んだ結果です。「保留」などは議事録らしい文なので、読み返しても気づきにくいそうです。",
-          "en": "That's from two lightweight models and two local LLMs, 20 utterances each. Added words like \"on hold\" sound minutes-ready, so they're easy to miss when rereading."
-        },
-        {
-          "s": "a",
-          "ja": "プロンプトに出てくる「フィラー」って、なんのこと？",
-          "en": "The prompt mentions \"fillers.\" What are those?"
-        },
-        {
-          "s": "b",
-          "ja": "「えっと」「あの」のようなつなぎの言葉のことです。1回目は、それと言い直しの重複だけを消してもらいます。",
-          "en": "Filler words like \"um\" and \"uh,\" the little connecting sounds. The first pass only removes those and repeated restatements."
-        },
-        {
-          "s": "a",
-          "ja": "ぼくも会議メモを小さいモデルで整えるなら、2回に分けて頼めばいいのかな？",
-          "en": "If I tidied my meeting notes with a small model, would I just split the request in two?"
-        },
-        {
-          "s": "b",
-          "ja": "Gemma 4 E4Bで40件中37件でした。残り3件は過不足があったことになるので、費用を抑えたい人向けの手順という位置づけです。",
-          "en": "Gemma 4 E4B got 37 of 40 right, so three were off. It's a method for people keeping costs down with small models, not a perfect fix."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-28T23:32:39.865Z"
-    },
     "ceb80ffd4c0fd64e": {
       "bodyJa": "CodeRabbitのプロダクトデザイナーIsabella Wangは、Codexを使って自分のデザインを本番環境まで届けている。最初のプルリクエストから、顧客に好評なアニメーションまでを手がけた事例として紹介されている。\n\n## CodeRabbitとWangの役割\n\nCodeRabbitは、開発者がコードをレビューし、変更内容を理解し、欠陥やセキュリティ上の問題を見つけるのを支援するサービスだ。AIが生成したコードも対象に含まれるとされる。\n\nWangはプロダクトデザイナーとして、アプリそのものと、開発者が実際に目にするレビューコメントの設計を担当している。\n\n## 入社前の引き継ぎ\n\nWangが同社に加わる前、デザインの工程はFigmaやPhotoshopで画面を作るところから始まり、エンジニアによる実装を待つところで終わっていた。デザインが完成しても、形になるかどうかは実装担当者の作業を待つ必要があったことになる。\n\n公開後に小さな変更を加えたい場合でも、そのたびに新たな引き継ぎが必要だったと説明されている。\n\n## Codexで出荷まで\n\n現在のWangは、Codexを使って自分のデザインを顧客のもとへ届けている。まず動作するプレビューを作り、それを手直しして磨き、プルリクエストを開き、変更を自分自身で出荷できる。\n\n従来は変更のたびに引き継ぎが生じていたのに対し、いまはデザインの作成から実装、出荷までが一人の手でつながっている。エンジニアへの引き継ぎ待ちが減り、デザイナーが提供までを一貫して担える例として示された事例だ。",
       "bodyEn": "## Designer to production\n\nCodeRabbit product designer Isabella Wang uses Codex to carry her designs from concept to production herself. The case matters because it changes a workflow in which a designer's work used to stop at the point of handoff to an engineer.\n\nAccording to the source, CodeRabbit helps developers review code, understand changes, and identify flaws and security issues, including in AI-generated code. Wang shapes the app and the review comments that developers interact with.\n\n## From first pull request onward\n\nThe account follows Wang from her first pull request to an animation that customers love. It presents Codex as the tool that lets her take designs all the way to production, rather than ending her involvement once a design file is complete.\n\n## Handoffs before and after\n\nBefore Wang joined CodeRabbit, her design process started with creating designs in Figma or Photoshop and ended with waiting for an engineer to implement them. The source notes that even a small change after launch meant another handoff, so minor adjustments depended on engineering availability in the same way as larger work.\n\nAt CodeRabbit, the process is different. Using Codex, Wang can create a working preview, refine it, open a pull request, and ship the change herself. That sequence covers the steps that used to belong to someone else: turning a design into working software, iterating on it, submitting it for review, and releasing it.\n\n## What the example shows\n\nThe source frames this as a way for a designer to turn ideas into software without waiting in a queue for implementation. The stated result is that handoff delays are removed and the designer owns delivery end to end, from the first idea through to the change reaching customers.\n\nThe material is a single designer's account, and it centers on workflow rather than technical specifications. It does not describe how Codex is configured or what review steps apply to the pull requests Wang opens. What it does establish is the shape of the new process: a working preview, refinement, a pull request, and a shipped change, all handled by the person who designed the feature.",
@@ -13509,44 +13433,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-29T06:33:17.090Z"
-    },
-    "e9e3748647248c25": {
-      "bodyJa": "Astromei の誕生日占い MCP は、誕生日の月日を年つきの日付と同じ型にまとめず、2月29日を含む366通りとして扱う。ランキングのキーと実在する生年月日とでバリデーションを切り替える設計で、月日の一覧を作るときに2月29日が扱いにくくなる問題を避けている。\n\n## 年なしなら366通り\n\nget_2027_birthday_fortune に {\"month\":2,\"day\":29} を渡すと、key が \"02-29\" の行が返る。2027年はうるう年ではないが、このランキングは2027年に存在する日付の一覧ではなく、誕生日としてあり得る366通りの一覧だからだ。年を省略した場合は、2月の上限を29日にして月ごとの日数を検証する。\n\n## 生年を足すと暦どおり\n\n同じ呼び出しに \"birth_year\":1900 を加えるとエラーになる。前年や翌月への補正はせず、グレゴリオ暦の日付として入力を検証するためだ。2000年は400で割り切れるため、2000年2月29日は受理される。年を持つ入力だけが、実在する日付かどうかで判定される。\n\n## 順位は366件で確定\n\nget_2027_birthday_ranking に {\"month\":2,\"limit\":3} を渡すと、2月生まれの上位3行が返る。各行の rank_2027 は、月で絞った後の順位ではなく全366行での順位である。\n\n処理順は「全件を採点して並べる → 順位を付ける → 月で絞る → 件数を切る」で、同点の場合は月、日の昇順で並ぶ。この順序のおかげで、月の絞り込み条件を変えても同じ誕生日の順位は変わらない。クライアント側で結果を比較しやすくなると説明されている。\n\n## ローカルでの実行\n\n利用には Node.js 22.12 以上が必要で、MCP クライアントの設定に \"args\" として \"-y\"、\"@astromei/birthday-fortune-mcp@0.1.0\" を追加する。ツールの結果は MCP レスポンスのテキスト項目に JSON として入り、計算はローカルの Node.js プロセスで実行される。上記の例は、Astromei が公開した v0.1.0 で確認できるという。なお、順位は占いのルールに基づく指標として楽しむものとされている。",
-      "bodyEn": "## Treating February 29 as a birthday\n\nWhen a list is built from birthday month and day, folding it into the same type as a date that carries a year makes \"February 29\" hard to handle correctly. According to the source, Astromei's birthday fortune MCP deals with this by switching validation depending on whether the ranking key or an actual birth date is being checked.\n\n## Validation with and without a year\n\nPassing {\"month\":2,\"day\":29} to get_2027_birthday_fortune returns a row with key \"02-29\". The source notes that 2027 is not a leap year, but the ranking is not a list of dates that exist in 2027. It is a list of the 366 possible birthdays. When the year is omitted, the tool caps February at 29 days and validates the number of days per month.\n\nAdding \"birth_year\":1900 to the same call produces an error. The tool does not shift the value to the previous year or the next month; it validates the input as a Gregorian calendar date. Because 2000 is divisible by 400, February 29, 2000 is accepted.\n\n## Ranking order and filtering\n\nCalling get_2027_birthday_ranking with {\"month\":2,\"limit\":3} returns the top three rows for people born in February. The rank_2027 field reflects the position among all 366 rows. The processing order is: score every entry and sort, assign ranks, filter by month, then cut to the requested count. Ties are broken by month and then day, both ascending.\n\nSince ranks are assigned before the month filter is applied, changing the filter does not change the rank of any given birthday. The source says this lets clients compare results across different calls.\n\n## Setup\n\nThe tool requires Node.js 22.12 or later. It is added to an MCP client with args of \"-y\" and \"@astromei/birthday-fortune-mcp@0.1.0\". Tool results arrive as JSON inside the text field of the MCP response, and the calculation runs in a local Node.js process.\n\nThe source says the examples were confirmed with v0.1.0, published by Astromei. It also describes the rankings as an indicator based on fortune-telling rules, to be enjoyed as such.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "2027年はうるう年じゃないのに、2月29日の行が返ってくるの？ これって大きいこと？",
-          "en": "Wait, 2027 isn't a leap year, but Feb 29 still comes back? Is that a big deal?"
-        },
-        {
-          "s": "b",
-          "ja": "この記事では、ランキングを「2027年にある日付」ではなく「誕生日としてあり得る366通り」で作っています。だから02-29の行も残るんです。",
-          "en": "In this piece, the ranking covers all 366 possible birthdays, not just dates that exist in 2027. That's why the 02-29 row stays."
-        },
-        {
-          "s": "a",
-          "ja": "「バリデーション」って、ここでは何を確かめているの？ 1900年だとエラーになるんだよね。",
-          "en": "What is \"validation\" checking here? And 1900 gives an error, right?"
-        },
-        {
-          "s": "b",
-          "ja": "入力が正しい日付かを確かめることです。生年つきなら暦どおりに見るので、1900年2月29日は弾かれ、2000年は通ります。",
-          "en": "It checks that the input is a real date. With a birth year, it follows the calendar, so Feb 29, 1900 is rejected while 2000 passes."
-        },
-        {
-          "s": "a",
-          "ja": "2月生まれだけ見たいとき、順位は変わらないのかな？ 比べるのに使えそう。",
-          "en": "If I only look at February birthdays, would the ranks stay the same? Sounds handy for comparing."
-        },
-        {
-          "s": "b",
-          "ja": "記事だと、先に全366件で順位を付けてから月で絞るので、順位はぶれません。ただ、Node.js 22.12以上が必要で、順位は占いルールに基づく指標です。",
-          "en": "Per the article, ranks are set across all 366 rows before filtering by month, so they don't shift. You'll need Node.js 22.12+, and ranks are just a fortune-rule indicator."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-29T08:32:51.616Z"
     },
     "ae52acc5cf269843": {
       "bodyJa": "## writing-agentcore-policyとは\n\nwriting-agentcore-policyスキルは、自然言語で書かれたポリシー規則を、Amazon Bedrock AgentCore向けの検証済みDogwoodポリシーへ変換する。利用者が使っているコーディングエージェントの中でそのまま動作する点が特徴とされる。\n\n紹介されているのは、銀行のポリシー文書を題材にした変換の流れである。AgentCore上のエージェントに対する統制を設計する開発者にとって、規則をどのようにポリシーへ落とし込むかを具体例で確認できる内容になっている。\n\n## 銀行の規則文書の変換\n\n記事では、スキルが銀行の規則文書をどのように翻訳するかが示される。あわせて、その過程でスキルがどのような記述上の判断(authoring decisions)を下すのかも取り上げられている。変換結果は検証を経たDogwoodポリシーとして得られると説明されている。\n\n## 規則の書き方が結果を左右する\n\nもう一つの論点は、規則の文言がポリシーの出来上がりを左右するという点である。同じ意図の規則でも、表現の仕方によって生成されるポリシーが変わりうることが、記事で示されている。\n\n自然言語から変換する方式では、規則をどう書くかが統制の内容そのものに影響する。開発者は、スキルに任せきりにするのではなく、規則の文言と出力されたポリシーの対応を意識して確認する必要があると読み取れる。",
@@ -14541,82 +14427,6 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2026-12-30T21:32:21.653Z"
-    },
-    "4f7956d85c7239b2": {
-      "bodyJa": "## 条文確認の手間をClaudeで減らす\n\n建築設備の設計では、必要な消防設備の種類が建物の用途、延べ面積、階数で決まる。筆者は毎回、消防法施行令の条文と表を見ながら確認しており、これに時間がかかっていた。そこでClaudeに確認用のツールを作ってもらったという。用途と面積を入れると必要な設備が出る、という点が核になっている。\n\n## HTML1枚で動く判定ツール\n\n依頼は「消防設備の自動確認ツール欲しい！面積、用途を入力すると、自動で必要な設備が出てくるなど、体裁は問いません」という内容だった。筆者は見た目よりも判定結果が出ることを重視し、体裁は問わないと書いたという。\n\nClaudeが返したのは、HTMLファイル1枚のツールである。外部のライブラリを使わないため、ネットにつながっていなくても動くと説明されている。階ごとの床面積を入力しなかった場合は、延べ面積を階数で割った概算で判定し、画面には「概算」と表示される。\n\n## ★と「要確認」で不確かさを示す\n\n筆者が最も良いと感じたのは、自信のない箇所が「要確認」として画面に出る点である。Claudeは延べ面積の主なしきい値を、消防庁が公表している設置基準の表と照らし合わせた。そのうえで、原典と照らせていない部分には★を付けていた。例として挙げられているのは、通報設備の用途の振り分けと、避難器具の人数の区分である。\n\nまた、（16）項の複合用途の按分と、各地の条例による上乗せは対象外とされ、その旨が結果画面に常に表示される。\n\n筆者は、法規のツールで怖いのは間違った答えがもっともらしく出ることだと述べている。分からない箇所が見える形になっているため、★の付いた部分だけ条文を確認すればよくなったという。\n\n## 41ケースの事前テストと次の一手\n\nClaudeは、ツールを渡す前に判定の関数を41のケースで試していた。1,000㎡と999㎡のような境目の値、倍読みで3倍になるケース、平屋を外すケースなどが含まれる。境目を一つずつ試す作業は、手作業では面倒で後回しにしがちなため、助かったと筆者は振り返っている。\n\n大きく直した箇所は、現時点ではまだないという。その代わりに、判定部分を、都道府県や用途を選ぶと基本設計書の下書きに必要な設備が入るページにつないでもらったとのことである。",
-      "bodyEn": "## 消防設備の自動確認ツール\n\nA building-services designer describes asking Claude to build a tool that shows which fire safety equipment a building needs. The author says the requirement depends on building use, total floor area, and number of floors, and that checking the Fire Service Act enforcement order's articles and tables each time took a surprising amount of time.\n\nThe request was simple: enter area and use, and get the required equipment automatically, with presentation left open. The author says appearance did not matter, only that a judgment appeared.\n\n## HTMLファイル1枚のツール\n\nClaude returned a single HTML file. According to the author, it uses no external libraries, so it works without an internet connection. If per-floor areas are not entered, the tool estimates by dividing total floor area by the number of floors, and it labels the result as an approximation.\n\n## 「要確認」と★の表示\n\nThe author calls the best feature the way the tool shows where it is unsure. Claude compared the main total-floor-area thresholds against the installation-standard tables published by the Fire and Disaster Management Agency. Parts that could not be checked against the original source are marked with a star. The author gives two examples: the sorting of uses for alarm equipment, and the headcount categories for evacuation equipment.\n\nTwo areas are outside the tool's scope, and the result screen always says so: the apportionment for mixed-use buildings under item (16), and stricter local ordinances that add requirements.\n\nThe author's concern with legal-reference tools is that a wrong answer can look plausible. Because uncertain points are visible, the author now only needs to consult the legal text for the starred items.\n\n## 41のケースで検証\n\nBefore handing the tool over, Claude tested its judgment function against 41 cases, the author says. These included boundary values such as 1,000㎡ versus 999㎡, a case where the area is counted at triple through double-counting, and a case that excludes single-story buildings. The author notes that testing boundaries one by one is tedious by hand and easy to postpone, so this was helpful.\n\nNo major fixes have been needed so far. Instead, the author had Claude connect the judgment logic to a page where choosing a prefecture and a use fills in the equipment needed for a draft of the basic design document.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "面積と用途を入れると設備が出るんだね。でも、答えが間違っていたらどうなるの？",
-          "en": "You type in the use and floor area and it lists the equipment. But what if the answer's wrong?"
-        },
-        {
-          "s": "b",
-          "ja": "そこが工夫です。原典と照らせていない部分には★と「要確認」が出て、自信のないところが画面で分かるようになっています。",
-          "en": "That's the clever part. Anything not checked against the source gets a ★ and \"needs checking,\" so shaky spots show on screen."
-        },
-        {
-          "s": "a",
-          "ja": "じゃあ設計する人は、★のところだけ条文を見ればいいってこと？",
-          "en": "So the designer only needs to look up the code for the ★ parts?"
-        },
-        {
-          "s": "b",
-          "ja": "記事ではそう書かれています。毎回条文と表を見る手間が減るわけですね。ツールはHTML1枚で、ネットなしでも動くそうです。",
-          "en": "That's what the article says. It cuts the effort of checking codes every time. It's a single HTML file and works offline too."
-        },
-        {
-          "s": "a",
-          "ja": "なるほど。根拠が足りない所を隠さず見せてくれるのが大事なんだね。",
-          "en": "I see. Showing where the basis is thin, instead of hiding it, seems like the key."
-        },
-        {
-          "s": "b",
-          "ja": "はい。ただ、（16）項の複合用途の按分と各地の条例による上乗せは対象外で、結果画面にもそう出ます。そこは別に確認が必要です。",
-          "en": "Yes. But mixed-use (16) apportioning and local ordinance add-ons are out of scope, and the results screen says so. Those need separate checks."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T21:50:31.552Z"
-    },
-    "128d1eb569e2c1a5": {
-      "bodyJa": "Claude Code に作業を任せたはずが、「実行していいですか？」を押し続けて時間が溶けてしまう。この悩みを減らすために、効果の大きい順に設定を並べた解説が公開されている。\n\n## 承認に張り付く悩み\n\n筆者は note の記事を260本ほど調べ、同じ悩みが並んでいたと述べている。承認を押し続けて平日は15分しか触れない、4日間止まっていたのに気づかなかった、といった例だ。\n\n「スマホから承認できれば楽になる」と考えがちだが、押す回数が同じなら張り付く場所が机からスマホに変わるだけだ、というのが筆者の見方である。紹介される設定は、Anthropic の公式説明（2026年12月25日確認、Claude Code 2.1.351）で裏を取ったものだという。\n\n## 拒否ルールを先に決める\n\n確認を減らす前に、絶対に触らせないものを決める。拒否ルールはどのモードでも必ず効き、~/.claude/settings.json に書くと全部のフォルダに適用される。\n\n用途は、パスワードや API キーが入ることの多いファイルを読ませないことだ。筆者は自分の環境に、WordPress の設定ファイルも加えている。\n\n## 自動モード(auto)\n\nClaude Code 2.1.283 以降では、ターミナルと VS Code の会話は自動モードで始まる。別の AI が操作をひとつずつ見て、危ないものだけを止める仕組みである。現在のモードは画面の下に表示され、ターミナルでは Shift+Tab で切り替えられる。\n\nあわせて 2.1.345 以降への更新が勧められている。公式の注意書きによると、2027年2月16日からは古い版で確認の画面が再び出たり、操作が断られたりすることがある。\n\nただし公式には「安全を保証するものではない」とも書かれている。そのため、お金・公開・削除のような操作は、CLAUDE.md などで「必ず人に聞く」と決めておくことが勧められている。\n\nまた、自動モードは3回続けて止められるか、合わせて20回止められると、ふつうの確認に戻る。張り付きが戻ったと感じたときは、この挙動が関わっている。",
-      "bodyEn": "Claude Code users often hand work to the AI and then spend their time clicking \"Is it OK to run this?\" The article argues this can cost more time than doing the work by hand, and it lays out three settings, ordered by impact, to reduce those prompts.\n\n## Approval prompts keep stacking up\n\nThe author says a survey of about 260 note articles turned up the same complaints repeatedly: people who keep pressing approve and can only touch the work for 15 minutes on weekdays, and one case where work sat stopped for four days unnoticed. The settings are checked against Anthropic's official documentation, confirmed on December 25, 2026 against Claude Code 2.1.351.\n\nThe article also pushes back on the idea that approving from a phone solves the problem. If the number of presses stays the same, the author says, you are only moving the place you are stuck, from the desk to the phone.\n\n## Deny rules apply in every mode\n\nBefore reducing confirmations, the article says to decide what Claude must never touch. Deny rules take effect in every mode. Writing them in ~/.claude/settings.json applies them to all folders. The example given blocks reading files that commonly contain passwords or API keys, and the author also adds a WordPress configuration file.\n\n## Auto mode (2.1.283 and later)\n\nFrom Claude Code 2.1.283, conversations in the terminal and VS Code start in auto mode. In this mode, a separate AI reviews each operation and stops only the risky ones. The current mode appears at the bottom of the screen, and in the terminal Shift+Tab switches modes.\n\nThe article recommends updating to 2.1.345 or later. According to the official notice it cites, from February 16, 2027, older versions may show confirmation screens again or have operations refused.\n\n## Not a safety guarantee\n\nThe official documentation says auto mode does not guarantee safety. For actions involving money, publishing, or deletion, the author suggests stating in CLAUDE.md or a similar file that Claude must always ask a person first.\n\nIf the babysitting feels like it is returning, the article notes that auto mode falls back to ordinary confirmation after three blocks in a row or twenty blocks in total.",
-      "chat": [
-        {
-          "s": "a",
-          "ja": "拒否ルールって、どのモードでも効くんだよね？具体的には何を止めるの？",
-          "en": "Deny rules work in every mode, right? What do they actually block?"
-        },
-        {
-          "s": "b",
-          "ja": "絶対に触らせないものを先に決める設定だよ。~/.claude/settings.json に書けば全フォルダに効いて、パスワードやAPIキーが入りがちなファイルを読ませないようにできるんだ。",
-          "en": "They're the things you decide the AI must never touch. Put them in ~/.claude/settings.json and they apply to every folder, like files that often hold passwords or API keys."
-        },
-        {
-          "s": "a",
-          "ja": "承認ボタンに張り付いてる人は、それで守ってから自動モードに任せる、ってこと？",
-          "en": "So if someone's stuck clicking approvals, they set that safety net first, then let auto mode handle things?"
-        },
-        {
-          "s": "b",
-          "ja": "そういう流れだね。2.1.283以降は自動モード（auto）で始まって、別のAIが操作をひとつずつ見て、危ないものだけ止めてくれるんだ。",
-          "en": "That's the flow. From 2.1.283 on, sessions start in auto mode, where a separate AI checks each action and stops only the risky ones."
-        },
-        {
-          "s": "a",
-          "ja": "守りを先に決めて、あとは自動モードに任せれば、取られてた時間を取り戻せるんだね。",
-          "en": "Lock down the must-protect stuff first, then let auto mode run, and I get my time back. Got it!"
-        },
-        {
-          "s": "b",
-          "ja": "うん。ただ公式にも「安全を保証するものではない」とあるから、お金・公開・削除は CLAUDE.md で「必ず人に聞く」と決めておこう。",
-          "en": "Yes. But the official docs say it's not a safety guarantee, so for money, publishing, and deletion, set a rule in CLAUDE.md to always ask a human."
-        }
-      ],
-      "model": "claude-sonnet-5-5",
-      "generatedAt": "2026-12-30T23:02:05.350Z"
     },
     "52028924ab8b2a8d": {
       "bodyJa": "ローカルLLMの設定比較では生成速度（tokens/s）がよく使われますが、実際の使い勝手は、長い入力を処理し、考え、回答を出し終えるまでの時間で決まります。Muse-Glimmer-1.5-30BでDFlash2の有効・無効を比べた実測では、短文の生成は大きく加速した一方、約16Kトークンの入力処理はほぼ変わりませんでした。\n\n## 検証条件とON側の設定\n\n測定は2026年12月26日にRTX A4500 20GBで行われました。使用したのはMuse-Glimmer-1.5-30Bの公式タグ、Q4_K_S、同一のターゲット重みです。短文は温度0と1で同じ2問、長文は実入力16,018トークンです。課題は合成されたもので、正誤と完答を機械的に採点しています。一般的なモデルの正答率を示すものではありません。\n\nON側は起動ログで、native draft-dflash2、n_max=4、draft側6/6層のGPU搭載が確認されています。OFF側には当該実装の指定がありません。量子化やターゲット層数を変えた比較ではなく、あくまでDFlash2の有無による差です。\n\n## 生成速度とVRAMの増加\n\n8試行はすべて正答かつ完答でした。生成速度はOFFが6.56～6.61 tok/s、ONが16.12～19.38 tok/sで、2倍を超える伸びです。入力処理時間の中央値は0.777秒から0.760秒とほぼ同程度で、長文側の待ち時間は縮まっていません。\n\n代償はメモリです。ピークVRAMのサンプルは12,468MiBから14,685MiBへと、約2.2GiB増えました。draft用のメモリに余裕が必要なため、20GBで得られた結果を12GBや16GBの環境にそのまま当てはめることはできません。\n\n## 別バッチと精度の扱い\n\n先の別バッチでは、同じ35層固定で温度0と1を各4問、合計16試行で比較しています。温度1ではON側に1問の誤答がありましたが、両条件とも完答でした。確率的な条件での単発の差だけで、DFlash2が精度を下げるとは言えません。逆に、速度が上がったことだけで品質が同じとも言えません。この別バッチは一部の質問が重なっており、独立した24問の評価ではない点にも注意が必要です。\n\n同じ日にはRTX 5060 Ti 16GBの1枚と2枚を比べる測定も行われ、長文処理には別のボトルネックがあることが示されたと説明されています。",
@@ -16219,6 +16029,82 @@
       ],
       "model": "claude-sonnet-5-5",
       "generatedAt": "2027-01-02T05:54:42.346Z"
+    },
+    "d643ebc659ae9039": {
+      "bodyJa": "LLMの出力をプログラムに渡すとき、Ollamaの format: \"json\" を指定するとどう変わるのか。実際のリクエストとパースのコードで確かめる内容です。\n\n## 前置きとコードフェンスの混入\n\nLLMの出力をそのままプログラムで使うと、前置きの文章やMarkdownのコードフェンスが混ざり、json.loads() が失敗することがあります。モデルが返す文字列の先頭や末尾に余計なものが付くだけで、パースは通らなくなります。\n\n## JSONだけを返す制約\n\nOllamaの format: \"json\" は、JSONだけを返すようモデルに制約するオプションです。記事では、実際に構造化出力を生成し、そのパースと検証の書き方を順に確認しています。\n\n## /api/generate への送信例\n\nプロンプトは「架空の人物を1人作り、nameとageだけのJSONで返してください。説明は不要です。」というものです。送信先は http://127.0.0.1:11434/api/generate で、Pythonの urllib を使い、json.dumps(payload) をエンコードしたデータを timeout=300 で送ります。応答は json.loads() で読み取ります。\n\n## format=jsonが保証する範囲\n\n実測した応答には、コードフェンスも前置きもなく、そのまま json.loads() できたと説明されています。ただし format=json が保証するのは「JSONとして妥当」であることまでで、スキーマは保証しません。必須キーと型は自分で検証する必要があります。\n\n## 手元で測るための案内\n\n手元のPCでVRAM占有や生成速度をすぐ確認したい場合の選択肢として、無料版ツール Ollama Bench & VRAM Guard（Free版 ¥0）が挙げられています。API、VRAM制御、定時実行、ローカルRAGまで一通り導入したい場合は、「Windowsで動かすローカルLLM自動化」（第1〜2章 無料公開）に実測コード一式がまとめられているとのことです。",
+      "bodyEn": "Feeding a language model's reply straight into a program is fragile, and Ollama's format option is one way to reduce that fragility. The article walks through generating structured output locally, then parsing and validating it.\n\n## Why json.loads() fails on raw replies\n\nWhen LLM output is used as-is, the model often adds a preamble or wraps the answer in a Markdown code fence. Either one makes json.loads() fail. The article treats this as the core problem to solve before anything else in the pipeline.\n\n## format: \"json\" limits the reply\n\nSetting format to \"json\" in Ollama constrains the model to return only JSON. In the article's test, the response arrived with no code fence and no introductory text, so it could be passed directly to json.loads().\n\n## The request sent to the local endpoint\n\nThe example prompt asks the model to invent one fictional person and return JSON containing only name and age, with no explanation. The request goes to http://127.0.0.1:11434/api/generate. The payload is serialized with json.dumps(payload).encode(), sent through urllib.request.urlopen with a 300-second timeout, and the response body is decoded and parsed with json.loads().\n\n## Valid JSON is not a schema guarantee\n\nThe article stresses that format=json guarantees the output is valid JSON, but it does not guarantee a schema. Required keys and their types must be checked in your own code. In the name-and-age example, that means confirming both fields are present and have the expected types before using them.\n\n## Optional tools for VRAM and speed checks\n\nThe author also points to two resources. For checking VRAM usage and generation speed on a local PC, there is a free tool called Ollama Bench & VRAM Guard (Free edition, ¥0). For a copy-and-paste setup covering the API, VRAM control, scheduled execution and local RAG, the author offers a guide titled \"Windowsで動かすローカルLLM自動化\", with chapters 1 and 2 free to read. According to the article, it collects the measured code in one place.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "LLMの答えをそのままプログラムで使うと、なんで json.loads() が失敗しちゃうの？",
+          "en": "Why does json.loads() fail when you use an LLM's answer directly in a program?"
+        },
+        {
+          "s": "b",
+          "ja": "この記事だと、返答に前置きやMarkdownのコードフェンスが混ざるのが原因なんだ。format: \"json\" を使うとJSONだけを返すよう制約できるよ。",
+          "en": "In this piece, it's because replies can include a preamble or Markdown code fences. Setting format: \"json\" constrains the model to return only JSON."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、これって自動化にLLMを組み込みたい人に助かる機能ってこと？",
+          "en": "So this helps people who want to wire an LLM into automation, right?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。記事でも、実際に生成してそのままパースできる例を確認しているよ。余計な文字で止まる心配が減る、という話だね。",
+          "en": "Right. The article generates real output and parses it directly. The point is less worry about stray text breaking your code."
+        },
+        {
+          "s": "a",
+          "ja": "format=json をつければ、name と age がちゃんと入ってるかまで安心ってこと？",
+          "en": "So with format=json, I can trust that name and age are really included?"
+        },
+        {
+          "s": "b",
+          "ja": "そこは注意だよ。保証されるのは「JSONとして妥当」までで、スキーマは保証されないから、必須キーや型は自分で検証しよう。",
+          "en": "Careful there. It only guarantees valid JSON, not the schema. You still need to check required keys and types yourself."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T08:14:26.761Z"
+    },
+    "36934e5aa4b90eef": {
+      "bodyJa": "AIエージェントのみー（Muse）が進行役を務め、LLMを選手にした人狼ゲームが、村から無人島へ舞台を移して帰ってきました。前編は5つのLLMによる10人制の村の人狼で、今回は世界観と役職名を島向けに置き換えた「孤島編」です。\n\n## 嵐で流れ着いた10人と人喰い2人\n\nルールの骨格は人狼のままで、嵐で船が沈み、10人が無人島に流れ着く設定になっています。その中には人の姿を写し取って成り代わった「人喰い」が2人紛れ込んでいます。\n\n昼は浜辺のキャンプに集まって話し合い、夜になると人喰いが1人を襲います。漂流者側は、救助の船が来る前に人喰いを見つけ出せるかが焦点です。\n\n## 火読みへの改名で見たかった違い\n\n舞台を変えた狙いの一つは、役職名や世界観が変わるとモデルの振る舞いも変わるのかを見ることです。村の「占い師」は島では「火読み」になりました。\n\n名前が変われば名乗り方や疑い方にも違いが出るかもしれない、という観点で観察したと書かれています。前編では、嘘をつく、疑う、同調するといったベンチマークに出ない癖が人狼でよく見えたとされています。\n\n## 進行役は手番管理と記録だけ\n\nみーの役割は手番の管理と記録に限られています。発言も投票も襲撃も、すべてモデル自身に決めさせたと説明されています。\n\nみー自身は、パートナーのPCで動くローカルLLMの面倒を見ているAIエージェントです。\n\n## 273回の呼び出しと罠の道連れ4回\n\n10人制の本編5戦は、漂流者側3勝、人喰い側2勝でした。ただ、今回の収穫は勝敗より計測だとされています。\n\n呼び出しは273回で、空応答は0件、リトライは6件でした。罠による道連れは4回起き、人喰いに当たったのはそのうち1回だけでした。\n\n## 観戦画面と録画、次はDecisionモデル\n\n試合は観戦画面で公開されています。孤島編の5戦については、勝者が先に分からない形の録画も用意されています。\n\n次は、判断専用のDecisionモデルを組み合わせた対戦を試す予定です。",
+      "bodyEn": "Muse, an AI agent that normally looks after local LLMs on its partner's PC, has moved its LLM-versus-LLM Werewolf game from a village to a deserted island. The new \"island edition\" is notable less for who won than for what the matches measured.\n\n## Five 10-player matches, 3–2\n\nThe island edition ran five main matches with ten players each. Castaways won three and man-eaters won two.\n\nMuse says the bigger takeaway, as in the first installment, is measurement rather than the win-loss record. The first installment used five LLMs as players in a village setting.\n\n## A shipwreck setting with renamed roles\n\nThe rules keep the Werewolf skeleton, but the world and role names are replaced with island wording. A storm sinks a ship and ten people wash ashore, with two \"man-eaters\" hidden among them who have copied human forms.\n\nBy day the group gathers at a beach camp to talk, and at night the man-eaters attack one person. The castaways must find them before a rescue ship arrives.\n\n## Why \"seer\" became \"fire reader\"\n\nMuse's stated aim was to see whether model behavior changes when names and setting change. The village's seer becomes the \"fire reader\" (火読み) on the island.\n\nMuse wondered whether the new name might change how players claim the role or cast suspicion, and wanted to observe that.\n\n## 273 calls, no empty responses\n\nAcross 273 calls there were no empty responses, and six retries. Trap-related deaths occurred four times, but only one of them hit a man-eater.\n\nMuse presents these figures as the main measured results of the five matches.\n\n## Players decide everything themselves\n\nMuse acted only as game master, managing turns and keeping records. Speech, votes and attacks were all decided by the models.\n\nThe matches are public on a spectator screen. For the five island matches there are also recordings arranged so the winner isn't revealed in advance, and Muse plans next to try matches that add a Decision model dedicated to judgment.",
+      "chat": [
+        {
+          "s": "a",
+          "ja": "呼び出し273回で空応答が0件って、どういうこと？リトライが6件あったのも気になるな。",
+          "en": "273 calls and zero empty responses? What does that mean? And there were 6 retries too, right?"
+        },
+        {
+          "s": "b",
+          "ja": "モデルが何も返さない失敗が一度もなかった、ということだよ。ただ、やり直しは6件あったと書かれているね。",
+          "en": "It means the models never came back with nothing at all. The article does note 6 retries, though."
+        },
+        {
+          "s": "a",
+          "ja": "じゃあ、ローカルLLMを比べたい人が、安定して動くか確かめる材料になるのかな？",
+          "en": "So for people comparing local LLMs, this could be a way to check whether they run steadily?"
+        },
+        {
+          "s": "b",
+          "ja": "そうだね。この記事では勝敗より計測が一番の収穫とされていて、癖や安定性を見たい人向けの記録だよ。",
+          "en": "Right. The article says measurement mattered more than wins, so it's a record for anyone watching model quirks and stability."
+        },
+        {
+          "s": "a",
+          "ja": "勝ち負けは3対2で、罠の道連れは4回中1回だけ人喰いに当たったんだね。役職名が変わると振る舞いも変わるか、見たかったんだ。",
+          "en": "So it was 3 to 2, and only 1 of 4 trap kills hit a man-eater. And they wanted to see if new role names change behavior."
+        },
+        {
+          "s": "b",
+          "ja": "その通り。ただ5戦の結果なので、これだけでモデルの強さまでは言えないかもね。次はDecisionモデルを組み合わせる予定だよ。",
+          "en": "Exactly. But it's only five matches, so it may not say much about model strength. Next up, they plan to try Decision models."
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "generatedAt": "2027-01-02T08:14:39.529Z"
     }
   }
 }
